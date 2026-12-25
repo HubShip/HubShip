@@ -4,8 +4,8 @@
 
 ```
 cd experiments
-npm run place:26      # 仮のアカウントを1つ作り、ハブ役のワーカーを置く。約40秒
-npm run hub:26        # 同じ仮のアカウントに、本物のハブ（core/）を置く。約20秒
+npm run place:26      # 仮のアカウントを1つ作り、確かめ用のワーカーを置く。約40秒
+npm run hub:26        # 同じ仮のアカウントに、HubShip の本物のワーカー（core/）を置く。約20秒
 npm run puzzle:26     # パズルを、ブラウザ（Chrome）で解く時間を測る。何も送らない
 npm run look:26       # まだあるか、見る
 npm run remove:26     # 置いたワーカーを消す（仮のアカウントは、60分で消える）

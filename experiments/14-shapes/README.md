@@ -14,6 +14,6 @@ SHAPES=place,near node 14-shapes/check.mjs factory:100
 
 | ファイル | 役目 |
 |---|---|
-| `src/hub.js` | 小さなハブ。部品は1回だけ書き、住む所だけを変える |
+| `src/hub.js` | 小さな確かめ用のワーカー。部品は1回だけ書き、住む所だけを変える |
 | `src/plays.js` | 5つの使い道の1日と、その確かめ |
 | `src/worker.js` | 1日を流して、数える |

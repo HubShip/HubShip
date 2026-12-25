@@ -72,10 +72,10 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-22-who-wins.ja.md](docs/research/check-22-who-wins.ja.md) | 確かめ 22 の結果。同じ端末に違うことを言ったとき、どちらを採るか |
 | [docs/research/check-23-dashboard.ja.md](docs/research/check-23-dashboard.ja.md) | 確かめ 23 の結果。集めた値を画面で見るとき、値をどこから出せるか。できるものと、できないもの |
 | [docs/research/check-24-static-place.ja.md](docs/research/check-24-static-place.ja.md) | 確かめ 24 の結果。値を、開いても数に入らない場所（ファイルだけのワーカー）に置けるか。だれが置き直せるか |
-| [docs/research/check-25-standard.ja.md](docs/research/check-25-standard.ja.md) | 確かめ 25 の結果。ハブだけで、値を見る画面はどこまでいけるか。開く、絞り込む、開いたままにする、で何が数に入るか |
-| [docs/research/check-26-temporary-place.ja.md](docs/research/check-26-temporary-place.ja.md) | 確かめ 26 の結果。配る側が、Cloudflare の仮のアカウントにハブを置き、引き取りのリンクを渡す道。置くところまで |
+| [docs/research/check-25-standard.ja.md](docs/research/check-25-standard.ja.md) | 確かめ 25 の結果。ワーカーを1つ置いただけで、値を見る画面はどこまでいけるか。開く、絞り込む、開いたままにする、で何が数に入るか |
+| [docs/research/check-26-temporary-place.ja.md](docs/research/check-26-temporary-place.ja.md) | 確かめ 26 の結果。配る側が、Cloudflare の仮のアカウントに HubShip のワーカーを置き、引き取りのリンクを渡す道。置くところまで |
 | [docs/research/check-27-app.ja.md](docs/research/check-27-app.ja.md) | 確かめ 27 の結果。Node を中に入れたアプリから、置いたあとの世話（見る、更新する、戻す、合言葉を作り直す、消す）ができるか |
-| [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントにハブを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
+| [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントに HubShip のワーカーを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
 
 ## フォルダ
 

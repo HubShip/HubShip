@@ -1,4 +1,4 @@
-# 確かめ 25: ハブだけで、画面はどこまでいけるか
+# 確かめ 25: ワーカーを1つ置いただけで、画面はどこまでいけるか
 
 結果は [docs/research/check-25-standard.ja.md](../../docs/research/check-25-standard.ja.md)。
 
