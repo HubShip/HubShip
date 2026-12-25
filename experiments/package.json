@@ -63,7 +63,10 @@
     "puzzle:26": "cd 26-temporary-place && node check.mjs puzzle",
     "look:26": "cd 26-temporary-place && node check.mjs look",
     "remove:26": "cd 26-temporary-place && node check.mjs remove",
-    "pack:27": "cd 27-app && node pack.mjs"
+    "pack:27": "cd 27-app && node pack.mjs",
+    "deploy:28": "cd 28-fewer-counts && node check.mjs deploy",
+    "check:28": "cd 28-fewer-counts && node check.mjs account",
+    "delete:28": "cd 28-fewer-counts && node check.mjs delete"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
