@@ -57,7 +57,12 @@
     "check:25:local": "cd 25-standard && node check.mjs local",
     "deploy:25": "cd 25-standard && node check.mjs deploy",
     "check:25": "cd 25-standard && node check.mjs account",
-    "delete:25": "cd 25-standard && node check.mjs delete"
+    "delete:25": "cd 25-standard && node check.mjs delete",
+    "place:26": "cd 26-temporary-place && node check.mjs place",
+    "hub:26": "cd 26-temporary-place && node check.mjs hub",
+    "puzzle:26": "cd 26-temporary-place && node check.mjs puzzle",
+    "look:26": "cd 26-temporary-place && node check.mjs look",
+    "remove:26": "cd 26-temporary-place && node check.mjs remove"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
