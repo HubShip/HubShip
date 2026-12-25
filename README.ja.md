@@ -50,10 +50,13 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/design-options.ja.md](docs/design-options.ja.md) | **本設計の材料。** いろいろな作り方を試した結果と、すすめる形 |
 | [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。作りについて、決まったことだけ。形、使う相手、費用、守ること、言葉、進め方 |
 | [docs/vision-options.ja.md](docs/vision-options.ja.md) | 作り方の案。決まっていないもの。渡すもの、土台、言葉、守り、更新、段階、先に確かめたこと |
-| [docs/guide/README.ja.md](docs/guide/README.ja.md) | ガイドの入口。読む人で、3種類に分けてある（使う人、しくみを知りたい人、似たものを作る人）。使う人向けは、読む順に並べた24ページ（下書き）: 全体の形、値の設計、Workflow の組み方、動かし方の使い分け、つながり方、実機、守る、増やす、プログラムを配る、壊れにくくする、お金、持ち出す、うまくいかないとき、言葉の一覧、ほか |
+| [docs/guide/README.ja.md](docs/guide/README.ja.md) | ガイドの入口。読む人で、5種類に分けてある（使う人、招かれた人、クライアントを作る人、しくみを知りたい人、似たものを作る人）。使う人向けは、読む順に並べた26ページ（下書き）: 全体の形、値の設計、Workflow の組み方、動かし方の使い分け、つながり方、実機、守る、増やす、プログラムを配る、壊れにくくする、お金、持ち出す、うまくいかないとき、言葉の一覧、ほか |
 | [docs/guide/how-it-works.ja.md](docs/guide/how-it-works.ja.md) | 裏側は、どう動いているのか（下書き）。はじめての人向け。Cloudflare とは何か、部品の紹介と使い分け、動きの流れ、お金 |
 | [docs/guide/build-your-own.ja.md](docs/guide/build-your-own.ja.md) | 同じようなサービスを、新しく作る（下書き）。作ったことのある人向け。部品の選び方、無料枠からの逆算、判断の基準、やめておくこと |
 | [docs/guide/cloudflare-parts.ja.md](docs/guide/cloudflare-parts.ja.md) | Cloudflare の部品を、足すとき（下書き）。作るガイドの続き。使っていない部品も含めて、部品ごとに、何か、お金と手間、足すと何ができるか、芯の部品との違い、使い分け |
+| [docs/guide/operate.ja.md](docs/guide/operate.ja.md) | 運用する（下書き）。置いたあと、長く動かしつづける人向け。仕事の分担、見る所、週・月・年にすること、版、控え、人の出入り、困ったときの手順 |
+| [docs/guide/client-device.ja.md](docs/guide/client-device.ja.md)、[client-app.ja.md](docs/guide/client-app.ja.md) | クライアントを作る（下書き）。端末の側と、アプリの側。約束の全部、断られ方、試し方。アプリの側の答えの形は、手元で動かして写した |
+| [docs/guide/invited.ja.md](docs/guide/invited.ja.md)、[recipes.ja.md](docs/guide/recipes.ja.md) | 招かれた人へ（下書き）。Workflow の作例集（下書き。17個。設定の確かめに通ることを見た） |
 | [docs/guide/tour.ja.md](docs/guide/tour.ja.md) | はじめから終わりまで（下書き）。できあがった姿を、使う人の手順として先に書いたもの。決まっていないところは【未定】 |
 | [docs/guide/install.ja.md](docs/guide/install.ja.md)、[phone.ja.md](docs/guide/phone.ja.md) | 使う人向けの手順の下書き。置く、スマホをきっかけにする |
 | [docs/research/cloudflare.ja.md](docs/research/cloudflare.ja.md) | Cloudflare の強み、弱み、無料枠 |
@@ -88,6 +91,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/guide-fit.ja.md](docs/research/guide-fit.ja.md) | ガイドの手順の1つずつに、いまの仮の実装が入るかを見た。形が違うところと、決まっていないこと |
 | [docs/research/guide-fit-use.ja.md](docs/research/guide-fit-use.ja.md) | 使う人向けのガイド（手順の「なぜ」まで書いた21ページ）に、いまの仮の形が届いているかを見た。足りなかった4つは、どれも「起きなかった理由が、どこにも出ない」の形 |
 | [docs/research/guide-bar.ja.md](docs/research/guide-bar.ja.md) | ガイドの水準。目標にしている手本（Sandbox Kit の IoT のガイド）と、ページごとに比べた。まだ足りないもの（図、英語、画面の中のチュートリアル、手順どおりに動くかの確かめ） |
+| [docs/research/gaps.ja.md](docs/research/gaps.ja.md) | ギャップの整理。ガイド、仕様の案、仮の実装、使い道の一覧の間で、足りないものを1か所に集めた。種類ごと、埋めるのに要るものごと |
 | [docs/research/guide-fit-build.ja.md](docs/research/guide-fit-build.ja.md) | しくみのガイドと、作るガイドの助言に、いまの仮の形が届いているかを見た（49のうち33）。書く行が2倍に数えられていたこと。仕様の案に足したもの |
 | [docs/research/view-page.ja.md](docs/research/view-page.ja.md) | 値を見る画面を、仮の本体に、別の画面として入れた。開くのに使う回数と、決まっていないこと |
 | [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントに HubShip のワーカーを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |

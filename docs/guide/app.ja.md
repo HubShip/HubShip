@@ -70,7 +70,7 @@ https://<アドレス>/<アプリの鍵>/devices
 ```sh
 A="https://<アドレス>/<アプリの鍵>"
 
-curl "$A"                                   # 場所: 時差、端末の数、タグ
+curl "$A/"                                  # 場所: 時差、端末の数、タグ（最後の / が要る）
 curl "$A/devices"                           # 端末の一覧。State、つないでいるか、最後に話した時刻
 curl "$A/devices/<端末の ID>"               # 1台。State、効いている「こうあってほしい」、Command
 curl "$A/datasets"                          # ためる先の一覧
