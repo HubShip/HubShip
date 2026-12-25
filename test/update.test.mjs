@@ -143,6 +143,15 @@ test('the real product: built, signed, checked, and handed to wrangler byte for 
   assert.match(r.files[0].bytes.toString(), /"0\.1\.0"/);
 });
 
+test('which release runs is read from Cloudflare\'s record, also after a secret was changed (check 29)', async () => {
+  const { releaseAt } = await import('../owner/site.mjs');
+  const notes = new Map([['v1', { 'workers/tag': '0.1.0', 'workers/triggered_by': 'upload' }], ['s1', { 'workers/triggered_by': 'secret' }], ['v2', { 'workers/tag': '0.1.1', 'workers/triggered_by': 'upload' }], ['s2', { 'workers/triggered_by': 'secret' }], ['x', { 'workers/triggered_by': 'upload' }]]);
+  const at = (ran, i = ran.length - 1) => releaseAt(ran, notes, i);
+  assert.equal(at(['v1']), '0.1.0'); assert.equal(at(['v1', 's1']), '0.1.0', 'a new set-up code: the same release'); assert.equal(at(['v1', 's1', 's2']), '0.1.0', 'and another');
+  assert.equal(at(['v1', 's1', 'v2']), '0.1.1'); assert.equal(at(['v1', 's1', 'v2', 's1']), '0.1.0', 'gone back to it: it is the release it was made from, not the one tried after it');
+  assert.equal(at(['v1', 's1', 'v2', 's2']), '0.1.1'); assert.deepEqual(['v1', 's1', 'v2', 's1'].map((_, i, ran) => at(ran, i)), ['0.1.0', '0.1.0', '0.1.1', '0.1.0'], 'so a release that was taken back is seen as that');
+  assert.equal(at(['s1']), null, 'nothing before it'); assert.equal(at(['v1', 'x']), null, 'made by something else: not known'); assert.equal(at(['v1', 'gone']), null); assert.equal(at([]), null);
+});
 test('after a deploy: wait for a release that is slow to arrive, give up at once on one that is broken', async () => {
   const { watch } = await import('../owner/site.mjs');
   const answers = (list) => { let i = 0; return async () => list[Math.min(i++, list.length - 1)]; };

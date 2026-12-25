@@ -55,6 +55,22 @@ export async function watch(ask, version, { tries = 50, bad = 5, wait = 3000, go
   return { well: false, asked: tries, why: 'the new release did not answer' };
 }
 
+/**
+ * Which release ran at one place in Cloudflare's list of what ran (ran: version ids, oldest first; notes: what is
+ * written on each version). A release carries its number as a tag. A changed secret (a new set-up code) makes a
+ * version of Cloudflare's own, with the same code and without that tag: its release is the one that ran just before
+ * that version first ran (check 29). Anything else without a tag is not known, and null.
+ */
+export function releaseAt(ran, notes, i) {
+  for (let hops = 0; i >= 0 && hops <= ran.length; hops++) {
+    const note = notes.get(ran[i]);
+    if (note?.['workers/tag']) return note['workers/tag'];
+    if (note?.['workers/triggered_by'] !== 'secret') return null;
+    i = ran.indexOf(ran[i]) - 1;
+  }
+  return null;
+}
+
 export function site(dir = join(here, '.site'), trustedFile = join(here, 'trusted.json')) {
   const stateFile = join(dir, 'state.json'), dist = join(dir, 'dist');
   const load = () => (existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : null);
@@ -65,20 +81,24 @@ export function site(dir = join(here, '.site'), trustedFile = join(here, 'truste
   const named = (state) => ['--config', 'wrangler.json', '--name', state.name];
   const json = (...args) => JSON.parse(wrangler(...args, '--json'));
 
+  /** Cloudflare's own record: what ran here, oldest first, and what is written on each version. */
+  function record(state) {
+    const notes = new Map(json('versions', 'list', ...named(state)).map((v) => [v.id, v.annotations ?? {}]));
+    const ran = json('deployments', 'list', ...named(state)).sort((a, b) => Date.parse(a.created_on) - Date.parse(b.created_on)).map((d) => d.versions?.[0]?.version_id);
+    return { ran, notes };
+  }
   /** Which release runs, asked from Cloudflare's own record and not from the product: a broken-into product can lie. */
   function installed(state) {
     try {
-      const versionId = json('deployments', 'status', ...named(state)).versions?.[0]?.version_id;
-      const version = json('versions', 'list', ...named(state)).find((v) => v.id === versionId);
-      return { versionId, tag: version?.annotations?.['workers/tag'] ?? null };
+      const { ran, notes } = record(state);
+      return { versionId: ran.at(-1) ?? null, tag: releaseAt(ran, notes, ran.length - 1) };
     } catch { return { versionId: null, tag: null }; }
   }
   /** Releases that were deployed here and then taken back: in Cloudflare's list, one followed by an older one. */
   function rolledBack(state) {
     try {
-      const tagOf = new Map(json('versions', 'list', ...named(state)).map((v) => [v.id, v.annotations?.['workers/tag']]));
-      const tags = json('deployments', 'list', ...named(state)).sort((a, b) => Date.parse(a.created_on) - Date.parse(b.created_on))
-        .map((d) => tagOf.get(d.versions?.[0]?.version_id)).filter((t) => /^\d+\.\d+\.\d+$/.test(t ?? ''));
+      const { ran, notes } = record(state);
+      const tags = ran.map((_, i) => releaseAt(ran, notes, i)).filter((t) => /^\d+\.\d+\.\d+$/.test(t ?? ''));
       const failed = new Set();
       for (let i = 1; i < tags.length; i++) if (compare(tags[i], tags[i - 1]) < 0) failed.add(tags[i - 1]);
       return [...failed];

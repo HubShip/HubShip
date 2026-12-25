@@ -66,7 +66,8 @@
     "pack:27": "cd 27-app && node pack.mjs",
     "deploy:28": "cd 28-fewer-counts && node check.mjs deploy",
     "check:28": "cd 28-fewer-counts && node check.mjs account",
-    "delete:28": "cd 28-fewer-counts && node check.mjs delete"
+    "delete:28": "cd 28-fewer-counts && node check.mjs delete",
+    "check:29": "cd 29-update-after-code && node check.mjs"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
