@@ -35,6 +35,21 @@ export class Values {
       this.place.run('INSERT OR REPLACE INTO hours (dataset, name, h, src, n, lo, hi, sum, pts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', set, name, h, src, (had?.n ?? 0) + l.length, Math.min(had?.lo ?? Infinity, ...vs), Math.max(had?.hi ?? -Infinity, ...vs), (had?.sum ?? 0) + vs.reduce((x, y) => x + y, 0), all && pack(all));
     }
   }
+  /** Takes values away again: those of one name between two times (a trial). An hour that lies wholly inside goes. Of
+   *  an hour at the edge the values inside go, and its summary is made anew from those that stay; if its values are
+   *  gone already and only the summary is left, the hour stays as it is. Returns how many went. */
+  forget(set, name, from, to) {
+    let gone = 0;
+    for (const r of this.place.run('SELECT h, src, n, pts FROM hours WHERE dataset = ? AND name = ? AND h >= ? AND h <= ?', set, name, Math.floor(from / HOUR), Math.floor(to / HOUR))) {
+      const stay = r.h * HOUR >= from && (r.h + 1) * HOUR - 1 <= to ? [] : r.pts ? unpack(r.pts, 0).filter(([s]) => r.h * HOUR + s < from || r.h * HOUR + s > to) : null;
+      if (stay === null || stay.length === r.n) continue;
+      gone += r.n - stay.length; const vs = stay.map((p) => p[1]);
+      if (!stay.length) this.place.run('DELETE FROM hours WHERE dataset = ? AND name = ? AND h = ? AND src = ?', set, name, r.h, r.src);
+      else this.place.run('UPDATE hours SET n = ?, lo = ?, hi = ?, sum = ?, pts = ? WHERE dataset = ? AND name = ? AND h = ? AND src = ?', vs.length, Math.min(...vs), Math.max(...vs), vs.reduce((x, y) => x + y, 0), pack(stay), set, name, r.h, r.src);
+    }
+    this.last.delete(`${set} ${name}`); this.whole.delete(`${set} ${name}`); // the newest is looked up again
+    return gone;
+  }
   /** Between two times: every value for up to three days (also those that still wait in a connection), else (or when asked so) a line an hour.
    *  daily: a line a day instead, made from those of its hours; the number says where a day begins (seconds east of UTC). */
   read({ set, name, from, to, hourly = false, daily = null }) {

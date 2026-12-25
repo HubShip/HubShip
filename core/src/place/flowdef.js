@@ -32,6 +32,9 @@ steps  { "notify":  { "text": "…" } }
                     { "of" | "in", "point": "temp", "above": 30 }, { "between": ["22:00", "06:00"] },
                     { "data": "long", "is": true }: what started it carried this (an Event's data, a hook's, a hand's)
        { "branch":  { "if": {…as check…}, "then": [steps], "else": [steps] } }
+       { "read":    { "of" | "in", "point": "rain", "over": "1d", "how": "sum", "as": "rain" } }
+              what a span of time holds (as in "when"; up to 7 days) is put with the answers: {{answer.rain}} in a
+              text or in the body of a call, { "check": { "answer": "rain", "above": 10 } }
        { "keep":    { "as": one device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {"battery": "answer.batt"} } }
               what came from outside (the Trigger's data, a call's answer) is kept as what that device said
        { "call":    { "url": "https://…", "method": "POST", "headers": {…}, "body": {…}, "keep": {"ok": "result.ok"} } }
@@ -133,6 +136,7 @@ function stepsOk(steps, depth, count) {
     else if (kind === 'notify') { if (typeof s.text !== 'string' || !s.text.trim() || s.text.length > 300) bad = 'notify: a short text'; }
     else if (kind === 'call') bad = callOk(s);
     else if (kind === 'keep') bad = keepOk(s);
+    else if (kind === 'read') bad = NAME.test(s.point ?? '') && whichSet(s, true) && (s.over === 'today' || (seconds(s.over) >= 60 && seconds(s.over) <= WEEKLONG)) && (s.how === undefined || HOWS.includes(s.how)) && KEY.test(s.as ?? '') ? null : 'read: whose value ("of" or "in"), which one, over how long (up to 7 days), how (mean, sum, rise, spread), and as what';
     else bad = `no such part: ${kind}`;
     if (bad) return bad;
   }

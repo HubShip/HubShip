@@ -89,6 +89,15 @@ describe('more uses, with what is there', { concurrency: 4 }, () => {
     const days = (await read(p, set, 'rain', { by: 'day', east: 9 * 3600 })).hours.map((d) => Number((d.mean * d.n).toFixed(3)));
     assert.deepEqual(days, [4, 10]);
   });
+  it('a notebook: what a person did is written down by hand, as a device that is only a page of the screen: a number, and a line of text', async () => {
+    const p = await open(), book = await p.device('notebook', [], { silence: 30 * 86400 }), set = (await p.get(`devices/${book.id}`)).dataset;
+    await p.put(`devices/${book.id}/try`, { now: { harvest_kg: 12.5 }, events: [{ type: 'note', data: { text: 'watered house 1' } }] });
+    await p.skip(60 * 24); await p.put(`devices/${book.id}/try`, { now: { harvest_kg: 8 }, events: [{ type: 'note', data: { text: 'cleaned the filter' } }] });
+    assert.deepEqual((await read(p, set, 'harvest_kg')).points.map((x) => x[1]), [12.5, 8]);
+    const notes = await p.log('note'); assert.deepEqual(notes.map((e) => e.data.text).sort(), ['cleaned the filter', 'watered house 1']);
+    assert.deepEqual(notes.map((e) => [e.kind, e.by ?? null]), [['device', null], ['device', null]], 'but who wrote it is not kept: it counts as what the device said');
+    assert.equal((await p.ask('POST', `devices/${book.id}/try`, { rows: { ago: [86400], harvest_kg: [3] } })).status, 200); assert.equal((await read(p, set, 'harvest_kg')).points.length, 2, 'and it cannot be written for yesterday: by hand there is only "now"');
+  });
   it('a page in a browser as a device: from another site it can send, but it is not let read the answer', async () => {
     const p = await open(), phone = await p.device('phone'), set = (await p.get(`devices/${phone.id}`)).dataset;
     // A plain POST is sent by a browser without asking first; the value goes in.

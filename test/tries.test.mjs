@@ -31,9 +31,9 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
   });
   it('outside air: every hour the weather is fetched and kept as values, next to one\'s own', async () => {
     const p = await open(), outside = await p.device('outside', [], { silence: 3 * 3600 }), set = (await p.get(`devices/${outside.id}`)).dataset;
-    await p.flow({ name: 'weather', when: { every: '1h' }, steps: [{ call: { url: 'https://works.example/weather?here', method: 'GET', keep: { temp: 'current.temperature_2m', sky: 'current.sky' } } }, { keep: { as: outside.id, values: { temp: 'answer.temp' }, state: { sky: 'answer.sky' } } }] });
+    const f = await p.flow({ name: 'weather', when: { every: '1h' }, steps: [{ call: { url: 'https://works.example/weather?here', method: 'GET', keep: { temp: 'current.temperature_2m', sky: 'current.sky' } } }, { keep: { as: outside.id, values: { temp: 'answer.temp' }, state: { sky: 'answer.sky' } } }] });
     await p.skip(3 * 60 + 5);
-    assert.ok(await until(async () => (await read(p, set, 'temp')).points.length === 3)); const temps = (await read(p, set, 'temp')).points.map((x) => x[1]);
+    assert.ok(await until(async () => (await read(p, set, 'temp')).points.length === 3), JSON.stringify(await p.trace(f))); const temps = (await read(p, set, 'temp')).points.map((x) => x[1]);
     assert.deepEqual(temps.map((t, i) => Number((t - temps[0]).toFixed(1))), [0, 1, 2], 'one value an hour'); assert.equal((await p.get(`devices/${outside.id}`)).state.sky, 'clear');
   });
   // ---- a Trigger on what a span of time holds ----
@@ -98,6 +98,35 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     await post(key, { text: 'hello', user: 'someone' }); await post(key, { text: 'cool', user: 'someone' });
     assert.ok(await isSet(air, 'mode', 'cool')); assert.ok(await until(async () => (await p.trace(f)).length === 2));
     assert.deepEqual((await p.trace(f)).map((r) => r.status).sort(), ['complete', 'stopped']);
+  });
+
+  // ---- what a span of time held, in a text and in what goes out ----
+  it('every morning: yesterday\'s rain and mean temperature are told, and go to a table somewhere else; a dry day is not sent', async () => {
+    const p = await open(), station = await p.device('station');
+    await p.at('09:00'); for (const [rain, temp] of [[0, 10], [2.5, 12], [1.5, 14]]) { await post(station.key, { now: { rain, temp } }); await p.skip(180); }
+    const f = await p.flow({ name: 'morning', when: { at: '07:00' }, steps: [
+      { read: { of: station.id, point: 'rain', over: '1d', how: 'sum', as: 'rain' } }, { read: { of: station.id, point: 'temp', over: '1d', as: 'temp' } }, { read: { of: station.id, point: 'wind', over: '1d', as: 'wind' } },
+      { notify: { text: 'the last day: {{answer.rain}} mm, {{answer.temp}} degrees, wind {{answer.wind}}' } },
+      { check: { answer: 'rain', above: 0 } },
+      { call: { url: 'https://works.example/rows', body: { rain: '{{answer.rain}}', temp: '{{answer.temp}}' } } }] });
+    await p.at('07:01'); assert.ok(await until(async () => (await p.trace(f))[0]?.status === 'complete'));
+    assert.deepEqual(await p.told(), ['the last day: 4 mm, 12 degrees, wind ?']);
+    assert.deepEqual((await inside('home', 'what', f)).map((c) => c.body), [{ rain: '4', temp: '12' }]);
+    await p.at('09:00'); await post(station.key, { now: { rain: 0, temp: 9 } }); await p.at('07:01');
+    assert.ok(await until(async () => (await p.trace(f)).length === 2 && (await p.trace(f))[0].status === 'stopped')); assert.equal((await p.told()).at(-1), 'the last day: 0 mm, 9 degrees, wind ?');
+    assert.equal((await inside('home', 'what', f)).length, 1);
+  });
+
+  // ---- taking values away again ----
+  it('a wrong value: one wild number is taken away again, and the day\'s highest is right again; who did it is kept', async () => {
+    const p = await open(), probe = await p.device('probe'), set = (await p.get(`devices/${probe.id}`)).dataset;
+    await p.at('10:02'); await each10(p, probe, 'temp', [20, 21]); const from = await p.time(); await each10(p, probe, 'temp', [999]); const to = await p.time(); await each10(p, probe, 'temp', [22, 23]);
+    const day = async () => (await read(p, set, 'temp', { by: 'day', east: 9 * 3600 })).hours[0];
+    assert.equal((await day()).hi, 999);
+    assert.deepEqual(await p.put(`datasets/${set}/forget`, { name: 'temp', from: from - 1, to: to - 1 }), { gone: 1 });
+    assert.deepEqual((await read(p, set, 'temp')).points.map((x) => x[1]), [20, 21, 22, 23]); const d = await day(); assert.deepEqual([d.n, d.lo, d.hi, d.mean], [4, 20, 23, 21.5]);
+    const [e] = await p.log('values removed'); assert.equal(e.by, 'owner'); assert.equal(e.data.gone, 1);
+    assert.deepEqual(await p.put(`datasets/${set}/forget`, { name: 'temp', from: 0, to: to + 86400 }), { gone: 4 }); assert.deepEqual((await p.get('datasets')).datasets.find((x) => x.id === set).names, {});
   });
 
   // ---- a picture from a device ----

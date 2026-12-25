@@ -59,6 +59,12 @@ export class Flows {
     const now = this.place.now(), today = w.over === 'today', since = today ? dayStart(this.place.zone, now) : now - seconds(w.over);
     return spanned(w.how, w.above !== undefined, this.place.values.points(set, w.point, since, now), since, today ? null : seconds(w.over) / 2);
   }
+  /** The same for a Step that reads: of all the Datasets it means, taken together; a device that came late counts too. */
+  #read(s, r) {
+    const now = this.place.now(), today = s.over === 'today', since = today ? dayStart(this.place.zone, now) : now - seconds(s.over), d = this.place.devices.get(s.of === 'this' ? r.device : s.of);
+    const sets = s.in ? [s.in] : s.of === 'this' ? (d ? [this.place.where(d, s.point)] : []) : [...new Set(this.place.members(s.of).map((x) => this.place.where(x, s.point)))];
+    return spanned(s.how, true, sets.flatMap((set) => this.place.values.points(set, s.point, since, now)).sort((x, y) => x[0] - y[0]), since, null);
+  }
   /** A person starts one that waits for a hand. */
   byHand(f, data) { const now = this.place.now(); this.start(f, { id: `hand ${Math.round(now * 1000)}`, cause: 'hand', data, at: now }); }
   state(d, was, at) {
@@ -157,6 +163,11 @@ export class Flows {
         if (kind === 'check') { if (!ok) return this.#end(r, 'stopped'); } else if (s[ok ? 'then' : 'else']?.length) { pos = [...pos, ok ? 'then' : 'else', 0]; continue; }
       } else if (kind === 'call') return this.#rest(r, pos, 'out', now + 60, r.tries); // begun by send(); the time is for when that is lost
       else if (kind === 'notify') { this.place.notify(f, fill(s.text, this.#about(f, r))); this.#note(r, name, 'told'); }
+      else if (kind === 'read') {
+        const v = this.#read(s, r) ?? null;
+        r.answer = JSON.stringify({ ...(r.answer ? JSON.parse(r.answer) : {}), [s.as]: v }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
+        this.#note(r, name, `read ${s.as}: ${v ?? 'nothing was there'}`);
+      }
       else if (kind === 'keep') {
         // What came from outside is taken as what a device said: so it is kept, shown, judged and missed like any other.
         const about = this.#about(f, r), found = (path) => { const [what, ...key] = path.split('.'); return about[what]?.[key.join('.')]; };
@@ -192,7 +203,7 @@ export class Flows {
     else if (failed && r.tries + 1 >= TRIES) { this.#end(r, 'failed', name, `gave up after ${TRIES} tries: ${failed}`); this.place.notify(f, `A Step failed: ${name}`); }
     else if (failed) { this.#note(r, name, `${failed}: again later`); this.#rest(r, pos, 'out', this.place.now() + 60 + 30 * (r.tries + 1), r.tries + 1); }
     else {
-      if (did.kept) { r.answer = JSON.stringify(did.kept); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id); }
+      if (did.kept) { r.answer = JSON.stringify({ ...(r.answer ? JSON.parse(r.answer) : {}), ...did.kept }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id); }
       this.#note(r, name, `answered ${did.status}${did.kept ? `: ${r.answer.slice(0, 300)}` : ''}`); r.tries = 0; this.#advance(f, r, next(f.def, pos));
     }
     await this.place.after();

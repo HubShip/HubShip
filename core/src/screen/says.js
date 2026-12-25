@@ -3,7 +3,7 @@
 // that is not here is shown as it is. Each: a pattern (the whole sentence, or a part of it), and what stands for it.
 export const SAYS = {
   en: [],
-  ja: [['^what started it: (\\S+) is ', '始めたものの $1 は '], ['^kept as (.+): nothing was there$', '$1 の値として入れようとしたが、何もなかった'], ['^kept as (.+): ', '$1 の値として入れた: '], ['^no such device to keep it as', '入れる先の端末がない'], 
+  ja: [['^read (\\S+): nothing was there$', '$1 を読んだが、何もなかった'], ['^read (\\S+): ', '$1 を読んだ: '], ['^what started it: (\\S+) is ', '始めたものの $1 は '], ['^kept as (.+): nothing was there$', '$1 の値として入れようとしたが、何もなかった'], ['^kept as (.+): ', '$1 の値として入れた: '], ['^no such device to keep it as', '入れる先の端末がない'], 
     // why it started, and how it went
     ['^it lasted$', 'そうなった'], ['^it is over$', '治まった'], ['^schedule$', '時刻が来た'], ['^hook$', '外から呼ばれた'], ['^hand$', '人が手で始めた'],
     ['^told$', '知らせた'], ['^set: (\\d+) device\\(s\\), (\\d+) connected', '決めた: $1台（いま届いた $2台）'], ['^Command (\\d+): (\\d+) device\\(s\\), (\\d+) connected', '指示 $1: $2台（いま届いた $3台）'],
@@ -33,6 +33,6 @@ export const HUB = {
 export const EVENTS = {
   en: {},
   ja: { state: '状態が変わった', 'first heard': 'はじめて話した', silent: '黙った', back: '戻った', added: '足した', joined: '自分で加わった', 'joined again': 'もう一度、加わった', 'asks to come back': '戻りたいと言っている', 'found behind it': '後ろに、新しい端末がいた', approved: '入れた', changed: '設定を変えた', removed: '消した', 'key changed': '新しい鍵を出した', 'cut off': '話しすぎたので切った',
-    desired: 'こうなっていてと言った', 'joining allowed': '加わるための鍵を作った', 'dataset removed': '値の入れ物を消した', hook: '外から呼ばれた', 'too many calls': '呼ばれすぎたので断った', 'workflow added': 'Workflow を足した', 'workflow changed': 'Workflow を変えた', 'workflow started': 'Workflow を手で始めた', 'workflow on': 'Workflow を入れた', 'workflow off': 'Workflow を切った', 'workflow removed': 'Workflow を消した', 'app key added': 'プログラムの鍵を作った', 'app key changed': 'プログラムの鍵を替えた', 'app key removed': 'プログラムの鍵を消した',
+    desired: 'こうなっていてと言った', 'joining allowed': '加わるための鍵を作った', 'dataset removed': '値の入れ物を消した', hook: '外から呼ばれた', 'too many calls': '呼ばれすぎたので断った', 'workflow added': 'Workflow を足した', 'workflow changed': 'Workflow を変えた', 'values removed': '値を消した', 'workflow started': 'Workflow を手で始めた', 'workflow on': 'Workflow を入れた', 'workflow off': 'Workflow を切った', 'workflow removed': 'Workflow を消した', 'app key added': 'プログラムの鍵を作った', 'app key changed': 'プログラムの鍵を替えた', 'app key removed': 'プログラムの鍵を消した',
     'only by hand': '人の手だけ、にした', 'no longer only by hand': '人の手だけ、をやめた', 'not signed': '署名が合わないものを断った', 'moved here': 'ほかの場所から来た', 'moved away': 'ほかの場所へ移した', 'file added': 'ファイルを置いた', 'file removed': 'ファイルを消した', 'rollout started': '少しずつ配りはじめた', 'rollout finished': '全部に配った', 'rollout stopped': '配るのを止めた', asked: 'お願いした', allowed: 'お願いに「はい」と言った', refused: 'お願いに「いいえ」と言った' },
 };

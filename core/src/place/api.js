@@ -183,6 +183,11 @@ async function route(p, who, method, [top, id, what], b, q) {
       person(); if (b.name !== undefined) s.name = b.name; if (b.days !== undefined) s.days = b.days;
       p.run('UPDATE dataset SET name = ?, days = ? WHERE id = ?', s.name, s.days, s.id); return;
     }
+    if (at === 'POST datasets/forget') { // a trial: values that should not be there are taken away again
+      const from = Number(b.from), to = Number(b.to);
+      if (!NAME.test(b.name ?? '') || !(from >= 0) || !(to >= from)) no(400, 'which name, from when, to when');
+      const gone = p.values.forget(s.id, b.name, from, to); p.event(null, 'values removed', { dataset: s.name, name: b.name, from, to, gone }, { by }); return { gone };
+    }
     if (at === 'POST datasets/remove') { if ([...p.devices.values()].some((d) => d.dataset === s.id || Object.values(d.routes).includes(s.id))) no(409, 'a device still writes to it'); p.dropSet(s.id); p.event(null, 'dataset removed', { name: s.name }, { by }); return; }
     no(404, 'no such thing');
   }
