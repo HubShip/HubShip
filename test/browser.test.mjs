@@ -1,0 +1,266 @@
+// The screen in a real browser (the Chrome on this machine, without a window), with a passkey made by the browser's
+// own stand-in authenticator. This is the only test that runs the script of the screen. Skipped when there is no Chrome.
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright-core';
+import { CODE, DOOR, install, stopAll } from './local.mjs';
+
+const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
+const skip = CHROME ? false : 'no Chrome on this machine';
+const PORT = 8851, base = `http://localhost:${PORT}/${DOOR}/`;
+let browser, page, errors = [], asked = [], yes = true; // asked: what the page asked in a window of its own; yes: the answer
+
+/** A page in a browser of its own, with an authenticator. */
+async function person(options = {}) {
+  const context = await browser.newContext({ locale: 'ja-JP', timezoneId: 'Asia/Tokyo', ...options }), p = await context.newPage();
+  p.setDefaultTimeout(30_000);
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  p.on('dialog', (d) => { asked.push(d.message()); return yes ? d.accept() : d.dismiss(); });
+  const cdp = await context.newCDPSession(p);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  return p;
+}
+before(async () => {
+  if (skip) return;
+  await install(PORT);
+  browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  page = await person();
+});
+after(async () => { await browser?.close(); stopAll(); });
+
+/** Goes to a tab, and waits until it is there: the page before it stays until then. */
+const tab = async (name, p = page) => { const link = p.getByRole('navigation').getByRole('link', { name, exact: true }); await link.click(); await link.and(p.locator('.here')).waitFor(); };
+const box = (title, p = page) => p.locator('section').filter({ has: p.getByRole('heading', { name: title, exact: true }) });
+const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
+const fill = (where, label, value) => where.getByLabel(label, { exact: true }).fill(value);
+const choose = (where, label, option) => where.getByRole('combobox', { name: label, exact: true }).selectOption(option);
+const post = async (key, body) => (await fetch(`http://localhost:${PORT}/${key}`, { method: 'POST', body: JSON.stringify(body) })).json();
+/** Each goes on from the one before: when one fails, the rest would only wait in vain. */
+let failed = false;
+const step = (name, run) => test(name, { skip }, async (t) => { if (failed) return t.skip('an earlier one failed'); try { await run(); } catch (e) { failed = true; await page?.screenshot({ path: process.env.SHOT }).catch(() => {}); throw e; } });
+const nothingWrong = () => assert.deepEqual(errors, [], 'no script error, and nothing refused by the Content-Security-Policy');
+/** Adds a device on its tab and returns the key that is shown. */
+async function added(name, tags = '') {
+  await tab('端末');
+  await fill(box('端末を足す'), '名前', name); await fill(box('端末を足す'), 'まとまり（タグ。カンマで区切る）', tags);
+  await press(box('端末を足す'), '端末を足す');
+  await box('端末').getByRole('link', { name }).waitFor();
+  const key = /^ws:\/\/localhost:\d+\/([\w.-]+)$/.exec(await page.locator('.once pre').first().innerText())?.[1];
+  assert.ok(key); return key;
+}
+
+step('the first passkey is made in the browser, and the owner is in', async () => {
+  await page.goto(`${base.slice(0, -1)}#setup=${CODE}`); // also without the last slash
+  await page.getByRole('button', { name: '最初のパスキーを作る' }).click();
+  await page.getByRole('heading', { name: 'はじめに' }).waitFor();
+  assert.ok(!page.url().includes('setup='), 'the code is gone from the address bar');
+  assert.equal((await page.context().cookies()).find((c) => c.name === '__Host-s')?.httpOnly, true);
+  await tab('全体'); await press(box('パスキー'), '出る');
+  await page.getByRole('button', { name: 'パスキーで入る' }).click();
+  await page.getByRole('navigation').waitFor();
+});
+
+let thermo, fan;
+step('a device is added, its key shown once, and what it sends appears by itself', async () => {
+  thermo = await added('台所の温度計', '家'); fan = await added('台所の扇', '家, 動く');
+  await page.reload(); await box('端末').getByRole('link', { name: '台所の扇' }).waitFor();
+  assert.equal(await page.locator('.once').count(), 0, 'the key is not shown a second time');
+  for (const temp of [20, 21.5]) await post(thermo, { state: { fw: '1' }, now: { temp } });
+  await page.getByText('fw: 1').waitFor(); // nobody asked for the page anew: it heard
+  await tab('値'); await page.getByRole('link', { name: '台所の温度計' }).click();
+  await page.locator('svg.graph path.line').waitFor({ state: 'attached' }); // two values in one second: a line with no width
+  await post(thermo, { now: { temp: 23 } });
+  await page.locator('.figureNow').getByText('23', { exact: true }).waitFor();
+  await page.locator('svg.graph').hover(); await page.locator('.tip').waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: '表で書き出す（CSV）' }).click()]);
+  assert.equal(download.suggestedFilename(), 'values.csv');
+});
+
+step('one device, a group and all are told in the same way; whether they are so is seen as it happens', async () => {
+  await tab('動かす');
+  const lasting = box('こうなっていてほしい');
+  await fill(lasting, '何を', 'fan'); await fill(lasting, '値', 'on'); await press(lasting, '決める');
+  await page.getByText('うまくいきませんでした: 埋めてください: 相手').waitFor(); // nobody is chosen yet: nothing moves
+  assert.equal(await lasting.getByLabel('何を', { exact: true }).inputValue(), 'fan', 'what was typed stays');
+  await choose(page, '相手', 'group'); await press(box('動かす'), '動く');
+  await box('動かす').getByText('1 台').waitFor();
+  await press(lasting, '決める');
+  await page.getByText('できました。 1 台').waitFor();
+  await page.getByText('そろった端末: 1 / 2').waitFor();
+  const once = box('1回だけ、これをして');
+  await choose(page, '相手', 'device'); await choose(page, '端末', { label: '台所の扇' });
+  await fill(once, '指示の名前', 'beep'); await fill(once, '中身（JSON）', '{"times": 2}'); await press(once, '送る');
+  await once.getByText('beep {"times":2}').waitFor();
+  const got = await post(fan, {});
+  assert.deepEqual([got.desired, got.commands.map((c) => [c.name, c.args])], [{ fan: 'on' }, [['beep', { times: 2 }]]]);
+  await post(fan, { state: { fan: 'on' }, done: [{ id: got.commands[0].id }] });
+  await page.getByText('そろった端末: 2 / 2').waitFor();
+  await tab('見わたす'); await press(box('すぐ切り替える'), '切り替える: off');
+  await box('すぐ切り替える').getByText('fan: off').waitFor();
+  assert.deepEqual((await post(fan, {})).desired, { fan: 'off' });
+});
+
+step('a Workflow is made from each common shape, without writing JSON', async () => {
+  await tab('Workflow');
+  const make = box('よくある形から作る'), draft = page.locator('details textarea');
+  const shapes = {
+    '端末が答えなくなったら、知らせる': [{}, { when: { of: 'all', silent: true } }],
+    '値が境めを越えたら、知らせる': [{ 値の名前: 'temp', 境め: '30.5', '何分続いたら': '2' }, { when: { of: 'all', point: 'temp', above: 30.5, for: '2m', calm: '5m' } }],
+    'そのままの時間が長すぎたら、知らせる': [{ 状態の項目: 'door', 'どうなったら': 'open' }, { when: { of: 'all', state: 'door', is: 'open', for: '10m' } }],
+    '値が境めを越えているあいだ、動かす': [{ 値の名前: 'temp', 境め: '28', 何を: 'fan', 'どうする': 'on', '終わったら': 'off', 変える相手: 'all' }, { steps: [{ desired: { to: 'all', set: { fan: 'on' } } }], after: [{ desired: { to: 'all', set: { fan: 'off' } } }] }],
+    '何か起きたら、ほかの端末を変える': [{ 'できごとの名前': 'press', 何を: 'led', 'どうする': 'true', 変える相手: 'all' }, { when: { of: 'all', event: 'press' }, steps: [{ desired: { to: 'all', set: { led: true } } }] }],
+    '決まった時刻に、状態を変える': [{ 時刻: '07:30', 何を: 'led', 'どうする': 'on', 変える相手: 'all' }, { when: { at: '07:30' } }],
+    '決まった時刻に、指示を送る': [{ 時刻: '22:00', 指示の名前: 'close', 変える相手: 'all' }, { steps: [{ command: { to: 'all', name: 'close' } }] }],
+    '外から届いたら、知らせる': [{ 知らせの文: '{{data.what}}' }, { when: { hook: true }, steps: [{ notify: { text: '{{data.what}}' } }] }],
+    'スマホが着いた・出たら、状態を変える': [{ 場所の名前: '家', 何を: 'led', 'どうする': 'on', 変える相手: 'all' }, { when: { hook: 'automation', place: '家', event: 'arrived' } }],
+  };
+  await choose(make, '形', { label: '値が境めを越えたら、知らせる' });
+  await press(make, '作る'); await page.getByText('埋めてください: 値の名前').waitFor(); // a blank left empty is said, and nothing is made
+  for (const [shape, [blanks, is]] of Object.entries(shapes)) {
+    await choose(make, '形', { label: shape });
+    for (const [label, value] of Object.entries(blanks)) { if (label === '変える相手') await choose(make, label, value); else await fill(make, label, value); }
+    await press(make, 'JSON で見る');
+    await page.waitForFunction((n) => document.querySelector('details textarea').value.includes(n), shape);
+    const made = JSON.parse(await draft.inputValue());
+    for (const [k, v] of Object.entries(is)) assert.deepEqual(made[k], v, shape);
+    await press(make, '作る');
+    await page.getByRole('heading', { name: new RegExp(shape) }).waitFor();
+    await tab('Workflow'); await box('Workflow').getByRole('link', { name: shape }).waitFor();
+  }
+});
+
+step('one is tried on what already happened, then kept; it runs, tells, and its trace can be read', async () => {
+  await tab('Workflow');
+  const make = box('よくある形から作る');
+  await make.getByText('設定を書く（JSON）').click();
+  await page.locator('details textarea').fill(JSON.stringify({ name: '暑い', when: { of: ['家'], point: 'temp', above: 22 }, steps: [{ notify: { text: '台所が暑い' } }] }));
+  await press(make, '保存');
+  await page.getByRole('heading', { name: '暑い' }).waitFor();
+  await press(page.locator('main'), 'いつ始まっていたか、試す');
+  await page.getByText('この7日なら、1 回、始まっていました。').waitFor();
+  await post(thermo, { now: { temp: 31 } });
+  await tab('見わたす'); await box('知らせ').getByText('台所が暑い').waitFor();
+  await tab('Workflow'); await box('Workflow').getByRole('link', { name: '暑い', exact: true }).click();
+  await page.getByText('知らせた', { exact: true }).waitFor();
+  await tab('できごと'); await box('できごと').getByText('はじめて話した').first().waitFor();
+});
+
+step('a Board is drawn, and drawn again when a value changes', async () => {
+  await tab('見せる');
+  const add = box('値を、端末の画面に出す');
+  await fill(add, '名前', '温度'); await fill(add, '値の名前', 'temp'); await press(add, '出す');
+  await page.getByText('埋めてください: 出す相手').waitFor();
+  await choose(add, '出す相手', 'all'); await press(add, '出す');
+  await box('温度').getByText('31', { exact: true }).waitFor();
+  await post(thermo, { now: { temp: 27.5 } });
+  await box('温度').getByText('27.5', { exact: true }).waitFor();
+});
+
+step('a file is put here and given to all; who has it is seen by its name', async () => {
+  await tab('動かす'); const files = box('ファイル');
+  await files.locator('input[type=file]').setInputFiles({ name: '冬の絵.png', mimeType: 'image/png', buffer: Buffer.from('a picture') });
+  await files.getByRole('link', { name: '冬の絵.png' }).waitFor(); assert.equal(await files.getByLabel('何として').inputValue(), 'image');
+  await press(files, '配る'); await page.getByText('埋めてください: 相手').waitFor();
+  await choose(page, '相手', 'all'); await press(files, '配る'); await page.getByText('できました。 2 台').waitFor();
+  const { image } = (await post(fan, {})).desired; assert.equal(await (await fetch(`http://localhost:${PORT}/${fan}/${image}`)).text(), 'a picture');
+  await post(fan, { state: { image } }); await choose(page, '相手', 'all'); await page.getByText('image: \u2014 \u2192 冬の絵.png').waitFor();
+  assert.equal(await files.getByRole('button', { name: '消す' }).count(), 0, 'it stays as long as somebody should have it');
+  const [down] = await Promise.all([page.waitForEvent('download'), files.getByRole('link', { name: '冬の絵.png' }).click()]); assert.equal(down.suggestedFilename(), '冬の絵.png');
+  await box('言ってあること').getByRole('row', { name: /image: 冬の絵.png/ }).getByRole('button', { name: '取り消す' }).click();
+  await press(files, '消す'); await files.getByRole('link', { name: '冬の絵.png' }).waitFor({ state: 'detached' });
+  await post(fan, { state: { image: null } });
+  // A program goes out little by little, unless somebody wants it otherwise.
+  await files.locator('input[type=file]').setInputFiles({ name: 'v2.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('a program') });
+  await files.getByRole('link', { name: 'v2.bin' }).waitFor(); assert.deepEqual([await files.getByLabel('何として').inputValue(), await files.getByLabel('少しずつ広げる').isChecked()], ['program', true]);
+  await choose(page, '相手', 'all'); await press(files, '配る'); const going = files.getByRole('row', { name: /program: v2.bin/ }); await going.getByText('0 / 2').waitFor();
+  const [one, other] = (await Promise.all([fan, thermo].map(async (k) => [k, (await post(k, {})).desired.program]))).sort((a, b) => (b[1] ?? '').localeCompare(a[1] ?? '')); assert.ok(one[1] && !other[1], 'one of the two');
+  await post(one[0], { state: { program: one[1] } }); await going.getByText('1 / 2').waitFor(); await going.getByText(/次は/).waitFor();
+  await going.getByRole('button', { name: '取り消す' }).click(); await going.waitFor({ state: 'detached' }); assert.equal((await post(one[0], { state: { program: null } })).desired.program, undefined);
+  await press(files, '消す'); await files.getByRole('link', { name: 'v2.bin' }).waitFor({ state: 'detached' });
+});
+
+step('what is marked "only by hand": a person is asked once more, and it is done only after a yes', async () => {
+  await tab('動かす');
+  const marks = box('人の手だけ');
+  await marks.getByText('印を付ける').click(); await choose(marks, '相手', 'device'); await choose(marks, '端末', { label: '台所の扇' });
+  await fill(marks, '指示の名前か、状態の項目', 'fan'); await press(marks, '足す');
+  await marks.getByRole('cell', { name: 'fan' }).waitFor();
+  asked = []; yes = false;
+  const lasting = box('こうなっていてほしい'), say = async () => { await choose(page, '相手', 'all'); await fill(lasting, '何を', 'fan'); await fill(lasting, '値', 'low'); await press(lasting, '決める'); };
+  const was = (await post(fan, {})).desired.fan;
+  await say(); await page.waitForTimeout(500); assert.deepEqual([asked.length, (await post(fan, {})).desired.fan], [1, was], 'they thought better of it');
+  yes = true; await press(lasting, '決める'); await page.getByText('できました。 2 台').waitFor();
+  assert.deepEqual((await post(fan, {})).desired, { fan: 'low' }); assert.match(asked[0], /「人の手だけ」の印が付いています: fan → すべて/); assert.equal(asked.length, 2);
+  await tab('端末'); await box('端末').getByRole('link', { name: '台所の扇' }).click(); await box('端末が伝えた、いまの状態').getByText('人の手だけ').waitFor();
+});
+
+step('values of two devices are laid over each other; one is laid over the time before', async () => {
+  await post(fan, { now: { temp: 24 } });
+  await tab('値'); await page.getByText('重ねて比べる').click();
+  const over = page.locator('details[open]'); await press(over, '台所の温度計'); await press(over, '比べる'); await page.getByText('2つ以上、選んでください').waitFor();
+  await press(over, '台所の扇'); await press(over, '比べる');
+  await page.getByRole('heading', { name: 'temp' }).waitFor();
+  assert.deepEqual((await page.locator('.legend').innerText()).split(/\s*\n\s*/).sort(), ['台所の扇', '台所の温度計']); assert.equal(await page.locator('svg.graph path.line').count(), 2);
+  await post(fan, { now: { temp: 19 } }); await box('いまの値').getByText('19', { exact: true }).waitFor();
+  await page.getByRole('link', { name: '1か月' }).click(); await page.locator('svg.graph').waitFor({ state: 'attached' });
+  await tab('値'); await page.getByText('重ねて比べる').waitFor(); await box('値').getByRole('link', { name: '台所の温度計' }).click();
+  await page.getByRole('heading', { name: '台所の温度計' }).waitFor(); await page.getByRole('link', { name: '1か月' }).click(); await page.getByRole('link', { name: '1年前と重ねる' }).click();
+  await page.getByText('そのころの値は、ありません。').waitFor(); await page.locator('svg.graph').waitFor({ state: 'attached' });
+});
+
+step('settings of the place and of everything: a clock, a key for a program, a host, a Secret, the way out', async () => {
+  await tab('この場所');
+  await fill(box('設定'), 'この場所の時計（タイムゾーン）', 'Mars/Base'); await press(box('設定'), '保存');
+  await page.getByText('タイムゾーンは Asia/Tokyo のように書きます').waitFor();
+  await fill(box('設定'), 'この場所の時計（タイムゾーン）', 'Asia/Tokyo'); await press(box('設定'), '保存'); await page.getByText('できました。').waitFor();
+  await fill(box('自分のプログラム用の鍵'), '名前', '壁の画面'); await press(box('自分のプログラム用の鍵'), '足す');
+  const address = await page.locator('.once pre').innerText();
+  assert.equal((await (await fetch(address)).json()).devices.length, 2);
+  await tab('全体');
+  const outside = box('ほかのサービス');
+  await fill(outside, 'あて先（api.example.com）', 'api.example.com'); await press(outside, '認める'); await outside.getByRole('cell', { name: 'api.example.com' }).waitFor();
+  await fill(outside, 'Secret の名前', 'plug_token'); await fill(outside, 'Secret の中身', 'tok-98765'); await press(outside, '預ける'); await outside.getByRole('cell', { name: 'plug_token' }).waitFor();
+  assert.ok(!(await page.content()).includes('tok-98765'));
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: '全部を書き出す' }).click()]);
+  assert.match(download.suggestedFilename(), /^export-\d{4}-\d\d-\d\d\.ndjson$/);
+  errors = errors.filter((e) => !/status of 400/.test(e)); // that was the clock on Mars
+  nothingWrong();
+});
+
+step('someone is let into one place: they see only that, and only what they may do; and are out at once', async () => {
+  await tab('全体');
+  await fill(box('場所（Namespace）'), '名前', '離れ'); await press(box('場所（Namespace）'), '場所を足す');
+  await page.getByRole('combobox', { name: '場所（Namespace）' }).getByText('離れ').waitFor({ state: 'attached' });
+  const light = await added('離れの灯り'); await post(light, { state: { light: 'off' } });
+  await tab('全体');
+  const people = box('招いた人');
+  await people.getByText('招く', { exact: true }).first().click();
+  const form = people.locator('details'); await fill(form, '名前', 'カイ'); await choose(form, 'Main', ''); await choose(form, '離れ', 'use'); await press(form, '招く');
+  await people.getByText('招待中（まだ入っていない）').waitFor();
+  const link = await page.locator('.once pre').innerText(); assert.match(link, /#invite=[\w-]{40,}$/);
+
+  const kai = await person({ viewport: { width: 390, height: 800 } });
+  await kai.goto(link); await kai.getByRole('button', { name: '自分のパスキーを作る' }).click();
+  await kai.getByRole('navigation').waitFor();
+  assert.deepEqual(await kai.getByRole('navigation').getByRole('link').allInnerTexts(), ['見わたす', '端末', '値', '動かす', 'Workflow', '見せる', 'できごと', '全体'], 'no settings of the place');
+  assert.equal(await kai.getByRole('combobox').count(), 0, 'and no word of another place');
+  await tab('端末', kai); await box('端末', kai).getByRole('link', { name: '離れの灯り' }).waitFor();
+  assert.equal(await kai.getByText('台所の温度計').count(), 0); assert.equal(await box('端末を足す', kai).count(), 0);
+  await tab('動かす', kai); await choose(kai, '相手', 'all');
+  await fill(box('こうなっていてほしい', kai), '何を', 'light'); await fill(box('こうなっていてほしい', kai), '値', 'on'); await press(box('こうなっていてほしい', kai), '決める');
+  await box('言ってあること', kai).getByText('light: on').waitFor();
+  assert.deepEqual((await post(light, {})).desired, { light: 'on' });
+  assert.ok(await kai.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing is wider than the phone');
+  await tab('全体', kai); await box('パスキー', kai).waitFor();
+  for (const title of ['更新', 'データ', '招いた人', 'ほかのサービス']) assert.equal(await box(title, kai).count(), 0, title);
+  await choose(page, 'カイ · 離れ', 'see'); await page.getByText('できました。').waitFor();
+  await kai.reload(); await kai.getByRole('navigation').waitFor(); await tab('動かす', kai); await box('言ってあること', kai).waitFor();
+  assert.equal(await box('こうなっていてほしい', kai).count(), 0, 'who may only look is not offered more');
+  await choose(people, 'カイ · 離れ', '');
+  await kai.getByText('まだ、入れる場所がありません。').waitFor(); // told by the place: nothing was pressed here
+  await kai.context().close();
+  nothingWrong();
+});

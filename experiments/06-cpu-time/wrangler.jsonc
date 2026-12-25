@@ -1,0 +1,13 @@
+{
+  // The real name is random and given when deploying (--name), so the address cannot be read from this file.
+  "name": "check-06-cpu-time",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  // Keeps one line per request in Workers Logs, with the processor time Cloudflare measured.
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "BENCH", "class_name": "Bench" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bench"] }]
+}

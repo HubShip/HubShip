@@ -1,0 +1,14 @@
+node_modules/
+.wrangler/
+.dev.vars
+.check/
+release/out/
+.site/
+.demo/
+.arduino/
+.venv/
+build/
+__pycache__/
+.pytest_cache/
+.env
+experiments/*/result*.json

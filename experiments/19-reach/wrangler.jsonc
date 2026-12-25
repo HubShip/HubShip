@@ -1,0 +1,11 @@
+{
+  // The real name is random and given when deploying (--name), so the address cannot be read from this file.
+  "name": "check-19-reach",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "CELL", "class_name": "Cell" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cell"] }]
+}

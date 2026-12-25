@@ -1,0 +1,12 @@
+{
+  // The real name is random and given when deploying (--name), so the address cannot be read from this file.
+  "name": "check-08-free-limits",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  // No Workers Logs here: millions of messages would use up the free allowance for logs.
+  "durable_objects": { "bindings": [{ "name": "METER", "class_name": "Meter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meter"] }]
+}

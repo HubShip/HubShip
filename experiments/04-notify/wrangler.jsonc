@@ -1,0 +1,10 @@
+{
+  "name": "check-04-notify",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Push services ask for a way to reach the sender: a mailto: or https: address. This one is a placeholder.
+  "vars": { "CONTACT": "mailto:webpush@example.com" },
+  "durable_objects": { "bindings": [{ "name": "OWNER", "class_name": "Owner" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Owner"] }]
+}

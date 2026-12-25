@@ -1,0 +1,15 @@
+{
+  "name": "check-01-device-object",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // How long a device may stay silent before it counts as offline. The check overrides it with --var.
+  "vars": { "SILENCE_MS": "180000" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DEVICE", "class_name": "Device" },
+      { "name": "REGISTRY", "class_name": "Registry" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Device", "Registry"] }]
+}

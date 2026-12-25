@@ -1,0 +1,10 @@
+{
+  // The owner's repository holds settings only. dist/ is filled by update.mjs with the files it has checked.
+  "name": "check-05-update",
+  "main": "dist/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Upload the checked file as it is. Without this, wrangler would rebuild it, and the code that runs
+  // would no longer be byte for byte the code that was signed.
+  "no_bundle": true
+}

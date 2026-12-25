@@ -1,0 +1,115 @@
+// The entrance. Everything from outside arrives here, and almost all of it gets the same answer: nothing here.
+//
+// There are two doors, each a long random first part of the path, made at install. The product keeps only
+// their hashes, so reading its settings does not give a door away.
+//   /<door>/...     the owner's screen. Getting in still needs a passkey.
+//   /<updater key>  for the owner's updater: which version answers, and what the owner allowed. Read only.
+// And one address for each device, each Workflow that listens to the outside, and each program of the owner's own:
+// /<key> (place/road.js). A key carries a mark that only this installation can make, so a made-up one is turned away
+// here, before any Object is woken for it.
+// A wrong path, a path without a door, and plain HTTP all look the same from outside, and none of them
+// reaches an Object.
+import { isQuota, untilReset } from './budget.js';
+import { same, sha256hex } from './bytes.js';
+import { Home } from './home.js';
+import { LARGEST } from './place/files.js';
+import { Place } from './place/place.js';
+import { program, road } from './place/road.js';
+import { APP_CSS, APP_JS, PAGE, SW_JS } from './screen.js';
+
+export { Home, Place };
+
+const nothing = () => new Response('not found\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+
+// The page may load only its own two files and talk only to its own address. The door is part of the address,
+// so no address is ever passed on to another site.
+const GUARD = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store',
+};
+const file = (body, type) => new Response(body, { headers: { 'Content-Type': type, ...GUARD } });
+
+const isHash = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
+
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url);
+      // Plain HTTP reaches a Worker as it is; whatever was in it has already crossed the network in the clear.
+      // LOCAL is for working on the product on one's own machine, and is never set by an install.
+      if (url.protocol !== 'https:' && env.LOCAL !== '1') return nothing();
+      // Installed without doors of its own: closed to everyone.
+      if (!isHash(env.DOOR_HASH) || !isHash(env.UPDATER_HASH)) return nothing();
+
+      const [, first, ...rest] = url.pathname.split('/');
+      if (first?.includes('.')) return rest.length ? await program(request, env, first, rest.join('/'), Object.fromEntries(url.searchParams), nothing) : await road(request, env, first, nothing);
+      if (!/^[A-Za-z0-9_-]{32,128}$/.test(first ?? '')) return nothing();
+      const hash = await sha256hex(first);
+      const home = () => env.HOME.getByName('home');
+
+      if (same(hash, env.UPDATER_HASH)) {
+        if (request.method !== 'GET' || rest.length) return nothing();
+        return Response.json(await home().status(), { headers: { 'Cache-Control': 'no-store' } });
+      }
+      if (!same(hash, env.DOOR_HASH)) return nothing();
+
+      const path = rest.join('/');
+      if (request.method === 'GET') {
+        if (!rest.length) return new Response(null, { status: 302, headers: { Location: `/${first}/`, ...GUARD } }); // the page finds its files next to it
+        if (path === '') return file(PAGE, 'text/html; charset=utf-8');
+        if (path === 'app.js') return file(APP_JS, 'text/javascript; charset=utf-8');
+        if (path === 'app.css') return file(APP_CSS, 'text/css; charset=utf-8');
+        if (path === 'sw.js') return file(SW_JS, 'text/javascript; charset=utf-8');
+      }
+      if (!path.startsWith('api/') || !['GET', 'POST'].includes(request.method)) return nothing();
+
+      // A page that stays open hears at once what happens in a place.
+      const live = /^api\/namespaces\/([\w-]+)\/live$/.exec(path);
+      if (live) {
+        const who = request.headers.get('Upgrade') === 'websocket' && await home().live({ cookie: request.headers.get('Cookie'), origin: url.origin, requestOrigin: request.headers.get('Origin'), ns: live[1] });
+        return who ? env.PLACE.getByName(live[1]).fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-Screen': who } })) : nothing();
+      }
+
+      let body = null;
+      if (request.method === 'POST' && path === 'api/import') body = request.body; // it may be large: it flows through
+      else if (request.method === 'POST' && /^api\/namespaces\/[\w-]+\/files$/.test(path)) { // a file as it is
+        if (!(Number(request.headers.get('Content-Length') ?? NaN) <= LARGEST)) return Response.json({ error: 'too large' }, { status: 413, headers: GUARD });
+        body = await request.arrayBuffer();
+      }
+      else if (request.method === 'POST') {
+        const text = await request.text();
+        if (text.length > 100_000) return Response.json({ error: 'too large' }, { status: 413, headers: GUARD });
+        try { body = text ? JSON.parse(text) : {}; } catch { return Response.json({ error: 'not JSON' }, { status: 400, headers: GUARD }); }
+      }
+      const out = await home().screen({
+        method: request.method,
+        path: path.slice(4),
+        body,
+        query: Object.fromEntries(url.searchParams),
+        cookie: request.headers.get('Cookie'),
+        origin: url.origin,
+        host: url.hostname,
+        requestOrigin: request.headers.get('Origin'),
+      });
+      const headers = new Headers(GUARD);
+      if (out.cookie) headers.set('Set-Cookie', out.cookie);
+      if (out.download !== undefined) {
+        headers.set('Content-Type', out.type ?? 'application/x-ndjson; charset=utf-8');
+        headers.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(out.file ?? `export-${new Date().toISOString().slice(0, 10)}.ndjson`)}`);
+        return new Response(out.download, { status: out.status, headers });
+      }
+      return Response.json(out.body, { status: out.status, headers });
+    } catch (e) {
+      console.error('entrance', e.message);
+      // Past a door, with the day's free allowance used up: say so, and when to come back, so that devices
+      // wait instead of knocking. (A path without a door never gets this far: it has its answer already.)
+      if (isQuota(e)) {
+        const retry = untilReset();
+        return Response.json({ error: 'quota', retry }, { status: 503, headers: { 'Retry-After': String(retry), 'Cache-Control': 'no-store' } });
+      }
+      return nothing();
+    }
+  },
+};

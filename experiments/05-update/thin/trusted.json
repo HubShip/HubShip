@@ -1,0 +1,4 @@
+{
+  "releases": "https://releases.example.com/product",
+  "keys": ["(the distributor's public key goes here; a second one can be listed while keys are changed)"]
+}

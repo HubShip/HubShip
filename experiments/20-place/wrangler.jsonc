@@ -1,0 +1,11 @@
+{
+  // The real name is random and given when deploying (--name), so the address cannot be read from this file.
+  "name": "check-20-place",
+  "main": "src/account.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "PLACE", "class_name": "Place" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Place"] }]
+}

@@ -1,0 +1,13 @@
+{
+  // The real name is random and given when deploying (--name), so the address cannot be read from this file.
+  "name": "check-03-flow-as-settings",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "THING", "class_name": "Thing" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Thing"] }],
+  // Only the "workflows" way uses this. One class runs every flow.
+  "workflows": [{ "name": "check-03-flow", "binding": "FLOW", "class_name": "FlowRunner" }]
+}

@@ -1,0 +1,173 @@
+"""The Python library against the product on this machine, by both roads.  uv run pytest"""
+import json
+import os
+import time
+
+import pytest
+from hubship import Device, join
+
+NS = "namespaces/main/"
+
+
+@pytest.fixture
+def add(stage):
+    def _(name, **more):
+        made = stage.call(NS + "devices", {"name": name, **more})
+        return made["id"], made.get("key")
+    return _
+
+
+def spin(device, seconds, until=lambda: False):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not until():
+        device.loop()
+        time.sleep(0.02)
+
+
+def values(stage, id):
+    set_ = stage.call(NS + "devices/" + id)["dataset"]
+    return [p[1] for p in stage.call(f"{NS}datasets/{set_}/points?name=temp")["points"]]
+
+
+def dressed(address):
+    ran, wanted, log = [], [], []
+    device = Device(address, log=lambda *a: log.append(" ".join(map(str, a))))
+    device.on_desired(wanted.append)
+
+    @device.on_command("open")
+    def _(args):
+        ran.append(args)
+        return "opened"
+
+    device.state({"fw": "2"})
+    device.measured({"temp": 20})
+    device.event("boot", {"why": "power"})
+    return device, ran, wanted, log
+
+
+def ordered(stage, id):
+    stage.call(NS + "desired", {"to": id, "set": {"led": "on", "every": 1}})
+    return stage.call(NS + "commands", {"to": id, "name": "open", "args": {"sec": 2}})["id"]
+
+
+def seen(stage, id, first, second, ran):
+    view = stage.call(NS + "devices/" + id)
+    assert ran == [{"sec": 2}], "once"
+    assert view["state"] == {"fw": "2"}
+    results = {c["id"]: c.get("result") for c in view["commands"]}
+    assert (results[first], results[second]) == ('"opened"', '"no such command"')
+    boots = [e for e in view["events"] if e["type"] == "boot"]
+    assert [e["data"] for e in boots] == [{"why": "power"}]
+    assert values(stage, id) == [20, 21]
+
+
+def test_connected(stage, add):
+    id, key = add("connected")
+    first = ordered(stage, id)
+    device, ran, wanted, log = dressed(f"{stage.ws}/{key}")
+    spin(device, 5, lambda: ran and not device._events)
+    assert device.connected and device.every == 1 and wanted[0] == {"led": "on"}
+    device.measured({"temp": 21})
+    second = stage.call(NS + "commands", {"to": id, "name": "nothing-like-it"})["id"]
+    stage.call(NS + "desired", {"to": id, "set": {"led": "off"}})
+    started = time.monotonic()
+    spin(device, 5, lambda: wanted[-1] == {"led": "off"})
+    assert time.monotonic() - started < 0.9, "told at once, not at the next beat"
+    spin(device, 2)
+    seen(stage, id, first, second, ran)
+
+    # The owner gives it a new key: the line is cut, and the old key is refused from then on.
+    stage.call(f"{NS}devices/{id}/key", {})
+    spin(device, 5, lambda: device.problem == "refused: is the key right?")
+    assert device.problem == "refused: is the key right?" and any(l.startswith("line dropped 4001") for l in log), log
+    device.close()
+
+
+def test_now_and_then_and_over_a_pause_of_the_program(stage, add):
+    id, key = add("now and then")
+    first = ordered(stage, id)
+    device, ran, wanted, _ = dressed(f"{stage.http}/{key}")
+    assert device.visit() and (device.every, device.wait) == (1, 1) and wanted[0] == {"led": "on"}
+    second = stage.call(NS + "commands", {"to": id, "name": "nothing-like-it"})["id"]
+    device.measured({"temp": 21})
+    assert device.visit()
+    seen(stage, id, first, second, ran)
+
+    # It could not get through, and the program ended. The next one goes on where it was.
+    device._port = 9
+    device.measured({"temp": 22})
+    device.event("late")
+    assert not device.visit() and device.problem == "no answer"
+    kept = json.loads(json.dumps(device.saved()))
+    time.sleep(1)
+    after = Device(f"{stage.http}/{key}")
+    after.restore(kept)
+    after.measured({"temp": 23})
+    assert after.visit()
+    assert values(stage, id) == [20, 21, 22, 23]
+    late = next(e for e in stage.call(NS + "devices/" + id)["events"] if e["type"] == "late")
+    assert time.time() - late["at"] >= 1, "it is told when it happened, not when it got through"
+
+    stage.call(f"{NS}devices/{id}/key", {})
+    assert not after.visit() and after.problem == "refused: is the key right?"
+
+
+def test_a_relay_speaks_for_those_behind_it(stage, add):
+    relay, key = add("relay")
+    device = Device(f"{stage.http}/{key}")
+    c1, opened = device.behind("c1"), []
+    c1.on_command("open", opened.append)
+    c1.on_measure(lambda: {"temp": 5})
+    c1.state({"door": "closed"})
+    assert device.visit()
+    child = next(d for d in stage.call(NS + "devices")["devices"] if d["via"] == relay)
+    assert child["waiting"], "listed, and waiting for a yes"
+    stage.call(f"{NS}devices/{child['id']}/approve", {})
+    assert device.visit()
+    stage.call(NS + "commands", {"to": child["id"], "name": "open", "args": 7})
+    assert device.visit()
+    view = stage.call(NS + "devices/" + child["id"])
+    assert opened == [7] and view["commands"][0]["done"] and view["state"] == {"door": "closed"}
+    assert set(values(stage, child["id"])) == {5}
+
+
+def test_joining(stage):
+    made = stage.call(NS + "joining", {"many": 1, "hours": 1, "tags": ["new"]})
+    got = join(f"{stage.http}/{made['key']}", "serial-1", "the new one")
+    assert Device(f"{stage.http}/{got['key']}").visit()
+    assert join(f"{stage.http}/{made['key']}", "serial-2") is None, "one was let in, not two"
+    assert [d["name"] for d in stage.call(NS + "devices")["devices"] if d["tags"] == ["new"]] == ["the new one"]
+
+
+def test_a_mistake_in_the_program_does_not_take_the_line_down(stage, add):
+    id, key = add("clumsy")
+    ordered(stage, id)
+    device, log = Device(f"{stage.http}/{key}", log=lambda *a: log.append(a[0])), []
+    device.on_desired(lambda want: 1 / 0)
+    device.on_measure(lambda: [][1])
+    device.on_command("open", lambda args: 1 / 0)
+    assert device.visit()
+    assert stage.call(NS + "devices/" + id)["commands"][0]["result"] == '"failed: division by zero"' and set(log) == {"measure", "desired"}
+
+
+@pytest.mark.parametrize("road", ["ws", "http"])
+def test_a_file_it_should_have(stage, add, road):
+    id, key = add("wall " + road)
+    data = os.urandom(200_000)
+    name = stage.file(NS, "winter.png", data)
+    stage.call(NS + "desired", {"to": id, "set": {"image": name, "sound": name, "other": "x"}})
+    got, log = [], []
+    device = Device(f"{getattr(stage, road)}/{key}", log=lambda *a: log.append(a))
+    device.on_file("image", got.append)
+    device.on_file("sound", lambda data: 1 / 0)
+    device.on_file("other", got.append)
+    if road == "ws":
+        spin(device, 15, lambda: got and not device._awaiting and not device._soon)
+        device.close()
+    else:
+        assert device.visit() and device.visit()
+    assert got == [data], "once, and whole"
+    assert stage.call(NS + "devices/" + id)["state"] == {"image": name}, "what went wrong is not said to be there"
+    assert [a[:2] for a in log if a[0] == "file"] == [("file", "sound")], "and is not tried again at once"
+    with pytest.raises(OSError):
+        device.file("x" + "0" * 32)

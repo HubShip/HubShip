@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=4 test/*.test.mjs",
+    "dev": "cd core && wrangler dev",
+    "build": "node release/build.mjs",
+    "demo": "node tools/demo.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "wrangler": "4.177.0"
+  }
+}

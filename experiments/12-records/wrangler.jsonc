@@ -1,0 +1,9 @@
+{
+  // Runs on this machine only (wrangler dev). Nothing here is deployed.
+  "name": "check-12-records",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "RECORDER", "class_name": "Recorder" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Recorder"] }]
+}
