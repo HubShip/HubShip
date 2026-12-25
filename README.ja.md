@@ -50,6 +50,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/design-options.ja.md](docs/design-options.ja.md) | **本設計の材料。** いろいろな作り方を試した結果と、すすめる形 |
 | [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。作りについて、決まったことだけ。形、使う相手、費用、守ること、言葉、進め方 |
 | [docs/vision-options.ja.md](docs/vision-options.ja.md) | 作り方の案。決まっていないもの。渡すもの、土台、言葉、守り、更新、段階、先に確かめたこと |
+| [docs/guide/tour.ja.md](docs/guide/tour.ja.md) | はじめから終わりまで（下書き）。できあがった姿を、使う人の手順として先に書いたもの。決まっていないところは【未定】 |
 | [docs/guide/install.ja.md](docs/guide/install.ja.md)、[phone.ja.md](docs/guide/phone.ja.md) | 使う人向けの手順の下書き。置く、スマホをきっかけにする |
 | [docs/research/cloudflare.ja.md](docs/research/cloudflare.ja.md) | Cloudflare の強み、弱み、無料枠 |
 | [docs/research/scope.ja.md](docs/research/scope.ja.md) | すでにあるもの、完成品を配ると背負うもの |
@@ -78,6 +79,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-26-temporary-place.ja.md](docs/research/check-26-temporary-place.ja.md) | 確かめ 26 の結果。配る側が、Cloudflare の仮のアカウントに HubShip のワーカーを置き、引き取りのリンクを渡す道。置くところまで |
 | [docs/research/check-27-app.ja.md](docs/research/check-27-app.ja.md) | 確かめ 27 の結果。Node を中に入れたアプリから、置いたあとの世話（見る、更新する、戻す、合言葉を作り直す、消す）ができるか |
 | [docs/research/check-28-fewer-counts.ja.md](docs/research/check-28-fewer-counts.ja.md) | 確かめ 28 の結果。値を見るときに入口を使う回数を、まとめて聞く・つないだ線で聞く、で減らせるか |
+| [docs/research/guide-fit.ja.md](docs/research/guide-fit.ja.md) | ガイドの手順の1つずつに、いまの仮の実装が入るかを見た。形が違うところと、決まっていないこと |
 | [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントに HubShip のワーカーを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
 
 ## フォルダ
