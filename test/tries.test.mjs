@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { levelOf } from '../core/src/place/api.js';
 import { nextTime } from '../core/src/place/flowdef.js';
-import { isSet, mf, open, post, until } from './place-stage.mjs';
+import { base, inside, isSet, mf, open, post, until } from './place-stage.mjs';
 
 after(() => mf.dispose());
 const read = async (p, set, name, query = {}) => { const t = await p.time(); return p.get(`datasets/${set}/points`, { name, from: t - 3 * 86400 + 7200, to: t + 60, ...query }); };
@@ -98,5 +98,21 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     await post(key, { text: 'hello', user: 'someone' }); await post(key, { text: 'cool', user: 'someone' });
     assert.ok(await isSet(air, 'mode', 'cool')); assert.ok(await until(async () => (await p.trace(f)).length === 2));
     assert.deepEqual((await p.trace(f)).map((r) => r.status).sort(), ['complete', 'stopped']);
+  });
+
+  // ---- a picture from a device ----
+  it('door: a picture the device took is handed in as it is; its State names the newest, a Workflow tells, another device can take it, and only the last ten stay', async () => {
+    const p = await open(), cam = await p.device('door'), panel = await p.device('panel');
+    await p.flow({ name: 'someone is there', when: { of: cam.id, event: 'file' }, steps: [{ notify: { text: '{{device}} took a picture ({{data.size}} bytes)' } }] });
+    const shot = (n, size = 2000, name = 'visitor') => fetch(`${base}/${cam.key}/file?name=${name}`, { method: 'POST', body: new Uint8Array(size).fill(n) });
+    const first = await (await shot(1)).json(); assert.match(first.file, /^x[0-9a-f]{32}$/);
+    assert.equal((await p.get(`devices/${cam.id}`)).state.visitor, first.file); assert.deepEqual(await p.told(), ['door took a picture (2000 bytes)']);
+    const back = new Uint8Array(await (await fetch(`${base}/${panel.key}/${first.file}`)).arrayBuffer()); assert.equal(back.length, 2000); assert.ok(back.every((b) => b === 1), 'a screen in the house takes it like any file');
+    for (let n = 2; n <= 12; n++) assert.equal((await shot(n)).status, 200);
+    const files = (await p.get('files')).files.filter((f) => f.src === cam.id); assert.equal(files.length, 10); assert.ok(!files.some((f) => f.id === first.file), 'the oldest went');
+    assert.equal((await p.get(`devices/${cam.id}`)).state.visitor, files.at(-1).id);
+    assert.equal((await shot(1, 300_001)).status, 404, 'too large is not taken'); assert.equal((await shot(1, 10, 'Bad%20Name')).status, 404);
+    const out = await inside(p.ns, 'out'), q = await open(); await inside(q.ns, 'into', out);
+    assert.deepEqual((await q.get('files')).files.map((f) => [f.id, f.name, f.src]), files.map((f) => [f.id, 'visitor', cam.id]), 'and they go along when the place is taken out and put back');
   });
 });

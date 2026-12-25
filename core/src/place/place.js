@@ -15,7 +15,7 @@ import { random, same as sameText, utf8 } from '../bytes.js';
 import { readPhone } from '../phone.js';
 import { inValue, outRow, schemaOf, shape } from '../shape.js';
 import { Boards } from './boards.js';
-import { Files } from './files.js';
+import { Files, LAST, MOST } from './files.js';
 import { FRESH, Flows } from './flows.js';
 import { brief, plain, taken, WORD } from './flowdef.js';
 import { Guards } from './guards.js';
@@ -62,6 +62,7 @@ const STEPS = [
     sql.exec('ALTER TABLE app ADD COLUMN ai INTEGER'); // 1: it speaks MCP, and may ask (agent.js)
     sql.exec('CREATE TABLE ask (id INTEGER PRIMARY KEY, at REAL, by TEXT, path TEXT, body TEXT, why TEXT, state TEXT, done REAL, who TEXT, answer TEXT)');
   },
+  (sql) => { sql.exec('ALTER TABLE file ADD COLUMN src TEXT'); }, // the device that handed the file in itself (a trial: docs/research/use-case-catalog.ja.md)
 ];
 const EXPORTED = ['about', 'device', 'guard', 'said', 'command', 'did', 'dataset', 'hours', 'flow', 'judge', 'run', 'trace', 'board', 'event', 'notice', 'app', 'file', 'part'], HERE = ['id', 'tidy', 'used', 'used told']; // about this very Object
 const TIED = { device: ['key', 'used'], flow: ['hook'], app: ['key'] }; // keys belong to the old address and stay behind
@@ -223,6 +224,21 @@ export class Place extends DurableObject {
     const f = this.files.all.get(name);
     if (!f || !(from < f.size) || (id !== null && (!this.#is(this.devices.get(id), hash) || !this.#calm(id)))) return null;
     return { name: f.name, size: f.size, body: this.files.stream(name, from) };
+  }
+  /** A device hands in a small file: a picture it took. It is kept like the files people put here. The device's State
+   *  names the newest one under the name the device gave ({ door: "x…" }), and an Event says that it came, so a
+   *  Workflow can tell. Of each name of each device the last few stay; one that is in use is not taken away. */
+  async put(id, hash, name, bytes) {
+    const d = this.devices.get(id), moved = d ? null : this.movedTo(id, hash);
+    if (moved) return { moved };
+    if (!this.#is(d, hash)) return null;
+    if (!this.#calm(id)) return { error: 'too many', retry: 60 };
+    const mine = [...this.files.all.values()].filter((f) => f.src === d.id && f.name === name);
+    for (const f of mine.slice(0, Math.max(0, mine.length - (LAST - 1)))) if (!this.files.uses(f.id).length) this.files.remove(f.id);
+    if (this.files.all.size >= MOST) return { error: 'no room for more files' };
+    const f = await this.files.add(name, bytes, d.id), answer = this.visit(d, { state: { [name]: f.id }, events: [{ type: 'file', data: { name, file: f.id, size: f.size } }] });
+    await this.after();
+    return { ...answer, file: f.id };
   }
   /** The road of a visit now and then. */
   async post(id, hash, message) {

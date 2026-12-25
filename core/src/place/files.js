@@ -8,15 +8,18 @@
 import { hex } from '../bytes.js';
 
 export const FILE = /^x[0-9a-f]{32}$/, LARGEST = 4_000_000, MOST = 50; // the program of a board with 4 MB fits
+export const HANDED = 300_000, LAST = 10; // what a device hands in itself (a picture it took): so large at most, and of each name the last few stay
 const ROW = 32_768, PART = 8000, PARTS = 16; // bytes in a row; bytes in a part, and parts for one question, at most
 
 export class Files {
   constructor(place) { this.place = place; }
   load() { this.all = new Map(this.place.run('SELECT * FROM file ORDER BY created').map((f) => [f.id, f])); }
-  async add(name, bytes) {
-    const id = `x${hex(await crypto.subtle.digest('MD5', bytes))}`, f = { id, name, size: bytes.byteLength, created: this.place.now() };
+  /** src: the device that handed it in itself; null: a person put it here. */
+  async add(name, bytes, src = null) {
+    const id = `x${hex(await crypto.subtle.digest('MD5', bytes))}`, f = { id, name, size: bytes.byteLength, created: this.place.now(), src };
     if (!this.all.has(id)) for (let n = 0; n * ROW < f.size; n++) this.place.run('INSERT OR REPLACE INTO part (file, n, data) VALUES (?, ?, ?)', id, n, bytes.slice(n * ROW, (n + 1) * ROW));
-    this.place.run('INSERT OR REPLACE INTO file (id, name, size, created) VALUES (?, ?, ?, ?)', id, f.name, f.size, f.created);
+    this.place.run('INSERT OR REPLACE INTO file (id, name, size, created, src) VALUES (?, ?, ?, ?, ?)', id, f.name, f.size, f.created, src);
+    this.all.delete(id); // the newest is the last
     this.all.set(id, f);
     return f;
   }

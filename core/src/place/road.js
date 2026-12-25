@@ -1,7 +1,8 @@
 // The roads from outside into a place: /<key>. What the key opens is in the key: one device, joining, one Workflow;
 // and /<key>/<path> for a program of the owner's own.
 // Whatever is wrong, the answer is the same as for a path that does not exist, and nothing is woken for a made-up key.
-import { FILE } from './files.js';
+import { FILE, HANDED } from './files.js';
+import { NAME } from './values.js';
 import { readKey } from './keys.js';
 const LARGEST = { d: 16_000, j: 1000, f: 64_000 };
 const said = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...(body.retry ? { 'Retry-After': String(body.retry) } : {}) } });
@@ -36,6 +37,14 @@ const OPEN = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
 export async function program(request, env, key, path, query, nothing) {
   const k = await readKey(env, key);
   if (k?.id[0] === 'd' && request.method === 'GET' && FILE.test(path)) return await file(request, env, k, path, nothing);
+  if (k?.id[0] === 'd' && request.method === 'POST' && path === 'file') { // a device hands in a small file, as it is: /<key>/file?name=door
+    const name = query.name ?? 'file';
+    if (!NAME.test(name) || !(Number(request.headers.get('Content-Length') ?? NaN) <= HANDED)) return nothing();
+    const bytes = await request.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > HANDED) return nothing();
+    const answer = await follow(env, k, (p, id) => p.put(id, k.hash, name, bytes));
+    return answer ? said(answer, answer.error === 'too many' ? 429 : answer.error ? 409 : 200) : nothing();
+  }
   if (k?.id[0] !== 'a') return nothing();
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...OPEN, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name', 'Access-Control-Max-Age': '86400' } });
   const ai = path === 'mcp', h = (n) => request.headers.get(n);

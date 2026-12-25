@@ -31,7 +31,7 @@ const nothing = () => new Response('not found\n', { status: 404 });
 export default {
   async fetch(request, env) {
     const [, first, ns, call] = new URL(request.url).pathname.split('/');
-    if (first !== 't') return ns ? program(request, env, first, ns, {}, nothing) : road(request, env, first, nothing);
+    if (first !== 't') return ns ? program(request, env, first, ns, Object.fromEntries(new URL(request.url).searchParams), nothing) : road(request, env, first, nothing);
     const o = ns === 'home' ? env.HOME.getByName('home') : env.PLACE.getByName(ns);
     try { return Response.json({ out: (await o[call](...(await request.json()).map((a) => (a?.$bytes === undefined ? a : inValue(a).buffer)))) ?? null }); } catch (e) { return Response.json({ threw: e.message }); }
   },
