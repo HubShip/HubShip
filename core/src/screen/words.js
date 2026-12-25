@@ -73,7 +73,7 @@ export const WORDS = {
 // The words of the page for looking at values (screen/view.js). Some are the same as on the owner's screen.
 const SAME = ['enter', 'failed', 'noKey', 'unsupported', 'noPlace', 'none', 'others', 'mean', 'meanDay', 'noValues'];
 const SEEN = {
-  en: { title: 'Values', today: 'Today', yesterday: 'Yesterday', days7: '7 days', days30: '30 days', days365: '1 year', day: 'A day', again: 'Ask again', live: 'live', apart: 'not connected', loading: 'Asking\u2026', place: 'Namespace', toOwner: 'Devices and settings' },
-  ja: { title: '値を見る', today: '今日', yesterday: '昨日', days7: '7日', days30: '30日', days365: '1年', day: '日を選ぶ', again: '取り直す', live: 'つながっています', apart: 'つながっていません', loading: '聞いています\u2026', place: '場所', toOwner: '端末と設定の画面へ' },
+  en: { title: 'Values', today: 'Today', yesterday: 'Yesterday', days7: '7 days', days30: '30 days', days365: '1 year', day: 'A day', again: 'Ask again', live: 'live', apart: 'not connected', loading: 'Asking\u2026', place: 'Namespace', toOwner: 'Devices and settings', asValue: 'Value', asSum: 'Sum', asRise: 'Rise of a count', total: 'sum of this span', risen: 'rose in this span', sumHour: 'sum of an hour', sumDay: 'sum of a day', riseHour: 'rise in an hour', riseDay: 'rise in a day' },
+  ja: { title: '値を見る', today: '今日', yesterday: '昨日', days7: '7日', days30: '30日', days365: '1年', day: '日を選ぶ', again: '取り直す', live: 'つながっています', apart: 'つながっていません', loading: '聞いています\u2026', place: '場所', toOwner: '端末と設定の画面へ', asValue: '値', asSum: '合計', asRise: '増えた分', total: 'この期間の合計', risen: 'この期間に増えた分', sumHour: '1時間の合計', sumDay: '1日の合計', riseHour: '1時間に増えた分', riseDay: '1日に増えた分' },
 };
 export const VIEW = Object.fromEntries(Object.entries(SEEN).map(([l, own]) => [l, { ...Object.fromEntries(SAME.map((k) => [k, WORDS[l][k]])), ...own }]));

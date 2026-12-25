@@ -148,6 +148,17 @@ export class Flows {
         if (kind === 'check') { if (!ok) return this.#end(r, 'stopped'); } else if (s[ok ? 'then' : 'else']?.length) { pos = [...pos, ok ? 'then' : 'else', 0]; continue; }
       } else if (kind === 'call') return this.#rest(r, pos, 'out', now + 60, r.tries); // begun by send(); the time is for when that is lost
       else if (kind === 'notify') { this.place.notify(f, fill(s.text, this.#about(f, r))); this.#note(r, name, 'told'); }
+      else if (kind === 'keep') {
+        // What came from outside is taken as what a device said: so it is kept, shown, judged and missed like any other.
+        const about = this.#about(f, r), found = (path) => { const [what, ...key] = path.split('.'); return about[what]?.[key.join('.')]; };
+        const d = typeof s.as === 'string' ? this.place.devices.get(s.as) : [...this.place.devices.values()].find((x) => x.name === String(found(s.as.name) ?? ''));
+        if (!d) return this.#end(r, 'failed', name, `no such device to keep it as${typeof s.as === 'string' ? '' : `: ${String(found(s.as.name) ?? '?').slice(0, 60)}`}`);
+        const number = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
+        const values = Object.fromEntries(Object.entries(s.values ?? {}).map(([k, path]) => [k, number(found(path))]).filter(([, v]) => Number.isFinite(v)));
+        const state = Object.fromEntries(Object.entries(s.state ?? {}).map(([k, path]) => [k, found(path)]).filter(([, v]) => v !== undefined && v !== null));
+        this.place.visit(d, { ...(Object.keys(values).length ? { now: values } : {}), ...(Object.keys(state).length ? { state } : {}) });
+        this.#note(r, name, `kept as ${d.name}: ${[...Object.keys(values), ...Object.keys(state)].join(', ') || 'nothing was there'}`);
+      }
       else {
         const to = s.to === 'this' ? r.device : s.to;
         if (!to) return this.#end(r, 'failed', name, 'there is no "this": no device started it');

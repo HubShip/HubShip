@@ -97,7 +97,7 @@ step('someone invited to look makes a passkey, and opens the page: the page, who
   await page.goto(`${base}view`); // also without the last slash
   await lines('temp').nth(1).waitFor({ state: 'attached' }); await lines('hum').first().waitFor({ state: 'attached' });
   assert.equal(await page.title(), '値を見る'); assert.equal(await lines('temp').count(), 2, 'two Datasets, one graph'); assert.equal(await lines('hum').count(), 1);
-  assert.equal(await pressed(), '今日 | north · hum | north · temp | south · temp'); assert.equal(await page.locator('#live .dot.talking').count(), 1);
+  assert.equal(await pressed(), '今日 | north · hum | north · temp | south · temp | 値'); assert.equal(await page.locator('#live .dot.talking').count(), 1);
   assert.deepEqual([...net].sort(), ['api/state', 'app.css?v', 'view/', 'view/view.js?v', 'ws api/namespaces/main/live']); // (and the step from "view" to "view/", which is not listed as an answer)
   assert.ok(decodeURIComponent(page.url()).endsWith(`#/main/today/${set('north')}.hum,${set('north')}.temp,${set('south')}.temp`), 'the address says what is looked at');
   assert.equal(await page.locator('select').count(), 0, 'let into one place: none to choose');
@@ -112,14 +112,20 @@ step('a new value appears by itself, and other days and other lines are asked fo
   await page.getByRole('button', { name: '1年', exact: true }).click(); await box('temp').getByText('1日の平均').waitFor(); assert.equal(await lines('temp').count(), 2);
   await page.getByRole('button', { name: '7日', exact: true }).click(); await box('temp').getByText('1時間の平均').waitFor();
   await page.getByRole('button', { name: 'south · temp', exact: true }).click(); await until(async () => (await lines('temp').count()) === 1);
-  assert.equal(await pressed(), '7日 | north · hum | north · temp'); assert.ok(!page.url().includes(set('south')));
+  assert.equal(await pressed(), '7日 | north · hum | north · temp | 値'); assert.ok(!page.url().includes(set('south')));
+  // From what is kept anyway: the sum of a span, and how far a count rose in it.
+  await page.getByRole('button', { name: '合計', exact: true }).click(); await box('hum').getByText('1時間の合計').waitFor();
+  assert.equal(await box('hum').locator('.cards b').innerText(), '222', '50 + 51 + 60 + 61'); assert.ok(page.url().endsWith('/sum'));
+  await page.getByRole('button', { name: '増えた分', exact: true }).click(); await box('temp').getByText('1時間に増えた分').waitFor();
+  assert.equal(await box('temp').locator('.cards b').innerText(), '11', 'from 10 to 21, across the hours and the night');
+  await page.getByRole('button', { name: '値', exact: true }).click(); await box('temp').getByText('1時間の平均').waitFor();
   await page.getByRole('button', { name: '取り直す', exact: true }).click(); await box('temp').getByText('1時間の平均').waitFor();
   await quiet('nothing was asked of the entrance: no request at all');
 });
 step('opened again, it shows the same, and asks for the page alone besides who am I and the connection', async () => {
   net.length = 0;
   await page.reload(); await box('temp').getByText('1時間の平均').waitFor();
-  assert.equal(await pressed(), '7日 | north · hum | north · temp');
+  assert.equal(await pressed(), '7日 | north · hum | north · temp | 値');
   assert.deepEqual([...net].sort(), ['api/state', 'view/', 'ws api/namespaces/main/live'], 'the script and the style sheet were kept by the browser');
   await page.getByRole('link', { name: '端末と設定の画面へ' }).click(); await page.getByRole('navigation').waitFor(); // the owner's screen is one step away
 });

@@ -89,6 +89,29 @@ describe('more uses, with what is there', { concurrency: 4 }, () => {
     const days = (await read(p, set, 'rain', { by: 'day', east: 9 * 3600 })).hours.map((d) => Number((d.mean * d.n).toFixed(3)));
     assert.deepEqual(days, [4, 10]);
   });
+  it('paddies: levels that arrive through a network service are kept as each gauge\'s own, judged like any other, and missed when they stop', async () => {
+    const p = await open(), g3 = await p.device('paddy-3', ['paddy'], { silence: 3 * 3600 }), g4 = await p.device('paddy-4', ['paddy'], { silence: 3 * 3600 }), set = (id) => p.get(`devices/${id}`).then((d) => d.dataset);
+    // What the service sends is its own shape; the Workflow says where in it the gauge's name and its numbers are.
+    const f = await p.flow({ name: 'from the network', when: { hook: true, take: { dev: 'end_device_ids.device_id', level: 'uplink_message.decoded_payload.level_cm', batt: 'uplink_message.decoded_payload.battery' } },
+      steps: [{ keep: { as: { name: 'data.dev' }, values: { level: 'data.level' }, state: { battery: 'data.batt' } } }] }), { key } = await p.put(`flows/${f}/key`);
+    await p.flow({ name: 'low water', when: { of: ['paddy'], point: 'level', below: 3, back: 1, for: '20m' }, steps: [{ notify: { text: '{{dataset}} is down to {{value}} cm' } }] });
+    await p.flow({ name: 'gone', when: { of: ['paddy'], silent: true }, steps: [{ notify: { text: '{{device}} is not heard' } }] });
+    const up = (dev, level_cm, battery = 'ok') => post(key, { end_device_ids: { device_id: dev, dev_eui: '70B3D57ED0000000' }, received_at: 'x', uplink_message: { f_port: 1, decoded_payload: { level_cm, battery }, rx_metadata: [{ rssi: -97 }] } });
+    for (const level of [6, 5, 2.5, 2, 2]) { await up('paddy-3', level); await up('paddy-4', 7); await p.skip(10); }
+    assert.deepEqual((await read(p, await set(g3.id), 'level')).points.map((x) => x[1]), [6, 5, 2.5, 2, 2]); assert.deepEqual((await read(p, await set(g4.id), 'level')).points.map((x) => x[1]), [7, 7, 7, 7, 7]);
+    assert.deepEqual(await p.told(), ['paddy-3 is down to 2 cm']); assert.equal((await p.get(`devices/${g3.id}`)).state.battery, 'ok');
+    await up('paddy-9', 1); await up('paddy-3', 'broken'); assert.ok(await until(async () => (await p.trace(f)).length === 12));
+    assert.match(JSON.stringify(await p.trace(f)), /no such device to keep it as: paddy-9/, 'one that is not known is not made up'); assert.equal((await read(p, await set(g3.id), 'level')).points.length, 5, 'and what is not a number is not kept');
+    for (let i = 0; i < 20; i++) { await up('paddy-4', 7); await p.skip(10); }
+    assert.ok((await p.told()).includes('paddy-3 is not heard'), 'the gauge behind the service is missed like a device of one\'s own'); assert.ok(!(await p.told()).includes('paddy-4 is not heard'));
+  });
+  it('outside air: every hour the weather is fetched and kept as values, next to one\'s own', async () => {
+    const p = await open(), outside = await p.device('outside', [], { silence: 3 * 3600 }), set = (await p.get(`devices/${outside.id}`)).dataset;
+    await p.flow({ name: 'weather', when: { every: '1h' }, steps: [{ call: { url: 'https://works.example/weather?here', method: 'GET', keep: { temp: 'current.temperature_2m', sky: 'current.sky' } } }, { keep: { as: outside.id, values: { temp: 'answer.temp' }, state: { sky: 'answer.sky' } } }] });
+    await p.skip(3 * 60 + 5);
+    assert.ok(await until(async () => (await read(p, set, 'temp')).points.length === 3)); const temps = (await read(p, set, 'temp')).points.map((x) => x[1]);
+    assert.deepEqual(temps.map((t, i) => Number((t - temps[0]).toFixed(1))), [0, 1, 2], 'one value an hour'); assert.equal((await p.get(`devices/${outside.id}`)).state.sky, 'clear');
+  });
   it('a page in a browser as a device: from another site it can send, but it is not let read the answer', async () => {
     const p = await open(), phone = await p.device('phone'), set = (await p.get(`devices/${phone.id}`)).dataset;
     // A plain POST is sent by a browser without asking first; the value goes in.

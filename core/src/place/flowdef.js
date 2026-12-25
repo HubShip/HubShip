@@ -25,6 +25,8 @@ steps  { "notify":  { "text": "…" } }
        { "check":   { "of": one device, "state": "window", "is": "open" } }    also { of, "online": true },
                     { "of" | "in", "point": "temp", "above": 30 }, { "between": ["22:00", "06:00"] }
        { "branch":  { "if": {…as check…}, "then": [steps], "else": [steps] } }
+       { "keep":    { "as": one device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {"battery": "answer.batt"} } }
+              what came from outside (the Trigger's data, a call's answer) is kept as what that device said
        { "call":    { "url": "https://…", "method": "POST", "headers": {…}, "body": {…}, "keep": {"ok": "result.ok"} } }
               {{secret.NAME}} may be in it. "keep": which parts of the answer are kept, and under which name; so the
               judging can be left to another program: { "check": { "answer": "ok", "is": true } }
@@ -118,9 +120,18 @@ function stepsOk(steps, depth, count) {
     else if (kind === 'desired') bad = ofOk(s.to, true) ? setOk(s.set) : 'desired: to whom';
     else if (kind === 'notify') { if (typeof s.text !== 'string' || !s.text.trim() || s.text.length > 300) bad = 'notify: a short text'; }
     else if (kind === 'call') bad = callOk(s);
+    else if (kind === 'keep') bad = keepOk(s);
     else bad = `no such part: ${kind}`;
     if (bad) return bad;
   }
+  return null;
+}
+/** keep: what came from outside becomes what a device said. "as": that device (its id, or { "name": "data.dev" }: the
+ *  one so named). "values" and "state": a name, and where it is found: "data.level", "answer.temp". */
+function keepOk(s) {
+  const from = (m, name) => m === undefined || (plain(m) && Object.keys(m).length >= 1 && Object.keys(m).length <= 16 && Object.entries(m).every(([k, path]) => name.test(k) && typeof path === 'string' && /^(data|answer)\.[\w.-]{1,40}$/.test(path)));
+  if (!(typeof s.as === 'string' ? /^d[\w-]{1,40}$/.test(s.as) : plain(s.as) && typeof s.as.name === 'string' && /^(data|answer)\.[\w.-]{1,40}$/.test(s.as.name))) return 'keep: as which device (its id, or {"name": "data.…"})';
+  if (!from(s.values, NAME) || !from(s.state, KEY) || (s.values === undefined && s.state === undefined)) return 'keep: values or state, each a name and where it is found, like {"level": "data.level"}';
   return null;
 }
 export function commandOk(s) { const ttl = s.ttl ?? 60; return WORD.test(s.name ?? '') && Number.isInteger(ttl) && ttl >= 1 && ttl <= WEEKLONG && JSON.stringify(s.args ?? null).length <= 2000 ? null : 'command: a name, small arguments, and an end'; }

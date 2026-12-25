@@ -29,16 +29,16 @@ export function view(T, GRAPH) {
     return data;
   }
 
-  // ---- what is looked at: #/<Namespace>/<today | yesterday | 7 | 30 | 365 | 2026-12-24>/<Dataset>.<name>,<Dataset>.<name> ----
+  // ---- what is looked at: #/<Namespace>/<today | yesterday | 7 | 30 | 365 | 2026-12-24>/<Dataset>.<name>,<Dataset>.<name>[/<sum | rise>] ----
   const SPANS = [['today', t.today], ['yesterday', t.yesterday], ['7', t.days7], ['30', t.days30], ['365', t.days365]];
-  let me = null, at = { ns: '', span: 'today', show: null }, sets = null, got = new Map(), wrong = '', turn = 0;
+  let me = null, at = { ns: '', span: 'today', show: null, how: 'value' }, sets = null, got = new Map(), wrong = '', turn = 0;
   function read() {
     let h = location.hash; if (!h.startsWith('#/')) try { h = localStorage.getItem('view') ?? ''; } catch { /* not kept */ }
-    const [ns = '', span = '', show] = h.startsWith('#/') ? h.slice(2).split('/').map(decodeURIComponent) : [];
-    at = { ns, span: SPANS.some(([k]) => k === span) || /^\d{4}-\d\d-\d\d$/.test(span) ? span : 'today', show: show === undefined ? null : show.split(',').filter((k) => /^[\w-]+\.[a-z][a-z0-9_]*$/.test(k)) };
+    const [ns = '', span = '', show, how] = h.startsWith('#/') ? h.slice(2).split('/').map(decodeURIComponent) : [];
+    at = { ns, span: SPANS.some(([k]) => k === span) || /^\d{4}-\d\d-\d\d$/.test(span) ? span : 'today', show: show === undefined ? null : show.split(',').filter((k) => /^[\w-]+\.[a-z][a-z0-9_]*$/.test(k)), how: ['sum', 'rise'].includes(how) ? how : 'value' };
   }
   function keep() {
-    history.replaceState(null, '', '#/' + [at.ns, at.span, ...(at.show ? [at.show.join(',')] : [])].join('/'));
+    history.replaceState(null, '', '#/' + [at.ns, at.span, ...(at.show ? [at.show.join(','), ...(at.how === 'value' ? [] : [at.how])] : [])].join('/'));
     try { localStorage.setItem('view', location.hash); } catch { /* not kept */ }
   }
   const start = (d, plus = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + plus).getTime() / 1000;
@@ -52,7 +52,15 @@ export function view(T, GRAPH) {
     return [start(day), start(day, 1)];
   }
   /** Up to three days: every value. Up to a month: a line an hour. Longer: a line a day, by the days of this browser. */
-  const by = ([from, to]) => (to - from <= 3 * DAY + 7200 ? {} : to - from <= 32 * DAY ? { by: 'hour' } : { by: 'day', east: -new Date().getTimezoneOffset() * 60 });
+  const by = ([from, to]) => (to - from <= 3 * DAY + 7200 ? (at.how === 'value' ? {} : { by: 'hour' }) : to - from <= 32 * DAY ? { by: 'hour' } : { by: 'day', east: -new Date().getTimezoneOffset() * 60 });
+  /** What is drawn of each line of an hour or a day: its mean, the sum of what came in it (rain, pieces), or how far a
+   *  count that only goes up rose in it (up to where the next line begins; a count that began anew counts as nothing). */
+  function drawnOf(rows) {
+    const out = new Map(), before = new Map();
+    if (at.how !== 'rise') { for (const h of rows) out.set(h, at.how === 'sum' ? h.mean * h.n : h.mean); return out; }
+    for (const h of [...rows].sort((a, b) => a.t - b.t)) { const p = before.get(h.src); if (p) out.set(p, Math.max(0, h.lo - p.lo)); before.set(h.src, h); out.set(h, Math.max(0, h.hi - h.lo)); }
+    return out;
+  }
 
   // ---- the one connection: it tells what happens, and answers what is asked ----
   let ear = null, falls = 0, asking = new Map(), next = 1;
@@ -78,7 +86,7 @@ export function view(T, GRAPH) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !ear && me?.signedIn) { falls = 0; listen(); } });
 
   // ---- the values ----
-  const keyOf = (set, name) => set + '.' + name, part = (k, [from, to]) => k + ' ' + from + ' ' + to;
+  const keyOf = (set, name) => set + '.' + name, part = (k, sp) => k + ' ' + sp[0] + ' ' + sp[1] + ' ' + (by(sp).by ?? '');
   const shown = () => (sets ?? []).flatMap((s) => Object.keys(s.names).map((n) => ({ key: keyOf(s.id, n), set: s, name: n }))).filter((x) => at.show.includes(x.key));
   /** Asks for what is shown and not yet here. One message, one answer, however many lines. */
   async function load(again = false) {
@@ -113,7 +121,7 @@ export function view(T, GRAPH) {
     if (!me?.signedIn || !at.ns) return;
     const sp = span(), lines = shown(), names = [...new Set(lines.map((x) => x.name))], here = me.namespaces.find((n) => n.id === at.ns), held = document.activeElement?.dataset?.k;
     const d = new Date(now() * 1000), today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-    const place = me.namespaces.length > 1 && el('select', { 'aria-label': t.place, onchange: (e) => { at = { ns: e.target.value, span: at.span, show: null }; sets = null; got.clear(); keep(); draw(); listen(); } }, me.namespaces.map((n) => el('option', { value: n.id, textContent: n.name, selected: n.id === at.ns })));
+    const place = me.namespaces.length > 1 && el('select', { 'aria-label': t.place, onchange: (e) => { at = { ns: e.target.value, span: at.span, show: null, how: at.how }; sets = null; got.clear(); keep(); draw(); listen(); } }, me.namespaces.map((n) => el('option', { value: n.id, textContent: n.name, selected: n.id === at.ns })));
     const day = el('input', { type: 'date', 'aria-label': t.day, value: /-/.test(at.span) ? at.span : '', max: today, onchange: (e) => { if (e.target.value) { at.span = e.target.value; load(); } } });
     const pick = (x) => chip(x.key, x.set.name + ' \u00b7 ' + x.name, at.show?.includes(x.key), () => { at.show = at.show.includes(x.key) ? at.show.filter((k) => k !== x.key) : [...at.show, x.key]; keep(); draw(); load(); });
     const all = (sets ?? []).flatMap((s) => Object.keys(s.names).map((n) => ({ key: keyOf(s.id, n), set: s, name: n })));
@@ -123,20 +131,21 @@ export function view(T, GRAPH) {
         wrong && el('p', { className: 'bad', textContent: t.failed + wrong }),
         section(null,
           el('div', { className: 'chips', id: 'spans' }, SPANS.map(([k, label]) => chip(k, label, at.span === k, () => { at.span = k; draw(); load(); })), day, button(t.again, () => { got.clear(); load(true); }, { className: 'small' })),
-          sets && (all.length ? el('div', { className: 'chips', id: 'what' }, all.map(pick)) : note(t.noValues))),
+          sets && (all.length ? el('div', { className: 'chips', id: 'what' }, all.map(pick)) : note(t.noValues)),
+          sets && all.length > 0 && el('div', { className: 'chips', id: 'how' }, [['value', t.asValue], ['sum', t.asSum], ['rise', t.asRise]].map(([k, label]) => chip('how ' + k, label, at.how === k, () => { at.how = k; keep(); draw(); load(); })))),
         names.map((name) => {
           const mine = lines.filter((x) => x.name === name), each = mine.map((x) => [got.get(part(x.key, sp)), x]).filter(([g]) => g);
           if (!each.length) return section(name, note(t.loading));
           // Several Datasets as one graph: a line is a Dataset, or a device in it when several fill one.
           const labels = new Map(), kind = each[0][0].hours ? 'hours' : 'points', one = { label: name, names: labels, every: each[0][0].every, [kind]: [] };
           for (const [g, x] of each) {
-            const rows = g[kind] ?? [], srcs = [...new Set(rows.map((p) => (kind === 'hours' ? p.src : p[2])))];
+            const rows = g[kind] ?? [], as = kind === 'hours' && at.how !== 'value' ? drawnOf(rows) : null, srcs = [...new Set(rows.map((p) => (kind === 'hours' ? p.src : p[2])))];
             for (const src of srcs) labels.set(x.key + ' ' + src, srcs.length > 1 ? x.set.name + ' \u00b7 ' + src : x.set.name);
-            for (const p of rows) one[kind].push(kind === 'hours' ? { ...p, src: x.key + ' ' + p.src } : [p[0], p[1], x.key + ' ' + p[2]]);
+            for (const p of rows) one[kind].push(kind === 'hours' ? { ...p, src: x.key + ' ' + p.src, ...(as ? { mean: as.get(p), lo: as.get(p), hi: as.get(p) } : {}) } : [p[0], p[1], x.key + ' ' + p[2]]);
           }
           return section(name,
-            el('div', { className: 'cards' }, mine.map((x) => { const l = x.set.names[name]; return el('div', null, el('span', { className: 'soft', textContent: x.set.name }), el('br'), el('b', { textContent: l ? number(l.v) : '\u2014' }), el('br'), el('span', { className: 'soft', textContent: l ? when(l.t) : t.none })); })),
-            GRAPH({ el, note, when, number, lang, t, lines: [...labels.keys()], label: (src) => labels.get(src) ?? src }, one, sp[0], sp[1]));
+            el('div', { className: 'cards' }, mine.map((x) => { const l = x.set.names[name], rows = got.get(part(x.key, sp))?.hours; if (at.how !== 'value') return el('div', null, el('span', { className: 'soft', textContent: x.set.name }), el('br'), el('b', { textContent: rows ? number([...drawnOf(rows).values()].reduce((sum, v) => sum + v, 0)) : '\u2014' }), el('br'), el('span', { className: 'soft', textContent: at.how === 'sum' ? t.total : t.risen })); return el('div', null, el('span', { className: 'soft', textContent: x.set.name }), el('br'), el('b', { textContent: l ? number(l.v) : '\u2014' }), el('br'), el('span', { className: 'soft', textContent: l ? when(l.t) : t.none })); })),
+            GRAPH({ el, note, when, number, lang, t: at.how === 'sum' ? { ...t, mean: t.sumHour, meanDay: t.sumDay } : at.how === 'rise' ? { ...t, mean: t.riseHour, meanDay: t.riseDay } : t, lines: [...labels.keys()], label: (src) => labels.get(src) ?? src }, one, sp[0], sp[1]));
         }),
         el('p', { className: 'note' }, el('a', { href: '../', textContent: t.toOwner }))));
     if (held) [...root.querySelectorAll('button.chip')].find((b) => b.dataset.k === held)?.focus(); // drawn again under a key that was pressed
@@ -160,7 +169,7 @@ export function view(T, GRAPH) {
       return;
     }
     if (!me.namespaces.length) { door(note(t.noPlace)); return; }
-    if (!me.namespaces.some((n) => n.id === at.ns)) at = { ns: me.namespaces[0].id, span: at.span, show: null };
+    if (!me.namespaces.some((n) => n.id === at.ns)) at = { ns: me.namespaces[0].id, span: at.span, show: null, how: at.how };
     sets = null; got.clear(); draw(); listen();
   }
   addEventListener('hashchange', () => { const was = at.ns; read(); if (at.ns !== was) begin(); else load(); });

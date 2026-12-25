@@ -80,7 +80,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-27-app.ja.md](docs/research/check-27-app.ja.md) | 確かめ 27 の結果。Node を中に入れたアプリから、置いたあとの世話（見る、更新する、戻す、合言葉を作り直す、消す）ができるか |
 | [docs/research/check-28-fewer-counts.ja.md](docs/research/check-28-fewer-counts.ja.md) | 確かめ 28 の結果。値を見るときに入口を使う回数を、まとめて聞く・つないだ線で聞く、で減らせるか |
 | [docs/research/check-29-update-after-code.ja.md](docs/research/check-29-update-after-code.ja.md) | 確かめ 29 の結果。はじめのリンクを出し直したあとも、更新が通るか（通らなかったので、直した） |
-| [docs/research/use-case-catalog.ja.md](docs/research/use-case-catalog.ja.md) | 使い道を138まで広げて、いまの仮の形に入るかを見た。足りない機能（基本、拡張）と、コンセプトに合わないもの。10の場面は、動かした |
+| [docs/research/use-case-catalog.ja.md](docs/research/use-case-catalog.ja.md) | 使い道を広く並べて（227）、いまの仮の形に入るかを見た。足りない機能（基本、拡張）と、コンセプトに合わないもの。場面を動かし、足りないものを2つ、小さく作ってみた |
 | [docs/research/guide-fit.ja.md](docs/research/guide-fit.ja.md) | ガイドの手順の1つずつに、いまの仮の実装が入るかを見た。形が違うところと、決まっていないこと |
 | [docs/research/view-page.ja.md](docs/research/view-page.ja.md) | 値を見る画面を、仮の本体に、別の画面として入れた。開くのに使う回数と、決まっていないこと |
 | [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントに HubShip のワーカーを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
