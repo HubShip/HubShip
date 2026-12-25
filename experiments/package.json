@@ -53,7 +53,11 @@
     "delete:23": "cd 23-dashboard && node check.mjs delete",
     "static:24": "cd 24-static-place && node check.mjs static",
     "push:24": "cd 24-static-place && node check.mjs push",
-    "delete:24": "cd 24-static-place && node check.mjs delete"
+    "delete:24": "cd 24-static-place && node check.mjs delete",
+    "check:25:local": "cd 25-standard && node check.mjs local",
+    "deploy:25": "cd 25-standard && node check.mjs deploy",
+    "check:25": "cd 25-standard && node check.mjs account",
+    "delete:25": "cd 25-standard && node check.mjs delete"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

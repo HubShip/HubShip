@@ -1,0 +1,13 @@
+{
+  // For this machine. On the account, check.mjs writes its own settings into .check/ (a random name).
+  "name": "check-25-standard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "PLACE", "class_name": "Place" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Place"] }]
+}
