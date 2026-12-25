@@ -21,7 +21,7 @@ import { brief, plain, taken, WORD } from './flowdef.js';
 import { Guards } from './guards.js';
 import { mint, newId } from './keys.js';
 import { mcp } from './agent.js';
-import { api, atLeast, levelOf } from './api.js';
+import { api, asked, atLeast, levelOf } from './api.js';
 import { Rollouts } from './rollouts.js';
 import { byPerson, HANDS_OFF, meant, Said, same } from './said.js';
 import { Usage } from './usage.js';
@@ -187,9 +187,18 @@ export class Place extends DurableObject {
     await this.after();
     return new Response(null, { status: 101, webSocket: client });
   }
+  /** A page that is open asks for values over its connection. Nothing else can be asked this way, and nothing changed. */
+  async #screenAsks(ws, text) {
+    const tags = this.ctx.getTags(ws), person = tags.find((x) => x.startsWith('of '))?.slice(3);
+    if (!tags.includes('screen') || !person || typeof text !== 'string' || text.length > 8000) return;
+    let m; try { m = JSON.parse(text); } catch { return; }
+    if (!plain(m) || !Number.isInteger(m.id)) return;
+    try { ws.send(JSON.stringify(await asked(this, { id: person, kind: 'person' }, m))); } catch (e) { try { ws.send(JSON.stringify({ id: m.id, error: e.message })); } catch { /* closing */ } }
+  }
   async webSocketMessage(ws, text) {
     const { id, old } = ws.deserializeAttachment() ?? {}, l = this.links.get(id), d = this.devices.get(id);
-    if (id === undefined || old) return; // a screen only listens; and what was still on its way when a connection was closed costs nothing
+    if (id === undefined) { await this.#screenAsks(ws, text); return; } // a screen listens, and may ask to see values
+    if (old) return; // what was still on its way when a connection was closed costs nothing
     if (l?.ws !== ws || !d) { ws.close(4000, 'old'); return; }
     if (typeof text !== 'string' || text.length > MAX_MESSAGE) { ws.close(1009, 'too large'); return; }
     // One that has gone wild must not take the others with it.

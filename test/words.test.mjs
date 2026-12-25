@@ -3,10 +3,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { APP_JS } from '../core/src/screen.js';
+import { APP_JS, VIEW_JS } from '../core/src/screen.js';
 import { app } from '../core/src/screen/app.js';
+import { graph } from '../core/src/screen/graph.js';
 import { EVENTS, HUB, SAYS } from '../core/src/screen/says.js';
-import { WORDS } from '../core/src/screen/words.js';
+import { view } from '../core/src/screen/view.js';
+import { VIEW, WORDS } from '../core/src/screen/words.js';
 
 test('every word is there in both languages', () => {
   assert.deepEqual(Object.keys(WORDS.ja).sort(), Object.keys(WORDS.en).sort());
@@ -14,7 +16,7 @@ test('every word is there in both languages', () => {
 });
 test('what the hub tells about itself is there in both languages', () => { assert.deepEqual(Object.keys(HUB.ja), Object.keys(HUB.en)); for (const k of Object.keys(HUB.en)) assert.deepEqual(HUB.ja[k].match(/\{\d\}/g)?.sort(), HUB.en[k].match(/\{\d\}/g)?.sort(), k); });
 test('every word the screen asks for is there, and none is left over', () => {
-  const code = String(app), asked = new Set([...code.matchAll(/\bt\.([a-zA-Z_]\w*)/g)].map((m) => m[1]));
+  const code = String(app) + String(graph), asked = new Set([...code.matchAll(/\bt\.([a-zA-Z_]\w*)/g)].map((m) => m[1]));
   assert.deepEqual([...asked].filter((k) => !(k in WORDS.en)), []);
   const named = (k) => asked.has(k) || code.includes(`'${k}'`) || new RegExp(`\\b${k}: \\{ blanks`).test(code) || k.startsWith('run_') || ['security', 'feature'].includes(k);
   assert.deepEqual(Object.keys(WORDS.en).filter((k) => !named(k)), []);
@@ -29,3 +31,10 @@ test("the hub's own sentences can be read in Japanese", () => {
   assert.deepEqual([...written].filter((w) => !(w in EVENTS.ja)), []);
 });
 test('the script of the screen is a script', () => { assert.doesNotThrow(() => new Function(APP_JS)); });
+test('the page for looking at values has its words too, in both languages, and none is left over', () => {
+  assert.deepEqual(Object.keys(VIEW.ja).sort(), Object.keys(VIEW.en).sort());
+  for (const l of ['en', 'ja']) assert.deepEqual(Object.entries(VIEW[l]).filter(([, v]) => typeof v !== 'string' || !v).map(([k]) => k), [], l);
+  const asked = new Set([...(String(view) + String(graph)).matchAll(/\bt\.([a-zA-Z_]\w*)/g)].map((m) => m[1]));
+  assert.deepEqual([...asked].filter((k) => !(k in VIEW.en)), []); assert.deepEqual(Object.keys(VIEW.en).filter((k) => !asked.has(k)), []);
+  assert.doesNotThrow(() => new Function(VIEW_JS));
+});

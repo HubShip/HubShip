@@ -35,10 +35,12 @@ export class Values {
       this.place.run('INSERT OR REPLACE INTO hours (dataset, name, h, src, n, lo, hi, sum, pts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', set, name, h, src, (had?.n ?? 0) + l.length, Math.min(had?.lo ?? Infinity, ...vs), Math.max(had?.hi ?? -Infinity, ...vs), (had?.sum ?? 0) + vs.reduce((x, y) => x + y, 0), all && pack(all));
     }
   }
-  /** Between two times: every value for up to three days (also those that still wait in a connection), else a line an hour. */
-  read({ set, name, from, to }) {
+  /** Between two times: every value for up to three days (also those that still wait in a connection), else (or when asked so) a line an hour.
+   *  daily: a line a day instead, made from those of its hours; the number says where a day begins (seconds east of UTC). */
+  read({ set, name, from, to, hourly = false, daily = null }) {
     const a = Math.floor(from / HOUR), b = Math.floor(to / HOUR);
-    if (b - a > 72) return { hours: this.place.run('SELECT h * 3600 AS t, src, n, lo, hi, sum / n AS mean FROM hours WHERE dataset = ? AND name = ? AND h >= ? AND h <= ? ORDER BY h', set, name, a, b) };
+    if (daily !== null) return { every: DAY, hours: this.place.run('SELECT CAST((h * 3600 + ?) / 86400 AS INTEGER) * 86400 - ? AS t, src, sum(n) AS n, min(lo) AS lo, max(hi) AS hi, sum(sum) / sum(n) AS mean FROM hours WHERE dataset = ? AND name = ? AND h >= ? AND h <= ? GROUP BY 1, src ORDER BY 1', daily, daily, set, name, a, b) };
+    if (hourly || b - a > 72) return { hours: this.place.run('SELECT h * 3600 AS t, src, n, lo, hi, sum / n AS mean FROM hours WHERE dataset = ? AND name = ? AND h >= ? AND h <= ? ORDER BY h', set, name, a, b) };
     return { points: this.points(set, name, from, to) };
   }
   points(set, name, from, to) {

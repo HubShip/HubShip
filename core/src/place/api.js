@@ -35,6 +35,18 @@ export async function api(p, who, method, path, body, query) {
   }
 }
 
+/** A page that stays open asks over its connection, and so wakes nothing else (check 28): { id, sets?: true, read?: [{ set, name, from, to, by?, east? }] }.
+ *  Only what the lowest level may see: the Datasets and their values. Each part gets its own answer, or its own "error". */
+export async function asked(p, who, m) {
+  const out = { id: m.id };
+  if (m.sets === true) out.sets = (await api(p, who, 'GET', 'datasets')).body.datasets;
+  if (Array.isArray(m.read)) {
+    out.read = [];
+    for (const r of m.read.slice(0, 60)) out.read.push(r && /^[\w-]{1,40}$/.test(r.set ?? '') ? (await api(p, who, 'GET', `datasets/${r.set}/points`, null, { name: r.name, from: r.from, to: r.to, by: r.by, east: r.east })).body : { error: 'which Dataset' });
+  }
+  return out;
+}
+
 async function route(p, who, method, [top, id, what], b, q) {
   const at = `${method} ${top ?? ''}${id ? `/${what ?? '.'}` : ''}`, by = who.id;
   const here = (map, of) => map.get(id) ?? no(404, `no such ${of}`);
@@ -157,7 +169,8 @@ async function route(p, who, method, [top, id, what], b, q) {
     if (at === 'GET datasets/points') {
       const to = Number(q.to ?? p.now()), from = Number(q.from ?? to - 86400);
       if (!NAME.test(q.name ?? '') || !(from <= to)) no(400, 'which value, from when to when');
-      return p.values.read({ set: s.id, name: q.name, from, to });
+      const east = Number(q.east ?? 0);
+      return p.values.read({ set: s.id, name: q.name, from, to, hourly: q.by === 'hour', daily: q.by === 'day' ? (Number.isInteger(east) && Math.abs(east) <= 50400 ? east : 0) : null });
     }
     if (at === 'POST datasets/.') {
       if ((b.name !== undefined && !LABEL.test(b.name)) || (b.days !== undefined && !(b.days === null || (Number.isInteger(b.days) && b.days >= 1 && b.days <= 3650)))) no(400, 'a name, or for how many days values are kept (null: for good)');

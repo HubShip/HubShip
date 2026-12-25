@@ -15,7 +15,7 @@
 - いまある本体は、この形で作れそうかを確かめるためのもの。製品の実装でも、試作でもない。何を入れるかは、まだ決めていない。仕様の案のとおりに動く:端末との通、値の記録、まとめて動かす、Workflow、端末の画面に見せる、知らせ、招いた人、書き出しと戻し、署名つきの更新、画面（日本語と英語）。
 - 端末の側のライブラリが3つある（JavaScript、Arduino、Python。どれも、ほかのライブラリを使わない）。
 - どれも、代表の使い道5つ（ホーム、農業、山、店舗、工場）で確かめている。どうしてこの形にしたかは、[本設計の材料](docs/design-options.ja.md)。
-- 確かめ 01〜28 の結果と、まだ見ていないことは、下の文書の表と、[作り方の案](docs/vision-options.ja.md) の13章。
+- 確かめ 01〜29 の結果と、まだ見ていないことは、下の文書の表と、[作り方の案](docs/vision-options.ja.md) の13章。
 
 ## 手元で触ってみる
 
@@ -79,7 +79,9 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-26-temporary-place.ja.md](docs/research/check-26-temporary-place.ja.md) | 確かめ 26 の結果。配る側が、Cloudflare の仮のアカウントに HubShip のワーカーを置き、引き取りのリンクを渡す道。置くところまで |
 | [docs/research/check-27-app.ja.md](docs/research/check-27-app.ja.md) | 確かめ 27 の結果。Node を中に入れたアプリから、置いたあとの世話（見る、更新する、戻す、合言葉を作り直す、消す）ができるか |
 | [docs/research/check-28-fewer-counts.ja.md](docs/research/check-28-fewer-counts.ja.md) | 確かめ 28 の結果。値を見るときに入口を使う回数を、まとめて聞く・つないだ線で聞く、で減らせるか |
+| [docs/research/check-29-update-after-code.ja.md](docs/research/check-29-update-after-code.ja.md) | 確かめ 29 の結果。はじめのリンクを出し直したあとも、更新が通るか（通らなかったので、直した） |
 | [docs/research/guide-fit.ja.md](docs/research/guide-fit.ja.md) | ガイドの手順の1つずつに、いまの仮の実装が入るかを見た。形が違うところと、決まっていないこと |
+| [docs/research/view-page.ja.md](docs/research/view-page.ja.md) | 値を見る画面を、仮の本体に、別の画面として入れた。開くのに使う回数と、決まっていないこと |
 | [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントに HubShip のワーカーを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
 
 ## フォルダ

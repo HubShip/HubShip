@@ -15,7 +15,7 @@ import { Home } from './home.js';
 import { LARGEST } from './place/files.js';
 import { Place } from './place/place.js';
 import { program, road } from './place/road.js';
-import { APP_CSS, APP_JS, PAGE, SW_JS } from './screen.js';
+import { APP_CSS, APP_JS, MARKS, PAGE, SW_JS, VIEW_JS, VIEW_PAGE } from './screen.js';
 
 export { Home, Place };
 
@@ -29,7 +29,8 @@ const GUARD = {
   'X-Content-Type-Options': 'nosniff',
   'Cache-Control': 'no-store',
 };
-const file = (body, type) => new Response(body, { headers: { 'Content-Type': type, ...GUARD } });
+// keep: asked for by a name that carries a mark of what is in it. The browser of the one who asked may keep it; nothing between may.
+const file = (body, type, keep = false) => new Response(body, { headers: { 'Content-Type': type, ...GUARD, ...(keep ? { 'Cache-Control': 'private, max-age=31536000, immutable' } : {}) } });
 
 const isHash = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 
@@ -60,7 +61,11 @@ export default {
         if (!rest.length) return new Response(null, { status: 302, headers: { Location: `/${first}/`, ...GUARD } }); // the page finds its files next to it
         if (path === '') return file(PAGE, 'text/html; charset=utf-8');
         if (path === 'app.js') return file(APP_JS, 'text/javascript; charset=utf-8');
-        if (path === 'app.css') return file(APP_CSS, 'text/css; charset=utf-8');
+        if (path === 'app.css') return file(APP_CSS, 'text/css; charset=utf-8', url.searchParams.get('v') === MARKS.css);
+        // The page for looking at values: a page of its own, behind the same door and the same passkey.
+        if (path === 'view') return new Response(null, { status: 302, headers: { Location: `/${first}/view/`, ...GUARD } });
+        if (path === 'view/') return file(VIEW_PAGE, 'text/html; charset=utf-8');
+        if (path === 'view/view.js') return file(VIEW_JS, 'text/javascript; charset=utf-8', url.searchParams.get('v') === MARKS.view);
         if (path === 'sw.js') return file(SW_JS, 'text/javascript; charset=utf-8');
       }
       if (!path.startsWith('api/') || !['GET', 'POST'].includes(request.method)) return nothing();

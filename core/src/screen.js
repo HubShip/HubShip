@@ -1,8 +1,10 @@
 // The screen: one page, one script, one style sheet. They are part of the product's one file, so that a release is one
 // file too. The script itself is an ordinary function (screen/app.js), handed to the browser as text.
 import { app } from './screen/app.js';
+import { graph } from './screen/graph.js';
 import { EVENTS, HUB, SAYS } from './screen/says.js';
-import { WORDS } from './screen/words.js';
+import { view } from './screen/view.js';
+import { VIEW, WORDS } from './screen/words.js';
 
 export const PAGE = `<!doctype html>
 <html lang="en">
@@ -22,7 +24,10 @@ export const PAGE = `<!doctype html>
 `;
 
 // "__name" is what the bundler puts around functions; the browser does not know it.
-export const APP_JS = `'use strict';\nconst __name = (f) => f;\n(${app})(${[WORDS, SAYS, EVENTS].map((x) => JSON.stringify(x)).join(', ')});\n`;
+export const APP_JS = `'use strict';\nconst __name = (f) => f;\n(${app})(${[WORDS, SAYS, EVENTS].map((x) => JSON.stringify(x)).join(', ')}, ${graph});\n`;
+
+// The page for looking at values: a page of its own, next to the owner's screen. It uses the same style sheet.
+export const VIEW_JS = `'use strict';\nconst __name = (f) => f;\n(${view})(${JSON.stringify(VIEW)}, ${graph});\n`;
 
 // Runs in the background of the browser, and only shows what arrives.
 export const SW_JS = `'use strict';
@@ -96,7 +101,7 @@ section.once { border-color: var(--good); } section.once pre { flex: 1 1 16rem; 
 .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--soft); margin-right: .4rem; }
 .dot.talking { background: var(--good); } .dot.silent { background: var(--bad); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
-.cards a { border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; text-decoration: none; color: inherit; display: block; }
+.cards a, .cards > div { border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; text-decoration: none; color: inherit; display: block; }
 .cards b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .cards b, .figureNow b { font-variant-numeric: proportional-nums; }
 .figure { position: relative; } .figureNow { margin: 0 0 .25rem; } .figureNow b { font-size: 1.6rem; }
@@ -109,4 +114,26 @@ svg.graph text { font-size: 11px; fill: var(--soft); font-variant-numeric: tabul
 .tip { position: absolute; top: 0; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .35rem .6rem; font-size: .85rem; pointer-events: none; max-width: 16rem; box-shadow: 0 2px 8px #0003; }
 details > summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
 details + details { margin-top: .5rem; }
+`;
+
+// What does not change until the next version is asked for by a name that carries a mark of what is in it, and so the
+// browser may keep it: opening the page again then asks for the page alone.
+const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+export const MARKS = { view: mark(VIEW_JS), css: mark(APP_CSS) };
+
+export const VIEW_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>\u00b7</title>
+<link rel="stylesheet" href="../app.css?v=${MARKS.css}">
+</head>
+<body>
+<div id="app"></div>
+<script src="view.js?v=${MARKS.view}"></script>
+</body>
+</html>
 `;
