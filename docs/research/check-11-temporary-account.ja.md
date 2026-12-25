@@ -1,6 +1,6 @@
 # 確かめ 11: ログインなしで、仮のアカウントに置く
 
-[あるべき姿](../vision.ja.md)の9章に、「できるだけ手間なく置ける」とある。Cloudflare には、ログインせずに仮のアカウントへ置き、あとで本人が引き取る道がある（[公式](https://developers.cloudflare.com/workers/platform/claim-deployments/)）。初めての人が、アカウントを作る前に、動くものを見られるかを確かめた。
+[作り方の案](../vision-options.ja.md)の9章に、「できるだけ手間なく置ける」とある。Cloudflare には、ログインせずに仮のアカウントへ置き、あとで本人が引き取る道がある（[公式](https://developers.cloudflare.com/workers/platform/claim-deployments/)）。初めての人が、アカウントを作る前に、動くものを見られるかを確かめた。
 
 - 2026年12月23日の夜に、wrangler 4.177.0 で、日本から動かした結果。
 - この道は、Cloudflare の利用規約とプライバシーポリシーへの同意を含む。

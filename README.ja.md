@@ -15,7 +15,7 @@
 - いまある本体は、この形で作れそうかを確かめるためのもの。製品の実装でも、試作でもない。何を入れるかは、まだ決めていない。仕様の案のとおりに動く:端末との通、値の記録、まとめて動かす、Workflow、端末の画面に見せる、知らせ、招いた人、書き出しと戻し、署名つきの更新、画面（日本語と英語）。
 - 端末の側のライブラリが3つある（JavaScript、Arduino、Python。どれも、ほかのライブラリを使わない）。
 - どれも、代表の使い道5つ（ホーム、農業、山、店舗、工場）で確かめている。どうしてこの形にしたかは、[本設計の材料](docs/design-options.ja.md)。
-- 確かめ 01〜27 の結果と、まだ見ていないことは、下の文書の表と、[あるべき姿](docs/vision.ja.md) の13章。
+- 確かめ 01〜27 の結果と、まだ見ていないことは、下の文書の表と、[作り方の案](docs/vision-options.ja.md) の13章。
 
 ## 手元で触ってみる
 
@@ -48,7 +48,8 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/use-case-options.ja.md](docs/use-case-options.ja.md) | ユースケースの材料。上の文書を決めるときに使った材料と、まだ決めていない案 |
 | [docs/spec.ja.md](docs/spec.ja.md) | **仕様の案。** 端末との通、動かす、Workflow、人と鍵、API、守り。決めてほしいことは、19章 |
 | [docs/design-options.ja.md](docs/design-options.ja.md) | **本設計の材料。** いろいろな作り方を試した結果と、すすめる形 |
-| [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。作りについて、決まったことと、作り方の案。渡すもの、土台、言葉、守り、更新、守るものを確かめる条件、段階 |
+| [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。作りについて、決まったことだけ。形、使う相手、費用、守ること、言葉、進め方 |
+| [docs/vision-options.ja.md](docs/vision-options.ja.md) | 作り方の案。決まっていないもの。渡すもの、土台、言葉、守り、更新、段階、先に確かめたこと |
 | [docs/guide/install.ja.md](docs/guide/install.ja.md)、[phone.ja.md](docs/guide/phone.ja.md) | 使う人向けの手順の下書き。置く、スマホをきっかけにする |
 | [docs/research/cloudflare.ja.md](docs/research/cloudflare.ja.md) | Cloudflare の強み、弱み、無料枠 |
 | [docs/research/scope.ja.md](docs/research/scope.ja.md) | すでにあるもの、完成品を配ると背負うもの |

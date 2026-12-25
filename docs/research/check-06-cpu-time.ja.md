@@ -1,6 +1,6 @@
 # 確かめ 06: 計算の時間に収まるか
 
-無料のプランでは、Worker が1回の要求で使える計算の時間は [10ミリ秒](https://developers.cloudflare.com/workers/platform/limits/)。[あるべき姿](../vision.ja.md)の13章に、「画面に入るときの確かめと AI の認可が、無料枠の計算の時間に収まるか」がある。何で確かめるかは、まだ決めていない。そこで、使いそうな部品を1つずつ測った。
+無料のプランでは、Worker が1回の要求で使える計算の時間は [10ミリ秒](https://developers.cloudflare.com/workers/platform/limits/)。[作り方の案](../vision-options.ja.md)の13章に、「画面に入るときの確かめと AI の認可が、無料枠の計算の時間に収まるか」がある。何で確かめるかは、まだ決めていない。そこで、使いそうな部品を1つずつ測った。
 
 - 2026年12月23日に、無料のプランのアカウントに置いて、日本から動かした結果。計算の時間は、Cloudflare が要求ごとに記録した数字（`wrangler tail`）。Worker の側は2回、Object の側は4回取れて、ほぼ同じだった。
 - コードと動かし方は [experiments/06-cpu-time/](../../experiments/06-cpu-time/)。

@@ -1,6 +1,6 @@
 # 確かめ 01: 1台に1つの Object
 
-機器1台に Durable Object を1つ持たせる形が、[あるべき姿](../vision.ja.md)の土台になる。その形で、つないだまま眠れるか、1通で何行書くか、黙った機器に気づけるかを確かめた。
+機器1台に Durable Object を1つ持たせる形が、[作り方の案](../vision-options.ja.md)の土台になる（このときの案。いまは、1つの場所に1つの Object）。その形で、つないだまま眠れるか、1通で何行書くか、黙った機器に気づけるかを確かめた。
 
 - 2026年12月23日に、手元のパソコンで動かした結果（wrangler 4.177.0 の `wrangler dev`）。**Cloudflare のアカウントでは、まだ動かしていない。** 「（見積もり）」はこちらの計算。
 - コードと動かし方は [experiments/01-device-object/](../../experiments/01-device-object/)。鍵、画面、Workflow は、この確かめに入れていない。

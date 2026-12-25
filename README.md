@@ -17,7 +17,7 @@ The name is hub + the -ship of ownership. It will be distributed through GitHub 
 - The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, moving many devices at once, Workflows, showing things on a device's screen, notifications, invited people, export and restore, signed updates, and a screen in English and Japanese.
 - There are three client libraries for devices: JavaScript, Arduino and Python. None of them needs another library.
 - All of it is tested with five typical uses: a home, a farm, a mountain, shops, and a factory. Why it has this shape is in the [design options](docs/design-options.ja.md).
-- The results of checks 01 to 27, and what has not been looked at yet, are in `docs/research/` and in chapter 13 of the [vision](docs/vision.ja.md).
+- The results of checks 01 to 27, and what has not been looked at yet, are in `docs/research/` and in chapter 13 of the [building ideas](docs/vision-options.ja.md).
 
 ## Try it on your own machine
 
