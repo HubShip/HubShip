@@ -53,6 +53,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/guide/README.ja.md](docs/guide/README.ja.md) | ガイドの入口。読む人で、3種類に分けてある（使う人、しくみを知りたい人、似たものを作る人） |
 | [docs/guide/how-it-works.ja.md](docs/guide/how-it-works.ja.md) | 裏側は、どう動いているのか（下書き）。はじめての人向け。Cloudflare とは何か、部品の紹介と使い分け、動きの流れ、お金 |
 | [docs/guide/build-your-own.ja.md](docs/guide/build-your-own.ja.md) | 同じようなサービスを、新しく作る（下書き）。作ったことのある人向け。部品の選び方、無料枠からの逆算、判断の基準、やめておくこと |
+| [docs/guide/cloudflare-parts.ja.md](docs/guide/cloudflare-parts.ja.md) | Cloudflare の部品を、足すとき（下書き）。作るガイドの続き。使っていない部品も含めて、部品ごとに、何か、お金と手間、足すと何ができるか、芯の部品との違い、使い分け |
 | [docs/guide/tour.ja.md](docs/guide/tour.ja.md) | はじめから終わりまで（下書き）。できあがった姿を、使う人の手順として先に書いたもの。決まっていないところは【未定】 |
 | [docs/guide/install.ja.md](docs/guide/install.ja.md)、[phone.ja.md](docs/guide/phone.ja.md) | 使う人向けの手順の下書き。置く、スマホをきっかけにする |
 | [docs/research/cloudflare.ja.md](docs/research/cloudflare.ja.md) | Cloudflare の強み、弱み、無料枠 |

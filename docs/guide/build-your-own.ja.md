@@ -57,6 +57,8 @@ Cloudflare がほかと違うのは、**使っていない間、お金も計算�
 2. **一緒に変わるものが、同じ所にあるか。** 端末、値、決まりは、いつも話し合う。別の置き場に分けると、1回ごとに数えられ、順番も崩れる。
 3. **使う人の手順が、増えないか**（2章）。
 
+**使っていない部品も含めて、1つずつの説明**（何か、お金と手間、足すと何ができるか、芯の部品との違い、使い分け）は、[Cloudflare の部品を、足すとき](cloudflare-parts.ja.md)に分けた。置き場のほかに、動かす部品（Cron Triggers、Queues、Workflows、Containers、Workers AI）、入口と守り（静的アセット、独自ドメイン、Access、クライアント証明書、Tunnel）、知らせる部品（メール）もある。
+
 公式の[選び方の表](https://developers.cloudflare.com/workers/platform/storage-options/)は、Durable Objects を「つないだままの、すぐ届く使い方。順番を守る、まとまりごとの置き場」としている。D1 は「読むことが多い、軽い使い方」。
 
 ## 4. Object を、どこで切るか
