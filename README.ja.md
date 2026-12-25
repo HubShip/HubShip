@@ -15,7 +15,7 @@
 - いまある本体は、この形で作れそうかを確かめるためのもの。製品の実装でも、試作でもない。何を入れるかは、まだ決めていない。仕様の案のとおりに動く:端末との通、値の記録、まとめて動かす、Workflow、端末の画面に見せる、知らせ、招いた人、書き出しと戻し、署名つきの更新、画面（日本語と英語）。
 - 端末の側のライブラリが3つある（JavaScript、Arduino、Python。どれも、ほかのライブラリを使わない）。
 - どれも、代表の使い道5つ（ホーム、農業、山、店舗、工場）で確かめている。どうしてこの形にしたかは、[本設計の材料](docs/design-options.ja.md)。
-- 確かめ 01〜26 の結果と、まだ見ていないことは、下の文書の表と、[あるべき姿](docs/vision.ja.md) の13章。
+- 確かめ 01〜27 の結果と、まだ見ていないことは、下の文書の表と、[あるべき姿](docs/vision.ja.md) の13章。
 
 ## 手元で触ってみる
 
@@ -74,6 +74,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-24-static-place.ja.md](docs/research/check-24-static-place.ja.md) | 確かめ 24 の結果。値を、開いても数に入らない場所（ファイルだけのワーカー）に置けるか。だれが置き直せるか |
 | [docs/research/check-25-standard.ja.md](docs/research/check-25-standard.ja.md) | 確かめ 25 の結果。ハブだけで、値を見る画面はどこまでいけるか。開く、絞り込む、開いたままにする、で何が数に入るか |
 | [docs/research/check-26-temporary-place.ja.md](docs/research/check-26-temporary-place.ja.md) | 確かめ 26 の結果。配る側が、Cloudflare の仮のアカウントにハブを置き、引き取りのリンクを渡す道。置くところまで |
+| [docs/research/check-27-app.ja.md](docs/research/check-27-app.ja.md) | 確かめ 27 の結果。Node を中に入れたアプリから、置いたあとの世話（見る、更新する、戻す、合言葉を作り直す、消す）ができるか |
 | [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントにハブを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
 
 ## フォルダ

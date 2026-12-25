@@ -62,7 +62,8 @@
     "hub:26": "cd 26-temporary-place && node check.mjs hub",
     "puzzle:26": "cd 26-temporary-place && node check.mjs puzzle",
     "look:26": "cd 26-temporary-place && node check.mjs look",
-    "remove:26": "cd 26-temporary-place && node check.mjs remove"
+    "remove:26": "cd 26-temporary-place && node check.mjs remove",
+    "pack:27": "cd 27-app && node pack.mjs"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
