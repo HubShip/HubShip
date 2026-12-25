@@ -50,7 +50,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/design-options.ja.md](docs/design-options.ja.md) | **本設計の材料。** いろいろな作り方を試した結果と、すすめる形 |
 | [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。作りについて、決まったことだけ。形、使う相手、費用、守ること、言葉、進め方 |
 | [docs/vision-options.ja.md](docs/vision-options.ja.md) | 作り方の案。決まっていないもの。渡すもの、土台、言葉、守り、更新、段階、先に確かめたこと |
-| [docs/guide/README.ja.md](docs/guide/README.ja.md) | ガイドの入口。読む人で、3種類に分けてある（使う人、しくみを知りたい人、似たものを作る人）。使う人向けは、読む順に並べた21ページ（下書き）: 全体の形、値の設計、Workflow の組み方、動かし方の使い分け、つながり方、実機、守る、増やす、プログラムを配る、壊れにくくする、お金、持ち出す、うまくいかないとき、言葉の一覧、ほか |
+| [docs/guide/README.ja.md](docs/guide/README.ja.md) | ガイドの入口。読む人で、3種類に分けてある（使う人、しくみを知りたい人、似たものを作る人）。使う人向けは、読む順に並べた24ページ（下書き）: 全体の形、値の設計、Workflow の組み方、動かし方の使い分け、つながり方、実機、守る、増やす、プログラムを配る、壊れにくくする、お金、持ち出す、うまくいかないとき、言葉の一覧、ほか |
 | [docs/guide/how-it-works.ja.md](docs/guide/how-it-works.ja.md) | 裏側は、どう動いているのか（下書き）。はじめての人向け。Cloudflare とは何か、部品の紹介と使い分け、動きの流れ、お金 |
 | [docs/guide/build-your-own.ja.md](docs/guide/build-your-own.ja.md) | 同じようなサービスを、新しく作る（下書き）。作ったことのある人向け。部品の選び方、無料枠からの逆算、判断の基準、やめておくこと |
 | [docs/guide/cloudflare-parts.ja.md](docs/guide/cloudflare-parts.ja.md) | Cloudflare の部品を、足すとき（下書き）。作るガイドの続き。使っていない部品も含めて、部品ごとに、何か、お金と手間、足すと何ができるか、芯の部品との違い、使い分け |
@@ -86,8 +86,8 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-29-update-after-code.ja.md](docs/research/check-29-update-after-code.ja.md) | 確かめ 29 の結果。はじめのリンクを出し直したあとも、更新が通るか（通らなかったので、直した） |
 | [docs/research/use-case-catalog.ja.md](docs/research/use-case-catalog.ja.md) | 使い道を広く並べて（240）、いまの仮の形に入るかを見た。足りない機能（基本、拡張）と、コンセプトに合わないもの。場面を動かし、足りないものを9つ、小さく作ってみた |
 | [docs/research/guide-fit.ja.md](docs/research/guide-fit.ja.md) | ガイドの手順の1つずつに、いまの仮の実装が入るかを見た。形が違うところと、決まっていないこと |
-| [docs/research/guide-fit-use.ja.md](docs/research/guide-fit-use.ja.md) | 使う人向けのガイド（手順の「なぜ」まで書いた18ページ）に、いまの仮の形が届いているかを見た。足りなかった4つは、どれも「起きなかった理由が、どこにも出ない」の形 |
-| [docs/research/guide-bar.ja.md](docs/research/guide-bar.ja.md) | ガイドの水準。目標にしている手本（Sandbox Kit の IoT のガイド）と、ページごとに比べた。まだ足りないもの（図、英語、画面の中のチュートリアル、3つのページ） |
+| [docs/research/guide-fit-use.ja.md](docs/research/guide-fit-use.ja.md) | 使う人向けのガイド（手順の「なぜ」まで書いた21ページ）に、いまの仮の形が届いているかを見た。足りなかった4つは、どれも「起きなかった理由が、どこにも出ない」の形 |
+| [docs/research/guide-bar.ja.md](docs/research/guide-bar.ja.md) | ガイドの水準。目標にしている手本（Sandbox Kit の IoT のガイド）と、ページごとに比べた。まだ足りないもの（図、英語、画面の中のチュートリアル、手順どおりに動くかの確かめ） |
 | [docs/research/guide-fit-build.ja.md](docs/research/guide-fit-build.ja.md) | しくみのガイドと、作るガイドの助言に、いまの仮の形が届いているかを見た（49のうち33）。書く行が2倍に数えられていたこと。仕様の案に足したもの |
 | [docs/research/view-page.ja.md](docs/research/view-page.ja.md) | 値を見る画面を、仮の本体に、別の画面として入れた。開くのに使う回数と、決まっていないこと |
 | [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントに HubShip のワーカーを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
