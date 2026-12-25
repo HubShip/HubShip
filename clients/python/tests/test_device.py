@@ -83,6 +83,40 @@ def test_connected(stage, add):
     device.close()
 
 
+def test_another_line_comes_with_the_same_key(stage, add):
+    """The one that was cut stays away, and does not cut the other off in turn."""
+    id, key = add("twin")
+    one, two = Device(f"{stage.ws}/{key}"), Device(f"{stage.ws}/{key}")
+    spin(one, 10, lambda: one.connected)
+    spin(two, 10, lambda: two.connected)
+    spin(one, 10, lambda: one.closed == 4000)
+    assert (one.closed, one.problem) == (4000, "another device has the same key")
+    assert 25 < one._next_try - time.monotonic() < 95
+    end = time.monotonic() + 3
+    while time.monotonic() < end:
+        one.loop()
+        two.loop()
+        time.sleep(0.02)
+    assert two.connected and not one.connected
+    two.close()
+
+
+def test_what_was_asked_for_is_told_at_once(stage, add):
+    """A device that makes itself what was asked for says so without waiting for its pace (a minute, here)."""
+    id, key = add("follows")
+    led = lambda: stage.call(NS + "devices/" + id).get("state", {}).get("led")
+    device = Device(f"{stage.ws}/{key}")
+    device.on_desired(lambda want: device.state({"led": want.get("led", "off")}))
+    device.state({"led": "off"})
+    spin(device, 10, lambda: device.connected)
+    spin(device, 2)
+    assert led() == "off"
+    stage.call(NS + "desired", {"to": id, "set": {"led": "on"}})
+    spin(device, 5)
+    assert led() == "on"
+    device.close()
+
+
 def test_now_and_then_and_over_a_pause_of_the_program(stage, add):
     id, key = add("now and then")
     first = ordered(stage, id)

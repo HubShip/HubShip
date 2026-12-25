@@ -185,9 +185,10 @@ export class Home extends DurableObject {
   /** A place tells its people something: every browser of the owner's, and of those who were let into it. It is kept
    *  in the place already; this only carries it. The push services do so without being able to read it.
    *  say: one of the hub's own sentences; the browser puts it into its own language (HUB in screen/says.js). */
-  async push({ ns = null, title, text, say }) {
+  async push({ ns = null, title, text, say, only }) { // only: to the browsers of this one person (null: the owner), whatever the place
     const message = { title: String(title ?? '').slice(0, 60), body: String(text).slice(0, 300), ns, ...(say ? { say } : {}) };
-    const rows = this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS NULL OR person IN (SELECT person FROM members WHERE ns = ?)', ns ?? '').toArray();
+    const rows = only !== undefined ? this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS ?', only).toArray()
+      : this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS NULL OR person IN (SELECT person FROM members WHERE ns = ?)', ns ?? '').toArray();
     if (!rows.length) return [];
     const sender = await this.#sender(), subject = this.#settings().address ?? 'https://localhost';
     const results = [];
@@ -351,7 +352,7 @@ export class Home extends DurableObject {
       if (person) {
         // Everything else is the owner's, but for the notices to their own browser. It answers as if it were not
         // there: they cannot see that there is more.
-        if (top !== 'push' || route === 'POST push/test') return no(404, 'no such thing');
+        if (top !== 'push') return no(404, 'no such thing');
       }
       if (route === 'POST namespaces') {
         if (!LABEL.test(body?.name ?? '')) return no(400, 'a Namespace needs a name');
@@ -411,7 +412,7 @@ export class Home extends DurableObject {
         return answer(200, { ok: true });
       }
       if (route === 'POST push/unsubscribe') { this.sql.exec('DELETE FROM subscriptions WHERE endpoint = ? AND person IS ?', String(body?.endpoint ?? ''), person); return answer(200, { ok: true }); }
-      if (route === 'POST push/test') return answer(200, { pushed: await this.push({ title: 'test', text: String(body?.text ?? 'test').slice(0, 100) }) });
+      if (route === 'POST push/test') return answer(200, { pushed: await this.push({ title: 'test', text: String(body?.text ?? 'test').slice(0, 100), only: person }) }); // to whoever asks, and nobody else
       return no(404, 'no such thing');
     } catch (e) {
       console.error('screen', path, e.message);

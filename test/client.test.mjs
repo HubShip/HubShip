@@ -39,6 +39,25 @@ test('the line drops without a word, again and again: every value is there once,
   assert.ok(await until(() => log.at(-1) === 'connected')); // the last drop may still be going on: then it would be refused, and not cut off
   const { key } = await put(`devices/${made.id}/key`); assert.ok(await until(() => log.some((l) => l.startsWith('line dropped 4001'))), log.join(' | ')); assert.ok(key);
 });
+test('another line comes with the same key: the one that was cut stays away, and does not cut the other off in turn', async (t) => {
+  const made = await put('devices', { name: 'twin' }), first = [], second = [];
+  const one = new Device(`${a.ws}/${made.key}`, { log: (...x) => first.push(x.join(' ')) }).start(); t.after(() => one.stop());
+  assert.ok(await until(() => first.includes('connected')));
+  const two = new Device(`${a.ws}/${made.key}`, { log: (...x) => second.push(x.join(' ')) }).start(); t.after(() => two.stop());
+  assert.ok(await until(() => first.some((l) => l.startsWith('line dropped 4000'))), first.join(' | ')); assert.ok(first.includes('another line came with this key'));
+  const away = Number(/back in (\d+) s/.exec(first.find((l) => l.startsWith('line dropped 4000')))[1]); assert.ok(away >= 30 && away <= 90, String(away));
+  await sleep(3000); assert.ok(!second.some((l) => l.startsWith('line dropped')), second.join(' | '));
+});
+test('a device that makes itself what was asked for says so at once, by either road; the same asked again hurries nothing', async () => {
+  const one = await put('devices', { name: 'follows' }), two = await put('devices', { name: 'follows too' }), led = async (d) => (await get(`devices/${d.id}`)).state?.led;
+  const follow = (d) => d.onDesired((w) => d.state({ led: w.led ?? 'off' })).state({ led: 'off' }).start();
+  const c = follow(new Device(`${a.ws}/${one.key}`)); assert.ok(await until(async () => (await led(one)) === 'off'));
+  await put('desired', { to: one.id, set: { led: 'on' } }); assert.ok(await until(async () => (await led(one)) === 'on', 10), 'long before its pace of a minute'); c.stop();
+  let n = 0; const v = follow(new Device(`${a.base}/${two.key}`, { fetch: (...x) => { n++; return fetch(...x); } })); assert.ok(await until(async () => (await led(two)) === 'off'));
+  await put('desired', { to: two.id, set: { led: 'on' } }); const before = n; v.flush();
+  assert.ok(await until(async () => (await led(two)) === 'on', 10)); await sleep(500); assert.equal(n - before, 2, 'the visit that hears it, and one more to say so');
+  const then = n; v.flush(); await sleep(1500); assert.equal(n - then, 1, 'heard again, it is the same: one visit, as ever'); v.stop();
+});
 test('a relay speaks for those behind it, and they are told what they should do', async () => {
   const relay = await put('devices', { name: 'relay' }), c1 = await put('devices', { name: 'c1', via: relay.id }); await put('desired', { to: 'all', set: { every: 1 } });
   const device = new Device(`${a.base}/${relay.key}`), child = device.behind('c1').state({ led: 'off' }).onDesired((w) => w.led && child.state({ led: w.led })).onCommand('ring', () => 'rang').measured({ rain: 3 });

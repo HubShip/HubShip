@@ -224,6 +224,12 @@ describe('a place', { concurrency: 8 }, () => {
     assert.equal(new Set(calls.map((c) => c.key)).size, 1, 'the same key each time'); assert.equal(calls[0].body.why, '{ {secret.TOKEN}}', 'a device cannot ask for a Secret');
     const g = await p.flow({ name: 'no', when: { of: m.id, event: 'x' }, steps: [call('refuses')] }); await m.say({ events: [{ type: 'x' }] });
     assert.ok(await until(async () => (await p.trace(g))[0]?.status === 'failed')); assert.ok((await p.told()).includes('A Step failed: steps.1 call'));
+    // One that never answers is tried four times: half a minute, a minute, a minute and a half apart. Then it is given up, and told.
+    const h = await p.flow({ name: 'never', when: { of: m.id, event: 'y' }, steps: [call('never')] }); await m.say({ events: [{ type: 'y' }] }); await p.nap();
+    assert.ok(await until(async () => { await sleep(100); if ((await p.trace(h))[0]?.status === 'failed') return true; await p.skip(0.25); return false; }, 180), JSON.stringify(await p.trace(h)));
+    const tried = (await p.get(`flows/${h}`)).runs[0].trace, gaps = tried.slice(1).map((t, i) => t.at - tried[i].at);
+    assert.deepEqual(tried.map((t) => t.what), ['it answered 503: again later', 'it answered 503: again later', 'it answered 503: again later', 'gave up after 4 tries: it answered 503']);
+    assert.ok(gaps.every((g, i) => g >= 30 * (i + 1) && g < 30 * (i + 1) + 30), `${gaps}`); assert.equal((await inside('home', 'what', h)).length, 4);
   });
   it('a Command to a group: who was there gets it, once; who came later does not; who has done it is known; it ends', async () => {
     const p = await open(), one = await p.joined('bell 1', ['bell']), b = await p.device('bell 2', ['bell']);
@@ -406,6 +412,43 @@ describe('a place', { concurrency: 8 }, () => {
     assert.deepEqual([hot.count, hot.starts.map((s) => [ago(s.at), s.over && ago(s.over), s.value])], [2, [[5, null, 33], [75, 60, 33]]]);
     assert.equal((await ask({ in: dataset, point: 'temp', above: 30 })).count, 3); assert.equal((await ask({ of: d.id, event: 'press' })).count, 2); assert.equal((await ask({ of: 'all', state: 'door', is: 'open' })).count, 1);
     assert.equal((await ask({ every: '1h' })).count, 7 * 24); assert.ok((await ask({ hook: true })).cannot); assert.deepEqual((await p.get('flows')).flows, []); assert.deepEqual(await p.told(), []);
+  });
+  it('what is not taken leaves a trace: no number, no name, the 17th name; and milliseconds are refused', async () => {
+    const p = await open(), { key, id } = await p.device('gauge'), set = (await p.get(`devices/${id}`)).dataset;
+    assert.deepEqual((await post(key, { now: { temp: 21.5, Temp: 3, hum: '40' } })).dropped, { Temp: 'not a name', hum: 'not a number' });
+    assert.equal((await post(key, { now: { temp: 22 } })).dropped, undefined);
+    assert.deepEqual((await post(key, { now: Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`v${i}`, i])) })).dropped, { v16: 'more than 16 names', v17: 'more than 16 names' });
+    assert.equal((await post(key, { boot: 1, n: 1, have: 1, rows: { ago: [60, 0], temp: [null, 23] } })).dropped, undefined, 'nothing measured that time: no mistake');
+    const told = await p.log('values dropped'); assert.ok(told.length === 1 || told.length === 2, 'once an hour'); assert.deepEqual(told.at(-1).data, { Temp: 'not a name', hum: 'not a number' });
+    const t = await p.time();
+    assert.equal((await p.ask('GET', `datasets/${set}/points`, null, { query: { name: 'temp', from: (t - 3600) * 1000, to: t * 1000 } })).status, 400, 'milliseconds');
+    assert.deepEqual((await p.get(`datasets/${set}/points`, { name: 'temp', from: t - 3600, to: t + 60 })).points.map((x) => x[1]), [21.5, 22, 23]);
+  });
+  it('values that come too late start nothing, and that is written down', async () => {
+    const p = await open(), { key, id } = await p.device('logger');
+    const f = await p.flow({ name: 'hot', when: { of: id, point: 'temp', above: 30 }, steps: [{ notify: { text: 'hot' } }] });
+    await post(key, { boot: 1, n: 1, have: 1, rows: { ago: [3600, 1800], temp: [40, 41] } });
+    assert.deepEqual(await p.told(), []); assert.equal((await p.trace(f)).length, 0);
+    const old = await p.log('too old to start'); assert.equal(old.length, 1); assert.ok(old[0].data.age >= 1800 && old[0].data.age < 1900, JSON.stringify(old[0].data));
+    await post(key, { boot: 1, n: 3, have: 3, rows: { ago: [1800], hum: [50] } }); assert.ok((await p.log('too old to start')).length <= 2, 'what no Workflow looks at is only kept');
+    await post(key, { now: { temp: 42 } }); assert.deepEqual(await p.told(), ['hot']);
+  });
+  it('two devices with one key cut each other off: after a few times that is written down, once', async () => {
+    const p = await open(), d = await p.device('twin');
+    let last = await p.link(d.key);
+    for (let i = 0; i < 4; i++) { const was = last; last = await p.link(d.key); assert.ok(await until(() => was.closed === 4000), String(was.closed)); }
+    const told = await p.log('same key twice'); assert.ok(told.length === 1 || told.length === 2); assert.ok(told.at(-1).data.times >= 3);
+    assert.ok((await last.say({})).msg, 'the newest one goes on');
+  });
+  it('one part of the clock fails: the rest still happens, it is written down, and the clock rings again', async () => {
+    const p = await open(), tank = await p.device('tank');
+    const bad = await p.flow({ name: 'breaks', when: { every: '10m' }, steps: [{ notify: { text: 'never' } }] });
+    await p.flow({ name: 'works', when: { every: '10m' }, steps: [{ notify: { text: 'tick' } }] });
+    await p.flow({ name: 'silent', when: { of: 'all', silent: true }, steps: [{ notify: { text: '{{device}} does not answer' } }] });
+    await inside(p.ns, 'raw', `CREATE TRIGGER breaks BEFORE INSERT ON run WHEN NEW.flow = '${bad}' BEGIN SELECT RAISE(ABORT, 'broken on purpose'); END`);
+    await post(tank.key, {}); await p.skip(35);
+    const told = await p.told(); assert.ok(told.filter((x) => x === 'tick').length >= 3, told.join()); assert.ok(told.includes('tank does not answer'), told.join()); assert.ok(!told.includes('never'));
+    const failed = await p.log('clock failed'); assert.ok(failed.length >= 1); assert.equal(failed[0].data.what, `workflow ${bad}`); assert.match(failed[0].data.error, /broken on purpose/);
   });
   it('what does not make sense is turned away, with a reason', async () => {
     const p = await open(), d = await p.device('d'), no = async (status, ...a) => { const r = await p.ask(...a); assert.equal(r.status, status, `${a[1]}: ${JSON.stringify(r.body)}`); assert.ok(r.body.error); };

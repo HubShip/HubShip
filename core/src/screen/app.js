@@ -352,7 +352,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     },
 
     async all() {
-      const tell_ = await pushing(), mine = () => section(t.keys, table(me.passkeys.map((k) => [t.made + ' ' + whenMs(k.created), cell('soft', t.used + ' ' + whenMs(k.used)), cell('end', me.passkeys.length > 1 && danger(t.remove, t.sureOne, () => api('passkey/remove', { id: k.id }), { className: 'small' }))])), row(button(t.addKey, () => addPasskey()), button(t.out, () => api('signout', {}))));
+      const tell_ = await pushing(), mine = () => section(t.keys, table(me.passkeys.map((k) => [t.made + ' ' + whenMs(k.created), cell('soft', t.used + ' ' + whenMs(k.used)), cell('end', me.passkeys.length > 1 && danger(t.remove, t.sureOne, () => api('passkey/remove', { id: k.id }), { className: 'small' }))])), me.passkeys.length < 2 && note(t.oneKey), row(button(t.addKey, () => addPasskey()), button(t.out, () => api('signout', {}))));
       if (me.guest) return () => [section(t.notices, tell_()), mine()];
       const [people, kept, up, b] = await Promise.all([api('people'), api('secrets'), api('updates').catch((e) => ({ known: false, why: e.message })), api('budget')]);
       return () => {
@@ -510,7 +510,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       return () => row(have ? button(t.pushOff, async () => { await api('push/unsubscribe', { endpoint: have.endpoint }); await have.unsubscribe(); }) : button(t.pushOn, async () => {
         if ((await Notification.requestPermission()) !== 'granted') throw new Error(t.pushDenied);
         await api('push/subscribe', (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64(info.key) })).toJSON());
-      }), !me.guest && button(t.pushTest, () => api('push/test', { text: 'OK' })), el('span', { className: 'soft', textContent: t.pushCount + info.browsers }));
+      }), button(t.pushTest, () => api('push/test', { text: 'OK' })), el('span', { className: 'soft', textContent: t.pushCount + info.browsers }));
     } catch (e) { return () => note(t.pushNo + ' (' + e.message + ')'); }
   }
 
@@ -558,7 +558,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       const pick = me.namespaces.length > 1 && select(me.namespaces.map((n) => [n.id, n.name]), at.ns, { ariaLabel: t.spaces, onchange: (e) => { go(e.currentTarget.value); draw(); } });
       const nav = el('nav', { ariaLabel: t.menu }, at.ns && NAV.filter(([, , level]) => !level || can(level)).map(([tab, word]) => el('a', { href: hash(at.ns, ...(tab ? [tab] : [])), textContent: t[word], className: at.tab === tab ? 'here' : '' })), el('a', { href: hash('all'), textContent: t.tabAll, className: at.tab === 'all' ? 'here' : '' }));
       const left = head?.querySelector('nav')?.scrollLeft ?? 0; // the row of tabs stays where it was moved to
-      head = el('header', null, el('div', { className: 'in' }, el('div', { className: 'top' }, el('strong', { textContent: t.title }), me.guest && el('span', { className: 'soft', textContent: me.name }), pick), nav));
+      head = el('header', null, el('div', { className: 'in' }, el('div', { className: 'top' }, el('strong', { textContent: t.title }), me.guest && el('span', { className: 'soft', textContent: t[at.can] ? `${me.name} · ${t[at.can]}` : me.name }), pick), nav));
       parts = [];
       main.replaceChildren(...flat([shownBox(), at.nowhere && note(t.noPlace), build()]));
       root.replaceChildren(head, main, saying); nav.scrollLeft = left; nav.querySelector('.here')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

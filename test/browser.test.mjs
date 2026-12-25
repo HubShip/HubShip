@@ -247,6 +247,7 @@ step('someone is let into one place: they see only that, and only what they may 
   await kai.getByRole('navigation').waitFor();
   assert.deepEqual(await kai.getByRole('navigation').getByRole('link').allInnerTexts(), ['見わたす', '端末', '値', '動かす', 'Workflow', '見せる', 'できごと', '全体'], 'no settings of the place');
   assert.equal(await kai.getByRole('combobox').count(), 0, 'and no word of another place');
+  await kai.getByText('カイ · 見る・動かす').waitFor(); // how far they may go here stands next to their name
   await tab('端末', kai); await box('端末', kai).getByRole('link', { name: '離れの灯り' }).waitFor();
   assert.equal(await kai.getByText('台所の温度計').count(), 0); assert.equal(await box('端末を足す', kai).count(), 0);
   await tab('動かす', kai); await choose(kai, '相手', 'all');
@@ -259,6 +260,7 @@ step('someone is let into one place: they see only that, and only what they may 
   await choose(page, 'カイ · 離れ', 'see'); await page.getByText('できました。').waitFor();
   await kai.reload(); await kai.getByRole('navigation').waitFor(); await tab('動かす', kai); await box('言ってあること', kai).waitFor();
   assert.equal(await box('こうなっていてほしい', kai).count(), 0, 'who may only look is not offered more');
+  await kai.getByText('カイ · 見る', { exact: true }).waitFor();
   await choose(people, 'カイ · 離れ', '');
   await kai.getByText('まだ、入れる場所がありません。').waitFor(); // told by the place: nothing was pressed here
   await kai.context().close();

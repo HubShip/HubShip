@@ -175,6 +175,7 @@ async function route(p, who, method, [top, id, what], b, q) {
     if (at === 'GET datasets/points') {
       const to = Number(q.to ?? p.now()), from = Number(q.from ?? to - 86400);
       if (!NAME.test(q.name ?? '') || !(from <= to)) no(400, 'which value, from when to when');
+      if (to > 1e11 || from > 1e11) no(400, 'from and to are seconds, not milliseconds'); // else the answer would be empty, and nobody would know why
       const east = Number(q.east ?? 0);
       return p.values.read({ set: s.id, name: q.name, from, to, hourly: q.by === 'hour', daily: q.by === 'day' ? (Number.isInteger(east) && Math.abs(east) <= 50400 ? east : 0) : null });
     }

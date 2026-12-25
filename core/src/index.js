@@ -45,7 +45,8 @@ export default {
       if (!isHash(env.DOOR_HASH) || !isHash(env.UPDATER_HASH)) return nothing();
 
       const [, first, ...rest] = url.pathname.split('/');
-      if (first?.includes('.')) return rest.length ? await program(request, env, first, rest.join('/'), Object.fromEntries(url.searchParams), nothing) : await road(request, env, first, nothing);
+      // An app's key with nothing after it means the place itself, like the same with a slash after it.
+      if (first?.includes('.')) return rest.length || /^[^.]+\.a/.test(first) ? await program(request, env, first, rest.join('/'), Object.fromEntries(url.searchParams), nothing) : await road(request, env, first, nothing);
       if (!/^[A-Za-z0-9_-]{32,128}$/.test(first ?? '')) return nothing();
       const hash = await sha256hex(first);
       const home = () => env.HOME.getByName('home');

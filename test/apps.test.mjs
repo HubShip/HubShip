@@ -26,8 +26,8 @@ test('a key that looks: its Namespace, and nothing else', async () => {
   assert.equal((await app('desired', { to: 'all', set: { led: 'on' } })).status, 403, 'it looks; it does not act');
   // What only people do is not there at all, whatever the key can do.
   for (const [path, body] of [['devices', { name: 'new' }], [`devices/${lamp.id}/remove`, {}], [`devices/${lamp.id}/key`, {}], [`devices/${lamp.id}/try`, {}], ['flows', undefined], ['events', undefined], ['joining', undefined], ['apps', undefined], ['apps', { name: 'x' }], ['export', undefined], ['state', undefined]]) assert.equal((await app(path, body)).status, 404, path);
-  // The key is no door: not to the screen, and not as a device.
-  assert.equal((await fetch(`${a.base}/${made.key}`)).status, 404); assert.equal((await fetch(`${a.base}/${made.key}`, { method: 'POST', body: '{}' })).status, 404);
+  // The key is no door: not to the screen, and not as a device. By itself it reads the place, with or without a slash after it.
+  const bare = await fetch(`${a.base}/${made.key}`), slash = await fetch(`${a.base}/${made.key}/`); assert.deepEqual([bare.status, slash.status, (await bare.json()).devices, (await slash.json()).devices], [200, 200, 1, 1]); assert.equal((await fetch(`${a.base}/${made.key}`, { method: 'POST', body: '{}' })).status, 404);
   assert.equal((await as(lamp.key)('devices')).status, 404, "a device's key does not look around");
   assert.equal((await as(made.key.slice(0, -2) + (made.key.endsWith('AA') ? 'BB' : 'AA'))('devices')).status, 404, 'a made-up key');
   const pre = await fetch(`${a.base}/${made.key}/commands`, { method: 'OPTIONS' });

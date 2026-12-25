@@ -150,8 +150,13 @@ class _Side:
         if isinstance(m.get("every"), (int, float)) and m["every"] > 0:
             self.every = m["every"]
         if isinstance(m.get("desired"), dict):
+            # A device that has just made itself what was asked for says so at once: whoever asked is waiting to see
+            # it. Only when something else is asked for than before: the same thing heard again hurries nothing.
+            fresh, was = m["desired"] != self.desired, json.dumps(self._state, sort_keys=True, default=str)
             self.desired = m["desired"]
             self._own("desired", self._on_desired, self.desired)
+            if fresh and json.dumps(self._state, sort_keys=True, default=str) != was:
+                more = True
         if isinstance(m.get("show"), dict):
             self.boards = {k: v for k, v in {**self.boards, **m["show"]}.items() if v is not None}
             self._own("show", self._on_show, self.boards)
@@ -198,13 +203,14 @@ class _Side:
     def saved(self):
         """What has to outlive a pause of the program, as something json.dumps can write."""
         t = time.monotonic()
-        return {"at": time.time(), "boot": self.boot, "n": self._n, "heard": self._heard, "e": self._e, "every": self.every, "seen": self._seen, "done": self._done,
+        return {"at": time.time(), "boot": self.boot, "n": self._n, "heard": self._heard, "e": self._e, "every": self.every, "seen": self._seen, "done": self._done, "desired": self.desired,
                 "rows": [[n, t - at, v] for n, at, v in self._rows], "events": [[t - at, e] for at, e in self._events]}
 
     def restore(self, kept):
         t = time.monotonic() - max(0, time.time() - kept["at"])
         self.boot, self._n, self._heard, self._e, self.every = (kept[k] for k in ("boot", "n", "heard", "e", "every"))
         self._seen, self._done = list(kept["seen"]), list(kept["done"])
+        self.desired = kept.get("desired", {})  # so that the same thing heard again after the pause hurries nothing
         self._rows = [[n, t - ago, v] for n, ago, v in kept["rows"]] + self._rows
         self._events = [[t - ago, e] for ago, e in kept["events"]] + self._events
 
@@ -217,6 +223,7 @@ class Device(_Side):
         self._behind, self._msg = {}, 0
         self._sock, self._buf, self._piece = None, b"", None
         self._back, self._next_try, self._sent_at, self._beat_at, self._awaiting, self._soon = 1, 0.0, 0.0, 0.0, False, False
+        self._taken, self._since = 0, 0.0  # how long to stay away after another line came with this key; since when this line holds
         self.wait = 60         # after visit(): how long to stay away, in seconds
         self.problem = ""      # the last trouble, in words
         self.closed = 0        # why the line dropped last (a WebSocket close code)
@@ -294,6 +301,7 @@ class Device(_Side):
             return
         sock.settimeout(0)
         self._sock, self._buf, self._piece, self._back, self.problem = sock, rest, None, 1, ""
+        self._since = time.monotonic()
         self._log("connected")
         for side in self._sides():
             side._again()
@@ -329,6 +337,12 @@ class Device(_Side):
             except OSError:
                 pass
         self._sock, self._awaiting, self.closed = None, False, code
+        # 4000: the hub keeps one line for a key, the newest, and another came. If that is a second device with the same
+        # key, to come back at once would cut that one off in turn, and so on for ever: stay away a minute, and twice
+        # as long each time. A line that held for an hour before it was taken begins anew.
+        if code == 4000:
+            self._taken = 60 if time.monotonic() - self._since > 3600 else min(self._taken * 2 or 60, 3600)
+            self._back, self.problem = self._taken, "another device has the same key"
         wait = self._back * (0.5 + random.random())
         self._back = min(self._back * 2, 300)
         self._next_try = time.monotonic() + wait

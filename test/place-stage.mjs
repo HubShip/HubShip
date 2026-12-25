@@ -19,7 +19,7 @@ export const until = async (f, s = 60) => // long: on a busy machine an alarm ma
   { for (const end = Date.now() + s * 1000; Date.now() < end; await sleep(50)) if (await f()) return true; return false; };
 export const inside = async (ns, call, ...args) => { const r = await (await fetch(`${base}/t/${ns}/${call}`, { method: 'POST', body: JSON.stringify(args) })).json(); if ('threw' in r) throw new Error(r.threw); return r.out; };
 export const post = async (key, message) => { const r = await fetch(`${base}/${key}`, { method: 'POST', body: JSON.stringify(message) }); return r.status === 404 ? null : r.json(); };
-export const OWNER = { id: 'owner', kind: 'owner', hosts: ['works.example', 'later.example', 'refuses.example'], secrets: ['TOKEN'] };
+export const OWNER = { id: 'owner', kind: 'owner', hosts: ['works.example', 'later.example', 'refuses.example', 'never.example'], secrets: ['TOKEN'] };
 let places = 0;
 /** One place, and what the scenes do with it. */
 export async function open() {

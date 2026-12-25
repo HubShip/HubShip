@@ -79,7 +79,13 @@ class Side {
     }
     if (typeof m.time === 'number') this.#ahead = now() - m.time; // by how much the clock here is ahead
     if (typeof m.every === 'number' && m.every > 0) this.every = m.every;
-    if (m.desired) { this.desired = m.desired; try { await this.#onDesired(m.desired); } catch (e) { this.log('desired', e); } }
+    if (m.desired) {
+      // A device that has just made itself what was asked for says so at once: whoever asked is waiting to see it.
+      // Only when something else is asked for than before: the same thing heard again (every visit brings it) hurries nothing.
+      const fresh = JSON.stringify(m.desired) !== JSON.stringify(this.desired), was = JSON.stringify(this.#state);
+      this.desired = m.desired; try { await this.#onDesired(m.desired); } catch (e) { this.log('desired', e); }
+      if (fresh && JSON.stringify(this.#state) !== was) more = true;
+    }
     if (m.show) { for (const [k, v] of Object.entries(m.show)) if (v === null) delete this.boards[k]; else this.boards[k] = v; try { await this.#onShow(this.boards); } catch (e) { this.log('show', e); } }
     for (const c of m.commands ?? []) {
       // The same Command may arrive twice (the line dropped before the answer got through): act once.
@@ -95,7 +101,7 @@ class Side {
 }
 
 export class Device extends Side {
-  #address; #road; #ws = null; #timer = null; #watch = null; #stopped = true; #wait = 1; #msg = 0; #busy = false; #behind = new Map();
+  #address; #road; #ws = null; #timer = null; #watch = null; #stopped = true; #wait = 1; #taken = 0; #since = 0; #msg = 0; #busy = false; #behind = new Map();
   #socket; #fetch;
   constructor(address, { WebSocket = globalThis.WebSocket, fetch = globalThis.fetch.bind(globalThis), log = () => {} } = {}) {
     super(log);
@@ -126,7 +132,7 @@ export class Device extends Side {
   // ---- connected ----
   #connect() {
     const ws = this.#ws = new this.#socket(this.#address);
-    ws.onopen = () => { this.#wait = 1; this.again(); for (const s of this.#behind.values()) s.again(); this.log('connected'); this.#beat(); };
+    ws.onopen = () => { this.#wait = 1; this.#since = now(); this.again(); for (const s of this.#behind.values()) s.again(); this.log('connected'); this.#beat(); };
     ws.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       const pace = this.every;
@@ -142,6 +148,10 @@ export class Device extends Side {
       if (this.#ws !== ws) return;
       this.#ws = null; clearTimeout(this.#timer); clearTimeout(this.#watch);
       if (this.#stopped) return;
+      // 4000: the hub keeps one line for a key, the newest, and another came. If that is a second device with the same
+      // key, to come back at once would cut that one off in turn, and so on for ever: stay away a minute, and twice as
+      // long each time. A line that held for an hour before it was taken begins anew.
+      if (e.code === 4000) { this.#taken = now() - this.#since > 3600 ? 60 : Math.min(this.#taken * 2 || 60, 3600); this.#wait = this.#taken; this.log('another line came with this key'); }
       const wait = this.#wait * (0.5 + Math.random()); // later each time, and never all devices at the same moment
       this.#wait = Math.min(this.#wait * 2, 300);
       this.log('line dropped', e.code, 'back in', Math.round(wait), 's');

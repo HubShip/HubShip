@@ -21,7 +21,7 @@ export const SAYS = {
     ['^a device needs a name; .*$', '名前（60字まで）と、まとまり（引用符・#・カンマは使えない）を確かめてください'], ['^a name, a list of tags, or silence in seconds$', '名前、まとまり、黙ったとみなすまでの秒数（30から）を確かめてください'], ['^a Workflow needs a name$', 'Workflow には、名前（60字まで）が要ります'],
     ['^a relay and those behind it stay together$', '中継する端末と、その後ろの端末は、移せません'], ['^the last passkey stays$', '最後のパスキーは、消せません'], ['^this passkey is already here$', 'このパスキーは、もうあります'], ['^not let in$', '入れませんでした'], ['^too late, or asked twice$', '時間が過ぎたか、2回目です。もう一度どうぞ'], ['^too many .*$', '数が、上限です'],
     ['^the export does not fit: ', '戻せません: '], ['this place already has data: import only into a newly installed one', 'もうデータがあります。全部を戻せるのは、新しく置いたところにだけです'], ['it is cut short', '途中で切れています'], ['rows are missing', '行が足りません'], ['not an export( this version can read)?', '書き出したファイルではないか、この版では読めません'],
-    ['^the release host did not answer$', '配布元が答えませんでした'], ['^not told where releases come from$', '配布元が、設定されていません'], ['^what comes from outside is not remembered$', '外から来たものは覚えていないので、試せません'], ['^no such .*$', 'ありません'], ['^something went wrong here$', 'こちらで、何かがうまくいきませんでした'],
+    ['^the release host did not answer$', '配布元が答えませんでした'], ['^not told where releases come from$', '配布元が、設定されていません'], ['^what comes from outside is not remembered$', '外から来たものは覚えていないので、試せません'], ['^from and to are seconds, not milliseconds$', 'from と to は、秒で書きます（ミリ秒ではなく）'], ['^no such .*$', 'ありません'], ['^something went wrong here$', 'こちらで、何かがうまくいきませんでした'],
   ],
 };
 /** What the hub tells its owner about itself, as a notice (home.js, #look). {0} and {1} are what it is about. */
@@ -32,7 +32,7 @@ export const HUB = {
 /** What the place itself writes into its record of events. What a device says has the device's own words. */
 export const EVENTS = {
   en: {},
-  ja: { state: '状態が変わった', 'first heard': 'はじめて話した', silent: '黙った', back: '戻った', added: '足した', joined: '自分で加わった', 'joined again': 'もう一度、加わった', 'asks to come back': '戻りたいと言っている', 'found behind it': '後ろに、新しい端末がいた', approved: '入れた', changed: '設定を変えた', removed: '消した', 'key changed': '新しい鍵を出した', 'cut off': '話しすぎたので切った',
+  ja: { state: '状態が変わった', 'first heard': 'はじめて話した', silent: '黙った', back: '戻った', added: '足した', joined: '自分で加わった', 'joined again': 'もう一度、加わった', 'asks to come back': '戻りたいと言っている', 'found behind it': '後ろに、新しい端末がいた', approved: '入れた', changed: '設定を変えた', removed: '消した', 'key changed': '新しい鍵を出した', 'cut off': '話しすぎたので切った', 'same key twice': '同じ鍵で、つなぎ直しが続いている（同じ鍵が、2台に入っていないか）', 'values dropped': '入らなかった値がある', 'too old to start': '値が古かったので、Workflow を始めなかった', 'clock failed': '時計の中で、失敗があった',
     desired: 'こうなっていてと言った', 'joining allowed': '加わるための鍵を作った', 'dataset removed': '値の入れ物を消した', hook: '外から呼ばれた', 'too many calls': '呼ばれすぎたので断った', 'workflow added': 'Workflow を足した', 'workflow changed': 'Workflow を変えた', 'values removed': '値を消した', 'workflow started': 'Workflow を手で始めた', 'workflow on': 'Workflow を入れた', 'workflow off': 'Workflow を切った', 'workflow removed': 'Workflow を消した', 'app key added': 'プログラムの鍵を作った', 'app key changed': 'プログラムの鍵を替えた', 'app key removed': 'プログラムの鍵を消した',
     'only by hand': '人の手だけ、にした', 'no longer only by hand': '人の手だけ、をやめた', 'not signed': '署名が合わないものを断った', 'moved here': 'ほかの場所から来た', 'moved away': 'ほかの場所へ移した', 'file added': 'ファイルを置いた', 'file removed': 'ファイルを消した', 'rollout started': '少しずつ配りはじめた', 'rollout finished': '全部に配った', 'rollout stopped': '配るのを止めた', asked: 'お願いした', allowed: 'お願いに「はい」と言った', refused: 'お願いに「いいえ」と言った' },
 };

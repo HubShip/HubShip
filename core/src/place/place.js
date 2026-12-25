@@ -67,6 +67,7 @@ const STEPS = [
 const EXPORTED = ['about', 'device', 'guard', 'said', 'command', 'did', 'dataset', 'hours', 'flow', 'judge', 'run', 'trace', 'board', 'event', 'notice', 'app', 'file', 'part'], HERE = ['id', 'tidy', 'used', 'used told']; // about this very Object
 const TIED = { device: ['key', 'used'], flow: ['hook'], app: ['key'] }; // keys belong to the old address and stay behind
 const MAX_MESSAGE = 16_000, HOLD_MAX = 240, MESSAGES = 100, SPAN = 10; // so many messages in so many seconds, and a device is cut off
+const SWAPS = 3, SWAP_SPAN = 1800; // taken over so often in so many seconds: two devices have the same key
 const EVENT_DAYS = 90, NOTICES = 200, HOOKS = 500; // so many calls a day for one Workflow
 const FOR_APPS = /^(|devices(\/[\w-]+)?|desired|commands(\/\d+)?|progress|datasets(\/[\w-]+\/points)?|boards)$/; // what a program may look at: not the Workflows, not who did what
 
@@ -180,7 +181,7 @@ export class Place extends DurableObject {
     if (!this.#is(d, request.headers.get('X-Hash'))) return new Response('not found\n', { status: 404 });
     const old = this.links.get(d.id); // one connection for a device: the newest. What the old one still held is written now
     if (old) { this.flush(old.a); old.a.old = true; old.ws.serializeAttachment(old.a); old.ws.close(4000, 'connected again'); }
-    const now = this.now(), a = { id: d.id, seen: now, buf: {}, last: {}, held: 0, got: d.got, n: 0, since: now };
+    const now = this.now(), a = { id: d.id, seen: now, buf: {}, last: {}, held: 0, got: d.got, n: 0, since: now, ...(old ? { swaps: this.#swapped(d, old.a.swaps) } : {}) };
     this.ctx.acceptWebSocket(server, ['device']);
     this.links.set(d.id, { ws: server, a });
     this.#heard(d, a, now);
@@ -189,6 +190,15 @@ export class Place extends DurableObject {
     server.send(JSON.stringify(this.waiting(d)));
     await this.after();
     return new Response(null, { status: 101, webSocket: client });
+  }
+  /** A connection was taken over by a new one with the same key. Now and then that is a device that came back before
+   *  its old line was known to be dead. Again and again in a short while, it is two devices with one key, each cutting
+   *  the other off: the people are told, once an hour. The count goes from each connection to the one that takes its
+   *  place (had: what the old one held), so it outlives a sleep and costs no row. */
+  #swapped(d, had) {
+    const now = this.now(), s = had && now - had.since <= SWAP_SPAN ? { since: had.since, n: had.n + 1 } : { since: now, n: 1 };
+    if (s.n >= SWAPS) this.event(d, 'same key twice', { times: s.n, within: Math.round(now - s.since) }, { key: `${d.id} twice ${Math.floor(now / HOUR)}` });
+    return s;
   }
   /** A page that is open asks for values over its connection. Nothing else can be asked this way, and nothing changed. */
   async #screenAsks(ws, text) {
@@ -357,11 +367,14 @@ export class Place extends DurableObject {
     // the Object was torn down as it stood, and forgot what it had only heard.
     if (counted && m.n > got.n + 1 && m.have <= got.n + 1) return { ack: got.n, kept: d.got?.boot === boot ? d.got.n : 0 };
     const skip = counted ? Math.max(0, got.n + 1 - m.n) : 0, ratio = before && m.spoke > 60 ? (now - before) / m.spoke : 1, stretch = ratio > 0.8 && ratio < 1.25 ? ratio : 1; // further off than that, it is not the clock
-    let write = m.full === true;
+    let write = m.full === true, old = 0;
+    const dropped = {}, drop = (name, why) => { if (Object.keys(dropped).length < 20) dropped[String(name).slice(0, 40)] = why; };
+    for (const [name] of Object.entries(names).slice(16)) drop(name, 'more than 16 names');
     for (const [name, list] of Object.entries(names).slice(0, 16)) {
-      if (!NAME.test(name) || !Array.isArray(list)) continue;
+      if (!NAME.test(name)) { drop(name, 'not a name'); continue; }
+      if (!Array.isArray(list)) { drop(name, 'not a list'); continue; }
       const set = this.where(d, name), fresh = [];
-      for (let i = skip; i < ago.length; i++) if (typeof list[i] === 'number' && Number.isFinite(list[i])) fresh.push([now - Math.max(0, ago[i]) * stretch, list[i]]);
+      for (let i = skip; i < ago.length; i++) { if (typeof list[i] === 'number' && Number.isFinite(list[i])) fresh.push([now - Math.max(0, ago[i]) * stretch, list[i]]); else if (list[i] !== null && list[i] !== undefined) drop(name, 'not a number'); } // null: nothing was measured that time
       if (!fresh.length) continue;
       const newest = fresh.reduce((x, y) => (y[0] >= x[0] ? y : x)), k = `${set} ${name}`;
       if (a && fresh.every(([t]) => now - t < HOUR)) {
@@ -374,12 +387,16 @@ export class Place extends DurableObject {
         this.values.remember(set, name, d.id, newest);
         this.toScreens({ device: d.id, dataset: set, name, t: Math.floor(newest[0]), v: newest[1] });
         this.flows.value(set, name, d, newest[0]); this.boards.value(set, name, now);
-      }
+      } else if (this.flows.watches(set, name)) old = Math.max(old, now - newest[0]);
     }
+    // What was not taken, and what came too late to start a Workflow, would otherwise leave no trace at all: told once an hour.
+    const said = Object.keys(dropped).length > 0;
+    if (said) this.event(d, 'values dropped', dropped, { key: `${d.id} dropped ${Math.floor(now / HOUR)}` });
+    if (old) this.event(d, 'too old to start', { age: Math.round(old) }, { key: `${d.id} old ${Math.floor(now / HOUR)}` });
     // Values and their number are written together, or a repeat would come in twice.
     if (counted) got = { boot, n: Math.max(got.n, m.n + ago.length - 1) };
     if (a) { a.got = got; if (write || a.held >= HOLD_MAX) this.flush(a); } else d.got = got;
-    return counted ? { ack: got.n, kept: d.got?.boot === boot ? d.got.n : 0 } : {};
+    return { ...(counted ? { ack: got.n, kept: d.got?.boot === boot ? d.got.n : 0 } : {}), ...(said ? { dropped } : {}) };
   }
   /** A relay hands over what those behind it said. It may speak only for devices that were put behind it. One it
    *  names for the first time is listed, and waits until a person says yes. */
@@ -466,23 +483,36 @@ export class Place extends DurableObject {
     this.rollouts.look(); this.flows.send();
     const t = [...this.flows.due(), ...this.boards.due(), ...this.rollouts.due(), Number(this.about('tidy') ?? 0) || this.now() + DAY];
     for (const d of this.devices.values()) if (d.online === 1) t.push((this.seen(d) ?? this.now()) + this.silence(d));
-    this.next = Math.min(...t);
+    this.next = Math.max(Math.min(...t), this.hold ?? 0); // hold: something in the clock failed a moment ago, and is not tried again at once
     const ms = Date.now() + Math.max(0, Math.ceil((this.next - this.now()) * 1000));
     if (this.alarmAt === null || ms < this.alarmAt) { this.alarmAt = ms; await this.ctx.storage.setAlarm(ms); }
     this.usage.settle();
     const much = this.usage.tight();
     if (much) this.ctx.waitUntil(this.env.HOME.getByName('home').push({ ns: this.id, title: 'HubShip', text: `used ${much}%`, say: ['used', much] }).catch(() => {})); // it is on the screen as well
   }
+  /** One part of what the clock does. Cloudflare rings a clock that failed a few times more, and then never again: so a
+   *  part that fails is caught here. The other parts still happen, the people are told (once an hour for each part), and
+   *  the clock is set again, a minute later at the earliest. */
+  safely(what, f) {
+    try { return f(); } catch (e) {
+      console.error('clock', what, e.message); this.hold = this.now() + 60;
+      try { this.event(null, 'clock failed', { what, error: String(e.message).slice(0, 200) }, { key: `clock ${what} ${Math.floor(this.now() / HOUR)}` }); } catch { /* the record failed too */ }
+    }
+  }
   async alarm() {
     this.alarmAt = null; this.usage.add({ o: 1 });
     const now = this.now();
-    for (const d of this.devices.values()) if (d.online === 1 && (this.seen(d) ?? now) + this.silence(d) <= now) {
+    for (const d of this.devices.values()) this.safely('silence', () => {
+      if (!(d.online === 1 && (this.seen(d) ?? now) + this.silence(d) <= now)) return;
       this.set(d, { online: 0 }); this.event(d, 'silent', { for: Math.round(now - this.seen(d)) }, { at: now });
       this.toScreens({ device: d.id, online: false }); this.flows.silent(d, true);
+    });
+    this.flows.tick(); this.safely('boards', () => this.boards.tick(now));
+    if (now >= Number(this.about('tidy') ?? 0)) this.safely('tidy', () => this.#tidy(now));
+    try { await this.after(); } catch (e) { // whatever it was: there must be a next time
+      console.error('clock', 'after', e.message); this.alarmAt = Date.now() + 60_000; await this.ctx.storage.setAlarm(this.alarmAt);
+      try { this.event(null, 'clock failed', { what: 'after', error: String(e.message).slice(0, 200) }, { key: `clock after ${Math.floor(now / HOUR)}` }); } catch { /* the record failed too */ }
     }
-    this.flows.tick(); this.boards.tick(now);
-    if (now >= Number(this.about('tidy') ?? 0)) this.#tidy(now);
-    await this.after();
   }
   /** Once a day, what is old goes. */
   #tidy(now) {

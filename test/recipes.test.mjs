@@ -1,0 +1,123 @@
+// The Workflows of the guide (docs/guide/recipes.ja.md), as they stand there: each is read out of the page, kept in a
+// place of its own, and its Trigger is made to happen. So the page cannot say what does not run. The clock is moved on
+// instead of waited for; another service is the stand-in of test/place-hub.js.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { after, describe, it } from 'node:test';
+import { base, inside, isSet, mf, open, OWNER, post, until } from './place-stage.mjs';
+
+after(() => mf.dispose());
+
+const page = readFileSync(new URL('../docs/guide/recipes.ja.md', import.meta.url), 'utf8');
+const written = [...page.matchAll(/^## (\d+)\. [^\n]*\n[\s\S]*?```json\n([\s\S]*?)```/gm)].map((m) => [Number(m[1]), m[2]]);
+/** The settings of one of them, with the device it names put in. */
+const recipe = (n, device = 'd00000000000') => JSON.parse(written.find(([k]) => k === n)[1].replaceAll('<端末の ID>', device));
+const who = { ...OWNER, hosts: [...OWNER.hosts, 'api.open-meteo.com', 'judge.example'], secrets: [...OWNER.secrets, 'hook_secret', 'judge_token'] };
+const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { who }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.id; };
+const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
+
+describe('the Workflows of the guide', { concurrency: 4 }, () => {
+  it('all seventeen are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 17 }, (_, i) => i + 1)); });
+
+  it('1: hot for a while, told; fine again, told', async () => {
+    const p = await open(), d = await p.device('北の棚', ['ハウス']); await keep(p, recipe(1));
+    await post(d.key, { now: { temp: 33 } }); await p.skip(14); assert.deepEqual(await p.told(), []);
+    await p.skip(2); await told(p, '北の棚 が 33 度。15分、続いている');
+    await post(d.key, { now: { temp: 31 } }); await p.skip(1); assert.equal((await p.told()).length, 1, 'not under 30 yet');
+    await post(d.key, { now: { temp: 29 } }); await told(p, '北の棚 の温度が、治まった');
+  });
+  it('2: a device stops talking, and comes back', async () => {
+    const p = await open(), d = await p.device('水位計'); await keep(p, recipe(2));
+    await post(d.key, {}); await p.skip(11); await told(p, '水位計 が、来なくなった');
+    await post(d.key, {}); await told(p, '水位計 が、戻った');
+  });
+  it('3: hot: the fan runs; fine: it stops', async () => {
+    const p = await open(), s = await p.device('温度計', ['ハウス', '温度']), fan = await p.joined('換気扇', ['ハウス', '換気扇']); await keep(p, recipe(3));
+    await post(s.key, { now: { temp: 31 } }); await p.skip(4); assert.equal(fan.desired?.fan, undefined);
+    await p.skip(2); assert.ok(await isSet(fan, 'fan', 'on'));
+    await post(s.key, { now: { temp: 26 } }); assert.ok(await isSet(fan, 'fan', 'off'));
+  });
+  it('4: a window left open', async () => {
+    const p = await open(), w = await p.device('北の窓', ['窓']); await keep(p, recipe(4));
+    await post(w.key, { state: { window: 'open' } }); await p.skip(9); assert.deepEqual(await p.told(), []);
+    await p.skip(2); await told(p, '北の窓 が、10分、開いている');
+  });
+  it('5: a button switches the light, to and fro', async () => {
+    const p = await open(), b = await p.device('ボタン', ['ボタン']), light = await p.joined('明かり'); await keep(p, recipe(5, light.id));
+    await post(b.key, { boot: 1, events: [{ type: 'press', id: 1 }] }); assert.ok(await isSet(light, 'light', 'on'));
+    await light.say({ state: { light: 'on' } });
+    await post(b.key, { boot: 1, events: [{ type: 'press', id: 2 }] }); assert.ok(await isSet(light, 'light', 'off'));
+  });
+  it('6: watering in the morning; after rain, a rest', async () => {
+    const p = await open(), rain = await p.device('雨量計', ['雨量']), valve = await p.joined('水やり', ['水やり']); await keep(p, recipe(6));
+    await p.at('06:25'); await p.skip(10);
+    assert.ok(await until(() => valve.commands.length === 1)); assert.deepEqual([valve.commands[0].name, valve.commands[0].args], ['water', { sec: 120 }]); assert.deepEqual(await p.told(), []);
+    await post(rain.key, { now: { rain: 6 } }); await p.at('06:25'); await p.skip(10);
+    await told(p, 'きのうからの雨が 6 ミリ。水やりは、休み'); assert.equal(valve.commands.length, 1);
+  });
+  it('7: the lights go on before sunset', async () => {
+    const p = await open(), light = await p.joined('外の明かり', ['外の明かり']);
+    assert.equal((await p.ask('POST', 'flows', recipe(7))).status, 400, 'not before the place says where it lies');
+    await p.put('settings', { where: [35.68, 139.77] }); const f = await keep(p, recipe(7));
+    const { next } = (await p.get('flows')).flows.find((x) => x.id === f), now = await p.time(), tokyo = new Date((next + 9 * 3600) * 1000).toISOString().slice(11, 16);
+    assert.ok(next > now && next < now + 86400 && tokyo > '15:30' && tokyo < '19:00', tokyo); // half an hour before sunset in Tokyo, whatever the season
+    await p.skip(24 * 60 + 5); assert.ok(await isSet(light, 'light', 'on'));
+  });
+  it('8: the door is locked at night; if it does not lock, that is told', async () => {
+    const p = await open(), lock = await p.joined('玄関', [], { silence: 7 * 86400 }); await keep(p, recipe(8, lock.id));
+    await lock.say({ state: { lock: 'open' } });
+    await p.at('22:58'); await p.skip(3); assert.ok(await until(() => lock.commands.length === 1)); assert.equal(lock.commands[0].name, 'lock');
+    await lock.say({ state: { lock: 'locked' }, done: [{ id: lock.commands[0].id }] }); await p.skip(5); assert.deepEqual(await p.told(), [], 'locked in time: nothing is told');
+    await lock.say({ state: { lock: 'open' } }); await p.at('22:58'); await p.skip(3); assert.ok(await until(() => lock.commands.length === 2));
+    await p.skip(4); await told(p, '玄関の鍵が、閉まらなかった');
+  });
+  it('9: more electricity today than was meant', async () => {
+    const p = await open(), m = await p.device('メーター', ['電気メーター']); await keep(p, recipe(9));
+    await p.at('10:00'); await post(m.key, { now: { kwh: 100 } }); await p.skip(30); await post(m.key, { now: { kwh: 109 } }); assert.deepEqual(await p.told(), []);
+    await p.skip(30); await post(m.key, { now: { kwh: 111 } }); await told(p, '今日の電気が、11 kWh をこえた');
+  });
+  it('10: a value that no longer moves', async () => {
+    const p = await open(), s = await p.device('温度計', ['温度'], { silence: 7200 }); await keep(p, recipe(10));
+    for (let i = 0; i < 14; i++) { await post(s.key, { now: { temp: i < 2 ? 20 + i : 21 } }); await p.skip(30); } // it moved, six and a half hours ago
+    await post(s.key, { now: { temp: 21 } }); await told(p, '温度計 の温度が、6時間、動いていない');
+  });
+  it('11: heavy rain shuts the skylight', async () => {
+    const p = await open(), r = await p.device('雨量計', ['雨量']), w = await p.joined('天窓', ['天窓']); await keep(p, recipe(11));
+    await post(r.key, { now: { rain: 8 } }); await p.skip(10); await post(r.key, { now: { rain: 8 } }); await p.skip(10); assert.equal(w.desired?.window, undefined);
+    await post(r.key, { now: { rain: 8 } }); assert.ok(await isSet(w, 'window', 'closed')); await told(p, '1時間に 24 ミリ。天窓を閉めた');
+  });
+  it('12: a door that opens is told at night only', async () => {
+    const p = await open(), d = await p.device('裏口', ['扉'], { silence: 7 * 86400 }); await keep(p, recipe(12));
+    await p.at('12:00'); await post(d.key, { state: { door: 'open' } }); await post(d.key, { state: { door: 'closed' } }); assert.deepEqual(await p.told(), []);
+    await p.at('23:00'); await post(d.key, { state: { door: 'open' } }); await told(p, '夜に、裏口 が開いた');
+  });
+  it('13: a battery that runs low', async () => {
+    const p = await open(), d = await p.device('土の水分', [], { silence: 7200 }); await keep(p, recipe(13));
+    await post(d.key, { state: { battery: 15 } }); await p.skip(59); assert.deepEqual(await p.told(), []);
+    await p.skip(2); await told(p, '土の水分 の電池が、15%');
+  });
+  it('14: "going out", started by hand', async () => {
+    const p = await open(), light = await p.joined('明かり', ['明かり']), air = await p.joined('エアコン', ['エアコン']), f = await keep(p, recipe(14));
+    await p.put(`flows/${f}/start`); assert.ok(await isSet(light, 'light', 'off')); assert.ok(await isSet(air, 'power', 'off')); await told(p, '出かける用意を、した');
+  });
+  it('15: something outside says so, and signs it', async () => {
+    const p = await open(), f = await keep(p, recipe(15)), { key } = await p.put(`flows/${f}/key`), body = JSON.stringify({ id: 7, action: 'opened', sender: { login: 'kai' } });
+    const say = async (mark) => (await fetch(`${base}/${key}`, { method: 'POST', headers: { 'X-Hub-Signature-256': mark }, body })).json();
+    assert.deepEqual(await say('sha256=made-up'), { ok: true }); assert.deepEqual(await p.told(), [], 'not signed: told that it arrived, and nothing starts');
+    assert.deepEqual(await say('sha256=good'), { ok: true }); await told(p, 'kai が opened');
+  });
+  it('16: the weather outside, kept as values', async () => {
+    const p = await open(), d = await p.device('外'), f = await keep(p, recipe(16, d.id)), set = (await p.get(`devices/${d.id}`)).dataset;
+    await p.skip(61); assert.ok(await until(async () => { await p.skip(1); return (await p.trace(f))[0]?.status === 'complete'; }), JSON.stringify(await p.trace(f)));
+    const t = await p.time(), read = async (name) => (await p.get(`datasets/${set}/points`, { name, from: t - 7200, to: t + 60 })).points.map((x) => x[1]);
+    assert.deepEqual([(await read('out_temp')).at(-1), (await read('out_rain')).at(-1)], [7.5, 0.4]);
+    const call = (await inside('home', 'what', f))[0]; assert.deepEqual([call.method, call.keep], ['GET', { temp: 'current.temperature_2m', rain: 'current.precipitation' }]);
+  });
+  it('17: another program judges', async () => {
+    const p = await open(), d = await p.device('北の棚', ['ハウス']), f = await keep(p, recipe(17));
+    await post(d.key, { now: { temp: 29 } }); await p.skip(11);
+    assert.ok(await until(async () => { await p.skip(1); return (await p.trace(f))[0]?.status === 'complete'; }), JSON.stringify(await p.trace(f)));
+    await told(p, '北の棚: 平均より高い');
+    const call = (await inside('home', 'what', f))[0]; assert.deepEqual(call.body, { device: '北の棚', now: '29', mean: '29' }); assert.equal(call.headers.Authorization, 'Bearer {{secret.judge_token}}', 'the Secret is put in by Home only');
+  });
+});

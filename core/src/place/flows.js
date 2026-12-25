@@ -42,11 +42,14 @@ export class Flows {
     if (what === 'over' && !f.def.after?.length) return;
     this.start(f, { id: `${subject} ${what} ${Math.round(now * 10)}`, subject, list: what === 'over' ? 'after' : 'steps', cause: what === 'over' ? 'it is over' : 'it lasted', at: now, ...about });
   }
+  /** Does this Workflow look at this value of this Dataset? */
+  #looksAt(f, set, name) { const w = f.def.when; return w.point === name && (w.in ? w.in === set : this.place.members(w.of).some((x) => this.place.where(x, name) === set)); }
+  watches(set, name) { for (const f of this.#on()) if (this.#looksAt(f, set, name)) return true; return false; }
   /** A new value in a Dataset, from device d. Whoever fills it counts: beyond the line is, when any of them is. */
   value(set, name, d, at) {
     for (const f of this.#on()) {
       const w = f.def.when;
-      if (w.point !== name || !(w.in ? w.in === set : this.place.members(w.of).some((x) => this.place.where(x, name) === set))) continue;
+      if (!this.#looksAt(f, set, name)) continue;
       const now = this.place.now(), all = [...this.place.values.latest(set, name)].filter(([src, [t]]) => now - t < Math.max(FRESH, this.place.silence(src))).map(([, p]) => p[1]);
       if (!all.length) continue;
       const v = w.over ? this.#spanned(w, set) : w.above !== undefined ? Math.max(...all) : Math.min(...all);
@@ -219,17 +222,19 @@ export class Flows {
   }
   tick() {
     const now = this.place.now();
-    for (const f of [...this.#on()]) if (f.next && f.next <= now) { const at = f.next; this.#schedule(f); this.start(f, { id: `schedule ${at}`, cause: 'schedule', at }); }
-    for (const [key, had] of [...this.judged]) {
+    // Each Workflow by itself (place.safely): one that fails does not keep the others, nor the watch for silence, from their turn.
+    const each = (f, what) => this.place.safely(`workflow ${f?.id ?? '?'}`, what);
+    for (const f of [...this.#on()]) if (f.next && f.next <= now) each(f, () => { const at = f.next; this.#schedule(f); this.start(f, { id: `schedule ${at}`, cause: 'schedule', at }); });
+    for (const [key, had] of [...this.judged]) each(this.all.get(key.slice(0, 12)), () => {
       const f = this.all.get(key.slice(0, 12)), subject = key.slice(13);
-      if (!f?.enabled) continue;
+      if (!f?.enabled) return;
       const st = structuredClone(had), what = tick(lasting(f.def.when), st, now);
-      if (!what) continue;
+      if (!what) return;
       this.#judge(f, subject, st);
       const side = f.def.when.above !== undefined ? 1 : -1, [src, p] = f.def.when.point ? [...this.place.values.latest(subject, f.def.when.point)].sort((x, y) => side * (y[1][1] - x[1][1]))[0] ?? [] : [];
       this.#turn(f, subject, what, f.def.when.point ? { device: src ?? null, data: { value: f.def.when.over ? this.#spanned(f.def.when, subject) : p?.[1] } } : { device: subject, data: this.place.devices.get(subject)?.state ?? null });
-    }
-    for (const r of [...this.open.values()]) if (r.status === 'waiting' && r.due <= now) { const f = this.all.get(r.flow), pos = JSON.parse(r.pos); this.#passed(f, r, pos, stepAt(f.def, pos), 'onLimit', 'the limit passed'); }
+    });
+    for (const r of [...this.open.values()]) if (r.status === 'waiting' && r.due <= now) each(this.all.get(r.flow), () => { const f = this.all.get(r.flow), pos = JSON.parse(r.pos); this.#passed(f, r, pos, stepAt(f.def, pos), 'onLimit', 'the limit passed'); });
   }
   #schedule(f) { const w = f.def.when; f.next = f.enabled && (w.every !== undefined || w.at !== undefined) ? nextTime(w, this.place.zone, this.place.now(), this.place.spot) : null; this.run('UPDATE flow SET next = ? WHERE id = ?', f.next, f.id); }
 
