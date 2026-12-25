@@ -24,7 +24,7 @@ export class Home extends DurableObject {
   get said() { return [...this.ctx.storage.kv.list({ prefix: 'said ' })].map(([, m]) => m); }
   #keep(m) { const n = (this.ctx.storage.kv.get('n') ?? 0) + 1; this.ctx.storage.kv.put('n', n); this.ctx.storage.kv.put(`said ${String(n).padStart(9, '0')}`, m); }
   push(m) { this.#keep(m); return { sent: 1 }; }
-  call(m) { this.#keep(m); if (m.url.includes('refuses')) return { final: 'it answered 400' }; if (m.url.includes('later') && this.said.filter((x) => x.key === m.key).length < 3) throw new Error('it answered 503'); return { status: 200 }; }
+  call(m) { this.#keep(m); if (m.url.includes('forecast')) return { status: 200, kept: { rain: m.url.includes('rainy') } }; if (m.url.includes('refuses')) return { final: 'it answered 400' }; if (m.url.includes('later') && this.said.filter((x) => x.key === m.key).length < 3) throw new Error('it answered 503'); return { status: 200 }; }
   what(ns) { return this.said.filter((m) => m.ns === ns || m.key?.includes(ns)); }
 }
 const nothing = () => new Response('not found\n', { status: 404 });
