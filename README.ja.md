@@ -44,10 +44,11 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | 文書 | 中身 |
 |---|---|
 | [docs/concept.ja.md](docs/concept.ja.md) | **コンセプト。いちばん上の考え方。** ほかの文書は、これに合わせる |
-| [docs/use-cases.ja.md](docs/use-cases.ja.md) | ユースケースと範囲。できること、代表の使い道、対象の外、仕様で決めること |
+| [docs/use-cases.ja.md](docs/use-cases.ja.md) | ユースケースと範囲。使い道と範囲について、決まったことだけ。できること、代表の使い道、対象の外 |
+| [docs/use-case-options.ja.md](docs/use-case-options.ja.md) | ユースケースの材料。上の文書を決めるときに使った材料と、まだ決めていない案 |
 | [docs/spec.ja.md](docs/spec.ja.md) | **仕様の案。** 端末との通、動かす、Workflow、人と鍵、API、守り。決めてほしいことは、19章 |
 | [docs/design-options.ja.md](docs/design-options.ja.md) | **本設計の材料。** いろいろな作り方を試した結果と、すすめる形 |
-| [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。渡すもの、土台、言葉、守り、更新、約束、段階 |
+| [docs/vision.ja.md](docs/vision.ja.md) | あるべき姿。作りについて、決まったことと、作り方の案。渡すもの、土台、言葉、守り、更新、守るものを確かめる条件、段階 |
 | [docs/guide/install.ja.md](docs/guide/install.ja.md)、[phone.ja.md](docs/guide/phone.ja.md) | 使う人向けの手順の下書き。置く、スマホをきっかけにする |
 | [docs/research/cloudflare.ja.md](docs/research/cloudflare.ja.md) | Cloudflare の強み、弱み、無料枠 |
 | [docs/research/scope.ja.md](docs/research/scope.ja.md) | すでにあるもの、完成品を配ると背負うもの |
