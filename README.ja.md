@@ -73,6 +73,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-23-dashboard.ja.md](docs/research/check-23-dashboard.ja.md) | 確かめ 23 の結果。集めた値を画面で見るとき、値をどこから出せるか。できるものと、できないもの |
 | [docs/research/check-24-static-place.ja.md](docs/research/check-24-static-place.ja.md) | 確かめ 24 の結果。値を、開いても数に入らない場所（ファイルだけのワーカー）に置けるか。だれが置き直せるか |
 | [docs/research/check-25-standard.ja.md](docs/research/check-25-standard.ja.md) | 確かめ 25 の結果。ハブだけで、値を見る画面はどこまでいけるか。開く、絞り込む、開いたままにする、で何が数に入るか |
+| [docs/research/standard-and-beyond.ja.md](docs/research/standard-and-beyond.ja.md) | 調査メモ。コンセプトに要る機能を並べ、無料のアカウントにハブを置いただけでどこまでできるか、それ以上に何が要るかをまとめた |
 
 ## フォルダ
 
