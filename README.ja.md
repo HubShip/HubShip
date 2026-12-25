@@ -15,7 +15,7 @@
 - いまある本体は、この形で作れそうかを確かめるためのもの。製品の実装でも、試作でもない。何を入れるかは、まだ決めていない。仕様の案のとおりに動く:端末との通、値の記録、まとめて動かす、Workflow、端末の画面に見せる、知らせ、招いた人、書き出しと戻し、署名つきの更新、画面（日本語と英語）。
 - 端末の側のライブラリが3つある（JavaScript、Arduino、Python。どれも、ほかのライブラリを使わない）。
 - どれも、代表の使い道5つ（ホーム、農業、山、店舗、工場）で確かめている。どうしてこの形にしたかは、[本設計の材料](docs/design-options.ja.md)。
-- 確かめ 01〜22 の結果と、まだ見ていないことは、下の文書の表と、[あるべき姿](docs/vision.ja.md) の13章。
+- 確かめ 01〜23 の結果と、まだ見ていないことは、下の文書の表と、[あるべき姿](docs/vision.ja.md) の13章。
 
 ## 手元で触ってみる
 
@@ -70,6 +70,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | [docs/research/check-20-one-place.ja.md](docs/research/check-20-one-place.ja.md) | 確かめ 20 の結果。1つの Object に場所の全部を持たせて、本物の接続と時計で動かした。アカウントでも動かし、突然壊した |
 | [docs/research/check-21-board.ja.md](docs/research/check-21-board.ja.md) | 確かめ 21 の結果。ESP32 から、時計を合わせずに、眠りをはさんで送った |
 | [docs/research/check-22-who-wins.ja.md](docs/research/check-22-who-wins.ja.md) | 確かめ 22 の結果。同じ端末に違うことを言ったとき、どちらを採るか |
+| [docs/research/check-23-dashboard.ja.md](docs/research/check-23-dashboard.ja.md) | 確かめ 23 の結果。集めた値を画面で見るとき、値をどこから出せるか。できるものと、できないもの |
 
 ## フォルダ
 

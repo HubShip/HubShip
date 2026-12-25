@@ -46,7 +46,11 @@
     "night:20": "node 20-place/night.mjs",
     "demo:20": "node 20-place/demo.mjs",
     "check:21": "cd 21-board && uv run pytest board",
-    "check:22": "node 22-who-wins/check.mjs"
+    "check:22": "node 22-who-wins/check.mjs",
+    "check:23:local": "cd 23-dashboard && node check.mjs local",
+    "deploy:23": "cd 23-dashboard && node check.mjs deploy",
+    "check:23": "cd 23-dashboard && node check.mjs account",
+    "delete:23": "cd 23-dashboard && node check.mjs delete"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

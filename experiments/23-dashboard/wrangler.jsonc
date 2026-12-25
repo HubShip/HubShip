@@ -1,0 +1,15 @@
+{
+  // For this machine. On the account, check.mjs writes its own settings into .check/ (a random name, a real
+  // key-value namespace), so that neither can be read from this file.
+  "name": "check-23-dashboard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "KV", "id": "local-only" }],
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }]
+}
