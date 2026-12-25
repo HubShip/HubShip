@@ -92,6 +92,8 @@ Sandbox Kit は、IoT のクラウドを**使って**学ぶ場所。ここは、
 | HubShip を使う人 | 持ち主と、招いた数人 |
 | 記録 | 細かい値は数か月。まとめは、ずっと |
 
+無料のアカウントに HubShip の Worker を置いただけで使えるものを「標準」、それ以上を「拡張」と呼ぶ。先に、標準でどこまでできるかを見る。費用には、お金のほかに、登録と、追加で作る手間も数える（[ユースケースと範囲](use-cases.ja.md)の2章「標準と拡張」。2026-12-25 に決めた）。
+
 超えたときは、Cloudflare の有料プランで使った分を払えば、同じもののまま、台数、送る回数、記録の長さが広がる。置き直しも、データの移し替えも要らない。
 
 - **枠の残りが見える。** 残りと減り方が、画面でわかる。尽きる前に、何を減らせばよいかを出す。
@@ -139,7 +141,7 @@ Sandbox Kit は、IoT のクラウドを**使って**学ぶ場所。ここは、
 | Workflow | 待つ、確かめる、分ける、続ける |
 | 外へ出る道 | スマホなどの端末に知らせる。端末に指示する（Command）。ほかのサービスや、外に置いた自分のプログラムを呼ぶ |
 | ファイル | 端末に配るプログラムと、画面に出す小さな画像。大きさに上限を置く |
-| 画面 | 一覧、操作、グラフ、裏側。端末がなくても、画面から同じものを送って試せる。スマホでも使える。はじめは出来上がった機能だけを見せ、Object などの部品は、詳しい表示に置く |
+| 画面 | 管理の画面（一覧、操作、設定、裏側）と、値を見る画面（グラフ）。2つは、別の画面（[ユースケースと範囲](use-cases.ja.md)の2章「値を見る画面」。2026-12-25 に決めた）。端末がなくても、画面から同じものを送って試せる。スマホでも使える。はじめは出来上がった機能だけを見せ、Object などの部品は、詳しい表示に置く |
 
 守ること:
 
@@ -310,7 +312,7 @@ Sandbox Kit は、何も約束しない。ここは使い続けるためのも�
 
 ## 11. 完成形への段階
 
-**いまは、段階0の途中**（2026-12-24）。コンセプト、使い道の範囲、土台の形（1つの場所に、1つの Object）が決まった。仕様は[案](spec.ja.md)の段階で、本体はそのとおりに動く。
+**いまは、段階0の途中**（2026-12-25）。何ができなければならないか（要件）を、決めているところ。コンセプト、使い道の範囲、土台の形（1つの場所に、1つの Object）が決まった。仕様は[案](spec.ja.md)の段階。いまある本体は、その案が作れそうかを確かめるための仮のもので、試作でもない。動いていることを、入れる理由にしない。
 
 どの段階も、完成形の一部をそのままの形で作る。あとで捨てる仮の形は作らない。公開は、最後に1回。教材は、段階ごとに章が増える。
 
@@ -330,7 +332,7 @@ Sandbox Kit は、何も約束しない。ここは使い続けるためのも�
 | 形 | ソースを変えずに使う完成品。足りない人は、教材を見て自作する | 変えて使えるベースにする。手を入れた複製は、更新されなくなる |
 | HubShip を使う人 | **決まった**（2026-12-25）: 持ち主と、招いた人。場所ごとに、見る・使う・変えるの段を選ぶ。招けるのは、持ち主だけ。食い違いや、広げる必要が出たら、見直す | 持ち主だけにする。ほかの人を招ける段を足す |
 | AI | 相手の1つとして入れる。使わなくても全部動く | 入れない。守る相手が1つ減る |
-| 守りの修正 | 自動で当てるのを既定にする | 知らせるだけにする |
+| 守りの修正 | 自動で当てるのを既定にする。ただし、置き方と更新の仕方は、今後の課題（9章）。それと一緒に決める | 知らせるだけにする |
 | 教材の言語 | 日本語と英語 | 日本語だけ |
 | 公開の条件 | MIT（Sandbox Kit のライブラリと同じ） | 変えたものの公開を求める条件にする |
 
@@ -338,6 +340,9 @@ Sandbox Kit は、何も約束しない。ここは使い続けるためのも�
 
 動かしたのは、確かめの1つめ（手元。[research/check-01-device-object.ja.md](research/check-01-device-object.ja.md)）、2つめ（アカウント。[research/check-02-on-account.ja.md](research/check-02-on-account.ja.md)）、3つめ（手元とアカウント。[research/check-03-flow-as-settings.ja.md](research/check-03-flow-as-settings.ja.md)）、4つめ（手元。[research/check-04-notify.ja.md](research/check-04-notify.ja.md)）、5つめ（手元。[research/check-05-update.ja.md](research/check-05-update.ja.md)）、6つめ（アカウント。[research/check-06-cpu-time.ja.md](research/check-06-cpu-time.ja.md)）、7つめ（手元。[research/check-07-phone-trigger.ja.md](research/check-07-phone-trigger.ja.md)）、8つめ（アカウント。[research/check-08-free-limits.ja.md](research/check-08-free-limits.ja.md)。1日めまで）、9つめ（アカウント。[research/check-09-device-conditions.ja.md](research/check-09-device-conditions.ja.md)）、10（アカウント。[research/check-10-live-update.ja.md](research/check-10-live-update.ja.md)）、11（仮のアカウント。[research/check-11-temporary-account.ja.md](research/check-11-temporary-account.ja.md)）、12（手元。[research/check-12-records.ja.md](research/check-12-records.ja.md)）、13（アカウント。[research/check-13-core-on-account.ja.md](research/check-13-core-on-account.ja.md)）。段階0のうちに小さく試し、どの機能で作るかを決める。結果しだいで、上の形が変わる。候補は [research/cloudflare.ja.md](research/cloudflare.ja.md)。
 
+- **値を見る画面が、標準だけで、ほぼ費用なしに動くか。** 動いた。画面を開く、同じものをもう一度見る、絞り込む、は数に入らない。はじめて見る日や期間ごとに、入口を1回使う。開いたままの画面に、値が届く（[research/check-25-standard.ja.md](research/check-25-standard.ja.md)。値の出し方の比べは[23](research/check-23-dashboard.ja.md)、数に入らない場所に置き直す道は[24](research/check-24-static-place.ja.md)）。
+- **6つの使い方が、標準でどこまでできて、それ以上に何が要るか。** 調査メモにまとめた（[research/standard-and-beyond.ja.md](research/standard-and-beyond.ja.md)）。
+- **置き方と、更新の仕方。** 今後の課題（2026-12-25）。材料: 配る側が仮のアカウントに置き、引き取りのリンクを渡す道は、置くところまで動いた（[research/check-26-temporary-place.ja.md](research/check-26-temporary-place.ja.md)）。Node を中に入れたアプリから、置いたあとの世話をする道は、Linux で動いた（[research/check-27-app.ja.md](research/check-27-app.ja.md)）。下の行は、その前にわかっていたこと。
 - **9章の更新が、本当に組めるか。** いちばん不確か。配る側のサーバーに頼らない置き方ができるかも見る。署名を確かめて版を選び、合わなければ止まる処理は、手元で動いた。アカウントでも、持ち主の置き場に書き込むと、組み立てが始まり、新しい版が置かれた。わざとこわした版は、約3分で、前の版に戻った。戻した版は、次からは選ばれず、その先の修正が出ると入った。始める URL は、確かめていない。土台を作るときに確かめる。置き直しても、眠れる WebSocket でつないだ端末は切れず、次の通から新しい版が答えた（[research/check-10-live-update.ja.md](research/check-10-live-update.ja.md)）。
 - 1分ごとに話す端末が何台まで、無料枠に収まるか。有料にすると、どこまで広がり、いくらかかるか。アカウントで数えると、きついのは行よりリクエストだった。15万通を送っても止まらなかったので、数え方は126台の側とみられる。その9割は見張りのアラームで、作り方しだいでさらに増やせる（[research/check-02-on-account.ja.md](research/check-02-on-account.ja.md)）。値の記録は、1つに1行で残すと、34台で行が尽きる。接続の控えにためて1時間に1回書けば、行は気にしなくてよい数になる（[research/check-12-records.ja.md](research/check-12-records.ja.md)）。行の上限にわざと当てると、書き込みと、新しくつなぐことが止まった。入口は動き、つないだままの端末は切れなかった。同じアカウントの、ほかのワーカーも止まった（[research/check-08-free-limits.ja.md](research/check-08-free-limits.ja.md)。2日めの確かめは、していない。本体を作るほうを先にした）。
 - Cloudflare を始めるときに、支払い方法やドメインを求められないか。初めて置くときに、workers.dev のサブドメインを決めるよう求められた。独自ドメインは求められなかった。支払い方法は、まだ確かめていない。ログインなしで、仮のアカウントに置く道もある。1行で置けて、Durable Objects も動いた。60分以内に引き取らないと、消える。引き取りは、試していない（[research/check-11-temporary-account.ja.md](research/check-11-temporary-account.ja.md)）。
