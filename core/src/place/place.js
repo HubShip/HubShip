@@ -82,6 +82,8 @@ export class Place extends DurableObject {
   run(q, ...a) { const c = this.sql.exec(q, ...a), rows = c.toArray(); this.written += c.rowsWritten; return rows; }
   about(key, value) { if (value === undefined) return this.settings.get(key) ?? null; this.settings.set(key, String(value)); this.run('INSERT OR REPLACE INTO about (key, value) VALUES (?, ?)', key, String(value)); }
   get zone() { return this.about('zone') ?? 'UTC'; }
+  /** Where the place lies: [north, east] in degrees, or null. Only the sun asks for it. */
+  get spot() { const s = this.about('spot'); return s ? s.split(',').map(Number) : null; }
 
   /** Everything in memory, made again from rows and attachments. */
   wake() {

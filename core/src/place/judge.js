@@ -23,4 +23,16 @@ export function beyond(d, st, v) {
   const b = (st.s === 'on' || st.s === 'ending') && st.is ? d.back ?? 0 : 0;
   return d.above !== undefined ? v > d.above - b : v < d.below + b;
 }
+/** What a span of time holds of one value. pts: [[time, value, device]], in order. "mean" and "sum" take all of them
+ *  together. "rise" (the last less the first) and "spread" (the highest less the lowest) are taken device by device,
+ *  and of those the one furthest on the side that is asked about counts; a device says nothing about a span of which
+ *  it has seen less than half (since: where the span begins, half: half its length, or null for "today"). */
+export function spanned(how, above, pts, since, half) {
+  if (!pts.length) return undefined;
+  const round = (v) => Number(v.toPrecision(7));
+  if (how !== 'rise' && how !== 'spread') { const s = pts.reduce((x, p) => x + p[1], 0); return round(how === 'sum' ? s : s / pts.length); }
+  const by = new Map(); for (const p of pts) (by.get(p[2]) ?? by.set(p[2], []).get(p[2])).push(p);
+  const each = [...by.values()].filter((l) => l.length > 1 && (half === null || l[0][0] <= since + half)).map((l) => (how === 'rise' ? l.at(-1)[1] - l[0][1] : Math.max(...l.map((p) => p[1])) - Math.min(...l.map((p) => p[1]))));
+  return each.length ? round(above ? Math.max(...each) : Math.min(...each)) : undefined;
+}
 export const due = (d, st) => (st.s === 'waiting' ? st.since + (d.for ?? 0) : st.s === 'ending' ? st.since + (d.calm ?? 0) : null);

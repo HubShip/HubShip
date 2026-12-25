@@ -4,7 +4,7 @@
 import { asks } from './agent.js';
 import { wrongWithBoard } from './boards.js';
 import { LARGEST, MOST } from './files.js';
-import { clock, commandOk, KEY, kindOf, namesIn, reachesOut, setOk, stepsOf, wrongWith, zoneOk } from './flowdef.js';
+import { brief, clock, commandOk, KEY, kindOf, namesIn, plain, reachesOut, setOk, spotOk, stepsOf, SUN, wrongWith, zoneOk } from './flowdef.js';
 import { newId } from './keys.js';
 import { wouldHave } from './past.js';
 import { TAG, toOk, toOf } from './said.js';
@@ -22,7 +22,7 @@ export const atLeast = (has, needs) => LEVELS.indexOf(has) >= LEVELS.indexOf(nee
 export function levelOf(method, path) {
   if (/^apps(\/|$)/.test(path) || (method !== 'GET' && /^guards(\/|$)/.test(path))) return 'owner';
   if (method === 'GET') return 'see';
-  return ['desired', 'desired/unsay', 'commands'].includes(path) || /^rollouts\/[^/]+\/stop$/.test(path) ? 'use' : 'edit';
+  return ['desired', 'desired/unsay', 'commands'].includes(path) || /^rollouts\/[^/]+\/stop$/.test(path) || /^flows\/[^/]+\/start$/.test(path) ? 'use' : 'edit';
 }
 
 const summary = (p, d) => ({ id: d.id, name: d.name, tags: d.tags, online: d.online === 1, waiting: d.waiting === 1, seen: p.seen(d), connected: p.links.has(d.id), via: d.via, dataset: d.dataset, routes: d.routes, state: d.state, ...p.wanted(d), silence: p.silence(d), created: d.created, hasKey: Boolean(d.key) });
@@ -60,8 +60,14 @@ async function route(p, who, method, [top, id, what], b, q) {
 
   const there = (set) => { const lost = p.files.lost(set); if (lost) no(400, `there is no file ${lost}`); }; // a value that names a file
 
-  if (at === 'GET ') return { id: p.id, zone: p.zone, time: Math.floor(p.now()), clock: clock(p.zone, p.now()), devices: p.devices.size, silent: [...p.devices.values()].filter((d) => d.online === 0).length, tags: [...new Set([...p.devices.values()].flatMap((d) => d.tags))].sort(), bytes: p.sql.databaseSize };
-  if (at === 'POST settings') { if (!zoneOk(b.zone)) no(400, 'a zone is like Asia/Tokyo'); p.about('zone', b.zone); p.flows.zone(); return; }
+  if (at === 'GET ') return { id: p.id, zone: p.zone, where: p.spot, time: Math.floor(p.now()), clock: clock(p.zone, p.now()), devices: p.devices.size, silent: [...p.devices.values()].filter((d) => d.online === 0).length, tags: [...new Set([...p.devices.values()].flatMap((d) => d.tags))].sort(), bytes: p.sql.databaseSize };
+  if (at === 'POST settings') {
+    if (b.zone === undefined && b.where === undefined || b.zone !== undefined && !zoneOk(b.zone)) no(400, 'a zone is like Asia/Tokyo');
+    if (b.where !== undefined && !spotOk(b.where)) no(400, 'where is [north, east] in degrees, like [35.68, 139.77]');
+    if (b.zone !== undefined) p.about('zone', b.zone);
+    if (b.where !== undefined) p.about('spot', b.where.map((x) => Number(x.toFixed(2))).join(',')); // to a kilometre: the sun needs no more, and a home is not pointed at
+    p.flows.zone(); return;
+  }
 
   // ---- devices ----
   if (top === 'devices') {
@@ -186,6 +192,7 @@ async function route(p, who, method, [top, id, what], b, q) {
     /** Settings that may be kept here: they make sense, name what is here, and reach out only where they may. */
     const good = (def) => {
       const bad = wrongWith(def); if (bad) no(400, bad);
+      if (SUN.includes(def.when.at) && !p.spot) no(400, 'say first where this Namespace lies (settings: where)');
       if (namesIn(def).some((x) => !p.devices.has(x) && !p.values.sets.has(x))) no(400, 'it names a device or a Dataset that is not here');
       const { hosts, secrets } = who.ai ? { hosts: [], secrets: [] } : reachesOut(def); // looked at when a person says yes to it
       if ((hosts.length || secrets.length) && who.kind !== 'owner') no(403, 'only the owner makes a Workflow that calls another service or uses a Secret');
@@ -202,6 +209,11 @@ async function route(p, who, method, [top, id, what], b, q) {
     if (method !== 'POST') no(404, 'no such thing');
     if (what === undefined) { p.flows.save(id, good(b), f.enabled === 1); p.event(null, 'workflow changed', { id, name: b.name }, { by }); return; }
     if (what === 'enable') { if (b.on !== true) person(); p.flows.save(id, b.on === true ? good(f.def) : f.def, b.on === true); p.event(null, b.on === true ? 'workflow on' : 'workflow off', { id, name: f.def.name }, { by }); return; }
+    if (what === 'start') {
+      if (!f.def.when.hand || f.enabled !== 1) no(409, 'this Workflow is not started by hand');
+      if (b.data !== undefined && !(plain(b.data) && JSON.stringify(b.data).length <= 1000)) no(400, 'data is a few short parts');
+      p.flows.byHand(f, b.data === undefined ? null : brief(b.data)); p.event(null, 'workflow started', { id, name: f.def.name }, { by }); return;
+    }
     if (what === 'cancel') { if (!p.flows.cancel(id, String(b.run ?? ''))) no(404, 'no such run under way'); return; }
     if (what === 'key') { const k = await p.mint(id); p.flows.hookKey(id, k.hash); return { id, key: k.key }; }
     if (what === 'remove') { p.flows.remove(id); p.event(null, 'workflow removed', { id, name: f.def.name }, { by }); return; }

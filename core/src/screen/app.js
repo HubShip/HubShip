@@ -204,7 +204,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   /** What starts it, in few words. */
   function trigger(w) {
     const who = w.of !== undefined ? called(w.of) : w.in ? model.datasets?.find((s) => s.id === w.in)?.name ?? w.in : '', test = w.above !== undefined ? ' > ' + w.above : w.below !== undefined ? ' < ' + w.below : w.is !== undefined ? ' = ' + show(w.is) : w.not !== undefined ? ' \u2260 ' + show(w.not) : '';
-    return [who, w.point ? w.point + test : w.state ? w.state + test : w.silent ? t.silent : w.event && !w.hook ? w.event : '', w.for, w.at && [w.at, ...(w.days ?? [])].join(' '), w.every, w.hook && [w.hook === true ? 'POST' : w.hook, w.place, w.event && (w.event === 'left' ? t.leftIt : t.arrived)].filter(Boolean).join(' ')].filter(Boolean).join(' \u00b7 ');
+    return [who, w.hand && t.byHand, w.point ? w.point + (w.over ? ' (' + (w.how ?? 'mean') + ' ' + w.over + ')' : '') + test : w.state ? w.state + test : w.silent ? t.silent : w.event && !w.hook ? w.event : '', w.for, w.at && [w.at, w.before && '\u2212' + w.before, w.after && '+' + w.after, ...(w.days ?? [])].filter(Boolean).join(' '), w.every, w.hook && [w.hook === true ? 'POST' : w.hook, w.place, w.event && (w.event === 'left' ? t.leftIt : t.arrived)].filter(Boolean).join(' ')].filter(Boolean).join(' \u00b7 ');
   }
 
   // ---- the tabs ----
@@ -490,7 +490,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       const phone = typeof f.flow.when.hook === 'string';
       return [
         row(link('\u2190 ' + t.tabFlows, at.ns, 'flows')), el('h1', null, f.flow.name, ' ', chip(f.enabled ? t.on : t.off)),
-        section(null, text(trigger(f.flow.when)), f.next && note(t.nextRun + ': ' + when(f.next)), can('edit') && [row(button(f.enabled ? t.turnOff : t.turnOn, () => inPlace(`flows/${id}/enable`, { on: !f.enabled })),
+        section(null, text(trigger(f.flow.when)), f.next && note(t.nextRun + ': ' + when(f.next)), f.flow.when.hand && f.enabled && can('use') && row(button(t.startNow, () => inPlace(`flows/${id}/start`, {}), { className: 'main' })), can('edit') && [row(button(f.enabled ? t.turnOff : t.turnOn, () => inPlace(`flows/${id}/enable`, { on: !f.enabled })),
           el('button', { type: 'button', textContent: t.tryPast, onclick: quiet(async () => past.replaceChildren(...flat([would(await inPlace('flows/try', JSON.parse(box.value)))]))) }),
           f.flow.when.hook && button(t.hookKey, async () => { const k = await inPlace(`flows/${id}/key`, {}); once(t.hookOnce, [location.origin + '/' + k.key, ...(phone ? [JSON.stringify({ event: f.flow.when.event ?? 'arrived', place: f.flow.when.place ?? 'home' })] : [])], phone && t.hookBody); })), past]),
         section(t.runs, f.runs.length ? f.runs.map((r, i) => el('details', { open: i === 0 }, el('summary', null, when(r.started), ' ', chip(t['run_' + r.status] ?? r.status), ' ', el('span', { className: 'soft', textContent: [r.device && nameOf(r.device), say(r.cause)].filter(Boolean).join(' \u00b7 ') })),

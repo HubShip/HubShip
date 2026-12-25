@@ -1,0 +1,102 @@
+// What the list of uses (docs/research/use-case-catalog.ja.md) called "missing", made small in the provisional core to
+// see whether it fits in what a Worker alone can do. Nothing here is decided: each scene says what was tried, and how
+// far it went.
+import assert from 'node:assert/strict';
+import { after, describe, it } from 'node:test';
+import { levelOf } from '../core/src/place/api.js';
+import { nextTime } from '../core/src/place/flowdef.js';
+import { isSet, mf, open, post, until } from './place-stage.mjs';
+
+after(() => mf.dispose());
+const read = async (p, set, name, query = {}) => { const t = await p.time(); return p.get(`datasets/${set}/points`, { name, from: t - 3 * 86400 + 7200, to: t + 60, ...query }); };
+/** A device that visits says these values, one every ten minutes. */
+const each10 = async (p, d, name, values) => { for (const v of values) { await post(d.key, { now: { [name]: v } }); await p.skip(10); } };
+
+describe('what was missing, tried small', { concurrency: 4 }, () => {
+  it('paddies: levels that arrive through a network service are kept as each gauge\'s own, judged like any other, and missed when they stop', async () => {
+    const p = await open(), g3 = await p.device('paddy-3', ['paddy'], { silence: 3 * 3600 }), g4 = await p.device('paddy-4', ['paddy'], { silence: 3 * 3600 }), set = (id) => p.get(`devices/${id}`).then((d) => d.dataset);
+    // What the service sends is its own shape; the Workflow says where in it the gauge's name and its numbers are.
+    const f = await p.flow({ name: 'from the network', when: { hook: true, take: { dev: 'end_device_ids.device_id', level: 'uplink_message.decoded_payload.level_cm', batt: 'uplink_message.decoded_payload.battery' } },
+      steps: [{ keep: { as: { name: 'data.dev' }, values: { level: 'data.level' }, state: { battery: 'data.batt' } } }] }), { key } = await p.put(`flows/${f}/key`);
+    await p.flow({ name: 'low water', when: { of: ['paddy'], point: 'level', below: 3, back: 1, for: '20m' }, steps: [{ notify: { text: '{{dataset}} is down to {{value}} cm' } }] });
+    await p.flow({ name: 'gone', when: { of: ['paddy'], silent: true }, steps: [{ notify: { text: '{{device}} is not heard' } }] });
+    const up = (dev, level_cm, battery = 'ok') => post(key, { end_device_ids: { device_id: dev, dev_eui: '70B3D57ED0000000' }, received_at: 'x', uplink_message: { f_port: 1, decoded_payload: { level_cm, battery }, rx_metadata: [{ rssi: -97 }] } });
+    for (const level of [6, 5, 2.5, 2, 2]) { await up('paddy-3', level); await up('paddy-4', 7); await p.skip(10); }
+    assert.deepEqual((await read(p, await set(g3.id), 'level')).points.map((x) => x[1]), [6, 5, 2.5, 2, 2]); assert.deepEqual((await read(p, await set(g4.id), 'level')).points.map((x) => x[1]), [7, 7, 7, 7, 7]);
+    assert.deepEqual(await p.told(), ['paddy-3 is down to 2 cm']); assert.equal((await p.get(`devices/${g3.id}`)).state.battery, 'ok');
+    await up('paddy-9', 1); await up('paddy-3', 'broken'); assert.ok(await until(async () => (await p.trace(f)).length === 12));
+    assert.match(JSON.stringify(await p.trace(f)), /no such device to keep it as: paddy-9/, 'one that is not known is not made up'); assert.equal((await read(p, await set(g3.id), 'level')).points.length, 5, 'and what is not a number is not kept');
+    for (let i = 0; i < 20; i++) { await up('paddy-4', 7); await p.skip(10); }
+    assert.ok((await p.told()).includes('paddy-3 is not heard'), 'the gauge behind the service is missed like a device of one\'s own'); assert.ok(!(await p.told()).includes('paddy-4 is not heard'));
+  });
+  it('outside air: every hour the weather is fetched and kept as values, next to one\'s own', async () => {
+    const p = await open(), outside = await p.device('outside', [], { silence: 3 * 3600 }), set = (await p.get(`devices/${outside.id}`)).dataset;
+    await p.flow({ name: 'weather', when: { every: '1h' }, steps: [{ call: { url: 'https://works.example/weather?here', method: 'GET', keep: { temp: 'current.temperature_2m', sky: 'current.sky' } } }, { keep: { as: outside.id, values: { temp: 'answer.temp' }, state: { sky: 'answer.sky' } } }] });
+    await p.skip(3 * 60 + 5);
+    assert.ok(await until(async () => (await read(p, set, 'temp')).points.length === 3)); const temps = (await read(p, set, 'temp')).points.map((x) => x[1]);
+    assert.deepEqual(temps.map((t, i) => Number((t - temps[0]).toFixed(1))), [0, 1, 2], 'one value an hour'); assert.equal((await p.get(`devices/${outside.id}`)).state.sky, 'clear');
+  });
+  // ---- a Trigger on what a span of time holds ----
+  it('rain: more than 20 mm within an hour is told once, with the sum, and when it lets up; a drizzle all day is not', async () => {
+    const p = await open(), gauge = await p.device('rain');
+    const f = await p.flow({ name: 'heavy rain', when: { of: gauge.id, point: 'rain', over: '1h', how: 'sum', above: 20, calm: '30m' }, steps: [{ notify: { text: '{{value}} mm within the hour' } }], after: [{ notify: { text: 'the rain let up' } }] });
+    await each10(p, gauge, 'rain', Array(12).fill(1)); assert.deepEqual(await p.told(), [], 'six an hour is not twenty');
+    await each10(p, gauge, 'rain', [6, 8]); assert.deepEqual(await p.told(), []);
+    await each10(p, gauge, 'rain', [9]); const told = await p.told(); assert.equal(told.length, 1); assert.match(told[0], /^2[67] mm within the hour$/);
+    await each10(p, gauge, 'rain', Array(12).fill(0)); assert.equal((await p.told()).at(-1), 'the rain let up'); assert.equal((await p.told()).length, 2);
+    const would = await p.put('flows/try', (await p.get(`flows/${f}`)).flow); assert.equal(would.count, 1, 'and "would it have rung" says the same of the past');
+  });
+  it('river: a level that rises 30 cm in half an hour is told while it is still far below any line; a slow rise is not', async () => {
+    const p = await open(), gauge = await p.device('river');
+    await p.flow({ name: 'rising fast', when: { of: gauge.id, point: 'level', over: '30m', how: 'rise', above: 30 }, steps: [{ notify: { text: '{{dataset}} rose {{value}} cm in half an hour' } }] });
+    await each10(p, gauge, 'level', [100, 102, 104, 106, 108, 110, 125]); assert.deepEqual(await p.told(), []);
+    await each10(p, gauge, 'level', [150]); assert.deepEqual(await p.told(), ['river rose 40 cm in half an hour']);
+  });
+  it('a sensor that is stuck: the same number for an hour is told; the first two values of a new device are not', async () => {
+    const p = await open(), probe = await p.device('probe');
+    await p.flow({ name: 'stuck', when: { of: probe.id, point: 'temp', over: '1h', how: 'spread', below: 0.05 }, steps: [{ notify: { text: '{{device}} has not moved for an hour' } }] });
+    await each10(p, probe, 'temp', [20.3, 20.3]); assert.deepEqual(await p.told(), [], 'two values do not make an hour');
+    await each10(p, probe, 'temp', [20.1, 20.4, 20.2, 20.5, 20.3]); assert.deepEqual(await p.told(), []);
+    await each10(p, probe, 'temp', Array(8).fill(20.3)); assert.deepEqual(await p.told(), ['probe has not moved for an hour']);
+  });
+  it('shop: the hundredth guest of the day is told; the next morning the count begins again', async () => {
+    const p = await open(), gate = await p.device('gate');
+    await p.flow({ name: 'a good day', when: { of: gate.id, point: 'guests', over: 'today', how: 'sum', above: 100 }, steps: [{ notify: { text: '{{value}} guests today' } }] });
+    await p.at('10:00'); for (const n of [30, 30, 30]) { await post(gate.key, { now: { guests: n } }); await p.skip(60); }
+    assert.deepEqual(await p.told(), []); await post(gate.key, { now: { guests: 30 } }); assert.deepEqual(await p.told(), ['120 guests today']);
+    await p.at('10:00'); for (const n of [30, 30, 30]) { await post(gate.key, { now: { guests: n } }); await p.skip(60); }
+    assert.equal((await p.told()).length, 1, 'ninety on the next day is ninety'); await post(gate.key, { now: { guests: 15 } }); assert.deepEqual((await p.told()).slice(1), ['105 guests today']);
+  });
+
+  // ---- the sun ----
+  it('home: the lamp goes on half an hour before sunset, by where the place says it lies; without that, such a Workflow is not taken', async () => {
+    const p = await open(), lamp = await p.joined('porch', ['light']), def = { name: 'dusk', when: { at: 'sunset', before: '30m' }, steps: [{ desired: { to: ['light'], set: { power: 'on' } } }] };
+    assert.equal((await p.ask('POST', 'flows', def)).status, 400);
+    await p.put('settings', { where: [35.6812, 139.7671] }); assert.deepEqual((await p.get('')).where, [35.68, 139.77], 'kept to a kilometre or so');
+    const f = await p.flow(def), now = await p.time(), next = (await p.get(`flows/${f}`)).next, clock = new Date((next + 9 * 3600) * 1000).toISOString().slice(11, 16);
+    assert.equal(next, nextTime(def.when, 'Asia/Tokyo', now, [35.68, 139.77])); assert.ok(clock >= '15:55' && clock <= '18:35', `in Tokyo the sun sets between 16:27 and 19:01: ${clock}`);
+    await p.skip((next - now) / 60 - 2); assert.equal(lamp.desired?.power, undefined); await p.skip(3); assert.ok(await isSet(lamp, 'power', 'on'));
+    const after = (await p.get(`flows/${f}`)).next; assert.ok(after - next > 86400 - 120 && after - next < 86400 + 120, 'and the next one is tomorrow, a little earlier or later');
+  });
+
+  // ---- by hand, and what started it ----
+  it('home: one button on the screen sets a whole room; what is given with it says which way', async () => {
+    const p = await open(), lamp = await p.joined('lamp', ['living', 'light']), blind = await p.joined('blind', ['living', 'blind']);
+    const f = await p.flow({ name: 'living room', when: { hand: true }, steps: [{ branch: { if: { data: 'scene', is: 'film' }, then: [{ desired: { to: ['living', 'light'], set: { level: 20 } } }, { desired: { to: ['living', 'blind'], set: { open: 0 } } }], else: [{ desired: { to: ['living', 'light'], set: { level: 100 } } }, { desired: { to: ['living', 'blind'], set: { open: 100 } } }] } }] });
+    await p.put(`flows/${f}/start`, { data: { scene: 'film' } }); assert.ok(await isSet(lamp, 'level', 20)); assert.ok(await isSet(blind, 'open', 0));
+    await p.put(`flows/${f}/start`); assert.ok(await isSet(lamp, 'level', 100)); assert.ok(await isSet(blind, 'open', 100));
+    assert.equal(levelOf('POST', `flows/${f}/start`), 'use', 'whoever may use what is here may start it'); assert.equal(levelOf('POST', `flows/${f}/enable`), 'edit');
+    assert.equal((await p.log('workflow started')).length, 2, 'and who started it is kept');
+    const other = await p.flow({ name: 'by the clock', when: { every: '1h' }, steps: [{ notify: { text: 'x' } }] }); assert.equal((await p.ask('POST', `flows/${other}/start`, {})).status, 409);
+  });
+  it('one button, two meanings: a long press is told from a short one by what the Event carried; a word from a chat picks what is done', async () => {
+    const p = await open(), button = await p.joined('button'), lamp = await p.joined('lamp', ['light']), air = await p.joined('aircon', ['air']);
+    await p.flow({ name: 'button', when: { of: button.id, event: 'press' }, steps: [{ branch: { if: { data: 'long', is: true }, then: [{ desired: { to: 'all', set: { power: 'off' } } }], else: [{ desired: { to: ['light'], set: { power: 'on' } } }] } }] });
+    await button.say({ events: [{ type: 'press', id: 1 }] }); assert.ok(await isSet(lamp, 'power', 'on'));
+    await button.say({ events: [{ type: 'press', id: 2, data: { long: true } }] }); assert.ok(await isSet(lamp, 'power', 'off')); assert.ok(await isSet(air, 'power', 'off'));
+    const f = await p.flow({ name: 'from the chat', when: { hook: true, take: { word: 'text' } }, steps: [{ check: { data: 'word', is: 'cool' } }, { desired: { to: ['air'], set: { power: 'on', mode: 'cool' } } }] }), { key } = await p.put(`flows/${f}/key`);
+    await post(key, { text: 'hello', user: 'someone' }); await post(key, { text: 'cool', user: 'someone' });
+    assert.ok(await isSet(air, 'mode', 'cool')); assert.ok(await until(async () => (await p.trace(f)).length === 2));
+    assert.deepEqual((await p.trace(f)).map((r) => r.status).sort(), ['complete', 'stopped']);
+  });
+});

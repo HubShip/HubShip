@@ -8,9 +8,9 @@
 //   - what lasts starts once, and is over once    - when it is over, a run of its that still waits is stopped
 //   - an old Event is kept, but starts nothing    - what a run causes carries a depth; too deep, and it stops (a loop)
 //   - what a person has just set is left alone (said.js)
-import { beyond, due, fine, see, tick } from './judge.js';
+import { beyond, due, fine, see, spanned, tick } from './judge.js';
 import { meant } from './said.js';
-import { brief, clock, compare, fill, fillBody, inClock, isLasting, kindOf, nameOf, next, nextTime, seconds, stepAt } from './flowdef.js';
+import { brief, clock, compare, dayStart, fill, fillBody, inClock, isLasting, kindOf, nameOf, next, nextTime, seconds, stepAt } from './flowdef.js';
 
 export const FRESH = 900;   // what is older than this is kept, but starts nothing
 const DEEPEST = 5, ECHO = 30, TRIES = 4, KEEP_RUNS = 50;
@@ -49,10 +49,18 @@ export class Flows {
       if (w.point !== name || !(w.in ? w.in === set : this.place.members(w.of).some((x) => this.place.where(x, name) === set))) continue;
       const now = this.place.now(), all = [...this.place.values.latest(set, name)].filter(([src, [t]]) => now - t < Math.max(FRESH, this.place.silence(src))).map(([, p]) => p[1]);
       if (!all.length) continue;
-      const v = w.above !== undefined ? Math.max(...all) : Math.min(...all);
+      const v = w.over ? this.#spanned(w, set) : w.above !== undefined ? Math.max(...all) : Math.min(...all);
+      if (v === undefined) continue;
       this.#look(f, set, (l, st) => see(l, st, now, beyond(l, st, v)), { device: d.id, data: { value: v } });
     }
   }
+  /** What the span of time that a Trigger names holds, up to now (judge.js). The values are read from their rows. */
+  #spanned(w, set) {
+    const now = this.place.now(), today = w.over === 'today', since = today ? dayStart(this.place.zone, now) : now - seconds(w.over);
+    return spanned(w.how, w.above !== undefined, this.place.values.points(set, w.point, since, now), since, today ? null : seconds(w.over) / 2);
+  }
+  /** A person starts one that waits for a hand. */
+  byHand(f, data) { const now = this.place.now(); this.start(f, { id: `hand ${Math.round(now * 1000)}`, cause: 'hand', data, at: now }); }
   state(d, was, at) {
     this.#meanwhile(d, (u) => u.state !== undefined && compare(u, d.state?.[u.state]) && !compare(u, was?.[u.state]), 'the State is so');
     for (const f of this.#on()) if (f.def.when.state !== undefined && meant(f.def.when.of, d)) this.#look(f, d.id, (l, st) => see(l, st, this.place.now(), compare(l, d.state?.[l.state])), { device: d.id, data: d.state });
@@ -120,6 +128,7 @@ export class Flows {
   #holds(c, r) {
     const now = this.place.now();
     if (c.between) { const ok = inClock(c.between, this.place.zone, now); return [ok, `it is ${clock(this.place.zone, now)}`]; }
+    if (c.data !== undefined) { const v = r.data ? JSON.parse(r.data)?.[c.data] : undefined; return [compare(c, v), `what started it: ${c.data} is ${JSON.stringify(v ?? null)}`]; }
     if (c.answer !== undefined) { const v = r.answer ? JSON.parse(r.answer)[c.answer] : undefined; return [compare(c, v), `the answer's ${c.answer} is ${JSON.stringify(v ?? null)}`]; }
     const d = this.place.devices.get(c.of === 'this' ? r.device : c.of);
     if (c.point !== undefined) {
@@ -207,11 +216,11 @@ export class Flows {
       if (!what) continue;
       this.#judge(f, subject, st);
       const side = f.def.when.above !== undefined ? 1 : -1, [src, p] = f.def.when.point ? [...this.place.values.latest(subject, f.def.when.point)].sort((x, y) => side * (y[1][1] - x[1][1]))[0] ?? [] : [];
-      this.#turn(f, subject, what, f.def.when.point ? { device: src ?? null, data: { value: p?.[1] } } : { device: subject, data: this.place.devices.get(subject)?.state ?? null });
+      this.#turn(f, subject, what, f.def.when.point ? { device: src ?? null, data: { value: f.def.when.over ? this.#spanned(f.def.when, subject) : p?.[1] } } : { device: subject, data: this.place.devices.get(subject)?.state ?? null });
     }
     for (const r of [...this.open.values()]) if (r.status === 'waiting' && r.due <= now) { const f = this.all.get(r.flow), pos = JSON.parse(r.pos); this.#passed(f, r, pos, stepAt(f.def, pos), 'onLimit', 'the limit passed'); }
   }
-  #schedule(f) { const w = f.def.when; f.next = f.enabled && (w.every !== undefined || w.at !== undefined) ? nextTime(w, this.place.zone, this.place.now()) : null; this.run('UPDATE flow SET next = ? WHERE id = ?', f.next, f.id); }
+  #schedule(f) { const w = f.def.when; f.next = f.enabled && (w.every !== undefined || w.at !== undefined) ? nextTime(w, this.place.zone, this.place.now(), this.place.spot) : null; this.run('UPDATE flow SET next = ? WHERE id = ?', f.next, f.id); }
 
   // ---- the people's side ----
   /** New settings (they have been checked). Runs under way are stopped: they belonged to the old ones. */

@@ -8,11 +8,17 @@ import { NAME } from './values.js';
 export const FORMAT = `when   what lasts (it starts once, and is over once)
          { "of": T, "point": "temp", "above": 32 (or "below"), "back": 1, "for": "15m", "calm": "5m" }
               a value beyond its line. Each Dataset that these devices fill is judged by itself ("in": one Dataset)
+         { "of": T, "point": "rain", "over": "1h", "how": "sum", "above": 20 }
+              the same, of what a span of time holds: its "mean" (if nothing is said), its "sum", its "rise" (the last
+              less the first: a meter, a fall is below 0), its "spread" (the highest less the lowest: a value that
+              does not move). "over": a minute to a day, or "today" (since midnight by the clock of this Namespace)
          { "of": T, "state": "window", "is": "open" (or "not", "above", "below"), "for": "10m", "calm": … }
          { "of": T, "silent": true }                          a device stopped talking; over when it is back
        what happens
          { "of": T, "event": "press" }                        a device said so
          { "every": "1h" }   { "at": "07:30", "days": ["mon", …] }     a Schedule, by the clock of this Namespace
+         { "at": "sunset", "before": "30m" }     also "sunrise", and "after"; where this Namespace says it lies
+         { "hand": true }                                     a person starts it; what is given with it is its data
          { "hook": true, "take": {"who": "sender.login"}, "signed": { "secret": "NAME", "header": "X-Hub-Signature-256", "prefix": "sha256=", "as": "hex" } }
               something outside said so. "take": which parts of it are kept, and under which name. "signed": only if
               the header holds the HMAC-SHA256 of the body, made with this Secret; or, for those that sign the time
@@ -23,7 +29,8 @@ steps  { "notify":  { "text": "…" } }
        { "command": { "to": T, "name": "open", "args": {…}, "ttl": 60 } }
        { "wait":    { "limit": "10m", "until": {as "when": State, silent, event}, "onEvent": "stop", "onLimit": "continue" } }
        { "check":   { "of": one device, "state": "window", "is": "open" } }    also { of, "online": true },
-                    { "of" | "in", "point": "temp", "above": 30 }, { "between": ["22:00", "06:00"] }
+                    { "of" | "in", "point": "temp", "above": 30 }, { "between": ["22:00", "06:00"] },
+                    { "data": "long", "is": true }: what started it carried this (an Event's data, a hook's, a hand's)
        { "branch":  { "if": {…as check…}, "then": [steps], "else": [steps] } }
        { "keep":    { "as": one device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {"battery": "answer.batt"} } }
               what came from outside (the Trigger's data, a call's answer) is kept as what that device said
@@ -38,6 +45,7 @@ export const WORD = /^[a-z][a-z0-9_.-]{0,39}$/;
 export const KEY = /^[\w.-]{1,40}$/, SET = /^s[\w-]{11}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/, WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const UNIT = { s: 1, m: 60, h: 3600, d: 86400 }, WEEKLONG = 7 * 86400;
+export const SUN = ['sunrise', 'sunset'], HOWS = ['mean', 'sum', 'rise', 'spread'];
 export const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const scalar = (v) => ['string', 'number', 'boolean'].includes(typeof v);
 export function seconds(text) { const m = /^(\d{1,5})([smhd])$/.exec(text ?? ''); return m ? Number(m[1]) * UNIT[m[2]] : null; }
@@ -84,15 +92,19 @@ function whenOk(w) {
     if (w.hook === true) return w.place !== undefined || w.event !== undefined ? 'when: only a phone names a place' : takeOk(w.take) ? signedOk(w.signed) : 'when: take names up to 10 parts, like {"who": "sender.login"}';
     return w.take === undefined && w.signed === undefined && ['automation', 'owntracks'].includes(w.hook) && (w.place === undefined || /^[\p{L}\p{N} _.-]{1,40}$/u.test(w.place)) && [undefined, 'arrived', 'left'].includes(w.event) ? null : 'when: hook is true, "automation" or "owntracks", with a place, and arrived or left';
   }
+  if (w.hand !== undefined) return w.hand === true ? null : 'when: hand is true';
   if (w.every !== undefined) return seconds(w.every) >= 60 ? null : 'when: every is a minute or more';
+  if (SUN.includes(w.at)) return [w.before, w.after].every((x) => x === undefined || (seconds(x) !== null && seconds(x) <= 6 * 3600)) && (w.before === undefined || w.after === undefined) && (w.days === undefined || (Array.isArray(w.days) && w.days.length > 0 && w.days.every((d) => WEEK.includes(d)))) ? null : 'when: sunrise or sunset, "before" or "after" up to 6h, days are like "mon"';
   if (w.at !== undefined) return CLOCK.test(w.at) && (w.days === undefined || (Array.isArray(w.days) && w.days.length > 0 && w.days.every((d) => WEEK.includes(d)))) ? null : 'when: at is HH:MM, days are like "mon"';
   if (!lasts(w)) return 'when: for and calm are like "10m", up to 7 days';
+  if (w.point !== undefined && (w.over !== undefined || w.how !== undefined) && !((w.over === 'today' || (seconds(w.over) >= 60 && seconds(w.over) <= 86400)) && (w.how === undefined || HOWS.includes(w.how)))) return 'when: over is a minute to a day, or "today"; how is mean, sum, rise or spread';
   if (w.point !== undefined) return NAME.test(w.point) && whichSet(w) && testOk(w, ['above', 'below']) && (w.back === undefined || w.back >= 0) ? null : 'when: whose values ("of" or "in"), which one, and above or below';
   if (w.silent !== undefined && w.silent !== true) return 'when: silent is true';
   return aboutDevices(w, 'when', false);
 }
 function conditionOk(c, what) {
   if (!plain(c)) return `${what}: a condition`;
+  if (c.data !== undefined) return KEY.test(c.data) && testOk(c) ? null : `${what}: which part of what started it, and exactly one of is, not, above, below`;
   if (c.answer !== undefined) return KEY.test(c.answer) && testOk(c) ? null : `${what}: which part of the answer, and exactly one of is, not, above, below`;
   if (c.between !== undefined) return Array.isArray(c.between) && c.between.length === 2 && c.between.every((x) => CLOCK.test(x)) ? null : `${what}: between is two times of day`;
   if (c.point !== undefined) return NAME.test(c.point) && whichSet(c, true) && testOk(c, ['above', 'below']) ? null : `${what}: whose value, and above or below`;
@@ -179,9 +191,33 @@ function shift(zone, t) {
 export function zoneOk(zone) { try { shift(zone, 0); return typeof zone === 'string' && zone.length < 60; } catch { return false; } }
 export const clock = (zone, t) => new Date((t + shift(zone, t)) * 1000).toISOString().slice(11, 16);
 export function inClock([from, to], zone, t) { const c = clock(zone, t); return from <= to ? c >= from && c < to : c >= from || c < to; } // a span may cross midnight
-/** When a Schedule comes round next. */
-export function nextTime(when, zone, now) {
+/** Where midnight was, by the clock of a zone. */
+export function dayStart(zone, t) { const s = shift(zone, t); return Math.floor((t + s) / 86400) * 86400 - s; }
+/** When the sun comes up and goes down at a spot ([north, east], in degrees), on day n counted from noon of 1 January
+ *  2000: { rise, set } in seconds, good to a minute or two; null where it does neither that day (near the poles).
+ *  The sums are those of the "sunrise equation". */
+export function sun(n, [lat, lon]) {
+  const R = Math.PI / 180, sin = (x) => Math.sin(x * R), cos = (x) => Math.cos(x * R);
+  const j = n - lon / 360, M = (357.5291 + 0.98560028 * j) % 360, C = 1.9148 * sin(M) + 0.02 * sin(2 * M) + 0.0003 * sin(3 * M);
+  const L = (M + C + 180 + 102.9372) % 360, noon = 2451545 + j + 0.0053 * sin(M) - 0.0069 * sin(2 * L), tilt = Math.asin(sin(L) * sin(23.4397)) / R;
+  const c = (sin(-0.833) - sin(lat) * sin(tilt)) / (cos(lat) * cos(tilt));
+  if (Math.abs(c) > 1) return null;
+  const half = Math.acos(c) / R / 360, unix = (day) => Math.round((day - 2440587.5) * 86400);
+  return { rise: unix(noon - half), set: unix(noon + half) };
+}
+export const spotOk = (w) => Array.isArray(w) && w.length === 2 && w.every((x) => Number.isFinite(x)) && Math.abs(w[0]) <= 90 && Math.abs(w[1]) <= 180;
+/** When a Schedule comes round next. where: the spot of the Namespace, for the sun; without it the sun never comes. */
+export function nextTime(when, zone, now, where = null) {
   if (when.every !== undefined) { const s = seconds(when.every); return (Math.floor(now / s) + 1) * s; }
+  if (SUN.includes(when.at)) {
+    if (!where) return null;
+    const by = (seconds(when.after) ?? 0) - (seconds(when.before) ?? 0), n0 = Math.round(now / 86400 + 2440587.5 - 2451545) - 2;
+    for (let n = n0; n < n0 + 400; n++) {
+      const s = sun(n, where), t = s && (when.at === 'sunrise' ? s.rise : s.set) + by;
+      if (t && t > now && (!when.days || when.days.includes(WEEK[(Math.floor((t + shift(zone, t)) / 86400) + 4) % 7]))) return t;
+    }
+    return null;
+  }
   const [h, m] = when.at.split(':').map(Number), today = Math.floor((now + shift(zone, now)) / 86400);
   for (let day = today; day < today + 9; day++) {
     if (when.days && !when.days.includes(WEEK[(day + 4) % 7])) continue;

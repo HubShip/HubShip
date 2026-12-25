@@ -319,11 +319,14 @@ Object は2種類。
 | 値が境めをこえている | `{of または in, point, above または below, back}` |
 | State が、こうなっている | `{of, state, is / not / above / below}` |
 | 端末が黙っている | `{of, silent: true}` |
+| ある間の値が、境めをこえている（試し） | `{of または in, point, over: "1h", how: "sum", above または below}`。`how` は、平均（`mean`。書かなければこれ）、合計（`sum`）、増えた分（`rise`。終わりから、はじめを引く）、動いた幅（`spread`。最大から、最小を引く）。`over` は、1分から1日、または `"today"`（その場所の時計で、0時から） |
 
 | 起きること | 書き方 |
 |---|---|
 | 端末のできごと | `{of, event}` |
 | 時刻 | `{every: "1h"}`、`{at: "07:30", days: ["mon", …]}` |
+| 日の出、日の入り（試し） | `{at: "sunset", before: "30m"}`。`sunrise` も。`before` か `after` で、6時間までずらす。場所に、緯度と経度が要る（`POST settings` の `where: [35.68, 139.77]`。小数2桁まで残す） |
+| 人の手（試し） | `{hand: true}`。画面のボタンか、`POST flows/<ID>/start` で始める。「使う」段から。`data` を渡せる |
 | 外から | `{hook: true}`。この Workflow だけのアドレスに POST（64,000字まで）。`id` を入れると、同じものは1回だけ。`take` で、残すところを選ぶ。`signed` で、送り主を確かめる（下） |
 | スマホが着いた、出た | `{hook: "automation" または "owntracks", place, event}`。位置そのものは残さない |
 
@@ -334,6 +337,9 @@ Object は2種類。
 - `back`: 治まったとみるために、境めからどれだけ戻るか。
 - 何台もが同じためる先に入れているときは、いちばん高い（低い）値で見る。ためる先が違えば、別々に見る。
 - 終わると、待っていた流れは止まり、`after` が動く。
+- 「ある間の値」は、値が届いたときに見る。`rise` と `spread` は、端末ごとに見て、その間の半分より前から値があるものだけを数える（つないだばかりの端末で、鳴らさない）。
+
+「試し」と書いたものは、使い道を広げたときに、足りないものとして出てきて、小さく足してみたもの（[ユースケースを広げて](research/use-case-catalog.ja.md)の4章）。入れるとは、決めていない。
 
 **外から来るものは、選んで残す。署名があれば、確かめる。**
 
@@ -374,7 +380,7 @@ Stripe や Slack のように、時刻もいっしょに署名するものは、
 | `notify` | 知らせる（9章） |
 | `desired`、`command` | 動かす（6章） |
 | `wait` | 待つ。**期限（`limit`、7日まで）が必ず要る。** 何かが起きるまで（`until`）待つこともできる。起きたとき、期限が来たときに、続けるか止めるかを書く |
-| `check` | 条件がそうなら続け、違えば止める。State、動いているか、いまの値、時刻（`between`）、`call` の答え（`answer`） |
+| `check` | 条件がそうなら続け、違えば止める。State、動いているか、いまの値、時刻（`between`）、`call` の答え（`answer`）、始めたものが運んだもの（`data`。試し。`{"data": "long", "is": true}`） |
 | `branch` | 同じ条件で、2つの列のどちらかへ |
 | `keep` | 外から来たもの（きっかけが運んだもの、`call` の答え）を、**端末が言ったこととして入れる**。`{"as": 端末の ID か {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {…}}`。回線のサービスや、ほかのクラウドにある値を、ためる先に入れる道。試しに足したもの（[ユースケースを広げて](research/use-case-catalog.ja.md)の4章） |
 | `call` | ほかのサービスを呼ぶ。持ち主が認めたあて先だけ、https だけ。`{{secret.名前}}` は、送る直前に入る。`keep` で、答えの中から10個まで残す（`take` と同じ書き方） |
@@ -507,9 +513,10 @@ Stripe や Slack のように、時刻もいっしょに署名するものは、
 | `POST datasets`、`datasets/<ID>`、`…/remove` | 足す、名前と残す日数、消す（まだ入れている端末があれば、消せない） | 変える | |
 | `GET flows`、`flows/<ID>` | Workflow と、経過 | 見る | |
 | `POST flows`、`flows/<ID>`、`…/enable`、`…/cancel`、`…/key`、`…/remove`、`flows/try` | 足す、変える、入れる・切る、流れを止める、専用のアドレス、消す、過去で試す | 変える | |
+| `POST flows/<ID>/start` | 手で始める Workflow を、始める（試し） | 使う | |
 | `GET boards`、`POST boards`、`boards/<ID>`、`…/remove` | Board | 見る、変える | 見るだけ○ |
 | `GET events?before=`、`GET notices` | できごと、知らせ | 見る | |
-| `POST settings` | 時差 | 変える | |
+| `POST settings` | 時差（`zone`）、緯度と経度（`where`。試し） | 変える | |
 | `GET asks`、`asks/<番号>/yes`、`…/no` | AI からのお願い、答える | 見る、変える | |
 | `GET apps`、`POST apps`、`apps/<ID>/key`、`…/remove` | アプリの鍵（`ai` を付けると、AI の鍵） | 持ち主 | |
 | `GET export` | この場所だけ書き出す | 持ち主 | |
