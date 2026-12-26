@@ -63,6 +63,10 @@ const STEPS = [
     sql.exec('CREATE TABLE ask (id INTEGER PRIMARY KEY, at REAL, by TEXT, path TEXT, body TEXT, why TEXT, state TEXT, done REAL, who TEXT, answer TEXT)');
   },
   (sql) => { sql.exec('ALTER TABLE file ADD COLUMN src TEXT'); }, // the device that handed the file in itself (a trial: docs/research/use-case-catalog.ja.md)
+  (sql) => {
+    sql.exec('ALTER TABLE flow ADD COLUMN before TEXT'); // a Workflow's settings as they were before the last change (a trial: the same page)
+    sql.exec('ALTER TABLE dataset ADD COLUMN shown TEXT'); // how its values are shown: a label and a unit for a name (a trial)
+  },
 ];
 const EXPORTED = ['about', 'device', 'guard', 'said', 'command', 'did', 'dataset', 'hours', 'flow', 'judge', 'run', 'trace', 'board', 'event', 'notice', 'app', 'file', 'part'], HERE = ['id', 'tidy', 'used', 'used told']; // about this very Object
 const TIED = { device: ['key', 'used'], flow: ['hook'], app: ['key'] }; // keys belong to the old address and stay behind
@@ -82,7 +86,7 @@ export class Place extends DurableObject {
   get id() { return this.about('id'); }
   now() { return Date.now() / 1000; }
   run(q, ...a) { const c = this.sql.exec(q, ...a), rows = c.toArray(); this.written += c.rowsWritten; return rows; }
-  about(key, value) { if (value === undefined) return this.settings.get(key) ?? null; this.settings.set(key, String(value)); this.run('INSERT OR REPLACE INTO about (key, value) VALUES (?, ?)', key, String(value)); }
+  about(key, value) { if (value === undefined) return this.settings.get(key) ?? null; this.settings.set(key, String(value)); this.run('INSERT INTO about (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, String(value)); } // counted as one row, not two (check 30)
   get zone() { return this.about('zone') ?? 'UTC'; }
   /** Where the place lies: [north, east] in degrees, or null. Only the sun asks for it. */
   get spot() { const s = this.about('spot'); return s ? s.split(',').map(Number) : null; }

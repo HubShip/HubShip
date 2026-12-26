@@ -26,7 +26,7 @@ test('everything without a door looks the same', async () => {
 
 test('the updater key reads the version and nothing else', async () => {
   const s = await (await fetch(`${a.base}/${UPDATER}`)).json();
-  assert.deepEqual(s, { version: '0.0.0-dev', schema: 1, ok: true, approved: null, autoSecurity: 'on' });
+  assert.deepEqual(s, { version: '0.0.0-dev', schema: 2, ok: true, approved: null, autoSecurity: 'on' });
 });
 
 test('the door opens a page that may load only its own files', async () => {
@@ -114,7 +114,7 @@ test('everything goes out, and back into a newly installed place', async () => {
   assert.equal((await b.call('import', out.data.split('\n').slice(0, -2).join('\n'), { raw: true })).status, 400, 'cut short');
   assert.equal((await b.call('import', out.data.split('\n').filter((l) => !l.includes('"table":"device"')).join('\n'), { raw: true })).status, 400, 'a row is missing');
   assert.equal((await b.call('import', 'nonsense', { raw: true })).status, 400);
-  assert.equal((await b.call('import', out.data.replace('"schema":1', '"schema":99'), { raw: true })).status, 409, 'from a newer version');
+  assert.equal((await b.call('import', out.data.replace(/"schema":\d+/, '"schema":99'), { raw: true })).status, 409, 'from a newer version');
   assert.equal((await b.call('import', out.data.replace('"table":"settings"', '"table":"passkeys"'), { raw: true })).status, 400);
   assert.equal((await b.call('state')).data.settings.approved, null, 'nothing was written by the refused ones');
   assert.deepEqual((await b.call('namespaces')).data.namespaces.map((n) => [n.name, n.devices]), [['Main', 0]]);

@@ -144,4 +144,61 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     const out = await inside(p.ns, 'out'), q = await open(); await inside(q.ns, 'into', out);
     assert.deepEqual((await q.get('files')).files.map((f) => [f.id, f.name, f.src]), files.map((f) => [f.id, 'visitor', cam.id]), 'and they go along when the place is taken out and put back');
   });
+  it('a Workflow that was changed for the worse is put back as it was, one step; doing it again undoes that', async () => {
+    const p = await open(), d = await p.device('gate'), was = { name: 'gate', when: { of: d.id, event: 'open' }, steps: [{ notify: { text: 'the gate opened' } }] }, now = { ...was, steps: [{ notify: { text: 'WRONG' } }] };
+    const f = await p.flow(was); assert.equal((await p.get(`flows/${f}`)).before, undefined); assert.equal((await p.ask('POST', `flows/${f}/back`, {})).status, 409, 'nothing before the first');
+    await p.put(`flows/${f}/enable`, { on: false }); await p.put(`flows/${f}/enable`, { on: true }); assert.equal((await p.get(`flows/${f}`)).before, undefined, 'switching it off and on is no change');
+    await p.put(`flows/${f}`, now); assert.deepEqual((await p.get(`flows/${f}`)).before, was);
+    await post(d.key, { boot: 1, events: [{ type: 'open', id: 1 }] }); assert.ok(await until(async () => (await p.told()).includes('WRONG')));
+    await p.put(`flows/${f}/back`); assert.deepEqual([(await p.get(`flows/${f}`)).flow, (await p.get(`flows/${f}`)).before], [was, now]);
+    await post(d.key, { boot: 1, events: [{ type: 'open', id: 2 }] }); assert.ok(await until(async () => (await p.told()).includes('the gate opened')));
+    await p.put(`flows/${f}/back`); assert.deepEqual((await p.get(`flows/${f}`)).flow, now, 'back again: forth');
+    assert.deepEqual((await p.log('workflow changed')).map((e) => e.data.back ?? false), [true, true, false], 'who put it back, and when, is kept as any change is');
+    assert.equal(levelOf('POST', `flows/${f}/back`), 'edit');
+    // What the old settings name may be gone by now: then they are not taken, and what is there stays.
+    const lamp = await p.device('lamp'), g = await p.flow({ name: 'lamp', when: { hand: true }, steps: [{ desired: { to: lamp.id, set: { on: true } } }] });
+    await p.put(`flows/${g}`, { name: 'lamp', when: { hand: true }, steps: [{ notify: { text: 'no lamp any more' } }] }); await p.put(`devices/${lamp.id}/remove`);
+    assert.deepEqual((await p.ask('POST', `flows/${g}/back`, {})).body, { error: 'it names a device or a Dataset that is not here' });
+    const out = await inside(p.ns, 'out'), q = await open(); await inside(q.ns, 'into', out); assert.deepEqual((await q.get(`flows/${f}`)).before, was, 'it goes along when the place is taken out and put back');
+  });
+  it('something the whole place should know ("we are away"): a device that stands for the place holds it, with what is there already', async () => {
+    // No new part: a device that no thing stands behind is added, a Workflow started by hand keeps what it is given as
+    // that device's State, and other Workflows ask that State. How far this goes is what the scene is for.
+    const p = await open(), house = await p.device('house', [], { silence: 7 * 86400 }), door = await p.device('door', ['door'], { silence: 7 * 86400 });
+    const mode = await p.flow({ name: 'mode', when: { hand: true }, steps: [{ keep: { as: house.id, state: { mode: 'data.mode' } } }] });
+    await p.flow({ name: 'door while away', when: { of: ['door'], state: 'door', is: 'open' }, steps: [{ check: { of: house.id, state: 'mode', is: 'away' } }, { notify: { text: '{{device}} opened while nobody is home' } }] });
+    await p.put(`flows/${mode}/start`, { data: { mode: 'home' } }); assert.ok(await until(async () => (await p.get(`devices/${house.id}`)).state?.mode === 'home'));
+    await post(door.key, { state: { door: 'open' } }); await post(door.key, { state: { door: 'closed' } }); await p.skip(1); assert.deepEqual(await p.told(), []);
+    await p.put(`flows/${mode}/start`, { data: { mode: 'away' } }); assert.ok(await until(async () => (await p.get(`devices/${house.id}`)).state?.mode === 'away'));
+    await post(door.key, { state: { door: 'open' } }); assert.ok(await until(async () => (await p.told()).includes('door opened while nobody is home')), JSON.stringify(await p.told()));
+    // A Workflow can also begin when it changes, as with any State.
+    await p.flow({ name: 'back home', when: { of: house.id, state: 'mode', is: 'home' }, steps: [{ notify: { text: 'welcome back' } }] });
+    await p.put(`flows/${mode}/start`, { data: { mode: 'home' } }); assert.ok(await until(async () => (await p.told()).includes('welcome back')));
+    // Where it does not reach: the value cannot be written into the settings (it has to come with the start: what is
+    // kept is named by where it is found), and the stand-in counts as a device (in the list, in "all", as one that
+    // has never spoken).
+    assert.equal((await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: [{ keep: { as: house.id, state: { mode: 'away' } } }] })).status, 400);
+    assert.equal((await p.get('devices')).devices.length, 2);
+  });
+  it('rows: a value put into an hour that is there already is counted as one row written, not two', async () => {
+    // Check 30: INSERT OR REPLACE is counted as two rows where the key is not a whole number, an UPDATE as one. The
+    // hours of values and the place's own notes are now written the second way; the tables are as they were.
+    const p = await open(), one = await p.device('one name'), two = await p.device('two names'); await p.at('10:02');
+    await post(one.key, { now: { temp: 1 } }); await post(two.key, { now: { temp: 1, hum: 50 } });
+    const cost = async (d, now) => { await p.skip(1); const before = await p.rows(); await post(d.key, { now }); return await p.rows() - before; };
+    assert.deepEqual([await cost(one, { temp: 2 }), await cost(one, { temp: 3 })], [2, 2], 'the hour, and the device (it was 3)');
+    assert.deepEqual([await cost(two, { temp: 2, hum: 51 }), await cost(two, { temp: 3, hum: 52 })], [3, 3], 'two hours, and the device (it was 5)');
+    const set = (await p.get(`devices/${one.id}`)).dataset; assert.deepEqual((await read(p, set, 'temp')).points.map((x) => x[1]), [1, 2, 3], 'and what is read is what it was');
+  });
+  it('a value is shown with a label and a unit; the name stays what the device says', async () => {
+    const p = await open(), d = await p.device('north shelf'), set = (await p.get(`devices/${d.id}`)).dataset; await post(d.key, { now: { temp: 21.5, hum: 40 } });
+    for (const bad of [{ temp: 'degrees' }, { temp: { label: 'T', colour: 'red' } }, { temp: { unit: 'x'.repeat(13) } }, { 'not a name': { unit: 'm' } }, ['temp']]) assert.equal((await p.ask('POST', `datasets/${set}`, { shown: bad })).status, 400, JSON.stringify(bad));
+    await p.put(`datasets/${set}`, { shown: { temp: { label: '温度', unit: '℃' }, hum: { unit: '%' } } });
+    const one = async () => (await p.get('datasets')).datasets.find((x) => x.id === set);
+    assert.deepEqual((await one()).shown, { temp: { label: '温度', unit: '℃' }, hum: { unit: '%' } }); assert.equal((await one()).names.temp.v, 21.5, 'what is kept, and how it is asked for, is as before');
+    await p.put(`datasets/${set}`, { name: 'shelf' }); assert.deepEqual(Object.keys((await one()).shown), ['temp', 'hum'], 'another change leaves it');
+    await p.put(`datasets/${set}`, { shown: { hum: null } }); assert.deepEqual((await one()).shown, { temp: { label: '温度', unit: '℃' } }); await p.put(`datasets/${set}`, { shown: { temp: null } }); assert.equal((await one()).shown, undefined);
+    assert.equal(levelOf('POST', `datasets/${set}`), 'edit');
+    await p.put(`datasets/${set}`, { shown: { temp: { unit: '℃' } } }); const out = await inside(p.ns, 'out'), q = await open(); await inside(q.ns, 'into', out); assert.deepEqual((await q.get('datasets')).datasets.find((x) => x.id === set).shown, { temp: { unit: '℃' } }, 'it goes along');
+  });
 });

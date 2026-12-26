@@ -241,9 +241,10 @@ export class Flows {
   // ---- the people's side ----
   /** New settings (they have been checked). Runs under way are stopped: they belonged to the old ones. */
   save(id, def, enabled) {
-    const now = this.place.now(), had = this.all.get(id), f = { hook: null, created: now, ...had, id, def, enabled: enabled ? 1 : 0, next: null };
+    const now = this.place.now(), had = this.all.get(id), f = { hook: null, created: now, before: null, ...had, id, def, enabled: enabled ? 1 : 0, next: null };
+    if (had && JSON.stringify(had.def) !== JSON.stringify(def)) f.before = JSON.stringify(had.def); // one step back, and no more (a trial)
     for (const r of [...this.open.values()]) if (r.flow === id) this.#end(r, 'stopped', 'settings', 'the Workflow was changed');
-    this.run('INSERT OR REPLACE INTO flow (id, name, def, enabled, hook, next, created) VALUES (?, ?, ?, ?, ?, NULL, ?)', id, def.name, JSON.stringify(def), f.enabled, f.hook, f.created);
+    this.run('INSERT OR REPLACE INTO flow (id, name, def, enabled, hook, next, created, before) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)', id, def.name, JSON.stringify(def), f.enabled, f.hook, f.created, f.before);
     if (!had || JSON.stringify(had.def.when) !== JSON.stringify(def.when) || !enabled) this.#forgetJudged(id);
     this.all.set(id, f); this.#schedule(f);
     // What is so already counts from now on: a window that stands open when the Workflow is made is an open window.
@@ -267,6 +268,6 @@ export class Flows {
   view(id) {
     const f = this.all.get(id), runs = this.run('SELECT id, started, cause, device, data, depth, status, due FROM run WHERE flow = ? ORDER BY started DESC, rowid DESC LIMIT 20', id);
     for (const r of runs) r.trace = this.run('SELECT at, step, what FROM trace WHERE flow = ? AND run = ? ORDER BY n', id, r.id);
-    return { id, flow: f.def, enabled: f.enabled === 1, hasHookKey: Boolean(f.hook), next: f.next, runs, judged: [...this.judged].filter(([k]) => k.startsWith(id)).map(([k, st]) => ({ subject: k.slice(13), ...st })) };
+    return { id, flow: f.def, ...(f.before ? { before: JSON.parse(f.before) } : {}), enabled: f.enabled === 1, hasHookKey: Boolean(f.hook), next: f.next, runs, judged: [...this.judged].filter(([k]) => k.startsWith(id)).map(([k, st]) => ({ subject: k.slice(13), ...st })) };
   }
 }

@@ -48,6 +48,7 @@ const STEPS = [
     ]) sql.exec(`CREATE TABLE ${t}`);
     sql.exec("INSERT INTO namespaces (id, name, created) VALUES ('main', 'Main', 0)");
   },
+  (sql) => { sql.exec('ALTER TABLE people ADD COLUMN until INTEGER'); }, // let in until then (seconds); NULL: no end. A trial: docs/research/use-case-catalog.ja.md
 ];
 
 // What an export carries. Passkeys and sessions are tied to this address and stay behind; so does anything secret.
@@ -102,7 +103,7 @@ export class Home extends DurableObject {
   }
   async alarm() {
     await this.ctx.storage.setAlarm(Date.now() + this.#pause());
-    try { await this.#look(); } catch (e) { console.error('look', e.message); }
+    try { await this.#ended(); await this.#look(); } catch (e) { console.error('look', e.message); }
   }
   /** Did the version change, and did it go back? Is there a newer one that waits for a yes? Is the free allowance
    *  running out? (The numbers are the estimate that the screen shows too.) */
@@ -147,13 +148,21 @@ export class Home extends DurableObject {
       }
       return out;
     };
+    // A trial (docs/research/use-case-catalog.ja.md): a Secret may stand in the address, after the host. Many services
+    // give an address that is itself the key (an incoming webhook). Where a call goes is never a Secret: the host is
+    // the one that was written and allowed, and what is put in cannot change it.
+    let goes = to;
+    if (url.includes('{{')) {
+      try { goes = new URL(await put(url, (v) => encodeURI(v).replace(/[?#]/g, encodeURIComponent))); } catch { return { final: 'with the Secret put in, this is not an address' }; }
+      if (goes.origin !== to.origin || goes.username || goes.password) return { final: 'a Secret does not say where a call goes' };
+    }
     const sent = new Headers();
     for (const [k, v] of Object.entries(headers)) sent.set(k, await put(v));
     const text = body === undefined || body === null ? undefined : typeof body === 'string' ? await put(body) : await put(JSON.stringify(body), (v) => JSON.stringify(v).slice(1, -1)); // inside JSON, written as JSON
     if (missing.length) return { final: `no such Secret: ${missing.join(', ')}` };
     if (text !== undefined && typeof body !== 'string' && !sent.has('Content-Type')) sent.set('Content-Type', 'application/json');
     sent.set('Idempotency-Key', key); // the same Step tried twice says so, and the other side can count it once
-    const r = await fetch(to, { method, headers: sent, body: method === 'GET' ? undefined : text, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+    const r = await fetch(goes, { method, headers: sent, body: method === 'GET' ? undefined : text, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
     if (r.ok && keep) return { status: r.status, kept: taken(await firstOf(r.body, 200_000), keep) };
     await r.body?.cancel();
     if (r.ok) return { status: r.status };
@@ -188,7 +197,7 @@ export class Home extends DurableObject {
   async push({ ns = null, title, text, say, only }) { // only: to the browsers of this one person (null: the owner), whatever the place
     const message = { title: String(title ?? '').slice(0, 60), body: String(text).slice(0, 300), ns, ...(say ? { say } : {}) };
     const rows = only !== undefined ? this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS ?', only).toArray()
-      : this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS NULL OR person IN (SELECT person FROM members WHERE ns = ?)', ns ?? '').toArray();
+      : this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS NULL OR person IN (SELECT m.person FROM members m JOIN people p ON p.id = m.person WHERE m.ns = ? AND (p.until IS NULL OR p.until > ?))', ns ?? '', Math.floor(Date.now() / 1000)).toArray();
     if (!rows.length) return [];
     const sender = await this.#sender(), subject = this.#settings().address ?? 'https://localhost';
     const results = [];
@@ -260,7 +269,15 @@ export class Home extends DurableObject {
   /** The places someone may reach, and how far. The owner reaches all. */
   #reach(person) {
     if (person === null) return new Map(this.#all('SELECT id FROM namespaces').map((n) => [n.id, 'owner']));
+    // A trial: someone let in until a day is, after it, as someone let into nothing. What they were let into is kept,
+    // so that a later day brings all of it back.
+    const until = this.#one('SELECT until FROM people WHERE id = ?', person)?.until;
+    if (until && until <= Date.now() / 1000) return new Map();
     return new Map(this.#all('SELECT ns, can FROM members WHERE person = ?', person).map((m) => [m.ns, m.can]));
+  }
+  /** Their day has passed: a page of theirs that is still open hears nothing more. Looked at once a day; what they ask for is refused from the very second on. */
+  async #ended() {
+    for (const p of this.#all('SELECT id FROM people WHERE until IS NOT NULL AND until <= ?', Math.floor(Date.now() / 1000))) await Promise.all(this.#all('SELECT ns FROM members WHERE person = ?', p.id).map((m) => this.#place(m.ns).leave(p.id).catch(() => {})));
   }
   #names(reach) { return this.#all('SELECT id, name, created FROM namespaces ORDER BY created, name').filter((n) => reach.has(n.id)).map((n) => ({ ...n, can: reach.get(n.id) })); }
 
@@ -289,7 +306,7 @@ export class Home extends DurableObject {
         const base = { version: VERSION, signedIn: Boolean(session), hasPasskey: Boolean(this.#one('SELECT 1 FROM passkeys LIMIT 1')) };
         if (!session) return answer(200, base);
         const namespaces = this.#names(this.#reach(person)), passkeys = this.#all('SELECT id, created, used FROM passkeys WHERE person IS ? ORDER BY created', person);
-        if (person) return answer(200, { ...base, guest: true, ...this.#one('SELECT name FROM people WHERE id = ?', person), namespaces, passkeys });
+        if (person) return answer(200, { ...base, guest: true, ...this.#one('SELECT name, until FROM people WHERE id = ?', person), namespaces, passkeys });
         return answer(200, { ...base, schema: schemaOf(this.sql), settings: { approved: null, autoSecurity: 'on', ...this.#settings(), address: undefined }, namespaces, passkeys, log: this.#all('SELECT at, what, detail FROM log ORDER BY id DESC LIMIT 30') });
       }
 
@@ -542,18 +559,20 @@ export class Home extends DurableObject {
   async #people(method, [id, what], body) {
     const route = `${method} ${id ? (what ?? '.') : ''}`;
     const reachOk = (r) => r !== null && typeof r === 'object' && !Array.isArray(r) && Object.entries(r).every(([ns, can]) => LEVELS.includes(can) && this.#one('SELECT 1 FROM namespaces WHERE id = ?', ns));
+    const untilOk = (u) => u === undefined || u === null || (Number.isInteger(u) && u > Date.now() / 1000 && u < 1e11); // seconds, and still to come
     const letIn = (person, reach) => { this.sql.exec('DELETE FROM members WHERE person = ?', person); for (const [ns, can] of Object.entries(reach)) this.sql.exec('INSERT INTO members (person, ns, can) VALUES (?, ?, ?)', person, ns, can); };
     // What a page of theirs still hears has to end too, in every place they leave.
     const leave = (person, places) => Promise.all(places.map((ns) => this.#place(ns).leave(person)));
     if (route === 'GET ') {
-      return answer(200, { people: this.#all('SELECT id, name, created FROM people ORDER BY created').map((p) => ({ ...p, reach: Object.fromEntries(this.#reach(p.id)),
+      return answer(200, { people: this.#all('SELECT id, name, created, until FROM people ORDER BY created').map(({ until, ...p }) => ({ ...p, ...(until ? { until, ended: until <= Date.now() / 1000 } : {}), reach: Object.fromEntries(this.#all('SELECT ns, can FROM members WHERE person = ?', p.id).map((m) => [m.ns, m.can])),
         passkeys: this.#one('SELECT count(*) AS n FROM passkeys WHERE person = ?', p.id).n, invited: Boolean(this.#one('SELECT 1 FROM invites WHERE person = ? AND expires > ?', p.id, Date.now())) })) });
     }
     if (route === 'POST ') {
       if (!LABEL.test(body?.name ?? '') || !reachOk(body.reach)) return no(400, `a person needs a name, and which Namespaces they reach: ${LEVELS.join(', ')}`);
+      if (!untilOk(body.until)) return no(400, 'until: a time still to come, in seconds');
       if (this.#one('SELECT count(*) AS n FROM people').n >= 50) return no(409, 'too many people');
       const made = newId('p');
-      this.sql.exec('INSERT INTO people (id, name, created) VALUES (?, ?, ?)', made, body.name, Date.now());
+      this.sql.exec('INSERT INTO people (id, name, created, until) VALUES (?, ?, ?, ?)', made, body.name, Date.now(), body.until ?? null);
       letIn(made, body.reach);
       this.#log('person invited', { id: made });
       return answer(200, { id: made, code: await this.#invite(made) }); // the code is shown once; only its hash is kept
@@ -562,6 +581,8 @@ export class Home extends DurableObject {
     if (route === 'POST .') {
       if (body?.name !== undefined && !LABEL.test(body.name)) return no(400, 'not a name');
       if (body?.reach !== undefined && !reachOk(body.reach)) return no(400, `which Namespaces they reach: ${LEVELS.join(', ')}`);
+      if (!untilOk(body?.until)) return no(400, 'until: a time still to come, in seconds');
+      if (body?.until !== undefined) this.sql.exec('UPDATE people SET until = ? WHERE id = ?', body.until, id); // null: no end
       if (body?.name !== undefined) this.sql.exec('UPDATE people SET name = ? WHERE id = ?', body.name, id);
       if (body?.reach !== undefined) { const had = [...this.#reach(id).keys()]; letIn(id, body.reach); await leave(id, had.filter((ns) => !(ns in body.reach))); } // it holds from their next request on
       return answer(200, { ok: true });

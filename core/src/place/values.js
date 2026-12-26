@@ -32,7 +32,9 @@ export class Values {
       const had = this.place.run('SELECT * FROM hours WHERE dataset = ? AND name = ? AND h = ? AND src = ?', set, name, h, src)[0], vs = l.map((p) => p[1]);
       // Of an hour whose values are gone already, only the summary is still told.
       const all = had && !had.pts ? null : [...(had ? unpack(had.pts, 0) : []), ...l].sort((x, y) => x[0] - y[0]);
-      this.place.run('INSERT OR REPLACE INTO hours (dataset, name, h, src, n, lo, hi, sum, pts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', set, name, h, src, (had?.n ?? 0) + l.length, Math.min(had?.lo ?? Infinity, ...vs), Math.max(had?.hi ?? -Infinity, ...vs), (had?.sum ?? 0) + vs.reduce((x, y) => x + y, 0), all && pack(all));
+      // Not INSERT OR REPLACE: that takes the old row away and puts a new one, and is counted as two rows written. This
+      // is counted as one when the hour is there already (docs/research/check-30-rows-and-restore.ja.md).
+      this.place.run('INSERT INTO hours (dataset, name, h, src, n, lo, hi, sum, pts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (dataset, name, h, src) DO UPDATE SET n = excluded.n, lo = excluded.lo, hi = excluded.hi, sum = excluded.sum, pts = excluded.pts', set, name, h, src, (had?.n ?? 0) + l.length, Math.min(had?.lo ?? Infinity, ...vs), Math.max(had?.hi ?? -Infinity, ...vs), (had?.sum ?? 0) + vs.reduce((x, y) => x + y, 0), all && pack(all));
     }
   }
   /** Takes values away again: those of one name between two times (a trial). An hour that lies wholly inside goes. Of

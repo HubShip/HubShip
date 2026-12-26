@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { after, before, test } from 'node:test';
-import { DOOR, install, passkey, stopAll, until } from './local.mjs';
+import { DOOR, install, passkey, sleep, stopAll, until } from './local.mjs';
 const WebSocket = createRequire(import.meta.url)('ws');
 
 let a, room, shed, guest, guestKey, person, lamp, old, cookies = '';
@@ -50,6 +50,16 @@ test('they reach their Namespace and cannot see that there is more', async () =>
   assert.equal((await guest.call(at(room, 'devices'), { name: 'mine' })).status, 200); assert.equal((await guest.call(at(room, 'flows'), { name: 'out', when: { of: lamp.id, event: 'x' }, steps: [{ call: { url: 'https://example.com/x' } }] })).status, 403);
   assert.equal((await guest.call('passkey/remove', { id: (await a.call('state')).data.passkeys[0].id })).status, 409, "not the owner's passkey (and their own last one stays)");
   assert.equal((await guest.call(at(room, 'events'))).data.events.find((e) => e.type === 'desired').by, person, 'who did it is written down');
+});
+test('let in until a day: after it they reach nothing; a later day, or none, brings it back (a trial)', async () => {
+  const soon = Math.floor(Date.now() / 1000) + 4;
+  for (const bad of [soon - 100, soon * 1000, 'tomorrow', soon + 0.5]) assert.equal((await a.call(`people/${person}`, { until: bad })).status, 400, String(bad));
+  assert.equal((await a.call(`people/${person}`, { until: soon })).status, 200); assert.equal((await guest.call('state')).data.until, soon); assert.equal((await guest.call(at(room, 'devices'))).status, 200);
+  await sleep(Math.max(0, (soon + 1) * 1000 - Date.now()));
+  assert.equal((await guest.call(at(room, 'devices'))).status, 404, 'as a place that is not there'); assert.deepEqual((await guest.call('state')).data.namespaces, []);
+  const listed = (await a.call('people')).data.people[0]; assert.deepEqual([listed.until, listed.ended, listed.reach], [soon, true, { [room]: 'edit' }], 'the owner sees that it ended, and what they were let into');
+  assert.equal((await a.call(`people/${person}`, { until: null })).status, 200); assert.equal((await guest.call(at(room, 'devices'))).status, 200); assert.equal((await a.call('people')).data.people[0].until, undefined);
+  const made = (await a.call('people', { name: 'for a week', reach: { [shed]: 'see' }, until: soon + 7 * 86400 })).data; assert.equal((await a.call('people')).data.people[1].until, soon + 7 * 86400); await a.call(`people/${made.id}/remove`, {});
 });
 test('a notice goes to the people of its Namespace; an open page hears at once', async () => {
   const mine = await live(cookies, room); assert.ok(mine); assert.equal(await live(cookies, 'main'), null, 'not their place'); assert.equal(await live(cookies, room, 'https://example.com'), null, 'from another site'); assert.equal(await live('', room), null, 'nobody');

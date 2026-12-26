@@ -67,7 +67,14 @@
     "deploy:28": "cd 28-fewer-counts && node check.mjs deploy",
     "check:28": "cd 28-fewer-counts && node check.mjs account",
     "delete:28": "cd 28-fewer-counts && node check.mjs delete",
-    "check:29": "cd 29-update-after-code && node check.mjs"
+    "check:29": "cd 29-update-after-code && node check.mjs",
+    "check:30:local": "cd 30-rows-and-restore && node check.mjs local",
+    "deploy:30": "cd 30-rows-and-restore && node check.mjs deploy",
+    "check:30": "cd 30-rows-and-restore && node check.mjs account",
+    "delete:30": "cd 30-rows-and-restore && node check.mjs delete",
+    "check:31:local": "cd 31-assets-in-front && node check.mjs local",
+    "check:31": "cd 31-assets-in-front && node check.mjs account",
+    "delete:31": "cd 31-assets-in-front && node check.mjs delete"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

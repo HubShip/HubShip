@@ -169,7 +169,7 @@ async function route(p, who, method, [top, id, what], b, q) {
 
   // ---- Datasets ----
   if (top === 'datasets') {
-    if (at === 'GET datasets') return { datasets: [...p.values.sets.values()].map((s) => ({ ...s, names: Object.fromEntries(p.values.names(s.id).map((n) => { const l = [...p.values.latest(s.id, n)].map(([src, [t, v]]) => ({ device: src, t: Math.floor(t), v })).sort((x, y) => y.t - x.t); return [n, l[0] ?? null]; })), from: [...p.devices.values()].filter((d) => d.dataset === s.id || Object.values(d.routes).includes(s.id)).map((d) => d.id) })) };
+    if (at === 'GET datasets') return { datasets: [...p.values.sets.values()].map((s) => ({ ...s, shown: s.shown ? JSON.parse(s.shown) : undefined, names: Object.fromEntries(p.values.names(s.id).map((n) => { const l = [...p.values.latest(s.id, n)].map(([src, [t, v]]) => ({ device: src, t: Math.floor(t), v })).sort((x, y) => y.t - x.t); return [n, l[0] ?? null]; })), from: [...p.devices.values()].filter((d) => d.dataset === s.id || Object.values(d.routes).includes(s.id)).map((d) => d.id) })) };
     if (at === 'POST datasets') { if (!LABEL.test(b.name ?? '')) no(400, 'a Dataset needs a name'); if (p.values.sets.size >= 1000) no(409, 'too many Datasets'); const s = newId('s'); p.addSet(s, b.name); return { id: s }; }
     const s = here(p.values.sets, 'Dataset');
     if (at === 'GET datasets/points') {
@@ -181,8 +181,12 @@ async function route(p, who, method, [top, id, what], b, q) {
     }
     if (at === 'POST datasets/.') {
       if ((b.name !== undefined && !LABEL.test(b.name)) || (b.days !== undefined && !(b.days === null || (Number.isInteger(b.days) && b.days >= 1 && b.days <= 3650)))) no(400, 'a name, or for how many days values are kept (null: for good)');
+      // A trial: how a value is shown. The name stays what the device says ("temp"); people read the label and the unit.
+      const shownOk = (v) => v === null || (plain(v) && Object.keys(v).every((k) => ['label', 'unit'].includes(k)) && (v.label === undefined || LABEL.test(v.label)) && (v.unit === undefined || (typeof v.unit === 'string' && /^[^\u0000-\u001f]{1,12}$/.test(v.unit))));
+      if (b.shown !== undefined && !(plain(b.shown) && Object.keys(b.shown).length <= 50 && Object.entries(b.shown).every(([n, v]) => NAME.test(n) && shownOk(v)))) no(400, 'shown: for a value, a label and a unit, like {"temp": {"label": "Temperature", "unit": "°C"}} (null: as the device says it)');
       person(); if (b.name !== undefined) s.name = b.name; if (b.days !== undefined) s.days = b.days;
-      p.run('UPDATE dataset SET name = ?, days = ? WHERE id = ?', s.name, s.days, s.id); return;
+      if (b.shown !== undefined) { const now = { ...(s.shown ? JSON.parse(s.shown) : {}), ...b.shown }; for (const n of Object.keys(now)) if (now[n] === null || !Object.keys(now[n]).length) delete now[n]; s.shown = Object.keys(now).length ? JSON.stringify(now) : null; }
+      p.run('UPDATE dataset SET name = ?, days = ?, shown = ? WHERE id = ?', s.name, s.days, s.shown ?? null, s.id); return;
     }
     if (at === 'POST datasets/forget') { // a trial: values that should not be there are taken away again
       const from = Number(b.from), to = Number(b.to);
@@ -222,6 +226,9 @@ async function route(p, who, method, [top, id, what], b, q) {
     }
     if (what === 'cancel') { if (!p.flows.cancel(id, String(b.run ?? ''))) no(404, 'no such run under way'); return; }
     if (what === 'key') { const k = await p.mint(id); p.flows.hookKey(id, k.hash); return { id, key: k.key }; }
+    // A trial: the settings as they were before the last change are put back. They are checked as new ones are (what
+    // they name may be gone by now). What they replace becomes "before" in turn: doing it twice undoes it.
+    if (what === 'back') { if (!f.before) no(409, 'there is nothing before this'); const was = JSON.parse(f.before); p.flows.save(id, good(was), f.enabled === 1); p.event(null, 'workflow changed', { id, name: was.name, back: true }, { by }); return; }
     if (what === 'remove') { p.flows.remove(id); p.event(null, 'workflow removed', { id, name: f.def.name }, { by }); return; }
     no(404, 'no such thing');
   }

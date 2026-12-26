@@ -92,7 +92,15 @@ void loop() {
 
 ## 5. 画面から LED を点ける
 
-`setup()` の `device.begin(ADDRESS);` の前に、足す。
+まず、プログラムのはじめ（`#include` の下）に、LED の足の番号を足す。ボードの種類を「ESP32 Dev Module」にしていると、`LED_BUILTIN` が決まっていなくて、コンパイルが止まる（`'LED_BUILTIN' was not declared`）。多くの開発ボードでは、2番。違うボードなら、そのボードの番号にする。
+
+```cpp
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 2
+#endif
+```
+
+次に、`setup()` の `device.begin(ADDRESS);` の前に、足す。
 
 ```cpp
   pinMode(LED_BUILTIN, OUTPUT);

@@ -88,6 +88,17 @@ test('the body carries what the Event carried; an odd Secret stays whole, and an
   assert.deepEqual(JSON.parse(came().body), { said: 'hi "you" { {secret.odd}} (body)', list: ['7', 3], token: 'a"b$&c\\d' });
 });
 
+test('a Secret may stand in the address, after the host: the settings hold only its name, and it never says where a call goes (a trial)', async () => {
+  await a.call('secrets', { name: 'hook_path', value: 'T00/B00/x y?z#' }); await a.call('secrets', { name: 'elsewhere', value: '@elsewhere.example/x' });
+  const make = async (url) => (await a.call('namespaces/main/flows', { name: 'to a hook', when: { hook: true }, steps: [{ call: { url, body: { text: 'hi' } } }] }));
+  const f = (await make(`http://${host}/services/{{secret.hook_path}}?v=1`)).data.id; await start(f, 'u1');
+  assert.ok(await until(async () => (await run(f)).status === 'complete'), JSON.stringify(await run(f)));
+  assert.equal(got.at(-1).url, '/services/T00/B00/x%20y%3Fz%23?v=1', 'put in as part of the path: a slash stays, what would end the path does not');
+  assert.ok(JSON.stringify((await a.call(`namespaces/main/flows/${f}`)).data).includes('{{secret.hook_path}}')); assert.ok(!JSON.stringify((await a.call(`namespaces/main/flows/${f}`)).data).includes('T00'), 'neither the settings nor the trace hold it');
+  assert.equal((await make('http://{{secret.hook_path}}/x')).status, 400, 'not where the host stands');
+  assert.equal((await make(`http://${host}/{{secret.nothing}}`)).data.error, 'there is no Secret named nothing');
+  assert.equal((await make(`http://${host}{{secret.elsewhere}}`)).status, 400, 'nor right behind it ("http://host@elsewhere.example/x" would go elsewhere)'); assert.equal((await make(`http://{{secret.elsewhere}}@${host}/x`)).status, 400);
+});
 test('the judging is left to another program: what it answers decides how it goes on, and can be told', async () => {
   const flow = (keep, check) => ({ name: 'asked', when: { hook: true }, steps: [{ call: { url: `http://${host}/judge`, body: { n: '{{data.n}}' }, keep } }, { branch: { if: check, then: [{ notify: { text: 'yes: {{answer.why}} {{answer.none}}' } }], else: [{ notify: { text: 'no: {{answer.why}}' } }] } }] });
   for (const [keep, check] of [[{ ok: '' }, { answer: 'ok', is: true }], [{ ok: 'ok' }, { answer: 'ok' }], [{ ok: 'ok' }, { answer: 'ok', is: true, not: false }]]) assert.equal((await a.call('namespaces/main/flows', flow(keep, check))).status, 400);

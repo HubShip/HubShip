@@ -12,12 +12,12 @@ const page = readFileSync(new URL('../docs/guide/recipes.ja.md', import.meta.url
 const written = [...page.matchAll(/^## (\d+)\. [^\n]*\n[\s\S]*?```json\n([\s\S]*?)```/gm)].map((m) => [Number(m[1]), m[2]]);
 /** The settings of one of them, with the device it names put in. */
 const recipe = (n, device = 'd00000000000') => JSON.parse(written.find(([k]) => k === n)[1].replaceAll('<端末の ID>', device));
-const who = { ...OWNER, hosts: [...OWNER.hosts, 'api.open-meteo.com', 'judge.example'], secrets: [...OWNER.secrets, 'hook_secret', 'judge_token'] };
+const who = { ...OWNER, hosts: [...OWNER.hosts, 'api.open-meteo.com', 'judge.example', 'hooks.slack.com', 'discord.com', 'ntfy.sh', 'api.line.me'], secrets: [...OWNER.secrets, 'hook_secret', 'judge_token', 'slack_hook', 'discord_hook', 'ntfy_topic', 'line_token', 'line_to'] };
 const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { who }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.id; };
 const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
 
 describe('the Workflows of the guide', { concurrency: 4 }, () => {
-  it('all seventeen are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 17 }, (_, i) => i + 1)); });
+  it('all twenty-one are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 21 }, (_, i) => i + 1)); });
 
   it('1: hot for a while, told; fine again, told', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']); await keep(p, recipe(1));
@@ -119,5 +119,24 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
     assert.ok(await until(async () => { await p.skip(1); return (await p.trace(f))[0]?.status === 'complete'; }), JSON.stringify(await p.trace(f)));
     await told(p, '北の棚: 平均より高い');
     const call = (await inside('home', 'what', f))[0]; assert.deepEqual(call.body, { device: '北の棚', now: '29', mean: '29' }); assert.equal(call.headers.Authorization, 'Bearer {{secret.judge_token}}', 'the Secret is put in by Home only');
+  });
+  // 18 to 21: told somewhere else than a browser. What goes out is looked at; the services themselves are not called.
+  const sentBy = async (p, f) => { assert.ok(await until(async () => { await p.skip(1); return (await p.trace(f))[0]?.status === 'complete'; }), JSON.stringify(await p.trace(f))); return (await inside('home', 'what', f))[0]; };
+  it('18: to Slack, with the part of the address that is its key kept as a Secret', async () => {
+    const p = await open(), d = await p.device('水位計'), f = await keep(p, recipe(18)); await post(d.key, {}); await p.skip(11);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://hooks.slack.com/services/{{secret.slack_hook}}', { text: '水位計 が、来なくなった' }]);
+    assert.equal((await p.ask('POST', 'flows', recipe(18))).status, 400, 'not before the owner allowed where it goes');
+  });
+  it('19: to Discord', async () => {
+    const p = await open(), d = await p.device('北の棚', ['ハウス']), f = await keep(p, recipe(19)); await post(d.key, { now: { temp: 33 } }); await p.skip(16);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://discord.com/api/webhooks/{{secret.discord_hook}}', { content: '北の棚 が 33 度' }]);
+  });
+  it('20: to ntfy, as plain text', async () => {
+    const p = await open(), d = await p.device('裏口', ['扉'], { silence: 7 * 86400 }), f = await keep(p, recipe(20)); await post(d.key, { state: { door: 'open' } }); await p.skip(11);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://ntfy.sh/{{secret.ntfy_topic}}', { Title: 'HubShip' }, '裏口 が、10分、開いている']);
+  });
+  it('21: to LINE, where the key is in a header', async () => {
+    const p = await open(), d = await p.device('水位計'), f = await keep(p, recipe(21)); await post(d.key, {}); await p.skip(11);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://api.line.me/v2/bot/message/push', { Authorization: 'Bearer {{secret.line_token}}' }, { to: '{{secret.line_to}}', messages: [{ type: 'text', text: '水位計 が、来なくなった' }] }]);
   });
 });
