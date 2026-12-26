@@ -66,8 +66,8 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     return data;
   }
   const inPlace = (path, body) => api('namespaces/' + at.ns + (path ? '/' + path : ''), body);
-  const LISTS = { devices: 'devices', datasets: 'datasets', flows: 'flows', boards: 'boards', notices: 'notices', desired: 'said', guards: 'guards', joining: 'keys', apps: 'apps', events: 'events', files: 'files', rollouts: 'rollouts', asks: 'asks' };
-  const load = (...names) => { const m = model; return Promise.all(names.map(async (n) => { m[n] = (await inPlace(n))[LISTS[n]]; })); };
+  const LISTS = { devices: 'devices', datasets: 'datasets', flows: 'flows', boards: 'boards', notices: 'notices', desired: 'said', guards: 'guards', joining: 'keys', apps: 'apps', events: 'events', files: 'files', rollouts: 'rollouts', asks: 'asks', asked: 'asked' };
+  const load = (...names) => { const m = model; return Promise.all(names.map(async (n) => { m[n] = (await inPlace(n === 'asked' ? 'flows/asked' : n))[LISTS[n]]; })); }; // asked (a trial): what Workflows ask people now
   const can = (level) => ['see', 'use', 'edit', 'owner'].indexOf(at.can) >= ['see', 'use', 'edit', 'owner'].indexOf(level);
 
   // ---- what the last action did ----
@@ -130,6 +130,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     for (const g of model.graphs ?? []) if (g.points && g.name === m.name) { const k = m.dataset + ' ' + m.device; if (g.names?.has(k)) g.points.push([m.t, m.v, k]); else if (g.set === m.dataset) g.points.push([m.t, m.v, m.device]); }
     if (m.notice) model.notices?.unshift(m.notice);
     if (m.asks && model.asks) model.asks = m.asks;
+    if (m.asked && model.asked) model.asked = m.asked;
     if (m.rollouts && model.rollouts) model.rollouts = m.rollouts;
     if (m.show) for (const b of model.boards ?? []) if (m.show[b.board.name]) b.rows = m.show[b.board.name];
     if (((m.device && model.devices && !d) || (m.dataset && model.datasets && !s)) && !typing()) draw(); else later(); // someone new
@@ -234,7 +235,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
 
   const TABS = {
     async home() {
-      await load('devices', 'datasets', 'notices', 'desired', 'guards', 'asks', 'files');
+      await load('devices', 'datasets', 'notices', 'desired', 'guards', 'asks', 'files', 'asked');
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, info = await inPlace('');
       return () => {
         if (!model.devices.length) return [can('edit') ? section(t.welcome, note(t.welcomeNote), addDevice()) : note(t.noDevices)];
@@ -244,6 +245,11 @@ export function app(T, SAYS, EVENTS, GRAPH) {
             el('p', null, el('b', { textContent: x.name ?? '\u2014' }), ': ' + x.why + ' ', el('span', { className: 'soft' }, time(x.at))), el('p', null, asking(x)),
             el('details', { open: x.path.startsWith('flows') }, el('summary', { textContent: t.askWhat }), x.was && [text(t.askWas), el('pre', { textContent: JSON.stringify(x.was, null, 2) }), text(t.askNew)], el('pre', { textContent: JSON.stringify(x.body, null, 2) })),
             can('edit') && row(button(t.yes, () => inPlace(`asks/${x.id}/yes`, {})), button(t.no, () => inPlace(`asks/${x.id}/no`, {})))])) : null; }),
+          // A trial: what a Workflow asks (the Step "ask"). Whoever may use this place answers; the page of everyone else here loses the question at once.
+          part(() => (model.asked.length ? section(t.asked, model.asked.map((x) => [
+            el('p', null, el('b', { textContent: x.text }), ' ', el('span', { className: 'soft', textContent: x.name })),
+            el('p', { className: 'soft', textContent: t.askedUntil + when(x.until) + (x.needs > 1 ? ' \u00b7 ' + t.askedSaid + x.said.length + ' / ' + x.needs : '') }),
+            can('use') && row(button(t.yes, () => inPlace(`flows/${x.flow}/answer`, { run: x.run, yes: true })), button(t.no, () => inPlace(`flows/${x.flow}/answer`, { run: x.run, yes: false })))])) : null)),
           part(() => { const out = model.devices.filter((d) => d.seen && !d.online && !d.waiting); return out.length ? el('section', { className: 'alert' }, el('h2', { textContent: t.silentNow }), table(out.map((d) => [link(d.name, at.ns, 'devices', d.id), cell('end soft', t.since, ' ', time(d.seen))]))) : section(null, text('\u2713 ' + t.allFine, 'good')); }),
           part(() => { const cards = model.datasets.flatMap((s) => Object.entries(s.names).filter(([, l]) => l).map(([n, l]) => el('a', { href: hash(at.ns, 'values', s.id, n) }, el('span', { className: 'soft', textContent: s.name + ' \u00b7 ' + (s.shown?.[n]?.label ?? n) }), el('div', null, el('b', { textContent: number(l.v) }), s.shown?.[n]?.unit ? ' ' + s.shown[n].unit : null), el('span', { className: 'soft' }, time(l.t))))); return cards.length ? section(t.latest, el('div', { className: 'cards' }, cards.slice(0, 60))) : null; }),
           can('use') && part(() => { const l = model.desired.filter((s) => OPPOSITE.has(s.value)).reverse(); return l.length ? section(t.quick, table(l.slice(0, 12).map((s) => [called(s.to), s.key + ': ' + show(s.value), cell('end', button(t.makeIt + show(OPPOSITE.get(s.value)), () => desire(s.to, { [s.key]: OPPOSITE.get(s.value) }), { className: 'small' }))]))) : null; }),

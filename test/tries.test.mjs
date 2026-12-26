@@ -31,6 +31,7 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
   });
   it('outside air: every hour the weather is fetched and kept as values, next to one\'s own', async () => {
     const p = await open(), outside = await p.device('outside', [], { silence: 3 * 3600 }), set = (await p.get(`devices/${outside.id}`)).dataset;
+    await p.at('09:10'); // by the clock, not by the time this test happens to run: 185 minutes from five to the hour would hold four full hours, not three
     const f = await p.flow({ name: 'weather', when: { every: '1h' }, steps: [{ call: { url: 'https://works.example/weather?here', method: 'GET', keep: { temp: 'current.temperature_2m', sky: 'current.sky' } } }, { keep: { as: outside.id, values: { temp: 'answer.temp' }, state: { sky: 'answer.sky' } } }] });
     await p.skip(3 * 60 + 5);
     assert.ok(await until(async () => (await read(p, set, 'temp')).points.length === 3), JSON.stringify(await p.trace(f))); const temps = (await read(p, set, 'temp')).points.map((x) => x[1]);

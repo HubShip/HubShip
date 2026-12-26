@@ -111,12 +111,12 @@ export class Flows {
     const all = r.answer ? JSON.parse(r.answer) : {}, said = [...new Set([...(all[`${s.as} said`] ?? []), by])], left = (s.needs ?? 1) - said.length;
     if (left <= 0) { this.#answered(f, r, pos, step, true, `${by}: yes`); return true; }
     r.answer = JSON.stringify({ ...all, [`${s.as} said`]: said }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
-    this.#note(r, nameOf(pos, step), `${by}: yes; ${left} more to say so`); return true;
+    this.#note(r, nameOf(pos, step), `${by}: yes; ${left} more to say so`); this.place.toScreens({ asked: this.asked() }); return true;
   }
   #answered(f, r, pos, step, value, why) {
     const { [`${step.ask.as} said`]: said, ...all } = r.answer ? JSON.parse(r.answer) : {};
     r.answer = JSON.stringify({ ...all, [step.ask.as]: value }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
-    this.#note(r, nameOf(pos, step), why); this.#advance(f, r, next(f.def, pos));
+    this.#note(r, nameOf(pos, step), why); this.#advance(f, r, next(f.def, pos)); this.place.toScreens({ asked: this.asked() }); // open pages take the question away
   }
   /** What is being asked now. */
   asked() {
@@ -194,7 +194,7 @@ export class Flows {
       else if (kind === 'ask') {
         // A trial. People are told, and it rests like a wait; what ends it is an answer (answer()) or the limit (tick()).
         this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to); this.#note(r, name, `asked: waiting up to ${s.limit} for ${s.needs ?? 1} to say yes`);
-        return this.#rest(r, pos, 'waiting', now + seconds(s.limit), 0);
+        this.#rest(r, pos, 'waiting', now + seconds(s.limit), 0); this.place.toScreens({ asked: this.asked() }); return;
       }
       else if (kind === 'calc') {
         // A trial. A part that is not there makes the whole of it nothing: a Step after it can see that ({ "check": { "answer": …, "above": … } } is then not so).

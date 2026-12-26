@@ -197,6 +197,15 @@ step('what is marked "only by hand": a person is asked once more, and it is done
   await tab('端末'); await box('端末').getByRole('link', { name: '台所の扇' }).click(); await box('端末が伝えた、いまの状態').getByText('人の手だけ').waitFor();
 });
 
+step('a trial: a Workflow asks; the question is on the page as it comes, and a yes there lets it go on', async () => {
+  await tab('Workflow'); const make = box('よくある形から作る'); await make.getByText('設定を書く（JSON）').click();
+  await page.locator('details textarea').fill(JSON.stringify({ name: '寒い', when: { of: ['家'], point: 'temp', below: 5 }, steps: [{ ask: { text: '{{value}} 度。暖房を入れますか', limit: '30m', as: 'heat' } }, { check: { answer: 'heat', is: true } }, { notify: { text: '暖房を入れた' } }] }));
+  await press(make, '保存'); await page.getByRole('heading', { name: '寒い' }).waitFor();
+  await tab('見わたす'); await post(thermo, { now: { temp: 2 } });
+  const q = box('Workflow が、聞いています'); await q.getByText('2 度。暖房を入れますか').first().waitFor(); await press(q, 'はい');
+  await box('知らせ').getByText('暖房を入れた').waitFor(); await page.getByRole('heading', { name: 'Workflow が、聞いています' }).waitFor({ state: 'detached' });
+});
+
 step('values of two devices are laid over each other; one is laid over the time before', async () => {
   await post(fan, { now: { temp: 24 } });
   await tab('値'); await page.getByText('重ねて比べる').click();
