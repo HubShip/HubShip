@@ -11,7 +11,7 @@
 import { beyond, due, fine, see, spanned, tick } from './judge.js';
 import { meant } from './said.js';
 import { calc } from './sum.js';
-import { brief, clock, compare, dayStart, fill, fillBody, inClock, isLasting, kindOf, nameOf, next, nextTime, seconds, stepAt } from './flowdef.js';
+import { brief, clock, compare, dayStart, fill, fillBody, inClock, isLasting, kindOf, nameOf, next, nextTime, seconds, stepAt, READS } from './flowdef.js';
 
 export const FRESH = 900;   // what is older than this is kept, but starts nothing
 const DEEPEST = 5, ECHO = 30, TRIES = 4, KEEP_RUNS = 50;
@@ -67,7 +67,9 @@ export class Flows {
   #read(s, r) {
     const now = this.place.now(), today = s.over === 'today', since = today ? dayStart(this.place.zone, now) : now - seconds(s.over), d = this.place.devices.get(s.of === 'this' ? r.device : s.of);
     const sets = s.in ? [s.in] : s.of === 'this' ? (d ? [this.place.where(d, s.point)] : []) : [...new Set(this.place.members(s.of).map((x) => this.place.where(x, s.point)))];
-    return spanned(s.how, true, sets.flatMap((set) => this.place.values.points(set, s.point, since, now)).sort((x, y) => x[0] - y[0]), since, null);
+    const pts = sets.flatMap((set) => this.place.values.points(set, s.point, since, now)).sort((x, y) => x[0] - y[0]);
+    if (READS.includes(s.how)) return pts.length ? (s.how === 'last' ? pts.at(-1)[1] : Math[s.how](...pts.map((p) => p[1]))) : undefined; // a trial
+    return spanned(s.how, true, pts, since, null);
   }
   /** A person starts one that waits for a hand. */
   byHand(f, data) { const now = this.place.now(); this.start(f, { id: `hand ${Math.round(now * 1000)}`, cause: 'hand', data, at: now }); }

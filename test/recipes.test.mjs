@@ -17,7 +17,7 @@ const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { w
 const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
 
 describe('the Workflows of the guide', { concurrency: 4 }, () => {
-  it('all twenty-four are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 24 }, (_, i) => i + 1)); });
+  it('all twenty-six are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 26 }, (_, i) => i + 1)); });
 
   it('1: hot for a while, told; fine again, told', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']); await keep(p, recipe(1));
@@ -155,5 +155,16 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
   it('24: at night to the owner only, by day to all', async () => {
     const night = await open(), day = await open(), run = async (p, hm) => { const d = await p.device('川', ['水位']), f = await keep(p, recipe(24)); await p.at(hm); await post(d.key, { now: { level: 90 } }); await p.skip(6); await told(p, '川 の水位が 90 cm'); return (await p.trace(f))[0].trace.at(-1); };
     assert.match(await run(night, '23:00'), /then\.1 notify: told: to the phones of 1 chosen$/); assert.match(await run(day, '12:00'), /else\.1 notify: told$/);
+  });
+  it('25: the owner is asked first; without a yes, everyone is told', async () => {
+    const silent = await open(), seen = await open(), begin = async (p) => { const d = await p.device('川', ['水位']), f = await keep(p, recipe(25)); await post(d.key, { now: { level: 90 } }); await p.skip(6); await told(p, '川 の水位が 90 cm。見ましたか'); return f; };
+    const f1 = await begin(silent); assert.match((await silent.trace(f1))[0].trace[0], /ask: asked/); await silent.skip(11); await told(silent, '川 の水位が 90 cm。まだ、だれも見ていません');
+    const f2 = await begin(seen), [q] = (await seen.get('flows/asked')).asked; await seen.put(`flows/${f2}/answer`, { run: q.run, yes: true });
+    assert.ok(await until(async () => (await seen.trace(f2))[0].status === 'stopped')); await seen.skip(11); assert.equal((await seen.told()).length, 1);
+  });
+  it('26: the share of a day is added to the sum so far', async () => {
+    const p = await open(), tree = await p.device('りんご', ['果樹']), sum = await p.device('りんごの積算'), set = (await p.get(`devices/${sum.id}`)).dataset; await keep(p, recipe(26, sum.id));
+    const kept = async () => { const t = await p.time(); return (await p.get(`datasets/${set}/points`, { name: 'warmth', from: t - 3 * 86400 + 7200, to: t + 60 })).points.map((x) => x[1]); };
+    for (const [lo, hi, so] of [[12, 24, [8]], [14, 26, [8, 18]]]) { await p.at('06:00'); await post(tree.key, { now: { temp: lo } }); await p.at('14:00'); await post(tree.key, { now: { temp: hi } }); await p.at('00:06'); assert.ok(await until(async () => JSON.stringify(await kept()) === JSON.stringify(so)), JSON.stringify(await kept())); }
   });
 });

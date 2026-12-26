@@ -64,6 +64,22 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
       const r = await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: steps(is) }); assert.equal(r.status, 400, is); assert.match(r.body.error, why, is);
     }
     const odd = await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: [], otherwise: [] }); assert.equal(odd.status, 400); assert.match(odd.body.error, /no such part: otherwise/);
+    for (const [def, why] of [[{ when: { hand: true, often: 1 }, steps: [] }, /when: no such part: often/], [{ when: { hand: true }, steps: [{ notify: { text: 'x', title: 'y' } }] }, /notify: no such part: title/], [{ when: { hand: true }, steps: [{ branch: { if: { answer: 'left', over: 3 }, then: [] } }] }, /branch: if: no such part: over/], [{ when: { hand: true }, steps: [{ wait: { limit: '1m', until: { of: 'this', event: 'press', within: 1 } } }] }, /wait: until: no such part: within/]]) {
+      const r = await p.ask('POST', 'flows', { name: 'x', ...def }); assert.equal(r.status, 400, JSON.stringify(def)); assert.match(r.body.error, why);
+    }
+  });
+  it('orchard: warmth adds up from day to day (each night the day\'s share is added to the sum so far); when it is enough, it is told; a day without values adds nothing', async () => {
+    const p = await open(), tree = await p.device('orchard'), sum = await p.device('orchard (worked out)', [], { silence: 7 * 86400 }), set = (await p.get(`devices/${sum.id}`)).dataset;
+    const f = await p.flow({ name: 'warmth', when: { at: '00:05' }, steps: [
+      { read: { of: tree.id, point: 'temp', over: '1d', how: 'max', as: 'hi' } }, { read: { of: tree.id, point: 'temp', over: '1d', how: 'min', as: 'lo' } }, { read: { of: sum.id, point: 'warmth', over: '7d', how: 'last', as: 'was' } },
+      { calc: { as: 'total', is: 'or(answer.was, 0) + max((answer.hi + answer.lo) / 2 - 10, 0)' } }, { check: { answer: 'total', above: -1 } },
+      { keep: { as: sum.id, values: { warmth: 'answer.total' } } }] });
+    await p.flow({ name: 'ripe', when: { of: sum.id, point: 'warmth', above: 30 }, steps: [{ notify: { text: 'warm enough: {{value}}' } }] });
+    const kept = async () => { const r = await read(p, set, 'warmth', { from: (await p.time()) - 10 * 86400 }); return r.points?.map((x) => x[1]) ?? r.hours.map((h) => h.mean); }; // more than three days: told by the hour
+    const day = async (lo, hi, so) => { await p.at('06:00'); if (lo !== null) await post(tree.key, { now: { temp: lo } }); await p.at('14:00'); if (hi !== null) await post(tree.key, { now: { temp: hi } }); await p.at('00:06'); assert.ok(await until(async () => JSON.stringify(await kept()) === JSON.stringify(so)), `${JSON.stringify(await kept())} ${JSON.stringify((await p.trace(f))[0])}`); };
+    await day(12, 24, [8]); await day(14, 26, [8, 18]); assert.deepEqual(await p.told(), []);
+    await day(null, null, [8, 18]); assert.equal((await p.trace(f))[0].status, 'stopped', 'nothing came that day: the sum stays');
+    await day(4, 12, [8, 18, 18]); await day(16, 30, [8, 18, 18, 31]); assert.deepEqual(await p.told(), ['warm enough: 31']);
   });
   // ---- a person is asked, and the answer decides (a Step that was missing: "ask") ----
   it('heating: people are asked before it is turned on; yes turns it on, no and silence leave it; a big move waits for two; a program cannot answer', async () => {

@@ -36,13 +36,15 @@ steps  { "notify":  { "text": "…", "to": ["owner", "p…"] } }      "to" (a tr
        { "read":    { "of" | "in", "point": "rain", "over": "1d", "how": "sum", "as": "rain" } }
               what a span of time holds (as in "when"; up to 7 days) is put with the answers: {{answer.rain}} in a
               text or in the body of a call, { "check": { "answer": "rain", "above": 10 } }
+              a trial: "how" may also be "last" (the newest value), "min", "max"
        { "ask":     { "text": "Turn the heating on?", "limit": "30m", "as": "heat", "needs": 1, "to": [people] } }
               a trial: people are told, and the Workflow waits for an answer (POST flows/<id>/answer). Then the
               answer is with the others: true ("needs" people said yes), false (one said no), null (the limit passed);
               { "check": { "answer": "heat", "is": true } }. Only people answer: no program's key does
        { "calc":    { "as": "left", "is": "200 - answer.made" } }
               a trial: a number from other numbers, put with the answers. + - * / ( ), numbers, data.KEY, answer.KEY,
-              and min max abs round sqrt exp ln pow. A part that is missing, or a division by zero: nothing (null)
+              and min max abs round sqrt exp ln pow. A part that is missing, or a division by zero: nothing (null);
+              or(answer.total, 0): the first of them that is there (a sum that goes on from day to day begins at 0)
        { "keep":    { "as": one device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {"battery": "answer.batt"} } }
               what came from outside (the Trigger's data, a call's answer) is kept as what that device said
        { "call":    { "url": "https://…", "method": "POST", "headers": {…}, "body": {…}, "keep": {"ok": "result.ok"} } }
@@ -56,7 +58,7 @@ export const WORD = /^[a-z][a-z0-9_.-]{0,39}$/;
 export const KEY = /^[\w.-]{1,40}$/, SET = /^s[\w-]{11}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/, WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const UNIT = { s: 1, m: 60, h: 3600, d: 86400 }, WEEKLONG = 7 * 86400;
-export const SUN = ['sunrise', 'sunset'], HOWS = ['mean', 'sum', 'rise', 'spread'];
+export const SUN = ['sunrise', 'sunset'], HOWS = ['mean', 'sum', 'rise', 'spread'], READS = ['last', 'min', 'max']; // READS (a trial): only for a Step that reads
 export const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const scalar = (v) => ['string', 'number', 'boolean'].includes(typeof v);
 export function seconds(text) { const m = /^(\d{1,5})([smhd])$/.exec(text ?? ''); return m ? Number(m[1]) * UNIT[m[2]] : null; }
@@ -99,6 +101,7 @@ const takeOk = (t) => t === undefined || (plain(t) && Object.keys(t).length <= 1
 const signedOk = (s) => (s === undefined || (plain(s) && /^[\w-]{1,40}$/.test(s.secret ?? '') && (s.by !== undefined ? WAYS.includes(s.by) && Object.keys(s).length === 2 : /^[A-Za-z0-9-]{1,60}$/.test(s.header ?? '') && (s.prefix === undefined || (typeof s.prefix === 'string' && s.prefix.length <= 20)) && [undefined, 'hex', 'base64'].includes(s.as))) ? null : `when: signed needs a Secret, and a header (as is hex or base64) or by: ${WAYS.join(', ')}`);
 function whenOk(w) {
   if (!plain(w)) return 'when: what starts it';
+  const unknown = odd(w, WHEN_PARTS, 'when'); if (unknown) return unknown;
   if (w.hook !== undefined) {
     if (w.hook === true) return w.place !== undefined || w.event !== undefined ? 'when: only a phone names a place' : takeOk(w.take) ? signedOk(w.signed) : 'when: take names up to 10 parts, like {"who": "sender.login"}';
     return w.take === undefined && w.signed === undefined && ['automation', 'owntracks'].includes(w.hook) && (w.place === undefined || /^[\p{L}\p{N} _.-]{1,40}$/u.test(w.place)) && [undefined, 'arrived', 'left'].includes(w.event) ? null : 'when: hook is true, "automation" or "owntracks", with a place, and arrived or left';
@@ -123,6 +126,11 @@ function conditionOk(c, what) {
   if (c.online !== undefined) return typeof c.online === 'boolean' ? null : `${what}: online is true or false`;
   return KEY.test(c.state ?? '') && testOk(c) ? null : `${what}: which part of the State, and exactly one of is, not, above, below`;
 }
+// A part whose name is not known would be kept and never do anything; so it is said when it is written.
+const WHEN_PARTS = ['of', 'in', 'point', 'above', 'below', 'back', 'for', 'calm', 'over', 'how', 'state', 'is', 'not', 'silent', 'event', 'every', 'at', 'days', 'before', 'after', 'hand', 'hook', 'take', 'signed', 'place'];
+const IF_PARTS = ['of', 'in', 'point', 'state', 'online', 'between', 'data', 'answer', 'is', 'not', 'above', 'below', 'silent', 'event'];
+const STEP_PARTS = { notify: ['text', 'to'], desired: ['to', 'set', 'keep'], command: ['to', 'name', 'args', 'ttl'], wait: ['limit', 'until', 'onEvent', 'onLimit'], check: IF_PARTS, branch: ['if', 'then', 'else'], read: ['of', 'in', 'point', 'over', 'how', 'as'], keep: ['as', 'values', 'state'], calc: ['as', 'is'], ask: ['text', 'limit', 'as', 'needs', 'to'], call: ['url', 'method', 'headers', 'body', 'keep'] };
+const odd = (o, known, where) => { const k = plain(o) ? Object.keys(o).find((x) => !known.includes(x)) : undefined; return k === undefined ? null : `${where}: no such part: ${String(k).slice(0, 40)}`; };
 const peopleOk = (to) => to === undefined || (Array.isArray(to) && to.length >= 1 && to.length <= 10 && to.every((x) => x === 'owner' || (typeof x === 'string' && /^p[\w-]{1,40}$/.test(x))));
 function stepsOk(steps, depth, count) {
   if (!Array.isArray(steps)) return 'steps is a list';
@@ -132,7 +140,8 @@ function stepsOk(steps, depth, count) {
     if (++count.n > 30) return 'too many Steps';
     const kind = kindOf(step), s = step[kind];
     if (!plain(s)) return `${kind}: needs settings`;
-    let bad = null;
+    let bad = STEP_PARTS[kind] ? odd(s, STEP_PARTS[kind], kind) ?? (kind === 'wait' ? odd(s.until, IF_PARTS, 'wait: until') : kind === 'branch' ? odd(s.if, IF_PARTS, 'branch: if') : null) : null;
+    if (bad) return bad;
     if (kind === 'wait') {
       const limit = seconds(s.limit);
       if (!limit || limit > WEEKLONG) bad = 'wait: needs a limit, up to 7 days';
@@ -150,7 +159,7 @@ function stepsOk(steps, depth, count) {
     else if (kind === 'ask') bad = typeof s.text === 'string' && s.text.trim() && s.text.length <= 300 && seconds(s.limit) >= 60 && seconds(s.limit) <= WEEKLONG && KEY.test(s.as ?? '') && (s.needs === undefined || (Number.isInteger(s.needs) && s.needs >= 1 && s.needs <= 5)) && peopleOk(s.to) ? null : 'ask: a short text, a limit (a minute to 7 days), as what, and how many have to say yes ("needs": 1 to 5)';
     else if (kind === 'keep') bad = keepOk(s);
     else if (kind === 'calc') { const wrong = KEY.test(s.as ?? '') ? calcWrong(s.is) : 'as what'; bad = wrong && `calc: ${wrong}`; }
-    else if (kind === 'read') bad = NAME.test(s.point ?? '') && whichSet(s, true) && (s.over === 'today' || (seconds(s.over) >= 60 && seconds(s.over) <= WEEKLONG)) && (s.how === undefined || HOWS.includes(s.how)) && KEY.test(s.as ?? '') ? null : 'read: whose value ("of" or "in"), which one, over how long (up to 7 days), how (mean, sum, rise, spread), and as what';
+    else if (kind === 'read') bad = NAME.test(s.point ?? '') && whichSet(s, true) && (s.over === 'today' || (seconds(s.over) >= 60 && seconds(s.over) <= WEEKLONG)) && (s.how === undefined || HOWS.includes(s.how) || READS.includes(s.how)) && KEY.test(s.as ?? '') ? null : 'read: whose value ("of" or "in"), which one, over how long (up to 7 days), how (mean, sum, rise, spread, last, min, max), and as what';
     else bad = `no such part: ${kind}`;
     if (bad) return bad;
   }

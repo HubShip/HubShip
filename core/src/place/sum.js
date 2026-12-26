@@ -1,7 +1,7 @@
 // A trial: a number worked out from other numbers, in a Workflow (the Step "calc"). What is written is read here, piece
 // by piece; nothing of it is ever run as a program. It knows + - * / and brackets, numbers, a few functions, and names
 // of what the run holds: "data.level" (what started it), "answer.mean" (what a Step before read or was answered).
-const FUNCTIONS = { min: Math.min, max: Math.max, abs: Math.abs, round: Math.round, sqrt: Math.sqrt, exp: Math.exp, ln: Math.log, pow: Math.pow };
+const FUNCTIONS = { or: (...a) => a.find(Number.isFinite) ?? NaN, min: Math.min, max: Math.max, abs: Math.abs, round: Math.round, sqrt: Math.sqrt, exp: Math.exp, ln: Math.log, pow: Math.pow };
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|((?:data|answer)\.[\w.-]*\w)|([a-z]+)(?=\s*\()|([-+*/(),]))/y;
 
 /** The pieces of what is written, or null where it cannot be read. */
