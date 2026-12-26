@@ -251,11 +251,14 @@ step('a trial: what had only an API has a field: where the place lies, how a val
   await json.fill(was.replace('台所が暑い', '台所がとても暑い')); await press(page.locator('main'), '保存'); await settled();
   assert.match(await page.locator('main textarea').inputValue(), /とても/); await press(page.locator('main'), '1つ前の形に戻す'); await settled();
   assert.ok(!(await page.locator('main textarea').inputValue()).includes('とても'), 'as it was');
+  // One wrong value is taken away, on the page of the value.
+  await post(thermo, { now: { temp: 999 } }); await tab('値'); await page.locator('main').getByRole('link', { name: '台所の温度計', exact: true }).first().click(); await page.getByText('表で見る').click();
+  const wild = page.getByRole('row').filter({ hasText: '999' }); await wild.first().waitFor(); await press(wild.first(), '消す'); await settled(); assert.equal(await page.getByRole('row').filter({ hasText: '999' }).count(), 0);
 });
 
 step('someone is let into one place: they see only that, and only what they may do; and are out at once', async () => {
   await tab('全体');
-  await fill(box('場所（Namespace）'), '名前', '離れ'); await press(box('場所（Namespace）'), '場所を足す');
+  await fill(box('場所（Namespace）'), '名前', '離れ'); await choose(box('場所（Namespace）'), '置く地域', 'apac'); await press(box('場所（Namespace）'), '場所を足す');
   await page.getByRole('combobox', { name: '場所（Namespace）' }).getByText('離れ').waitFor({ state: 'attached' });
   const light = await added('離れの灯り'); await post(light, { state: { light: 'off' }, now: { temp: 12 } });
   await tab('全体');
