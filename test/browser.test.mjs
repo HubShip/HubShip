@@ -239,6 +239,20 @@ step('settings of the place and of everything: a clock, a key for a program, a h
   nothingWrong();
 });
 
+step('a trial: what had only an API has a field: where the place lies, how a value is shown, a Workflow as it was before', async () => {
+  const settled = () => page.locator('#said').getByText(/./).first().waitFor();
+  await tab('この場所'); await fill(box('設定'), '緯度（北が＋）', '35.68'); await fill(box('設定'), '経度（東が＋）', '139.77'); await press(box('設定'), '場所の位置を保存'); await settled();
+  assert.deepEqual([await box('設定').getByLabel('緯度（北が＋）', { exact: true }).inputValue(), await box('設定').getByLabel('経度（東が＋）', { exact: true }).inputValue()], ['35.68', '139.77']);
+  await tab('値'); await page.locator('main').getByRole('link', { name: '台所の温度計', exact: true }).first().click();
+  const shown = box('画面での見せ方'); await fill(shown, '表示する名前', '温度'); await fill(shown, '単位', '℃'); await press(shown, '保存'); await settled();
+  await tab('値'); await page.locator('.chip').filter({ hasText: '温度' }).filter({ hasText: '℃' }).first().waitFor();
+  await tab('Workflow'); await box('Workflow').getByRole('link', { name: '暑い', exact: true }).click(); await page.getByRole('heading', { name: '暑い' }).waitFor();
+  const json = page.locator('main textarea'), was = await json.inputValue(); assert.equal(await page.getByRole('button', { name: '1つ前の形に戻す' }).count(), 0, 'nothing before it yet');
+  await json.fill(was.replace('台所が暑い', '台所がとても暑い')); await press(page.locator('main'), '保存'); await settled();
+  assert.match(await page.locator('main textarea').inputValue(), /とても/); await press(page.locator('main'), '1つ前の形に戻す'); await settled();
+  assert.ok(!(await page.locator('main textarea').inputValue()).includes('とても'), 'as it was');
+});
+
 step('someone is let into one place: they see only that, and only what they may do; and are out at once', async () => {
   await tab('全体');
   await fill(box('場所（Namespace）'), '名前', '離れ'); await press(box('場所（Namespace）'), '場所を足す');
@@ -253,6 +267,8 @@ step('someone is let into one place: they see only that, and only what they may 
   const form = people.locator('details'); await fill(form, '名前', 'カイ'); await choose(form, 'Main', ''); await choose(form, '離れ', 'use'); await press(form, '招く');
   await people.getByText('招待中（まだ入っていない）').waitFor();
   const link = await page.locator('.once pre').innerText(); assert.match(link, /#invite=[\w-]{40,}$/);
+  // A trial: let in until a day.
+  await fill(people, 'いつまで入れるか', '2031-01-01'); await press(people, '保存'); await page.locator('#said').getByText(/./).first().waitFor(); assert.equal(await box('招いた人').getByLabel('いつまで入れるか', { exact: true }).inputValue(), '2031-01-01');
 
   const kai = await person({ viewport: { width: 390, height: 800 } });
   await kai.goto(link); await kai.getByRole('button', { name: '自分のパスキーを作る' }).click();
