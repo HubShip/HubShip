@@ -17,7 +17,7 @@ const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { w
 const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
 
 describe('the Workflows of the guide', { concurrency: 4 }, () => {
-  it('all twenty-six are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 26 }, (_, i) => i + 1)); });
+  it('all twenty-seven are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 27 }, (_, i) => i + 1)); });
 
   it('1: hot for a while, told; fine again, told', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']); await keep(p, recipe(1));
@@ -166,5 +166,10 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
     const p = await open(), tree = await p.device('りんご', ['果樹']), sum = await p.device('りんごの積算'), set = (await p.get(`devices/${sum.id}`)).dataset; await keep(p, recipe(26, sum.id));
     const kept = async () => { const t = await p.time(); return (await p.get(`datasets/${set}/points`, { name: 'warmth', from: t - 3 * 86400 + 7200, to: t + 60 })).points.map((x) => x[1]); };
     for (const [lo, hi, so] of [[12, 24, [8]], [14, 26, [8, 18]]]) { await p.at('06:00'); await post(tree.key, { now: { temp: lo } }); await p.at('14:00'); await post(tree.key, { now: { temp: hi } }); await p.at('00:06'); assert.ok(await until(async () => JSON.stringify(await kept()) === JSON.stringify(so)), JSON.stringify(await kept())); }
+  });
+  it('27: small notices wait for the morning and go as one', async () => {
+    const p = await open(), a = await p.device('門'), b = await p.device('池'); await keep(p, recipe(27)); const pushes = async () => (await inside('home', 'what', p.ns)).filter((m) => m.title).map((m) => m.text);
+    await p.at('22:00'); await post(a.key, { state: { battery: 25 } }); await post(b.key, { state: { battery: 12 } }); await told(p, '池 の電池が、12%'); assert.deepEqual(await pushes(), []);
+    await p.at('07:01'); assert.ok(await until(async () => (await pushes()).length === 1)); assert.deepEqual(await pushes(), ['(2) 門 の電池が、25% / 池 の電池が、12%']);
   });
 });

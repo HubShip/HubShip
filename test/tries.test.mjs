@@ -81,6 +81,19 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     await day(null, null, [8, 18]); assert.equal((await p.trace(f))[0].status, 'stopped', 'nothing came that day: the sum stays');
     await day(4, 12, [8, 18, 18]); await day(16, 30, [8, 18, 18, 31]); assert.deepEqual(await p.told(), ['warm enough: 31']);
   });
+  it('small things are told once, in the morning: notices that wait for 07:00 are in the list at once, and go to the phones as one; an urgent one goes at once', async () => {
+    const p = await open(), d = await p.device('bin'), pushes = async () => (await inside('home', 'what', p.ns)).filter((m) => m.title).map((m) => [m.title, m.text]);
+    const f = await p.flow({ name: 'small', when: { of: d.id, event: 'note' }, steps: [{ notify: { text: '{{device}}: {{data.what}}', later: '07:00' } }] }); await p.flow({ name: 'urgent', when: { of: d.id, event: 'fire' }, steps: [{ notify: { text: 'fire' } }] });
+    await p.at('20:00'); for (const what of ['a', 'b', 'c']) await post(d.key, { events: [{ type: 'note', data: { what } }] }); await post(d.key, { events: [{ type: 'fire' }] });
+    assert.ok(await until(async () => (await p.told()).length === 4)); assert.deepEqual(await p.told(), ['bin: a', 'bin: b', 'bin: c', 'fire']); assert.ok(await until(async () => (await pushes()).length === 1)); assert.deepEqual(await pushes(), [['urgent', 'fire']]);
+    assert.match((await p.trace(f))[0].trace[0], /told: it goes to the phones at 07:00/);
+    await p.nap(); await p.at('06:59'); assert.equal((await pushes()).length, 1); await p.at('07:01');
+    assert.ok(await until(async () => (await pushes()).length === 2)); assert.deepEqual((await pushes())[1], ['HubShip', '(3) bin: a / bin: b / bin: c']);
+    assert.ok(await until(async () => (await p.get('notices')).notices.every((n) => n.pushed && !n.pushed.later)));
+    await p.at('12:00'); await post(d.key, { events: [{ type: 'note', data: { what: 'd' } }] }); await p.at('07:01'); assert.ok(await until(async () => (await pushes()).length === 3)); assert.deepEqual((await pushes())[2], ['HubShip', 'bin: d']);
+    await p.at('07:01'); assert.equal((await pushes()).length, 3, 'nothing waits: nothing goes');
+    assert.equal((await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: [{ notify: { text: 'x', later: 'morning' } }] })).status, 400);
+  });
   // ---- a person is asked, and the answer decides (a Step that was missing: "ask") ----
   it('heating: people are asked before it is turned on; yes turns it on, no and silence leave it; a big move waits for two; a program cannot answer', async () => {
     const p = await open(), room = await p.device('room'), heater = await p.joined('heater', ['heater']), kai = { id: 'pKai000000000', kind: 'person' }, app = { id: 'a1', kind: 'app' };

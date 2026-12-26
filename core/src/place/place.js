@@ -17,7 +17,7 @@ import { inValue, outRow, schemaOf, shape } from '../shape.js';
 import { Boards } from './boards.js';
 import { Files, LAST, MOST } from './files.js';
 import { FRESH, Flows } from './flows.js';
-import { brief, plain, taken, WORD } from './flowdef.js';
+import { brief, nextTime, plain, taken, WORD } from './flowdef.js';
 import { Guards } from './guards.js';
 import { mint, newId } from './keys.js';
 import { mcp } from './agent.js';
@@ -160,15 +160,33 @@ export class Place extends DurableObject {
     return { time: Math.floor(this.now()), ...this.wanted(d), ...(commands.length ? { commands } : {}), ...(show ? { show } : {}) };
   }
   /** Tells the people of this place. It is kept here first; whether it reached a phone is written down when it is known. */
-  notify(f, text, say, to) { // say: one of the hub's own sentences (Home.push). to (a trial): only to the phones of these people; in the place, everyone who may look still sees it
+  notify(f, text, say, to, later) { // say: one of the hub's own sentences (Home.push). to (a trial): only to the phones of these people; in the place, everyone who may look still sees it
     const [{ id }] = this.run('INSERT INTO notice (at, flow, name, text) VALUES (?, ?, ?, ?) RETURNING id', this.now(), f.id, f.def.name, text.slice(0, 300));
     this.run('DELETE FROM notice WHERE id <= ?', id - NOTICES);
     this.toScreens({ notice: { at: this.now(), flow: f.id, name: f.def.name, text } });
     this.usage.add({ o: 1 });
+    if (later) { // a trial: not to the phones now. It waits for that time of day, and goes with the others that wait for it (#later)
+      const due = nextTime({ at: later }, this.zone, this.now()), first = Number(this.about('later') || 0);
+      this.run('UPDATE notice SET pushed = ? WHERE id = ?', JSON.stringify({ later: due, ...(to ? { to } : {}) }), id); if (!first || due < first) this.about('later', due);
+      return;
+    }
     this.ctx.waitUntil((async () => {
       let pushed; try { pushed = await this.env.HOME.getByName('home').push({ ns: this.id, title: f.def.name, text, ...(say ? { say } : {}), ...(to ? { to } : {}) }); } catch (e) { pushed = `failed: ${e.message}`; }
       this.run('UPDATE notice SET pushed = ? WHERE id = ?', JSON.stringify(pushed ?? null), id);
     })());
+  }
+  /** A trial: the notices that waited for a time of day go to the phones, as one for each set of people. */
+  #later(now) {
+    const waiting = this.run("SELECT id, text, pushed FROM notice WHERE pushed LIKE '{\"later\":%' ORDER BY id").map((n) => ({ ...n, ...JSON.parse(n.pushed) })), due = waiting.filter((n) => n.later <= now), rest = waiting.filter((n) => n.later > now);
+    this.about('later', rest.length ? Math.min(...rest.map((n) => n.later)) : 0);
+    for (const [key, l] of Map.groupBy(due, (n) => JSON.stringify(n.to ?? null))) {
+      const to = JSON.parse(key), text = (l.length > 1 ? `(${l.length}) ` : '') + l.map((n) => n.text).join(' / ');
+      for (const n of l) this.run('UPDATE notice SET pushed = NULL WHERE id = ?', n.id);
+      this.ctx.waitUntil((async () => {
+        let pushed; try { pushed = await this.env.HOME.getByName('home').push({ ns: this.id, title: 'HubShip', text: text.slice(0, 300), ...(to ? { to } : {}) }); } catch (e) { pushed = `failed: ${e.message}`; }
+        for (const n of l) this.run('UPDATE notice SET pushed = ? WHERE id = ?', JSON.stringify(pushed ?? null), n.id);
+      })());
+    }
   }
   /** Someone no longer reaches this place: their open pages hear nothing more. */
   leave(person) { for (const ws of this.ctx.getWebSockets(`of ${person}`)) { ws.send('{"bye":true}'); ws.close(4003, 'no longer yours'); } } // said first: what lies between may hold a closing back
@@ -485,7 +503,7 @@ export class Place extends DurableObject {
   /** What has to happen next is not remembered but worked out, every time, from what is kept. */
   async after() {
     this.rollouts.look(); this.flows.send();
-    const t = [...this.flows.due(), ...this.boards.due(), ...this.rollouts.due(), Number(this.about('tidy') ?? 0) || this.now() + DAY];
+    const t = [...this.flows.due(), ...this.boards.due(), ...this.rollouts.due(), Number(this.about('tidy') ?? 0) || this.now() + DAY, ...(Number(this.about('later') || 0) ? [Number(this.about('later'))] : [])];
     for (const d of this.devices.values()) if (d.online === 1) t.push((this.seen(d) ?? this.now()) + this.silence(d));
     this.next = Math.max(Math.min(...t), this.hold ?? 0); // hold: something in the clock failed a moment ago, and is not tried again at once
     const ms = Date.now() + Math.max(0, Math.ceil((this.next - this.now()) * 1000));
@@ -514,6 +532,7 @@ export class Place extends DurableObject {
       this.toScreens({ device: d.id, online: false }); this.flows.silent(d, true);
     });
     this.flows.tick(); this.safely('boards', () => this.boards.tick(now));
+    if (Number(this.about('later') || 0) && now >= Number(this.about('later'))) this.safely('later', () => this.#later(now));
     if (now >= Number(this.about('tidy') ?? 0)) this.safely('tidy', () => this.#tidy(now));
     try { await this.after(); } catch (e) { // whatever it was: there must be a next time
       console.error('clock', 'after', e.message); this.alarmAt = Date.now() + 60_000; await this.ctx.storage.setAlarm(this.alarmAt);

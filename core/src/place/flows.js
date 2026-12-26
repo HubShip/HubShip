@@ -187,7 +187,7 @@ export class Flows {
         this.#note(r, name, `${why}: ${kind === 'check' ? (ok ? 'went on' : 'stopped') : ok ? 'then' : 'else'}`);
         if (kind === 'check') { if (!ok) return this.#end(r, 'stopped'); } else if (s[ok ? 'then' : 'else']?.length) { pos = [...pos, ok ? 'then' : 'else', 0]; continue; }
       } else if (kind === 'call') return this.#rest(r, pos, 'out', now + 60, r.tries); // begun by send(); the time is for when that is lost
-      else if (kind === 'notify') { this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to); this.#note(r, name, s.to ? `told: to the phones of ${s.to.length} chosen` : 'told'); }
+      else if (kind === 'notify') { this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to, s.later); this.#note(r, name, s.later ? `told: it goes to the phones at ${s.later}` : s.to ? `told: to the phones of ${s.to.length} chosen` : 'told'); }
       else if (kind === 'read') {
         const v = this.#read(s, r) ?? null;
         r.answer = JSON.stringify({ ...(r.answer ? JSON.parse(r.answer) : {}), [s.as]: v }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);

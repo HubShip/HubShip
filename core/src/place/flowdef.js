@@ -26,6 +26,8 @@ export const FORMAT = `when   what lasts (it starts once, and is over once)
               with it, { "secret": "NAME", "by": "stripe" | "slack" | "standard" } (see signed.js)
          a phone: { "hook": "automation" | "owntracks", "place": "home", "event": "arrived" }
 steps  { "notify":  { "text": "…", "to": ["owner", "p…"] } }      "to" (a trial): only to the phones of these people
+              "later": "07:00" (a trial): it is in the list at once, but goes to the phones then, with the others
+              that wait for that time, as one notice
        { "desired": { "to": T, "set": {"fan": "on"}, "keep": true } }        "keep": leave the exceptions
        { "command": { "to": T, "name": "open", "args": {…}, "ttl": 60 } }
        { "wait":    { "limit": "10m", "until": {as "when": State, silent, event}, "onEvent": "stop", "onLimit": "continue" } }
@@ -129,7 +131,7 @@ function conditionOk(c, what) {
 // A part whose name is not known would be kept and never do anything; so it is said when it is written.
 const WHEN_PARTS = ['of', 'in', 'point', 'above', 'below', 'back', 'for', 'calm', 'over', 'how', 'state', 'is', 'not', 'silent', 'event', 'every', 'at', 'days', 'before', 'after', 'hand', 'hook', 'take', 'signed', 'place'];
 const IF_PARTS = ['of', 'in', 'point', 'state', 'online', 'between', 'data', 'answer', 'is', 'not', 'above', 'below', 'silent', 'event'];
-const STEP_PARTS = { notify: ['text', 'to'], desired: ['to', 'set', 'keep'], command: ['to', 'name', 'args', 'ttl'], wait: ['limit', 'until', 'onEvent', 'onLimit'], check: IF_PARTS, branch: ['if', 'then', 'else'], read: ['of', 'in', 'point', 'over', 'how', 'as'], keep: ['as', 'values', 'state'], calc: ['as', 'is'], ask: ['text', 'limit', 'as', 'needs', 'to'], call: ['url', 'method', 'headers', 'body', 'keep'] };
+const STEP_PARTS = { notify: ['text', 'to', 'later'], desired: ['to', 'set', 'keep'], command: ['to', 'name', 'args', 'ttl'], wait: ['limit', 'until', 'onEvent', 'onLimit'], check: IF_PARTS, branch: ['if', 'then', 'else'], read: ['of', 'in', 'point', 'over', 'how', 'as'], keep: ['as', 'values', 'state'], calc: ['as', 'is'], ask: ['text', 'limit', 'as', 'needs', 'to'], call: ['url', 'method', 'headers', 'body', 'keep'] };
 const odd = (o, known, where) => { const k = plain(o) ? Object.keys(o).find((x) => !known.includes(x)) : undefined; return k === undefined ? null : `${where}: no such part: ${String(k).slice(0, 40)}`; };
 const peopleOk = (to) => to === undefined || (Array.isArray(to) && to.length >= 1 && to.length <= 10 && to.every((x) => x === 'owner' || (typeof x === 'string' && /^p[\w-]{1,40}$/.test(x))));
 function stepsOk(steps, depth, count) {
@@ -153,6 +155,7 @@ function stepsOk(steps, depth, count) {
     else if (kind === 'desired') bad = ofOk(s.to, true) ? setOk(s.set) : 'desired: to whom';
     else if (kind === 'notify') {
       if (typeof s.text !== 'string' || !s.text.trim() || s.text.length > 300) bad = 'notify: a short text';
+      else if (s.later !== undefined && !CLOCK.test(s.later)) bad = 'notify: later is a time of day, like "07:00"';
       else if (!peopleOk(s.to)) bad = 'notify: to is a list of people (their ids, or "owner"), up to 10';
     }
     else if (kind === 'call') bad = callOk(s);
