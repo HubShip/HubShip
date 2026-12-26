@@ -582,7 +582,7 @@ export class Place extends DurableObject {
 
   // ---- a moment before (a trial; check 30) ----
   /** The name Cloudflare gives the moment this place is at. */
-  moment() { return this.ctx.storage.getCurrentBookmark(); }
+  moment(ago) { return ago ? this.ctx.storage.getBookmarkForTime(Date.now() - ago * 1000) : this.ctx.storage.getCurrentBookmark(); } // ago: the name Cloudflare gives for that many seconds ago (to see how exact it is, without going back)
   /** Says that this place is to wake as it was: at a named moment, or so many seconds ago. Answers with the name of the
    *  moment just before, and nothing has happened yet: it happens when the Object next starts (end()). */
   async back(moment, ago) { return this.ctx.storage.onNextSessionRestoreBookmark(moment ?? await this.ctx.storage.getBookmarkForTime(Date.now() - ago * 1000)); }

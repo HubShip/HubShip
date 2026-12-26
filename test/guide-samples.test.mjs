@@ -17,6 +17,7 @@ const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromiu
 const PYTHON = ['/usr/bin/python3', '/usr/local/bin/python3', '/opt/homebrew/bin/python3'].find(existsSync);
 /** The blocks of one kind on a page of the guide, in the order they stand there. */
 const blocks = (page, kind) => [...readFileSync(join(root, 'docs/guide', page), 'utf8').matchAll(new RegExp('```' + kind + '\\n([\\s\\S]*?)```', 'g'))].map((m) => m[1]);
+const CURL = ['/usr/bin/curl', '/bin/curl', '/opt/homebrew/bin/curl'].find(existsSync);
 const put = (text, pairs) => pairs.reduce((t, [from, to]) => { assert.ok(t.includes(from), `the page no longer says ${from}`); return t.replaceAll(from, to); }, text);
 
 let a, room, stops = [];
@@ -54,3 +55,22 @@ test('the pretend device and its test, in Python: both pass as written', { skip:
   const out = await new Promise((yes) => execFile(PYTHON, ['-c', run], { cwd: dir, env, timeout: 120000 }, (e, o, err) => yes({ failed: e?.message.slice(-400), o, err })));
   assert.equal(out.failed, undefined, out.err); assert.deepEqual(out.o.trim().split('\n'), ['passed test_blink_answers', 'passed test_led_follows']);
 });
+test('the curl lines of the guide (start.ja.md, app.ja.md): each is run as it stands there, and answers', { skip: !CURL && 'no curl here' }, async () => {
+  const place = `namespaces/${(await a.call('namespaces', { name: 'Curl' })).data.id}`, fan = (await a.call(`${place}/devices`, { name: '換気扇A', tags: ['換気扇'] })).data, meter = (await a.call(`${place}/devices`, { name: '温度計' })).data, app = (await a.call(`${place}/apps`, { name: 'curl', can: 'use' })).data;
+  /** The lines of a page that begin with curl, without what is said after them. */
+  const lines = (page) => blocks(page, 'sh').flatMap((b) => b.split('\n')).filter((l) => l.startsWith('curl ')).map((l) => l.replace(/\s+#.*$/, ''));
+  const run = (line, A = '') => new Promise((ok) => execFile('/bin/bash', ['-c', line.replace(/^curl /, `${CURL} -s -w '\n%{http_code}' `)], { env: { A, PATH: '/usr/bin:/bin' } }, (e, out) => { const i = out.lastIndexOf('\n'), text = out.slice(0, i); let body = text; try { body = JSON.parse(text); } catch { /* not JSON */ } ok({ status: Number(out.slice(i + 1)), body }); }));
+  // The first thing a reader sends, as a device.
+  const first = lines('start.ja.md'); assert.equal(first.length, 1);
+  assert.equal((await run(put(first[0], [['https://<アドレス>/<端末の鍵>', `${a.base}/${meter.key}`]]))).status, 200);
+  const set = (await a.call(`${place}/devices/${meter.id}`)).data.dataset, now = Math.floor(Date.now() / 1000), A = `${a.base}/${app.key}`;
+  // Then as a program with a key of its own: the eleven lines, in the order of the page.
+  const all = lines('app.ja.md'); assert.equal(all.length, 11, 'the page has eleven');
+  const fill = (l, more = []) => [['<端末の ID>', fan.id], ['datasets/<ID>', `datasets/${set}`], ['from=<秒>', `from=${now - 3600}`], ['to=<秒>', `to=${now + 60}`], ['"d…"', `"${fan.id}"`], ...more].reduce((t, [from, to]) => t.replaceAll(from, to), l);
+  const got = []; let command;
+  for (const l of all) { const r = await run(fill(l, [['<番号>', command ?? '?']]), A); assert.equal(r.status, 200, `${l} -> ${r.status} ${JSON.stringify(r.body)}`); got.push(r.body); if (/\/commands" -d/.test(l)) command = r.body.id; }
+  const [here, devices, one, sets, points, hours, progress, , after, sent, result] = got;
+  assert.ok('zone' in here); assert.deepEqual(devices.devices.map((d) => d.name).sort(), ['換気扇A', '温度計']); assert.equal(one.name, '換気扇A'); assert.ok(sets.datasets.some((d) => d.id === set));
+  assert.deepEqual(points.points.map((x) => x[1]), [21.5], 'what the first line sent'); assert.equal(hours.hours.length, 1); assert.equal(progress.of, 1); assert.equal(after.of, 1); assert.ok(sent.id); assert.ok(Array.isArray(result.devices));
+});
+

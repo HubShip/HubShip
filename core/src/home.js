@@ -477,7 +477,7 @@ export class Home extends DurableObject {
     // needs no export taken beforehand. All that came into the place since is gone; what is kept here (its name, who
     // may reach it) is not touched. The answer names the moment just before, so that going back can itself be undone:
     // it is written here, since the place forgets that it was ever asked.
-    if (route === 'GET moment') { try { return answer(200, { moment: await place.moment(), time: Math.floor(Date.now() / 1000) }); } catch (e) { return no(501, e.message); } }
+    if (route === 'GET moment') { const ago = Number(query.ago); try { return answer(200, { moment: await place.moment(Number.isInteger(ago) && ago >= 1 && ago <= 30 * 86400 ? ago : undefined), time: Math.floor(Date.now() / 1000) }); } catch (e) { return no(501, e.message); } }
     if (route === 'POST back') {
       const ago = body?.ago, moment = body?.moment;
       if (!(moment === undefined ? Number.isInteger(ago) && ago >= 1 && ago <= 30 * 86400 : typeof moment === 'string' && /^[0-9a-f-]{20,200}$/.test(moment))) return no(400, 'back: ago (seconds, up to thirty days), or moment (a name that "moment" gave)');

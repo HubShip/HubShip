@@ -57,6 +57,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
 
   // ---- talking to the hub ----
   let me = null, at = {}, model = {}, parts = [], shown = null, turns = 0;
+  let sideBySide = null; // a trial: one value, place by place (the last answer; it stays while the page is drawn anew)
   async function api(path, body) {
     const r = await fetch('api/' + path, body === undefined ? {} : { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body) });
     const data = await r.json().catch(() => ({})), theirs = Date.parse(r.headers.get('Date')) / 1000 - Date.now() / 1000;
@@ -365,13 +366,15 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       if (me.guest) return () => [section(t.notices, tell_()), mine()];
       const [people, kept, up, b] = await Promise.all([api('people'), api('secrets'), api('updates').catch((e) => ({ known: false, why: e.message })), api('budget')]);
       return () => {
-        const places = me.namespaces, space = input({ maxLength: 60 }), person = input({ maxLength: 60 }), LEVELS = [['', t.noReach], ['see', t.see], ['use', t.use], ['edit', t.edit]];
+        const places = me.namespaces, space = input({ maxLength: 60 }), person = input({ maxLength: 60 }), which = input({ maxLength: 40, value: sideBySide?.name ?? '' }), LEVELS = [['', t.noReach], ['see', t.see], ['use', t.use], ['edit', t.edit]];
         const reach = places.map((n) => select(LEVELS, n.id === places[0].id ? 'use' : '')), invited = (r) => once(t.inviteOnce, [base + '#invite=' + r.code]);
         const host = input({ placeholder: 'api.example.com' }), secret = input({ maxLength: 40 }), secretValue = input({ type: 'password', autocomplete: 'new-password' });
         const file = el('input', { type: 'file', hidden: true, onchange: act(() => api('import', file.files[0])) }), [autoBox, auto] = tick(t.auto, { checked: me.settings.autoSecurity !== 'off' });
         auto.onchange = act(() => api('settings', { autoSecurity: auto.checked ? 'on' : 'off' }));
         return [
           section(t.spaces, table(places.map((n) => [link(n.name, n.id), cell('end', link(t.settings, n.id, 'place'))])), row(field(t.name, space), button(t.addSpace, async () => { const made = await api('namespaces', { name: need(space, t.name), zone: Intl.DateTimeFormat().resolvedOptions().timeZone }); go(made.id); }))),
+          places.length > 1 && section(t.across, note(t.acrossNote), row(field(t.bPoint, which), button(t.acrossGo, async () => { const name = need(which, t.bPoint); sideBySide = { name, places: (await api('across?name=' + encodeURIComponent(name) + '&hours=24')).places }; })),
+            sideBySide && table([t.acrossHead.map((h) => el('b', { textContent: h })), ...sideBySide.places.map((x) => [link(x.name, x.id), ...(x.n ? [x.sum, x.mean, x.lo, x.hi, x.n].map((v) => cell('end', number(v))) : [cell('soft', x.error ?? t.acrossNone)])])])),
           section(t.people, note(t.peopleNote), people.people.length ? people.people.map((p) => el('div', { className: 'person' }, row(el('strong', { textContent: p.name }), el('span', { className: 'soft', textContent: p.passkeys ? t.keys + ' ' + p.passkeys : t.notYet })),
             row(places.map((n) => field(n.name, select(LEVELS, p.reach[n.id] ?? '', { ariaLabel: p.name + ' \u00b7 ' + n.name, onchange: (e) => { const { [n.id]: _, ...rest } = p.reach, v = e.currentTarget.value; act(() => api('people/' + p.id, { reach: v ? { ...rest, [n.id]: v } : rest }))(e); } })))),
             row(button(t.reinvite, async () => invited(await api(`people/${p.id}/invite`, {})), { className: 'small' }), danger(t.remove, t.sureOne, () => api(`people/${p.id}/remove`, {}), { className: 'small' })))) : note(t.noPeople),

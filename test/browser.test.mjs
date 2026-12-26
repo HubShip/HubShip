@@ -243,8 +243,11 @@ step('someone is let into one place: they see only that, and only what they may 
   await tab('全体');
   await fill(box('場所（Namespace）'), '名前', '離れ'); await press(box('場所（Namespace）'), '場所を足す');
   await page.getByRole('combobox', { name: '場所（Namespace）' }).getByText('離れ').waitFor({ state: 'attached' });
-  const light = await added('離れの灯り'); await post(light, { state: { light: 'off' } });
+  const light = await added('離れの灯り'); await post(light, { state: { light: 'off' }, now: { temp: 12 } });
   await tab('全体');
+  // A trial: one value, place by place.
+  const side = box('1つの値を、場所ごとに並べる'); await fill(side, '値の名前', 'temp'); await press(side, '並べる');
+  await side.getByRole('row', { name: /離れ/ }).getByRole('cell', { name: '12', exact: true }).first().waitFor(); await side.getByRole('row', { name: /Main/ }).getByRole('cell').nth(5).waitFor();
   const people = box('招いた人');
   await people.getByText('招く', { exact: true }).first().click();
   const form = people.locator('details'); await fill(form, '名前', 'カイ'); await choose(form, 'Main', ''); await choose(form, '離れ', 'use'); await press(form, '招く');

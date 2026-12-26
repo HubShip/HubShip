@@ -22,6 +22,21 @@ try {
     const points = d?.dataset ? (await call(`${at}/datasets/${d.dataset}/points?name=temp`)).data.points?.map((p) => p[1]) : null;
     return { devices: list.data.devices?.map((x) => x.name).sort() ?? list.status, mode: d?.state?.mode ?? null, temp: points };
   };
+  if (process.argv[2] === 'lag') {
+    // How exact is a moment named by time? Without going back: a name is taken every two minutes, each after something
+    // was written; then Cloudflare is asked for the name of "N seconds ago", and that name is put among the others
+    // (names sort by time). Asked twice: at once, and five minutes later with nothing written in between.
+    const marks = [], name = async (ago) => { const r = await call(`${at}/moment${ago ? `?ago=${ago}` : ''}`); return r.status === 200 ? r.data.moment : `(${r.status} ${r.data?.error})`; };
+    for (let i = 0; i < 7; i++) { await say({ state: { mode: `m${i}` }, now: { temp: i } }); marks.push({ i, at: Date.now(), moment: await name() }); await sleep(i < 6 ? 120000 : 45000); }
+    step('names taken every two minutes sort in the order they were taken', marks.every((m, i) => i === 0 || marks[i - 1].moment < m.moment));
+    const among = (b) => (b.startsWith('(') ? b : marks.filter((m) => m.moment <= b).length - 1); // the last mark at or before it; -1: before the first
+    const probe = async (label) => { for (const ago of [20, 60, 120, 180, 300, 420, 600, 720]) { const want = marks.filter((m) => m.at <= Date.now() - ago * 1000).length - 1, got = among(await name(ago)); step(`${label}: ${ago} s ago`, { want: want < 0 ? 'before the first' : `m${want}`, got: typeof got === 'string' ? got : got < 0 ? 'before the first' : `m${got}`, same: want === got }); } };
+    await probe('at once'); await sleep(300000); await probe('five minutes later, nothing written');
+    const want = marks.filter((m) => m.at <= Date.now() - 480 * 1000).length - 1, r = await call(`${at}/back`, { ago: 480 }), after = await seen();
+    step('back by time, to 480 s ago', { status: r.status, error: r.data?.error, want: `m${want}`, got: after.mode, temp: after.temp });
+    for (const ago of [20, 120, 300, 600]) step(`after going back: the name of ${ago} s ago`, { got: among(await name(ago)) });
+    throw Object.assign(new Error('done'), { done: true });
+  }
   if (process.argv[2] === 'time') {
     // By time only. First with nothing gone back before; then again, soon after; then again, after a longer wait.
     const twice = async (n, x, y, wait = 0) => {

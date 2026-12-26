@@ -139,7 +139,7 @@ Object は、[用がなくなって10秒ほどで、眠る](https://developers.c
 |---|---|---|
 | メモリ | 下の2つから、作り直せるものだけ | 眠るたび、作り直されるたび |
 | 線の控え（attachment） | その線の相手のこと。まだ行に書いていない値。[16,384 バイトまで](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) | 線が切れたとき |
-| 行（SQLite） | 変わったこと、全部 | なくならない。[30日前までの、どの時点にも戻せる](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)。**戻す先は、時刻でなく、前もってもらっておいた「時点の名前」で言うのが確か。** 時刻で頼むと、数分の単位でずれた（[確かめ 33](../research/check-33-core-back-on-account.ja.md)）。戻すと、Object は、頼まれたことも忘れるので、「戻す直前の名前」は、別の Object に控える。手元では、動かない |
+| 行（SQLite） | 変わったこと、全部 | なくならない。[30日前までの、どの時点にも戻せる](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)。**戻す先は、時刻でなく、前もってもらっておいた「時点の名前」で言うのが確か。** 時刻で頼むと、頼んだ時刻より、1〜2分前の中身になった（[確かめ 33](../research/check-33-core-back-on-account.ja.md)の6章。残したい書きこみの、2分あとより後ろの時刻を頼む）。戻すと、Object は、頼まれたことも忘れるので、「戻す直前の名前」は、別の Object に控える。手元では、動かない |
 
 **基準。**
 

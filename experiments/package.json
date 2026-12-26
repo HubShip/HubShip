@@ -78,7 +78,8 @@
     "check:32:local": "cd 32-where-a-place-lives && node check.mjs local",
     "check:32": "cd 32-where-a-place-lives && node check.mjs account",
     "delete:32": "cd 32-where-a-place-lives && node check.mjs delete",
-    "check:33": "cd 33-core-back-on-account && node check.mjs"
+    "check:33": "cd 33-core-back-on-account && node check.mjs",
+    "check:33:lag": "cd 33-core-back-on-account && node check.mjs lag"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
