@@ -205,3 +205,49 @@ def test_a_file_it_should_have(stage, add, road):
     assert [a[:2] for a in log if a[0] == "file"] == [("file", "sound")], "and is not tried again at once"
     with pytest.raises(OSError):
         device.file("x" + "0" * 32)
+
+
+def test_cloudflare_answers_before_the_hub():
+    """The free requests of the day are used up (1027), or the client is not let in (1010): Cloudflare answers, not the
+    hub, and not in the hub's words. The device stays away for an hour, and says what it is. Never seen for real: the
+    answers here are what Cloudflare's pages describe."""
+    import http.server
+    import threading
+
+    said, answer = [], [429, b"error code: 1027"]
+
+    class Front(http.server.BaseHTTPRequestHandler):
+        def _any(self):
+            said.append(self.headers.get("User-Agent"))
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            self.send_response(answer[0])
+            self.send_header("Content-Length", str(len(answer[1])))
+            self.end_headers()
+            self.wfile.write(answer[1])
+        do_GET = do_POST = _any
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Front)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        at = f"127.0.0.1:{server.server_address[1]}/some-key"
+        visits = Device(f"http://{at}")
+        visits.visit()
+        assert (visits.wait, visits.problem) == (3600, "the free requests of the day are used up (Cloudflare 1027)")
+        assert said[0] == "HubShip-python/0.0.0", "it says what it is"
+        line = Device(f"ws://{at}")
+        spin(line, 5, lambda: line.problem)
+        assert line.problem == "the free requests of the day are used up (Cloudflare 1027)"
+        assert 3500 < line._next_try - time.monotonic() <= 3600, "the line is left alone for an hour"
+        answer[:] = [403, b"error code: 1010"]
+        shut = Device(f"http://{at}")
+        shut.visit()
+        assert (shut.wait, shut.problem) == (3600, "Cloudflare did not let this client in (1010)")
+        answer[:] = [429, json.dumps({"error": "slow down", "retry": 90}).encode()]  # the hub's own: as long as it says
+        told = Device(f"http://{at}")
+        told.visit()
+        assert (told.wait, told.problem) == (90, "refused")
+    finally:
+        server.shutdown()

@@ -182,6 +182,7 @@ describe('a place', { concurrency: 8 }, () => {
     const visitor = await p.device('visitor'), wired = await p.joined('wired');
     for (let n = 1; n <= 3; n++) { await post(visitor.key, { now: { temp: n } }); await wired.say({ now: { temp: n } }); }
     const all = await p.rows(), seen = (await day()).today.rowsWritten; assert.ok(Math.abs(all - seen) <= 2, `${seen} counted, ${all} written`);
+    const read = (await day()).today.rowsRead; assert.ok(read > 0 && read < 2000, `rows read are counted too (a trial): ${read}`);
     // And with a sleep between any two.
     for (let n = 4; n <= 8; n++) { await p.nap(); await post(visitor.key, { now: { temp: n } }); await p.nap(); await wired.say({ now: { temp: n } }); }
     const v = await used(visitor.id); assert.deepEqual([v.w, v.o, v.m], [8, 8, 0]); assert.ok(v.r >= 16 && v.r <= 30, `rows ${v.r}`);

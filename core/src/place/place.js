@@ -78,14 +78,14 @@ const FOR_APPS = /^(|devices(\/[\w-]+)?|desired|commands(\/\d+)?|progress|datase
 export class Place extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.sql = ctx.storage.sql; this.written = 0;
+    this.sql = ctx.storage.sql; this.written = 0; this.read = 0;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking the Object
     this.values = new Values(this); this.said = new Said(this); this.guards = new Guards(this); this.flows = new Flows(this); this.boards = new Boards(this); this.files = new Files(this); this.rollouts = new Rollouts(this); this.usage = new Usage(this);
     ctx.blockConcurrencyWhile(async () => { await shape(ctx, STEPS); this.alarmAt = await ctx.storage.getAlarm(); this.wake(); });
   }
   get id() { return this.about('id'); }
   now() { return Date.now() / 1000; }
-  run(q, ...a) { const c = this.sql.exec(q, ...a), rows = c.toArray(); this.written += c.rowsWritten; return rows; }
+  run(q, ...a) { const c = this.sql.exec(q, ...a), rows = c.toArray(); this.written += c.rowsWritten; this.read += c.rowsRead; return rows; }
   about(key, value) { if (value === undefined) return this.settings.get(key) ?? null; this.settings.set(key, String(value)); this.run('INSERT INTO about (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, String(value)); } // counted as one row, not two (check 30)
   get zone() { return this.about('zone') ?? 'UTC'; }
   /** Where the place lies: [north, east] in degrees, or null. Only the sun asks for it. */
@@ -493,6 +493,8 @@ export class Place extends DurableObject {
     this.usage.settle();
     const much = this.usage.tight();
     if (much) this.ctx.waitUntil(this.env.HOME.getByName('home').push({ ns: this.id, title: 'HubShip', text: `used ${much}%`, say: ['used', much] }).catch(() => {})); // it is on the screen as well
+    const full = this.usage.full();
+    if (full) this.ctx.waitUntil(this.env.HOME.getByName('home').push({ ns: this.id, title: 'HubShip', text: `${full}% full`, say: ['full', full] }).catch(() => {}));
   }
   /** One part of what the clock does. Cloudflare rings a clock that failed a few times more, and then never again: so a
    *  part that fails is caught here. The other parts still happen, the people are told (once an hour for each part), and
@@ -578,6 +580,14 @@ export class Place extends DurableObject {
     return new ReadableStream({ type: 'bytes', pull(c) { const { done, value } = lines.next(); if (done) { c.close(); c.byobRequest?.respond(0); } else c.enqueue(utf8(value)); } });
   }
 
+  // ---- a moment before (a trial; check 30) ----
+  /** The name Cloudflare gives the moment this place is at. */
+  moment() { return this.ctx.storage.getCurrentBookmark(); }
+  /** Says that this place is to wake as it was: at a named moment, or so many seconds ago. Answers with the name of the
+   *  moment just before, and nothing has happened yet: it happens when the Object next starts (end()). */
+  async back(moment, ago) { return this.ctx.storage.onNextSessionRestoreBookmark(moment ?? await this.ctx.storage.getBookmarkForTime(Date.now() - ago * 1000)); }
+  end() { this.ctx.abort('put back to a moment before'); }
+
   // ---- programs of the owner's own ----
   /** One request with an app's key. Such a key is expected to be taken out of the program that holds it, so it can do
    *  little: this place only, look or use, so many requests a day. Null: not found. */
@@ -586,7 +596,12 @@ export class Place extends DurableObject {
     if (!a?.key || !sameText(a.key, hash)) return null;
     if (a.day !== today) Object.assign(a, { day: today, used: 0 });
     if (a.used >= a.per_day) return { status: 429, body: { error: 'this key has done its day', retry: Math.ceil((today + 1) * DAY - this.now()) } };
-    a.used++; this.run('UPDATE app SET day = ?, used = ?, last = ? WHERE id = ?', a.day, a.used, this.now(), id);
+    // A trial: the count is not written at every request, since a program that only reads would then use up the rows
+    // of the day by reading. It is written at every 50th part of the day's allowance, when a minute has gone by, and
+    // when the allowance is reached. What was not yet written when this Object goes to sleep is not counted.
+    const at = this.now(), due = at - (a.wrote ?? a.last ?? 0) >= 60;
+    a.used++; a.open = (a.open ?? 0) + 1; a.last = at;
+    if (a.open >= Math.ceil(a.per_day / 50) || due || a.used >= a.per_day) { a.open = 0; a.wrote = at; this.run('UPDATE app SET day = ?, used = ?, last = ? WHERE id = ?', a.day, a.used, at, id); }
     if (path === 'mcp' && a.ai === 1 && method === 'POST') return mcp(this, a, body, said);
     const need = levelOf(method, path);
     if (method === 'GET' ? !FOR_APPS.test(path) : need !== 'use') return { status: 404, body: { error: 'no such thing' } };

@@ -25,7 +25,7 @@ export class Said {
     const ord = (this.list.at(-1)?.ord ?? 0) + 1;
     this.list = this.list.filter((x) => !(x.scope === s.scope && x.key === s.key));
     this.list.push({ ...s, ord });
-    this.place.run('INSERT OR REPLACE INTO said (scope, key, value, ord, at, by, depth) VALUES (?, ?, ?, ?, ?, ?, ?)', s.scope, s.key, JSON.stringify(s.value), ord, s.at, s.by, s.depth);
+    this.place.run('INSERT INTO said (scope, key, value, ord, at, by, depth) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (scope, key) DO UPDATE SET value = excluded.value, ord = excluded.ord, at = excluded.at, by = excluded.by, depth = excluded.depth', s.scope, s.key, JSON.stringify(s.value), ord, s.at, s.by, s.depth);
   }
   /** Does it count for this device? Not if a program says what only a person may (guards.js). */
   #counts(s, d) { return meant(s.to, d) && !this.place.guards.forbids(d, s.key, s.by); }

@@ -26,7 +26,7 @@ export class Flows {
     this.flying = new Set(); // calls under way right now. Lost with the memory; then the row's time comes, and it is tried again
   }
   *#on() { for (const f of this.all.values()) if (f.enabled) yield f; }
-  #judge(f, subject, st) { this.judged.set(`${f.id} ${subject}`, st); this.run('INSERT OR REPLACE INTO judge (flow, subject, state) VALUES (?, ?, ?)', f.id, subject, JSON.stringify(st)); }
+  #judge(f, subject, st) { this.judged.set(`${f.id} ${subject}`, st); this.run('INSERT INTO judge (flow, subject, state) VALUES (?, ?, ?) ON CONFLICT (flow, subject) DO UPDATE SET state = excluded.state', f.id, subject, JSON.stringify(st)); } // written over, not replaced: one row, not two (values.js)
 
   // ---- what lasts ----
   /** One look at one subject (a Dataset's value, a device's State, a device's silence): does it start, is it over? */

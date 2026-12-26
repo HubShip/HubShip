@@ -26,8 +26,8 @@ export const SAYS = {
 };
 /** What the hub tells its owner about itself, as a notice (home.js, #look). {0} and {1} are what it is about. */
 export const HUB = {
-  en: { title: 'HubShip', newer: 'Version {0} is out. It is installed only after you allow it.', back: 'It is back at version {0} (it had been {1}).', tight: 'By its settings, this hub uses about {0}% of the free allowance of a day.', used: 'About {0}% of the free allowance of today is used up already.', rollout: 'Giving out {0} was stopped: it did not work on {1}.', ask: '{0} asks: {1}' },
-  ja: { title: 'HubShip', newer: '新しい版 {0} が出ました。認めたあとにだけ、入ります。', back: '版 {0} に戻りました（その前は {1}）。', tight: 'いまの設定だと、1日の無料枠の、およそ {0}% を使います。', used: '今日の無料枠を、もう、およそ {0}% 使いました。', rollout: '「{0}」を配るのを、止めました。{1} で、うまくいきませんでした。', ask: '{0} からのお願い: {1}' },
+  en: { title: 'HubShip', newer: 'Version {0} is out. It is installed only after you allow it.', back: 'It is back at version {0} (it had been {1}).', tight: 'By its settings, this hub uses about {0}% of the free allowance of a day.', used: 'About {0}% of the free allowance of today is used up already.', full: 'This place has filled about {0}% of the room it has. When it is full, nothing more can be written.', rollout: 'Giving out {0} was stopped: it did not work on {1}.', ask: '{0} asks: {1}' },
+  ja: { title: 'HubShip', newer: '新しい版 {0} が出ました。認めたあとにだけ、入ります。', back: '版 {0} に戻りました（その前は {1}）。', tight: 'いまの設定だと、1日の無料枠の、およそ {0}% を使います。', used: '今日の無料枠を、もう、およそ {0}% 使いました。', full: 'この場所の置き場が、およそ {0}% 埋まりました。いっぱいになると、書けなくなります。', rollout: '「{0}」を配るのを、止めました。{1} で、うまくいきませんでした。', ask: '{0} からのお願い: {1}' },
 };
 /** What the place itself writes into its record of events. What a device says has the device's own words. */
 export const EVENTS = {

@@ -47,14 +47,24 @@ export async function install(port, vars = {}, { ip, version, store = mkdtempSyn
   if (await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)) throw new Error(`port ${port} is taken: something is running there already`);
   const all = { DOOR_HASH: sha(DOOR).toString('hex'), UPDATER_HASH: sha(UPDATER).toString('hex'), SETUP_HASH: sha(CODE).toString('hex'), LOCAL: '1',
     MINT_KEY: b64u(randomBytes(32)), SEAL_KEY: b64u(randomBytes(32)), RELEASES: `http://127.0.0.1:${await shelfHost()}`, TRUSTED: distributor.publicKey, ...vars };
-  const child = spawn(process.execPath, [join(root, 'node_modules/.bin/wrangler'), 'dev', '--port', String(port), '--inspector-port', String(port + 1000), '--persist-to', store, ...(ip ? ['--ip', ip] : []), ...(version ? ['--define', `__VERSION__:${JSON.stringify(version)}`] : []),
+  // A trial (check 31): HUBSHIP_HEAD=<a word> starts the product with every path under /<word>/, and with still files in
+  // front of it that answer whatever is not under that word. Every test then goes through the head without knowing.
+  const head = process.env.HUBSHIP_HEAD ?? '', headed = [];
+  if (head) {
+    const config = join(store, 'headed.json'); mkdirSync(store, { recursive: true });
+    writeFileSync(config, JSON.stringify({ name: 'core-dev', main: join(root, 'core/src/index.js'), compatibility_date: '2026-12-01', send_metrics: false, define: { __VERSION__: '"0.0.0-dev"' },
+      durable_objects: { bindings: [{ name: 'HOME', class_name: 'Home' }, { name: 'PLACE', class_name: 'Place' }] }, migrations: [{ tag: 'v1', new_sqlite_classes: ['Home', 'Place'] }],
+      assets: { directory: join(root, 'core/still'), binding: 'ASSETS', run_worker_first: [`/${head}/*`], not_found_handling: '404-page' } }));
+    headed.push('--config', config, '--var', `HEAD:${head}`);
+  }
+  const child = spawn(process.execPath, [join(root, 'node_modules/.bin/wrangler'), 'dev', ...headed, '--port', String(port), '--inspector-port', String(port + 1000), '--persist-to', store, ...(ip ? ['--ip', ip] : []), ...(version ? ['--define', `__VERSION__:${JSON.stringify(version)}`] : []),
     ...Object.entries(all).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
   { cwd: join(root, 'core'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = '';
   child.stdout.on('data', (d) => { log += d; });
   child.stderr.on('data', (d) => { log += d; });
   running.push(() => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } rmSync(store, { recursive: true, force: true }); });
-  const base = `http://127.0.0.1:${port}`;
+  const origin = `http://127.0.0.1:${port}`, base = origin + (head ? `/${head}` : '');
   for (let i = 0; ; i++) {
     try { if ((await fetch(`${base}/${UPDATER}`)).ok) break; } catch { /* not up yet */ }
     if (i > 360) { stopAll(); throw new Error('the product did not start:\n' + log); } // three minutes: a busy machine is slow, not broken
@@ -63,10 +73,10 @@ export async function install(port, vars = {}, { ip, version, store = mkdtempSyn
   // A browser, as far as the product can tell: it keeps the cookie and says where it is.
   const browser = () => {
   let cookie = '';
-  const call = async (path, body, { origin = base, raw = false } = {}) => {
+  const call = async (path, body, { origin: from = origin, raw = false } = {}) => {
     const r = await fetch(`${base}/${DOOR}/api/${path}`, body === undefined
       ? { headers: { Cookie: cookie } }
-      : { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' }, body: raw ? body : JSON.stringify(body) });
+      : { method: 'POST', headers: { Cookie: cookie, Origin: from, 'Content-Type': 'application/json' }, body: raw ? body : JSON.stringify(body) });
     const set = r.headers.get('Set-Cookie');
     if (set) cookie = set.split(';')[0];
     const text = await r.text();
@@ -78,12 +88,12 @@ export async function install(port, vars = {}, { ip, version, store = mkdtempSyn
   };
   const { call, forget } = browser();
   const stop = async () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } if (child.exitCode === null && child.signalCode === null) await new Promise((r) => child.on('exit', r)); };
-  const me = { base, browser, store, vars: all, stop, ws: `ws://127.0.0.1:${port}`, host: '127.0.0.1', call, forget, log: () => log };
+  const me = { base, origin, head, browser, store, vars: all, stop, ws: `ws://127.0.0.1:${port}${head ? `/${head}` : ''}`, host: '127.0.0.1', call, forget, log: () => log };
   /** Makes the first passkey with the set-up code and signs in: an owner, ready to work. */
   me.owner = async () => {
     const key = passkey(me.host);
-    await call('passkey/finish', { code: CODE, ...key.create((await call('passkey/start', { code: CODE })).data, base) });
-    const r = await call('signin/finish', key.get((await call('signin/start', {})).data, base));
+    await call('passkey/finish', { code: CODE, ...key.create((await call('passkey/start', { code: CODE })).data, origin) });
+    const r = await call('signin/finish', key.get((await call('signin/start', {})).data, origin));
     if (r.status !== 200) throw new Error('could not sign in');
     return key;
   };

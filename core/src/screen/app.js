@@ -12,6 +12,9 @@
 export function app(T, SAYS, EVENTS, GRAPH) {
   const lang = (navigator.language || 'en').startsWith('ja') ? 'ja' : 'en', t = T[lang];
   const root = document.getElementById('app'), base = location.origin + location.pathname;
+  // What stands before a key in an address: this page lives one step below it (…/<door>/). With every path of the product
+  // under one word (a trial, index.js), that word is in it.
+  const front = new URL('..', base).href.replace(/\/$/, '');
   document.documentElement.lang = lang; document.title = t.title;
 
   // ---- building a page ----
@@ -215,7 +218,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     const name = input({ maxLength: 60 }), tags = input(), via = select([['', t.viaNone], ...model.devices.filter((d) => !d.via).map((d) => [d.id, d.name])]);
     return [row(field(t.name, name), field(t.tags, tags), model.devices.length > 0 && field(t.via, via)), row(button(t.addDevice, async () => {
       const made = await inPlace('devices', { name: need(name, t.name), tags: tagsOf(tags.value), ...(via.value ? { via: via.value } : {}) });
-      if (made.key) once(t.keyOnce, [location.origin.replace(/^http/, 'ws') + '/' + made.key, location.origin + '/' + made.key], t.keyTwo);
+      if (made.key) once(t.keyOnce, [front.replace(/^http/, 'ws') + '/' + made.key, front + '/' + made.key], t.keyTwo);
     }, { className: 'main' }))];
   }
   const OPPOSITE = new Map([['on', 'off'], ['off', 'on'], [true, false], [false, true], ['open', 'closed'], ['closed', 'open']]);
@@ -345,7 +348,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
         return [
           can('edit') && section(t.settings, can('owner') && row(field(t.name, name), button(t.rename, () => inPlace('', { name: need(name, t.name) }))), row(field(t.zone, zone), button(t.save, () => inPlace('settings', { zone: need(zone, t.zone) }))), el('datalist', { id: 'zones' }, Intl.supportedValuesOf('timeZone').map((value) => el('option', { value })))),
           can('owner') && section(t.apps, note(t.appsNote), table(model.apps.map((a) => [a.ai ? `${a.name} (AI)` : a.name, cell('soft', t[a.can]), cell('soft', `${t.today} ${a.usedToday} / ${a.perDay}`), cell('end', danger(t.remove, t.sureOne, () => inPlace(`apps/${a.id}/remove`, {}), { className: 'small' }))])),
-            row(field(t.name, appName), field(t.level, level), field(t.perDay, perDay)), row(aiBox), note(t.forAiNote), row(button(t.add, async () => { const made = await inPlace('apps', { name: need(appName, t.name), can: level.value, perDay: Number(perDay.value), ai: forAi.checked }); once(forAi.checked ? t.aiOnce : t.appOnce, [location.origin + '/' + made.key + (forAi.checked ? '/mcp' : '/devices')]); }))),
+            row(field(t.name, appName), field(t.level, level), field(t.perDay, perDay)), row(aiBox), note(t.forAiNote), row(button(t.add, async () => { const made = await inPlace('apps', { name: need(appName, t.name), can: level.value, perDay: Number(perDay.value), ai: forAi.checked }); once(forAi.checked ? t.aiOnce : t.appOnce, [front + '/' + made.key + (forAi.checked ? '/mcp' : '/devices')]); }))),
           can('owner') && section(t.data, row(el('a', { className: 'button', href: `api/namespaces/${at.ns}/export`, textContent: t.takeOut })), note(t.takeOutNote), at.ns !== 'main' && row(danger(t.removePlace, t.sure, async () => { await inPlace('remove', {}); go(); }))),
         ];
       };
@@ -372,7 +375,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
             table(kept.secrets.map((x) => [x.name, cell('soft', whenMs(x.created)), cell('end', danger(t.remove, t.sureOne, () => api('secrets/remove', { name: x.name }), { className: 'small' }))])), row(field(t.secretName, secret), field(t.secretValue, secretValue), button(t.keepSecret, () => api('secrets', { name: need(secret, t.secretName), value: need(secretValue, t.secretValue) })))),
           section(t.updates, text(t.version + ' ' + me.version), autoBox, me.settings.approved && text(t.allowed + me.settings.approved),
             !up.known ? note(t.unknown + say(up.why)) : !up.fixes.length && !up.waiting.length ? note(t.upToDate) : [up.fixes.length > 0 && note(t.fixes + ' ' + up.fixes.map((r) => r.version).join(', ')), up.waiting.length > 0 && note(t.newer), up.waiting.map((r) => row(`${r.version} (${t[r.kind] ?? r.kind})`, button(t.allow + r.version, () => api('settings', { approved: r.version }), { disabled: me.settings.approved === r.version })))]),
-          section(t.budget, table([['', ...[t.usedToday, t.usedYesterday, t.estimate].map((w) => cell('end soft', w))], ...['workerRequests', 'objectRequests', 'rowsWritten'].map((k) => [el('td', null, t[k], el('div', { className: 'soft', textContent: '/ ' + b.free[k].toLocaleString(lang) })), ...[b.used.today, b.used.yesterday, b.total].map((u) => (u ? cell('end', Math.round(u[k] / b.free[k] * 1000) / 10 + '%', el('div', { className: 'soft', textContent: u[k].toLocaleString(lang) })) : cell('end soft', '–')))])]),
+          section(t.budget, table([['', ...[t.usedToday, t.usedYesterday, t.estimate].map((w) => cell('end soft', w))], ...['workerRequests', 'objectRequests', 'rowsWritten', 'rowsRead'].map((k) => [k, b.free[k] ?? b.freeRead]).map(([k, free]) => [el('td', null, t[k], el('div', { className: 'soft', textContent: '/ ' + free.toLocaleString(lang) })), ...[b.used.today, b.used.yesterday, b.total].map((u) => (u && u[k] !== undefined ? cell('end', Math.round(u[k] / free * 1000) / 10 + '%', el('div', { className: 'soft', textContent: u[k].toLocaleString(lang) })) : cell('end soft', '–')))])]),
             note(t.tightest.replace('{n}', t[b.tightest]) + ' ' + t.budgetNote), b.used.most.length ? note(t.usedMost.replace('{n}', b.used.most.map((m) => m.name + ' ' + m.percent + '%').join(', '))) : null),
           section(t.data, row(el('a', { className: 'button', href: 'api/export', textContent: t.exportAll })), note(t.exportNote), row(el('button', { type: 'button', textContent: t.import, onclick: () => file.click() }), file), note(t.importNote)),
           mine(),
@@ -394,7 +397,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   function joining() {
     const many = input({ type: 'number', min: 1, max: 500, value: 20 }), hours = input({ type: 'number', min: 1, max: 720, value: 24 }), tags = input(), [askBox, ask] = tick(t.ask);
     return [note(t.joinNote), model.joining.map((j) => row(chip(t.joinOpen), `${t.left} ${j.left} ${t.howMany} \u00b7 ${when(j.until)} ${t.until}`, j.tags.map(chip), button(t.close, () => inPlace(`joining/${j.id}/remove`, {}), { className: 'small' }))),
-      row(field(t.many, many), field(t.hours, hours), field(t.tags, tags)), row(askBox), row(button(t.joinMake, async () => { const made = await inPlace('joining', { many: Number(many.value), hours: Number(hours.value), ask: ask.checked, tags: tagsOf(tags.value) }); once(t.joinOnce, [location.origin + '/' + made.key]); }))];
+      row(field(t.many, many), field(t.hours, hours), field(t.tags, tags)), row(askBox), row(button(t.joinMake, async () => { const made = await inPlace('joining', { many: Number(many.value), hours: Number(hours.value), ask: ask.checked, tags: tagsOf(tags.value) }); once(t.joinOnce, [front + '/' + made.key]); }))];
   }
 
   /** Files for devices: put here, and then said to someone as something they should have. */
@@ -429,7 +432,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
         graphs.length > 0 && section(t.graph, graphs.map((g) => part(() => [el('h3', null, link(g.name, at.ns, 'values', g.set, g.name)), graph(g, ...Object.values(spanOf(1)).reverse())]))),
         section(t.events, table(d.events.map((e) => [cell('soft', time(e.at)), happened(e), cell('long', e.data === undefined ? '' : show(e.data))]))),
         can('edit') && section(null, fold(t.settings, row(field(t.name, name), field(t.tags, tags)), row(field(t.silence, silence), field(t.via, via), field(t.dataset, into)), row(button(t.save, () => inPlace('devices/' + id, { name: need(name, t.name), tags: tagsOf(tags.value), ...(silence.value ? { silence: Number(silence.value) } : {}), via: via.value || null, dataset: into.value }))),
-          note(t.newKeyNote), row(button(t.newKey, async () => { const k = await inPlace(`devices/${id}/key`, {}); once(t.keyOnce, [location.origin.replace(/^http/, 'ws') + '/' + k.key, location.origin + '/' + k.key], t.keyTwo); }), danger(t.remove, t.sureOne, async () => { await inPlace(`devices/${id}/remove`, {}); go(at.ns, 'devices'); }))),
+          note(t.newKeyNote), row(button(t.newKey, async () => { const k = await inPlace(`devices/${id}/key`, {}); once(t.keyOnce, [front.replace(/^http/, 'ws') + '/' + k.key, front + '/' + k.key], t.keyTwo); }), danger(t.remove, t.sureOne, async () => { await inPlace(`devices/${id}/remove`, {}); go(at.ns, 'devices'); }))),
           !d.via && me.namespaces.filter((n) => n.id !== at.ns && ['owner', 'edit'].includes(n.can)).length > 0 && fold(t.moveIt, note(t.moveNote), row(field(t.moveTo, moveTo), danger(t.move, t.sureMove, async () => { const m = await inPlace(`devices/${id}/move`, { to: moveTo.value }); go(m.ns, 'devices', m.id); }))),
           fold(t.tryIt, note(t.tryNote), stand, row(button(t.send, () => inPlace(`devices/${id}/try`, JSON.parse(stand.value)))))),
         lists(),
@@ -492,7 +495,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
         row(link('\u2190 ' + t.tabFlows, at.ns, 'flows')), el('h1', null, f.flow.name, ' ', chip(f.enabled ? t.on : t.off)),
         section(null, text(trigger(f.flow.when)), f.next && note(t.nextRun + ': ' + when(f.next)), f.flow.when.hand && f.enabled && can('use') && row(button(t.startNow, () => inPlace(`flows/${id}/start`, {}), { className: 'main' })), can('edit') && [row(button(f.enabled ? t.turnOff : t.turnOn, () => inPlace(`flows/${id}/enable`, { on: !f.enabled })),
           el('button', { type: 'button', textContent: t.tryPast, onclick: quiet(async () => past.replaceChildren(...flat([would(await inPlace('flows/try', JSON.parse(box.value)))]))) }),
-          f.flow.when.hook && button(t.hookKey, async () => { const k = await inPlace(`flows/${id}/key`, {}); once(t.hookOnce, [location.origin + '/' + k.key, ...(phone ? [JSON.stringify({ event: f.flow.when.event ?? 'arrived', place: f.flow.when.place ?? 'home' })] : [])], phone && t.hookBody); })), past]),
+          f.flow.when.hook && button(t.hookKey, async () => { const k = await inPlace(`flows/${id}/key`, {}); once(t.hookOnce, [front + '/' + k.key, ...(phone ? [JSON.stringify({ event: f.flow.when.event ?? 'arrived', place: f.flow.when.place ?? 'home' })] : [])], phone && t.hookBody); })), past]),
         section(t.runs, f.runs.length ? f.runs.map((r, i) => el('details', { open: i === 0 }, el('summary', null, when(r.started), ' ', chip(t['run_' + r.status] ?? r.status), ' ', el('span', { className: 'soft', textContent: [r.device && nameOf(r.device), say(r.cause)].filter(Boolean).join(' \u00b7 ') })),
           table(r.trace.map((x) => [cell('soft', x.step), say(x.what)])), can('edit') && ['waiting', 'out'].includes(r.status) && row(button(t.stop, () => inPlace(`flows/${id}/cancel`, { run: r.id }), { className: 'small' })))) : note(t.none)),
         section(t.json, box, can('edit') && row(button(t.save, () => inPlace('flows/' + id, JSON.parse(box.value)), { className: 'main' }), danger(t.remove, t.sureOne, async () => { await inPlace(`flows/${id}/remove`, {}); go(at.ns, 'flows'); }))),

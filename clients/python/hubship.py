@@ -37,6 +37,13 @@ import time
 __all__ = ["Device", "join"]
 MOST, AT_ONCE, PATIENCE = 1000, 200, 20  # values held; values in one message; seconds to wait for an answer
 _GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+# What a device says it is. On an address of Cloudflare's own (workers.dev) a client that says nothing, or the name of
+# the tool it was made with, may be turned away before the hub is asked (Cloudflare's error 1010).
+NAME = "HubShip-python/0.0.0"
+# Cloudflare itself may answer before the hub is asked. 429 with no time to wait in it: the free requests of the day are
+# used up (its error 1027; they come back at 00:00 UTC). 403: it did not let the client in (1010). Neither gets better
+# in a minute: come back in an hour.
+_BEFORE = {429: "the free requests of the day are used up (Cloudflare 1027)", 403: "Cloudflare did not let this client in (1010)"}
 _FILE = re.compile(r"x[0-9a-f]{32}")
 
 
@@ -286,7 +293,7 @@ class Device(_Side):
         key = base64.b64encode(os.urandom(16)).decode()
         try:
             sock = _open(self._host, self._port, self._context)
-            sock.sendall((f"GET {self._path} HTTP/1.1\r\nHost: {self._host}:{self._port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            sock.sendall((f"GET {self._path} HTTP/1.1\r\nHost: {self._host}:{self._port}\r\nUser-Agent: {NAME}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                           f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
             status, headers, rest = _head(sock)
         except (OSError, ValueError) as e:
@@ -298,6 +305,8 @@ class Device(_Side):
             self._drop(status)
             if headers.get("retry-after", "").isdigit():  # the server said how long to stay away
                 self._next_try = time.monotonic() + int(headers["retry-after"])
+            elif status in _BEFORE:  # it was Cloudflare that answered, not the hub: an hour, not a minute
+                self.problem, self._next_try = _BEFORE[status], time.monotonic() + 3600
             return
         sock.settimeout(0)
         self._sock, self._buf, self._piece, self._back, self.problem = sock, rest, None, 1, ""
@@ -448,6 +457,8 @@ class Device(_Side):
                 side._again()
             if status == 503:  # the day's allowance is used up: the hub says how long to stay away
                 self.wait, self.problem = max(self.every, int((m or {}).get("retry") or 3600)), "today's allowance is used up"
+            elif status in _BEFORE and not (m or {}).get("retry"):  # it was Cloudflare that answered, not the hub
+                self.wait, self.problem = max(self.every, 3600), _BEFORE[status]
             elif status:
                 self.wait, self.problem = max(self.every, int((m or {}).get("retry") or 0)), "refused: is the key right?" if status == 404 else "refused"
             else:
@@ -514,7 +525,7 @@ def _ask(host, port, path, context, body=None):
         sock = _open(host, port, context)
         try:
             sock.settimeout(PATIENCE)
-            sock.sendall(f"{'GET' if body is None else 'POST'} {path} HTTP/1.1\r\nHost: {host}:{port}\r\n{about}Connection: close\r\n\r\n".encode() + (body or b""))
+            sock.sendall(f"{'GET' if body is None else 'POST'} {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: {NAME}\r\n{about}Connection: close\r\n\r\n".encode() + (body or b""))
             status, headers, data = _head(sock)
             chunked = headers.get("transfer-encoding", "").lower() == "chunked"
             while not (chunked and data.endswith(b"0\r\n\r\n")) and not ("content-length" in headers and len(data) >= int(headers["content-length"])):

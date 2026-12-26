@@ -34,7 +34,9 @@ test('the line drops without a word, again and again: every value is there once,
   t.after(() => device.stop()); // also when it fails: one that goes on for ever would keep the whole run waiting
   for (let i = 0; i < 60; i++) { device.measured({ temp: ++n }); if (i % 10 === 5) device.event('tick', { i }); device.flush(); if (i % 15 === 14) lines.at(-1).close(); await sleep(60); }
   const all = Array.from({ length: 60 }, (_, i) => i + 1);
-  assert.ok(await until(async () => (await values(made.id)).length >= 60, 25), log.join(' | ')); assert.deepEqual(await values(made.id), all);
+  assert.ok(await until(async () => (await values(made.id)).length >= 60, 25), log.join(' | '));
+  // Every value once. Not their order: values 0.06 s apart fall into the same second, and a second is the time kept with a value: one sent again after a drop may be stored after its neighbours.
+  assert.deepEqual((await values(made.id)).sort((x, y) => x - y), all);
   assert.deepEqual((await get(`devices/${made.id}`)).events.filter((e) => e.type === 'tick').map((e) => e.data.i).reverse(), [5, 15, 25, 35, 45, 55]);
   assert.ok(await until(() => log.at(-1) === 'connected')); // the last drop may still be going on: then it would be refused, and not cut off
   const { key } = await put(`devices/${made.id}/key`); assert.ok(await until(() => log.some((l) => l.startsWith('line dropped 4001'))), log.join(' | ')); assert.ok(key);
@@ -57,6 +59,19 @@ test('a device that makes itself what was asked for says so at once, by either r
   await put('desired', { to: two.id, set: { led: 'on' } }); const before = n; v.flush();
   assert.ok(await until(async () => (await led(two)) === 'on', 10)); await sleep(500); assert.equal(n - before, 2, 'the visit that hears it, and one more to say so');
   const then = n; v.flush(); await sleep(1500); assert.equal(n - then, 1, 'heard again, it is the same: one visit, as ever'); v.stop();
+});
+test('Cloudflare answers before the hub (the free requests are used up, or the client is not let in): the device stays away for an hour, and says what it is', async () => {
+  // Never seen for real: the requests of a day are used up only on purpose. The answers here are what Cloudflare's pages describe.
+  const front = (status, body, seen = []) => Object.assign(async (url, init) => { seen.push(init?.headers?.['User-Agent']); return new Response(body, { status }); }, { seen });
+  const once = async (address, fetch, more = {}) => { const log = []; const d = new Device(address, { fetch, log: (...x) => log.push(x.join(' ')), ...more }).start(); await until(() => log.some((l) => /back in/.test(l)) && (!more.WebSocket || log.some((l) => /Cloudflare/.test(l))), 15); d.stop(); return log; };
+  const used = front(429, 'error code: 1027'), a1 = await once('https://nowhere.example/key', used);
+  assert.match(a1.join('\n'), /the free requests of the day are used up \(Cloudflare 1027\) 429 back in 3600 s/); assert.equal(used.seen[0], 'HubShip-js/0.0.0');
+  assert.match((await once('https://nowhere.example/key', front(403, 'error code: 1010'))).join('\n'), /Cloudflare did not let this client in \(1010\) 403 back in 3600 s/);
+  assert.match((await once('https://nowhere.example/key', front(429, JSON.stringify({ error: 'slow down', retry: 90 })))).join('\n'), /refused 429 back in 90 s/, 'the hub\'s own: as long as it says');
+  // A line that does not open says nothing of why: after three in a row, the device asks once in plain HTTP.
+  class Shut { constructor() { setTimeout(() => this.onclose?.({ code: 1006 }), 0); } close() {} send() {} }
+  const asked = front(429, 'error code: 1027'), line = await once('wss://nowhere.example/key', asked, { WebSocket: Shut }), last = Number(/back in (\d+) s/.exec(line.at(-1))[1]);
+  assert.equal(asked.seen.length, 1, 'asked once, at the third'); assert.ok(last >= 3600 && last <= 4320, `the line is left alone for an hour: ${line.at(-1)}`);
 });
 test('a relay speaks for those behind it, and they are told what they should do', async () => {
   const relay = await put('devices', { name: 'relay' }), c1 = await put('devices', { name: 'c1', via: relay.id }); await put('desired', { to: 'all', set: { every: 1 } });

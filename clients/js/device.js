@@ -17,6 +17,13 @@
 // Nothing is let go of before the hub has said that it is safe: a value until it is written down ("kept"), an Event
 // until the message with it was answered. So a line that drops, or a hub that is replaced, loses nothing.
 
+// What a device says it is. On an address of Cloudflare's own (workers.dev) a client that says nothing, or the name of
+// the tool it was made with, may be turned away before the hub is asked (Cloudflare's error 1010).
+export const NAME = 'HubShip-js/0.0.0';
+// Cloudflare itself may answer before the hub is asked, and then not in the hub's words. 429 with no time to wait in
+// it: the free requests of the day are used up (its error 1027), and they come back at 00:00 UTC. 403: it took the
+// client for something it does not let in (1010). Neither gets better in a minute: come back in an hour.
+const before = (status, told) => (told.retry ? null : status === 429 ? 'the free requests of the day are used up (Cloudflare 1027)' : status === 403 ? 'Cloudflare did not let this client in (1010)' : null);
 const MOST = 1000, AT_ONCE = 200, PATIENCE = 20; // values held; values in one message; seconds to wait for an answer
 const now = () => Date.now() / 1000, FILE = /^x[0-9a-f]{32}$/;
 
@@ -101,7 +108,7 @@ class Side {
 }
 
 export class Device extends Side {
-  #address; #road; #ws = null; #timer = null; #watch = null; #stopped = true; #wait = 1; #taken = 0; #since = 0; #msg = 0; #busy = false; #behind = new Map();
+  #address; #road; #ws = null; #timer = null; #watch = null; #stopped = true; #wait = 1; #taken = 0; #since = 0; #msg = 0; #busy = false; #behind = new Map(); #shut = 0;
   #socket; #fetch;
   constructor(address, { WebSocket = globalThis.WebSocket, fetch = globalThis.fetch.bind(globalThis), log = () => {} } = {}) {
     super(log);
@@ -131,8 +138,8 @@ export class Device extends Side {
 
   // ---- connected ----
   #connect() {
-    const ws = this.#ws = new this.#socket(this.#address);
-    ws.onopen = () => { this.#wait = 1; this.#since = now(); this.again(); for (const s of this.#behind.values()) s.again(); this.log('connected'); this.#beat(); };
+    const ws = this.#ws = new this.#socket(this.#address); let opened = false;
+    ws.onopen = () => { opened = true; this.#wait = 1; this.#shut = 0; this.#since = now(); this.again(); for (const s of this.#behind.values()) s.again(); this.log('connected'); this.#beat(); };
     ws.onmessage = async (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       const pace = this.every;
@@ -144,15 +151,24 @@ export class Device extends Side {
       if (await this.#files()) this.flush();
     };
     ws.onerror = () => {};
-    ws.onclose = (e) => {
+    ws.onclose = async (e) => {
       if (this.#ws !== ws) return;
       this.#ws = null; clearTimeout(this.#timer); clearTimeout(this.#watch);
       if (this.#stopped) return;
+      // A line that does not open says nothing of why. After three in a row, ask once in plain HTTP: if it is Cloudflare
+      // that answers (see "before"), the line is left alone for an hour.
+      let why = null; this.#shut = opened ? 0 : this.#shut + 1;
+      if (this.#shut >= 3) {
+        const r = await this.#fetch(this.#address.replace(/^ws/, 'http'), { headers: { 'User-Agent': NAME }, signal: AbortSignal.timeout(PATIENCE * 1000) }).catch(() => null);
+        why = r && before(r.status, await r.json().catch(() => ({})));
+        if (this.#stopped || this.#ws) return;
+        if (why) this.log(why);
+      }
       // 4000: the hub keeps one line for a key, the newest, and another came. If that is a second device with the same
       // key, to come back at once would cut that one off in turn, and so on for ever: stay away a minute, and twice as
       // long each time. A line that held for an hour before it was taken begins anew.
       if (e.code === 4000) { this.#taken = now() - this.#since > 3600 ? 60 : Math.min(this.#taken * 2 || 60, 3600); this.#wait = this.#taken; this.log('another line came with this key'); }
-      const wait = this.#wait * (0.5 + Math.random()); // later each time, and never all devices at the same moment
+      const wait = why ? 3600 * (1 + Math.random() / 5) : this.#wait * (0.5 + Math.random()); // later each time, and never all devices at the same moment
       this.#wait = Math.min(this.#wait * 2, 300);
       this.log('line dropped', e.code, 'back in', Math.round(wait), 's');
       this.#timer = setTimeout(() => this.#connect(), wait * 1000);
@@ -174,9 +190,9 @@ export class Device extends Side {
     this.#busy = true; let next = this.every;
     if (pace) await this.#measureAll();
     try {
-      const r = await this.#fetch(this.#address, { method: 'POST', body: this.#compose(), signal: AbortSignal.timeout(PATIENCE * 1000) });
+      const r = await this.#fetch(this.#address, { method: 'POST', headers: { 'User-Agent': NAME }, body: this.#compose(), signal: AbortSignal.timeout(PATIENCE * 1000) });
       if (r.ok) next = [await this.#heard(await r.json()), await this.#files()].some(Boolean) ? 0 : this.every; // "done" is told without waiting for the pace
-      else { const told = await r.json().catch(() => ({})); next = Math.max(this.every, Number(told.retry) || (r.status === 503 ? 3600 : 0)); this.log(r.status === 503 ? 'the day is used up' : 'refused', r.status, 'back in', next, 's'); }
+      else { const told = await r.json().catch(() => ({})), why = before(r.status, told); next = Math.max(this.every, Number(told.retry) || (r.status === 503 || why ? 3600 : 0)); this.log(why ?? (r.status === 503 ? 'the day is used up' : 'refused'), r.status, 'back in', next, 's'); }
     } catch (e) { this.log('no answer', e.cause?.code ?? e.message); this.again(); }
     this.#busy = false;
     if (!this.#stopped) this.#timer = setTimeout(() => this.#visit(next > 0), next * 1000);

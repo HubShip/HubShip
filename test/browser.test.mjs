@@ -8,7 +8,7 @@ import { CODE, DOOR, install, stopAll } from './local.mjs';
 
 const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const skip = CHROME ? false : 'no Chrome on this machine';
-const PORT = 8851, base = `http://localhost:${PORT}/${DOOR}/`;
+const PORT = 8851, HEAD = process.env.HUBSHIP_HEAD ? `/${process.env.HUBSHIP_HEAD}` : '', root = `http://localhost:${PORT}${HEAD}`, base = `${root}/${DOOR}/`; // HEAD: a trial, every path under one word (local.mjs)
 let browser, page, errors = [], asked = [], yes = true; // asked: what the page asked in a window of its own; yes: the answer
 
 /** A page in a browser of its own, with an authenticator. */
@@ -37,7 +37,7 @@ const box = (title, p = page) => p.locator('section').filter({ has: p.getByRole(
 const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
 const fill = (where, label, value) => where.getByLabel(label, { exact: true }).fill(value);
 const choose = (where, label, option) => where.getByRole('combobox', { name: label, exact: true }).selectOption(option);
-const post = async (key, body) => (await fetch(`http://localhost:${PORT}/${key}`, { method: 'POST', body: JSON.stringify(body) })).json();
+const post = async (key, body) => (await fetch(`${root}/${key}`, { method: 'POST', body: JSON.stringify(body) })).json();
 /** Each goes on from the one before: when one fails, the rest would only wait in vain. */
 let failed = false;
 const step = (name, run) => test(name, { skip }, async (t) => { if (failed) return t.skip('an earlier one failed'); try { await run(); } catch (e) { failed = true; await page?.screenshot({ path: process.env.SHOT }).catch(() => {}); throw e; } });
@@ -48,7 +48,7 @@ async function added(name, tags = '') {
   await fill(box('端末を足す'), '名前', name); await fill(box('端末を足す'), 'まとまり（タグ。カンマで区切る）', tags);
   await press(box('端末を足す'), '端末を足す');
   await box('端末').getByRole('link', { name }).waitFor();
-  const key = /^ws:\/\/localhost:\d+\/([\w.-]+)$/.exec(await page.locator('.once pre').first().innerText())?.[1];
+  const key = new RegExp(`^ws://localhost:\\d+${HEAD}/([\\w.-]+)$`).exec(await page.locator('.once pre').first().innerText())?.[1];
   assert.ok(key); return key;
 }
 
@@ -165,7 +165,7 @@ step('a file is put here and given to all; who has it is seen by its name', asyn
   await files.getByRole('link', { name: '冬の絵.png' }).waitFor(); assert.equal(await files.getByLabel('何として').inputValue(), 'image');
   await press(files, '配る'); await page.getByText('埋めてください: 相手').waitFor();
   await choose(page, '相手', 'all'); await press(files, '配る'); await page.getByText('できました。 2 台').waitFor();
-  const { image } = (await post(fan, {})).desired; assert.equal(await (await fetch(`http://localhost:${PORT}/${fan}/${image}`)).text(), 'a picture');
+  const { image } = (await post(fan, {})).desired; assert.equal(await (await fetch(`${root}/${fan}/${image}`)).text(), 'a picture');
   await post(fan, { state: { image } }); await choose(page, '相手', 'all'); await page.getByText('image: \u2014 \u2192 冬の絵.png').waitFor();
   assert.equal(await files.getByRole('button', { name: '消す' }).count(), 0, 'it stays as long as somebody should have it');
   const [down] = await Promise.all([page.waitForEvent('download'), files.getByRole('link', { name: '冬の絵.png' }).click()]); assert.equal(down.suggestedFilename(), '冬の絵.png');

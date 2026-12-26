@@ -190,6 +190,18 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     assert.deepEqual([await cost(two, { temp: 2, hum: 51 }), await cost(two, { temp: 3, hum: 52 })], [3, 3], 'two hours, and the device (it was 5)');
     const set = (await p.get(`devices/${one.id}`)).dataset; assert.deepEqual((await read(p, set, 'temp')).points.map((x) => x[1]), [1, 2, 3], 'and what is read is what it was');
   });
+  it('rows: a program that only reads does not write a row at every request; a small allowance is still counted one by one', async () => {
+    // Every request with an app's key wrote a row, so reading used up the rows of the day. Now the count is written at
+    // every 50th part of the allowance, when a minute has gone by, and when the allowance is reached.
+    const p = await open(); await p.device('lamp'); const reader = await p.put('apps', { name: 'reader' }), button = await p.put('apps', { name: 'button', perDay: 3 });
+    const ask = (k) => fetch(`${base}/${k}/devices`).then((r) => r.status), used = async (id) => (await p.get('apps')).apps.find((a) => a.id === id).usedToday;
+    assert.equal(await ask(reader.key), 200); const before = await p.rows();
+    for (let i = 0; i < 100; i++) assert.equal(await ask(reader.key), 200);
+    const cost = await p.rows() - before; console.log(`      100 requests that read: ${cost} rows written (it was 100 and more)`);
+    assert.ok(cost <= 12, `few rows: ${cost}`); assert.equal(await used(reader.id), 101, 'while it is awake, every request is counted');
+    await p.skip(2); const quiet = await p.rows(); assert.equal(await ask(reader.key), 200); assert.ok(await p.rows() - quiet >= 1, 'after a minute the count is written, whatever it is');
+    assert.deepEqual([await ask(button.key), await ask(button.key), await ask(button.key), await ask(button.key)], [200, 200, 200, 429], 'three a day is three');
+  });
   it('a value is shown with a label and a unit; the name stays what the device says', async () => {
     const p = await open(), d = await p.device('north shelf'), set = (await p.get(`devices/${d.id}`)).dataset; await post(d.key, { now: { temp: 21.5, hum: 40 } });
     for (const bad of [{ temp: 'degrees' }, { temp: { label: 'T', colour: 'red' } }, { temp: { unit: 'x'.repeat(13) } }, { 'not a name': { unit: 'm' } }, ['temp']]) assert.equal((await p.ask('POST', `datasets/${set}`, { shown: bad })).status, 400, JSON.stringify(bad));

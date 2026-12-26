@@ -80,6 +80,9 @@ Durable Object は、名前1つにつき1つ。**何を1つの名前にするか
 - **全体で1つの Object は、一覧と、人と、設定だけを持つ。** 値や、端末との線は、持たせない。
 - **1つの Object の上限から、逆算する。** [大きさは、表では 10 GB、同じページの問答では、無料は 1 GB](https://developers.cloudflare.com/durable-objects/platform/limits/)と、書き方が食い違っている。小さいほうで考える。1秒に1,000件ほどが目安。当たりそうなら、まとまりを分けられる形にしておく。
 - **Object は、作られた所から動かない。** はじめに呼ばれた所の近くにできる。使う人から遠い所でできないように、はじめの1回は、使う人のブラウザーからの操作で作る。[地域を決めて置く](https://developers.cloudflare.com/durable-objects/reference/data-location/)こともできる（EU の中だけ、など）。
+  - 口は、2つある。**「この地域の近くに」という頼み**（`locationHint`）は、はじめの1回の呼び出しに付けるだけ。あとの呼び出しは、変えなくてよい。**「この範囲の中だけ」という決まり**（`jurisdiction`）は、呼ぶたびに、同じ決まりを付けて名指しする（付けないと、同じ名前でも、別の Object になる）。なので、どの Object が決まりつきかを、名前か鍵から分かるようにしておく。
+  - 無料のアカウントで、どちらも動いた（[確かめ 32](../research/check-32-where-a-place-lives.ja.md)）。頼みは、頼みどおりにならないことがある（南アメリカ、アフリカ、中東は、別の大陸にできた）。知らない地域の名前は、アカウントの上では断られ、手元では通る。**受け取る側で、名前を先に見る。**
+  - 手元（`wrangler dev`）では、どちらも確かめられない。決まりのほうは、手元では、断られる。
 
 ## 5. 無料の枠から、逆算する
 
@@ -136,7 +139,7 @@ Object は、[用がなくなって10秒ほどで、眠る](https://developers.c
 |---|---|---|
 | メモリ | 下の2つから、作り直せるものだけ | 眠るたび、作り直されるたび |
 | 線の控え（attachment） | その線の相手のこと。まだ行に書いていない値。[16,384 バイトまで](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) | 線が切れたとき |
-| 行（SQLite） | 変わったこと、全部 | なくならない。[30日前までの、どの時点にも戻せる](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) |
+| 行（SQLite） | 変わったこと、全部 | なくならない。[30日前までの、どの時点にも戻せる](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)。**戻す先は、時刻でなく、前もってもらっておいた「時点の名前」で言うのが確か。** 時刻で頼むと、数分の単位でずれた（[確かめ 33](../research/check-33-core-back-on-account.ja.md)）。戻すと、Object は、頼まれたことも忘れるので、「戻す直前の名前」は、別の Object に控える。手元では、動かない |
 
 **基準。**
 

@@ -10,7 +10,7 @@ const tell = (of, name) => ({ name, when: { of, event: 'press' }, steps: [{ noti
 const press = (key) => fetch(`${a.base}/${key}`, { method: 'POST', body: JSON.stringify({ events: [{ type: 'press' }] }) });
 const at = (ns, path) => `namespaces/${ns}/${path}`;
 /** A page that stays open. */
-const live = (cookie, ns, origin = a.base) => new Promise((ok) => { const ws = new WebSocket(`${a.ws}/${DOOR}/api/namespaces/${ns}/live`, { headers: { Cookie: cookie, Origin: origin } }), l = { got: [], closed: null, ws }; ws.on('message', (m) => l.got.push(JSON.parse(m))); ws.on('close', (c) => { l.closed = c; }); ws.on('open', () => ok(l)); ws.on('error', () => ok(null)); });
+const live = (cookie, ns, origin = a.origin) => new Promise((ok) => { const ws = new WebSocket(`${a.ws}/${DOOR}/api/namespaces/${ns}/live`, { headers: { Cookie: cookie, Origin: origin } }), l = { got: [], closed: null, ws }; ws.on('message', (m) => l.got.push(JSON.parse(m))); ws.on('close', (c) => { l.closed = c; }); ws.on('open', () => ok(l)); ws.on('error', () => ok(null)); });
 
 before(async () => {
   a = await install(8901); await a.owner();
@@ -32,8 +32,8 @@ test('an invited person comes in with a passkey of their own, once per invitatio
   person = made.id; guest = a.browser(); guestKey = passkey(a.host);
   assert.equal((await guest.call('passkey/start', { code: 'x'.repeat(43) })).status, 401);
   const options = (await guest.call('passkey/start', { code: made.code })).data; assert.deepEqual(options.excludeCredentials ?? [], [], "the owner's passkeys are not named to them");
-  assert.equal((await guest.call('passkey/finish', { code: made.code, ...guestKey.create(options, a.base) })).status, 200); assert.equal((await a.browser().call('passkey/start', { code: made.code })).status, 401, 'the invitation is spent');
-  const r = await guest.call('signin/finish', guestKey.get((await guest.call('signin/start', {})).data, a.base)); assert.equal(r.status, 200); cookies = r.headers.get('Set-Cookie').split(';')[0];
+  assert.equal((await guest.call('passkey/finish', { code: made.code, ...guestKey.create(options, a.origin) })).status, 200); assert.equal((await a.browser().call('passkey/start', { code: made.code })).status, 401, 'the invitation is spent');
+  const r = await guest.call('signin/finish', guestKey.get((await guest.call('signin/start', {})).data, a.origin)); assert.equal(r.status, 200); cookies = r.headers.get('Set-Cookie').split(';')[0];
   const state = (await guest.call('state')).data;
   assert.deepEqual([state.guest, state.name, state.namespaces.map((n) => [n.name, n.can]), state.passkeys.length], [true, 'Kai', [['Living room', 'edit']], 1]); assert.ok(!('settings' in state) && !('log' in state));
   assert.deepEqual((await a.call('people')).data.people.map((p) => [p.name, p.reach, p.passkeys, p.invited]), [['Kai', { [room]: 'edit' }, 1, false]]); assert.equal((await a.call('state')).data.passkeys.length, 1, "the owner's list holds only the owner's");
@@ -80,7 +80,7 @@ test('how much they may do: only look, use, change; it holds at once; removed, t
   assert.deepEqual(Object.keys(await (await visit({ state: { here: true } })).json()).sort(), ['desired', 'every', 'time']); assert.deepEqual((await a.call(at(shed, `devices/${there.data.id}`))).data.state, { here: true });
   assert.equal(await (await fetch(`${a.base}/${cart.key}/${file.id}`)).text(), 'hello'); assert.equal((await a.call(at(room, `devices/${cart.id}`))).status, 404);
   const ws = new WebSocket(`${a.ws}/${cart.key}`); assert.ok(await new Promise((ok) => { ws.on('message', (m) => ok('time' in JSON.parse(m))); ws.on('error', () => ok(false)); }), 'the open line too'); ws.close();
-  await a.call(`people/${person}/remove`, {}); assert.equal((await guest.call(at(room, 'devices'))).status, 401); assert.equal((await guest.call('signin/finish', guestKey.get((await guest.call('signin/start', {})).data, a.base))).status, 401);
+  await a.call(`people/${person}/remove`, {}); assert.equal((await guest.call(at(room, 'devices'))).status, 401); assert.equal((await guest.call('signin/finish', guestKey.get((await guest.call('signin/start', {})).data, a.origin))).status, 401);
 });
 test('one Namespace goes out by itself, comes in as a new one, and is removed with everything in it', async () => {
   await fetch(`${a.base}/${old.key}`, { method: 'POST', body: JSON.stringify({ now: { temp: 3 }, state: { v: 1 } }) });

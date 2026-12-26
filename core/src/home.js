@@ -57,6 +57,7 @@ const EXPORTED = ['settings', 'log', 'namespaces', 'hosts', 'people', 'members']
 // A subscription names the address to send to. Only the known push services are taken, so that nobody can make
 // this place send requests to an address of their choosing.
 const PUSH_SERVICES = [/^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /\.push\.apple\.com$/];
+const NEAR = ['wnam', 'enam', 'sam', 'weur', 'eeur', 'apac', 'oc', 'afr', 'me']; // the parts of the world Cloudflare takes as a wish for where an Object lives
 const LABEL = /^[^\u0000-\u001f]{1,60}$/, PLACE = /^(main|n[\w-]{11})$/;
 const LEVELS = ['see', 'use', 'edit'];
 const SETTINGS = { approved: /^\d+\.\d+\.\d+$/, autoSecurity: /^(on|off)$/ };
@@ -374,8 +375,13 @@ export class Home extends DurableObject {
       if (route === 'POST namespaces') {
         if (!LABEL.test(body?.name ?? '')) return no(400, 'a Namespace needs a name');
         if (this.#one('SELECT count(*) AS n FROM namespaces').n >= 50) return no(409, 'too many Namespaces');
+        // A trial: a place may be asked to live near some part of the world. An Object comes to live near whoever
+        // reaches it first, and stays; so the wish goes along with the very first call, and with no later one. It is a
+        // wish: Cloudflare puts it as near as it has room (check 32: asked for South America, it came to North America).
+        if (body.near !== undefined && !NEAR.includes(body.near)) return no(400, `near is one of ${NEAR.join(', ')}`);
         const id = newId('n');
         this.sql.exec('INSERT INTO namespaces (id, name, created) VALUES (?, ?, ?)', id, body.name, Date.now());
+        if (body.near !== undefined) await this.env.PLACE.get(this.env.PLACE.idFromName(id), { locationHint: body.near }).api({ id: 'owner', kind: 'owner' }, 'POST', 'settings', { near: body.near });
         if (body.zone !== undefined) await this.#place(id).api({ id: 'owner', kind: 'owner' }, 'POST', 'settings', { zone: body.zone });
         this.#log('namespace added', { id });
         return answer(200, { id });
@@ -449,7 +455,7 @@ export class Home extends DurableObject {
     if (!can) return no(404, 'no such Namespace'); // not theirs: the same as not there
     // Whether they may do it is asked before whether it is there, so a refusal tells nothing about what exists.
     if (can !== 'owner') {
-      if (['POST ', 'GET export', 'POST remove'].includes(route)) return no(403, 'only the owner does this');
+      if (['POST ', 'GET export', 'POST remove', 'GET moment', 'POST back'].includes(route)) return no(403, 'only the owner does this');
       if (!atLeast(can, levelOf(method, rest))) return no(403, levelOf(method, rest) === 'owner' ? 'only the owner does this' : can === 'use' ? 'you may use what is here, not change it' : 'you may only look');
     }
     const place = this.#place(ns);
@@ -459,6 +465,19 @@ export class Home extends DurableObject {
       return answer(200, { ok: true });
     }
     if (route === 'GET export') return answer(200, null, { download: this.#export(ns) });
+    // A trial (check 30): a place as it was at a moment before. Cloudflare keeps thirty days of every Object, so this
+    // needs no export taken beforehand. All that came into the place since is gone; what is kept here (its name, who
+    // may reach it) is not touched. The answer names the moment just before, so that going back can itself be undone:
+    // it is written here, since the place forgets that it was ever asked.
+    if (route === 'GET moment') { try { return answer(200, { moment: await place.moment(), time: Math.floor(Date.now() / 1000) }); } catch (e) { return no(501, e.message); } }
+    if (route === 'POST back') {
+      const ago = body?.ago, moment = body?.moment;
+      if (!(moment === undefined ? Number.isInteger(ago) && ago >= 1 && ago <= 30 * 86400 : typeof moment === 'string' && /^[0-9a-f-]{20,200}$/.test(moment))) return no(400, 'back: ago (seconds, up to thirty days), or moment (a name that "moment" gave)');
+      let undo; try { undo = await place.back(moment ?? null, ago ?? null); } catch (e) { return no(/not implement/i.test(e.message) ? 501 : 409, e.message); }
+      try { await place.end(); } catch { /* it ends here: that is how it goes back */ }
+      this.#log('place put back', { id: ns, ...(moment === undefined ? { ago } : {}), undo });
+      return answer(200, { undo });
+    }
     if (inside.length === 3 && inside[0] === 'devices' && inside[2] === 'move' && method === 'POST') { // to another place, with the key it has: it has to be theirs to change, too
       const to = String(body?.to ?? ''), id = inside[1], by = person ?? 'owner', named = (n) => this.#one('SELECT name FROM namespaces WHERE id = ?', n)?.name;
       if (to === ns || !reach.has(to) || !atLeast(reach.get(to), 'edit')) return no(404, 'no such Namespace');

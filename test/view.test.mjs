@@ -11,13 +11,13 @@ const WebSocket = createRequire(import.meta.url)('ws');
 
 const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const skip = CHROME ? false : 'no Chrome on this machine';
-const PORT = 8853, base = `http://localhost:${PORT}/${DOOR}/`;
+const PORT = 8853, HEAD = process.env.HUBSHIP_HEAD ? `/${process.env.HUBSHIP_HEAD}` : '', root = `http://localhost:${PORT}${HEAD}`, base = `${root}/${DOOR}/`; // HEAD: a trial, every path under one word (local.mjs)
 let a, north, south, sets, shed, invitation, cookie, browser, page, cdp, errors = [], net = [];
 
-const post = async (key, body) => (await fetch(`http://localhost:${PORT}/${key}`, { method: 'POST', body: JSON.stringify(body) })).json();
+const post = async (key, body) => (await fetch(`${root}/${key}`, { method: 'POST', body: JSON.stringify(body) })).json();
 const get = (path) => fetch(`${a.base}/${DOOR}/${path}`, { redirect: 'manual' });
 /** A page that stays open, and what it asks over its connection. */
-const live = (cookie_, ns) => new Promise((ok) => { const ws = new WebSocket(`${a.ws}/${DOOR}/api/namespaces/${ns}/live`, { headers: { Cookie: cookie_, Origin: a.base } }), l = { got: [], ws }; ws.on('message', (m) => l.got.push(JSON.parse(m))); ws.on('open', () => ok(l)); ws.on('error', () => ok(null)); });
+const live = (cookie_, ns) => new Promise((ok) => { const ws = new WebSocket(`${a.ws}/${DOOR}/api/namespaces/${ns}/live`, { headers: { Cookie: cookie_, Origin: a.origin } }), l = { got: [], ws }; ws.on('message', (m) => l.got.push(JSON.parse(m))); ws.on('open', () => ok(l)); ws.on('error', () => ok(null)); });
 const ask = async (l, m) => { l.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); await until(() => l.got.some((x) => x.id === m.id), 5); return l.got.find((x) => x.id === m.id); };
 const set = (name) => sets.find((s) => s.name === name).id;
 
@@ -30,14 +30,14 @@ before(async () => {
   sets = (await a.call('namespaces/main/datasets')).data.datasets;
   shed = (await a.call('namespaces', { name: 'Shed' })).data.id; await a.call(`namespaces/${shed}/devices`, { name: 'elsewhere' });
   invitation = (await a.call('people', { name: 'Mio', reach: { main: 'see' } })).data.code;
-  const again = a.browser(); cookie = (await again.call('signin/finish', key.get((await again.call('signin/start', {})).data, a.base))).headers.get('Set-Cookie').split(';')[0]; // the owner, in a second browser: to have the cookie at hand
+  const again = a.browser(); cookie = (await again.call('signin/finish', key.get((await again.call('signin/start', {})).data, a.origin))).headers.get('Set-Cookie').split(';')[0]; // the owner, in a second browser: to have the cookie at hand
   if (skip) return;
   browser = await chromium.launch({ executablePath: CHROME, headless: true });
 });
 after(async () => { await browser?.close(); stopAll(); });
 
 test('the page is a page of its own behind the door, and what does not change may be kept by the browser', async () => {
-  const to = await get('view'); assert.equal(to.status, 302); assert.equal(to.headers.get('Location'), `/${DOOR}/view/`);
+  const to = await get('view'); assert.equal(to.status, 302); assert.equal(to.headers.get('Location'), `${HEAD}/${DOOR}/view/`);
   const html = await get('view/'); assert.equal(html.status, 200); assert.match(html.headers.get('Content-Type'), /^text\/html/); assert.match(html.headers.get('Content-Security-Policy'), /default-src 'none'/); assert.equal(html.headers.get('Cache-Control'), 'no-store');
   const text = await html.text(), [, js] = /<script src="(view\.js\?v=\w+)">/.exec(text), [, css] = /href="\.\.\/(app\.css\?v=\w+)"/.exec(text);
   const script = await get(`view/${js}`); assert.equal(script.status, 200); assert.match(script.headers.get('Cache-Control'), /^private, .*immutable$/); const code = await script.text(); assert.doesNotThrow(() => new Function(code));

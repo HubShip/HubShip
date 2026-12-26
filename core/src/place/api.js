@@ -60,8 +60,9 @@ async function route(p, who, method, [top, id, what], b, q) {
 
   const there = (set) => { const lost = p.files.lost(set); if (lost) no(400, `there is no file ${lost}`); }; // a value that names a file
 
-  if (at === 'GET ') return { id: p.id, zone: p.zone, where: p.spot, time: Math.floor(p.now()), clock: clock(p.zone, p.now()), devices: p.devices.size, silent: [...p.devices.values()].filter((d) => d.online === 0).length, tags: [...new Set([...p.devices.values()].flatMap((d) => d.tags))].sort(), bytes: p.sql.databaseSize };
+  if (at === 'GET ') return { id: p.id, zone: p.zone, where: p.spot, near: p.about('near') ?? null, time: Math.floor(p.now()), clock: clock(p.zone, p.now()), devices: p.devices.size, silent: [...p.devices.values()].filter((d) => d.online === 0).length, tags: [...new Set([...p.devices.values()].flatMap((d) => d.tags))].sort(), bytes: p.sql.databaseSize };
   if (at === 'POST settings') {
+    if (b.near !== undefined) { if (p.about('near') || !/^[a-z]{2,5}$/.test(b.near)) no(400, 'where a place lives is said once, when it is made'); p.about('near', b.near); if (b.zone === undefined && b.where === undefined) return; }
     if (b.zone === undefined && b.where === undefined || b.zone !== undefined && !zoneOk(b.zone)) no(400, 'a zone is like Asia/Tokyo');
     if (b.where !== undefined && !spotOk(b.where)) no(400, 'where is [north, east] in degrees, like [35.68, 139.77]');
     if (b.zone !== undefined) p.about('zone', b.zone);

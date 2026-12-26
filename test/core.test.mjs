@@ -49,7 +49,7 @@ test('the set-up code makes the first passkey, once', async () => {
   assert.equal(options.rp.id, a.host);
   const elsewhere = await a.call('passkey/finish', { code: CODE, ...key.create(options, 'https://example.com') });
   assert.equal(elsewhere.status, 400);
-  const made = await a.call('passkey/finish', { code: CODE, ...key.create(options, a.base) });
+  const made = await a.call('passkey/finish', { code: CODE, ...key.create(options, a.origin) });
   assert.deepEqual([made.status, made.data], [200, { ok: true }]);
   assert.equal((await a.call('passkey/start', { code: CODE })).status, 401, 'the code is spent');
   assert.equal((await a.call('state')).data.hasPasskey, true);
@@ -58,14 +58,14 @@ test('the set-up code makes the first passkey, once', async () => {
 test('signing in needs the passkey, this address, and a fresh challenge', async () => {
   const stranger = passkey(a.host);
   let o = (await a.call('signin/start', {})).data;
-  assert.equal((await a.call('signin/finish', stranger.get(o, a.base))).status, 401, 'a key that is not here');
-  assert.equal((await a.call('signin/finish', { ...stranger.get(o, a.base), id: key.id })).status, 401, 'another key under the right id');
+  assert.equal((await a.call('signin/finish', stranger.get(o, a.origin))).status, 401, 'a key that is not here');
+  assert.equal((await a.call('signin/finish', { ...stranger.get(o, a.origin), id: key.id })).status, 401, 'another key under the right id');
   assert.equal((await a.call('signin/finish', key.get(o, 'https://example.com'))).status, 401, 'signed on another address');
-  assert.equal((await a.call('signin/finish', key.get(o, a.base, { flags: 0x01 }))).status, 401, 'the person was not checked');
-  assert.equal((await a.call('signin/finish', passkey('example.com').get(o, a.base))).status, 401);
-  assert.equal((await a.call('signin/finish', key.get(o, a.base), { origin: 'https://example.com' })).status, 403, 'sent from another site');
+  assert.equal((await a.call('signin/finish', key.get(o, a.origin, { flags: 0x01 }))).status, 401, 'the person was not checked');
+  assert.equal((await a.call('signin/finish', passkey('example.com').get(o, a.origin))).status, 401);
+  assert.equal((await a.call('signin/finish', key.get(o, a.origin), { origin: 'https://example.com' })).status, 403, 'sent from another site');
 
-  const good = key.get(o, a.base, { bump: 1 });
+  const good = key.get(o, a.origin, { bump: 1 });
   const r = await a.call('signin/finish', good);
   assert.equal(r.status, 200);
   assert.match(r.headers.get('Set-Cookie'), /^__Host-s=[\w-]+; Path=\/; Max-Age=\d+; Secure; HttpOnly; SameSite=Strict$/);
@@ -76,16 +76,16 @@ test('signing in needs the passkey, this address, and a fresh challenge', async 
   a.forget();
   assert.equal((await a.call('signin/finish', good)).status, 401, 'the same answer a second time');
   o = (await a.call('signin/start', {})).data;
-  assert.equal((await a.call('signin/finish', key.get(o, a.base))).status, 401, 'a counter that did not go up');
+  assert.equal((await a.call('signin/finish', key.get(o, a.origin))).status, 401, 'a counter that did not go up');
   o = (await a.call('signin/start', {})).data;
-  assert.equal((await a.call('signin/finish', key.get(o, a.base, { bump: 1 }))).status, 200);
+  assert.equal((await a.call('signin/finish', key.get(o, a.origin, { bump: 1 }))).status, 200);
 });
 
 test('the owner can add a second passkey, and the last one stays', async () => {
   const second = passkey(a.host);
   const o = (await a.call('passkey/start', {})).data;
   assert.deepEqual(o.excludeCredentials.map((c) => c.id), [key.id]);
-  assert.equal((await a.call('passkey/finish', second.create(o, a.base))).status, 200);
+  assert.equal((await a.call('passkey/finish', second.create(o, a.origin))).status, 200);
   assert.equal((await a.call('passkey/remove', { id: second.id })).status, 200);
   assert.equal((await a.call('passkey/remove', { id: key.id })).status, 409);
 });
@@ -109,8 +109,8 @@ test('everything goes out, and back into a newly installed place', async () => {
 
   const b = await install(8812);
   const key2 = passkey(b.host);
-  await b.call('passkey/finish', { code: CODE, ...key2.create((await b.call('passkey/start', { code: CODE })).data, b.base) });
-  assert.equal((await b.call('signin/finish', key2.get((await b.call('signin/start', {})).data, b.base))).status, 200);
+  await b.call('passkey/finish', { code: CODE, ...key2.create((await b.call('passkey/start', { code: CODE })).data, b.origin) });
+  assert.equal((await b.call('signin/finish', key2.get((await b.call('signin/start', {})).data, b.origin))).status, 200);
   assert.equal((await b.call('import', out.data.split('\n').slice(0, -2).join('\n'), { raw: true })).status, 400, 'cut short');
   assert.equal((await b.call('import', out.data.split('\n').filter((l) => !l.includes('"table":"device"')).join('\n'), { raw: true })).status, 400, 'a row is missing');
   assert.equal((await b.call('import', 'nonsense', { raw: true })).status, 400);
@@ -151,6 +151,23 @@ test('the owner sees what is new, from a list that must be signed', async () => 
   assert.deepEqual((await a.call('updates')).data, { known: false, why: 'the list of releases is not signed by a trusted key' });
   shelve([{ version: '0.1.0', kind: 'feature' }], distributor.privatePem, { now: Date.now() - 60 * 86_400_000 });
   assert.deepEqual((await a.call('updates')).data, { known: false, why: 'the list of releases has expired' });
+});
+
+test('a trial: a place is asked to live near a part of the world, once, when it is made', async () => {
+  // On this machine the wish is taken and nothing comes of it; on an account it does (check 32).
+  assert.equal((await a.call('namespaces', { name: 'Far', near: 'moon' })).status, 400, 'Cloudflare would throw at a part of the world it does not know');
+  const far = (await a.call('namespaces', { name: 'Far', near: 'weur', zone: 'Europe/Paris' })).data.id, seen = (await a.call(`namespaces/${far}`)).data;
+  assert.deepEqual([seen.near, seen.zone], ['weur', 'Europe/Paris']);
+  assert.equal((await a.call(`namespaces/${far}/settings`, { near: 'apac' })).status, 400, 'it does not move: said once');
+  assert.equal((await a.call('namespaces/main')).data.near, null);
+});
+
+test('a trial: a place as it was at a moment before is asked for; on this machine there is no such thing, and it says so', async () => {
+  // The storage of this machine keeps no moments before. On an account it works (check 30, and check 33 with this very code).
+  assert.equal((await a.call('namespaces/main/back', { ago: 0 })).status, 400); assert.equal((await a.call('namespaces/main/back', { moment: 'not a name' })).status, 400);
+  const back = await a.call('namespaces/main/back', { ago: 60 }), moment = await a.call('namespaces/main/moment');
+  assert.deepEqual([back.status, moment.status], [501, 200], JSON.stringify([back.data, moment.data])); assert.match(back.data.error, /not implement/); assert.match(moment.data.moment, /^[0-]+$/, 'the name of now is nothing but zeros here');
+  assert.equal((await a.call('namespaces/main')).status, 200, 'and the place is as it was');
 });
 
 test('signing out ends it', async () => {

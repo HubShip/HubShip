@@ -35,7 +35,22 @@ const file = (body, type, keep = false) => new Response(body, { headers: { 'Cont
 const isHash = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 
 export default {
+  // A trial (check 31): HEAD. With it, every path of the product begins with the same word, /<HEAD>/…, and the Worker
+  // is deployed with a few still files and told to run only for paths under that word (run_worker_first), while a path
+  // with no file is answered by the still "not found" page (not_found_handling). A request to a made-up path then
+  // never starts the Worker, which matters on a paid plan, where every start is paid for, refused or not. Under the
+  // word, what is refused gets that same still page, so that the two "not found" look alike.
   async fetch(request, env) {
+    if (!env.HEAD) return answer(request, env, new URL(request.url).pathname, '');
+    const url = new URL(request.url), head = `/${env.HEAD}`;
+    const r = url.pathname.startsWith(`${head}/`) ? await answer(request, env, url.pathname.slice(head.length), head) : nothing();
+    return r.status === 404 && env.ASSETS && r.headers.get('Content-Type')?.startsWith('text/plain') ? env.ASSETS.fetch(new Request(new URL('/not-here', url))) : r;
+  },
+};
+
+/** pathname: the path without the head; head: what stands before it ('' when there is none). */
+async function answer(request, env, pathname, head) {
+  {
     try {
       const url = new URL(request.url);
       // Plain HTTP reaches a Worker as it is; whatever was in it has already crossed the network in the clear.
@@ -44,7 +59,7 @@ export default {
       // Installed without doors of its own: closed to everyone.
       if (!isHash(env.DOOR_HASH) || !isHash(env.UPDATER_HASH)) return nothing();
 
-      const [, first, ...rest] = url.pathname.split('/');
+      const [, first, ...rest] = pathname.split('/');
       // An app's key with nothing after it means the place itself, like the same with a slash after it.
       if (first?.includes('.')) return rest.length || /^[^.]+\.a/.test(first) ? await program(request, env, first, rest.join('/'), Object.fromEntries(url.searchParams), nothing) : await road(request, env, first, nothing);
       if (!/^[A-Za-z0-9_-]{32,128}$/.test(first ?? '')) return nothing();
@@ -59,12 +74,12 @@ export default {
 
       const path = rest.join('/');
       if (request.method === 'GET') {
-        if (!rest.length) return new Response(null, { status: 302, headers: { Location: `/${first}/`, ...GUARD } }); // the page finds its files next to it
+        if (!rest.length) return new Response(null, { status: 302, headers: { Location: `${head}/${first}/`, ...GUARD } }); // the page finds its files next to it
         if (path === '') return file(PAGE, 'text/html; charset=utf-8');
         if (path === 'app.js') return file(APP_JS, 'text/javascript; charset=utf-8');
         if (path === 'app.css') return file(APP_CSS, 'text/css; charset=utf-8', url.searchParams.get('v') === MARKS.css);
         // The page for looking at values: a page of its own, behind the same door and the same passkey.
-        if (path === 'view') return new Response(null, { status: 302, headers: { Location: `/${first}/view/`, ...GUARD } });
+        if (path === 'view') return new Response(null, { status: 302, headers: { Location: `${head}/${first}/view/`, ...GUARD } });
         if (path === 'view/') return file(VIEW_PAGE, 'text/html; charset=utf-8');
         if (path === 'view/view.js') return file(VIEW_JS, 'text/javascript; charset=utf-8', url.searchParams.get('v') === MARKS.view);
         if (path === 'sw.js') return file(SW_JS, 'text/javascript; charset=utf-8');
@@ -117,5 +132,5 @@ export default {
       }
       return nothing();
     }
-  },
-};
+  }
+}
