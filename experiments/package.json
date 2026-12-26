@@ -79,6 +79,8 @@
     "check:32": "cd 32-where-a-place-lives && node check.mjs account",
     "delete:32": "cd 32-where-a-place-lives && node check.mjs delete",
     "check:33": "cd 33-core-back-on-account && node check.mjs",
+    "check:34": "cd 34-calling-oneself && node check.mjs account",
+    "delete:34": "cd 34-calling-oneself && node check.mjs delete",
     "check:33:lag": "cd 33-core-back-on-account && node check.mjs lag"
   },
   "devDependencies": {
