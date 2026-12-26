@@ -3,6 +3,7 @@
 import { toOk } from './said.js';
 import { WAYS } from './signed.js';
 import { NAME } from './values.js';
+import { calcWrong } from './sum.js';
 
 /** The whole of it, for people who read this and for an AI that writes one (agent.js). */
 export const FORMAT = `when   what lasts (it starts once, and is over once)
@@ -24,7 +25,7 @@ export const FORMAT = `when   what lasts (it starts once, and is over once)
               the header holds the HMAC-SHA256 of the body, made with this Secret; or, for those that sign the time
               with it, { "secret": "NAME", "by": "stripe" | "slack" | "standard" } (see signed.js)
          a phone: { "hook": "automation" | "owntracks", "place": "home", "event": "arrived" }
-steps  { "notify":  { "text": "…" } }
+steps  { "notify":  { "text": "…", "to": ["owner", "p…"] } }      "to" (a trial): only to the phones of these people
        { "desired": { "to": T, "set": {"fan": "on"}, "keep": true } }        "keep": leave the exceptions
        { "command": { "to": T, "name": "open", "args": {…}, "ttl": 60 } }
        { "wait":    { "limit": "10m", "until": {as "when": State, silent, event}, "onEvent": "stop", "onLimit": "continue" } }
@@ -35,6 +36,13 @@ steps  { "notify":  { "text": "…" } }
        { "read":    { "of" | "in", "point": "rain", "over": "1d", "how": "sum", "as": "rain" } }
               what a span of time holds (as in "when"; up to 7 days) is put with the answers: {{answer.rain}} in a
               text or in the body of a call, { "check": { "answer": "rain", "above": 10 } }
+       { "ask":     { "text": "Turn the heating on?", "limit": "30m", "as": "heat", "needs": 1, "to": [people] } }
+              a trial: people are told, and the Workflow waits for an answer (POST flows/<id>/answer). Then the
+              answer is with the others: true ("needs" people said yes), false (one said no), null (the limit passed);
+              { "check": { "answer": "heat", "is": true } }. Only people answer: no program's key does
+       { "calc":    { "as": "left", "is": "200 - answer.made" } }
+              a trial: a number from other numbers, put with the answers. + - * / ( ), numbers, data.KEY, answer.KEY,
+              and min max abs round sqrt exp ln pow. A part that is missing, or a division by zero: nothing (null)
        { "keep":    { "as": one device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {"battery": "answer.batt"} } }
               what came from outside (the Trigger's data, a call's answer) is kept as what that device said
        { "call":    { "url": "https://…", "method": "POST", "headers": {…}, "body": {…}, "keep": {"ok": "result.ok"} } }
@@ -115,6 +123,7 @@ function conditionOk(c, what) {
   if (c.online !== undefined) return typeof c.online === 'boolean' ? null : `${what}: online is true or false`;
   return KEY.test(c.state ?? '') && testOk(c) ? null : `${what}: which part of the State, and exactly one of is, not, above, below`;
 }
+const peopleOk = (to) => to === undefined || (Array.isArray(to) && to.length >= 1 && to.length <= 10 && to.every((x) => x === 'owner' || (typeof x === 'string' && /^p[\w-]{1,40}$/.test(x))));
 function stepsOk(steps, depth, count) {
   if (!Array.isArray(steps)) return 'steps is a list';
   if (depth > 3) return 'branches are nested too deep';
@@ -133,9 +142,14 @@ function stepsOk(steps, depth, count) {
     else if (kind === 'branch') bad = conditionOk(s.if, 'branch') ?? stepsOk(s.then ?? [], depth + 1, count) ?? stepsOk(s.else ?? [], depth + 1, count);
     else if (kind === 'command') bad = ofOk(s.to, true) ? commandOk(s) : 'command: to whom';
     else if (kind === 'desired') bad = ofOk(s.to, true) ? setOk(s.set) : 'desired: to whom';
-    else if (kind === 'notify') { if (typeof s.text !== 'string' || !s.text.trim() || s.text.length > 300) bad = 'notify: a short text'; }
+    else if (kind === 'notify') {
+      if (typeof s.text !== 'string' || !s.text.trim() || s.text.length > 300) bad = 'notify: a short text';
+      else if (!peopleOk(s.to)) bad = 'notify: to is a list of people (their ids, or "owner"), up to 10';
+    }
     else if (kind === 'call') bad = callOk(s);
+    else if (kind === 'ask') bad = typeof s.text === 'string' && s.text.trim() && s.text.length <= 300 && seconds(s.limit) >= 60 && seconds(s.limit) <= WEEKLONG && KEY.test(s.as ?? '') && (s.needs === undefined || (Number.isInteger(s.needs) && s.needs >= 1 && s.needs <= 5)) && peopleOk(s.to) ? null : 'ask: a short text, a limit (a minute to 7 days), as what, and how many have to say yes ("needs": 1 to 5)';
     else if (kind === 'keep') bad = keepOk(s);
+    else if (kind === 'calc') { const wrong = KEY.test(s.as ?? '') ? calcWrong(s.is) : 'as what'; bad = wrong && `calc: ${wrong}`; }
     else if (kind === 'read') bad = NAME.test(s.point ?? '') && whichSet(s, true) && (s.over === 'today' || (seconds(s.over) >= 60 && seconds(s.over) <= WEEKLONG)) && (s.how === undefined || HOWS.includes(s.how)) && KEY.test(s.as ?? '') ? null : 'read: whose value ("of" or "in"), which one, over how long (up to 7 days), how (mean, sum, rise, spread), and as what';
     else bad = `no such part: ${kind}`;
     if (bad) return bad;
@@ -165,6 +179,8 @@ function callOk(s) {
 export function wrongWith(flow) {
   if (!plain(flow)) return 'not a Workflow';
   if (typeof flow.name !== 'string' || !flow.name.trim() || flow.name.length > 60) return 'a Workflow needs a name';
+  // A part with a name that is not known would be kept and never do anything: said now, when it is written (seen with "otherwise" for "after").
+  const odd = Object.keys(flow).find((k) => !['name', 'when', 'steps', 'after'].includes(k)); if (odd !== undefined) return `no such part: ${String(odd).slice(0, 40)} (a Workflow has name, when, steps and after)`;
   const count = { n: 0 }, bad = whenOk(flow.when) ?? stepsOk(flow.steps, 0, count) ?? (flow.after === undefined ? null : stepsOk(flow.after, 0, count));
   return bad ?? (flow.after && !isLasting(flow.when) ? 'after: only for what lasts (a value, a State, a silence)' : null);
 }

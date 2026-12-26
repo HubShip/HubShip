@@ -160,13 +160,13 @@ export class Place extends DurableObject {
     return { time: Math.floor(this.now()), ...this.wanted(d), ...(commands.length ? { commands } : {}), ...(show ? { show } : {}) };
   }
   /** Tells the people of this place. It is kept here first; whether it reached a phone is written down when it is known. */
-  notify(f, text, say) { // say: one of the hub's own sentences (Home.push)
+  notify(f, text, say, to) { // say: one of the hub's own sentences (Home.push). to (a trial): only to the phones of these people; in the place, everyone who may look still sees it
     const [{ id }] = this.run('INSERT INTO notice (at, flow, name, text) VALUES (?, ?, ?, ?) RETURNING id', this.now(), f.id, f.def.name, text.slice(0, 300));
     this.run('DELETE FROM notice WHERE id <= ?', id - NOTICES);
     this.toScreens({ notice: { at: this.now(), flow: f.id, name: f.def.name, text } });
     this.usage.add({ o: 1 });
     this.ctx.waitUntil((async () => {
-      let pushed; try { pushed = await this.env.HOME.getByName('home').push({ ns: this.id, title: f.def.name, text, ...(say ? { say } : {}) }); } catch (e) { pushed = `failed: ${e.message}`; }
+      let pushed; try { pushed = await this.env.HOME.getByName('home').push({ ns: this.id, title: f.def.name, text, ...(say ? { say } : {}), ...(to ? { to } : {}) }); } catch (e) { pushed = `failed: ${e.message}`; }
       this.run('UPDATE notice SET pushed = ? WHERE id = ?', JSON.stringify(pushed ?? null), id);
     })());
   }

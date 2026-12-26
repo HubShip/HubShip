@@ -17,7 +17,7 @@ const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { w
 const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
 
 describe('the Workflows of the guide', { concurrency: 4 }, () => {
-  it('all twenty-one are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 21 }, (_, i) => i + 1)); });
+  it('all twenty-four are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 24 }, (_, i) => i + 1)); });
 
   it('1: hot for a while, told; fine again, told', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']); await keep(p, recipe(1));
@@ -138,5 +138,22 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
   it('21: to LINE, where the key is in a header', async () => {
     const p = await open(), d = await p.device('水位計'), f = await keep(p, recipe(21)); await post(d.key, {}); await p.skip(11);
     const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://api.line.me/v2/bot/message/push', { Authorization: 'Bearer {{secret.line_token}}' }, { to: '{{secret.line_to}}', messages: [{ type: 'text', text: '水位計 が、来なくなった' }] }]);
+  });
+  // 22 to 24: Steps that are trials (calc, ask, notify to).
+  it('22: how dry the air is, worked out and kept as a value', async () => {
+    const p = await open(), d = await p.device('北の棚', ['ハウス']), air = await p.device('ハウスの空気'), set = (await p.get(`devices/${air.id}`)).dataset, f = await keep(p, recipe(22, air.id));
+    await p.skip(11); await post(d.key, { now: { temp: 30, humid: 50 } }); await p.skip(10);
+    const kept = async () => { const t = await p.time(); return (await p.get(`datasets/${set}/points`, { name: 'vpd', from: t - 3600, to: t + 60 })).points.map((x) => Number(x[1].toFixed(2))); };
+    assert.ok(await until(async () => (await kept()).length === 1), JSON.stringify(await p.trace(f))); assert.deepEqual(await kept(), [2.12]);
+    assert.equal((await p.trace(f)).at(-1).status, 'stopped', 'nothing had come yet: nothing kept');
+  });
+  it('23: asked first; yes sets it going', async () => {
+    const p = await open(), d = await p.device('居間の温度', ['居間']), heater = await p.joined('ストーブ', ['暖房']), f = await keep(p, recipe(23));
+    await post(d.key, { now: { temp: 14 } }); await post(d.key, { now: { temp: 8 } }); await told(p, '8 度。暖房を入れますか');
+    const [q] = (await p.get('flows/asked')).asked; assert.equal(heater.desired?.heat, undefined); await p.put(`flows/${f}/answer`, { run: q.run, yes: true }); assert.ok(await isSet(heater, 'heat', 'on'));
+  });
+  it('24: at night to the owner only, by day to all', async () => {
+    const night = await open(), day = await open(), run = async (p, hm) => { const d = await p.device('川', ['水位']), f = await keep(p, recipe(24)); await p.at(hm); await post(d.key, { now: { level: 90 } }); await p.skip(6); await told(p, '川 の水位が 90 cm'); return (await p.trace(f))[0].trace.at(-1); };
+    assert.match(await run(night, '23:00'), /then\.1 notify: told: to the phones of 1 chosen$/); assert.match(await run(day, '12:00'), /else\.1 notify: told$/);
   });
 });

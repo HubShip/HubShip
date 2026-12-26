@@ -1,7 +1,9 @@
 // Namespaces, and people the owner invites into some of them.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
+import { b64u } from '../core/src/webpush.js';
 import { DOOR, install, passkey, sleep, stopAll, until } from './local.mjs';
 const WebSocket = createRequire(import.meta.url)('ws');
 
@@ -60,6 +62,32 @@ test('let in until a day: after it they reach nothing; a later day, or none, bri
   const listed = (await a.call('people')).data.people[0]; assert.deepEqual([listed.until, listed.ended, listed.reach], [soon, true, { [room]: 'edit' }], 'the owner sees that it ended, and what they were let into');
   assert.equal((await a.call(`people/${person}`, { until: null })).status, 200); assert.equal((await guest.call(at(room, 'devices'))).status, 200); assert.equal((await a.call('people')).data.people[0].until, undefined);
   const made = (await a.call('people', { name: 'for a week', reach: { [shed]: 'see' }, until: soon + 7 * 86400 })).data; assert.equal((await a.call('people')).data.people[1].until, soon + 7 * 86400); await a.call(`people/${made.id}/remove`, {});
+});
+test('a trial: a notice for chosen people goes to their phones only; in the place, everyone who may look still sees it', async (t) => {
+  // The test plays the push service: which browser was sent something is the path that was asked for.
+  const got = [], service = createServer((req, res) => { got.push(req.url); req.resume(); req.on('end', () => res.writeHead(201, { Connection: 'close' }).end()); }); await new Promise((r) => service.listen(0, '127.0.0.1', r)); t.after(() => service.close());
+  const endpoint = (name) => `http://127.0.0.1:${service.address().port}/${name}`;
+  const browser = async (who, name) => { const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), r = await who.call('push/subscribe', { endpoint: endpoint(name), keys: { p256dh: b64u.encode(new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey))), auth: b64u.encode(crypto.getRandomValues(new Uint8Array(16))) } }); assert.equal(r.status, 200, JSON.stringify(r.data)); };
+  await a.call(`people/${person}`, { reach: { [room]: 'edit', [shed]: 'see' } }); await browser(a, 'owner'); await browser(guest, 'guest');
+  const reached = async (to, name) => {
+    got.length = 0; const made = await a.call(at(shed, 'flows'), { name, when: { hand: true }, steps: [{ notify: { text: 'x', ...(to ? { to } : {}) } }] }); assert.equal(made.status, 200, JSON.stringify(made.data)); await a.call(at(shed, `flows/${made.data.id}/start`), {});
+    assert.ok(await until(async () => (await a.call(at(shed, 'notices'))).data.notices.find((n) => n.name === name)?.pushed, 10), name); return got.slice().sort();
+  };
+  assert.deepEqual(await reached(undefined, 'all'), ['/guest', '/owner']); assert.deepEqual(await reached([person], 'guest'), ['/guest']); assert.deepEqual(await reached(['owner'], 'owner'), ['/owner']);
+  assert.deepEqual(await reached(['owner', person], 'both'), ['/guest', '/owner']); assert.deepEqual(await reached(['pNobodyOfThis'], 'nobody'), [], 'someone who is not of this place gets nothing');
+  assert.deepEqual((await guest.call(at(shed, 'notices'))).data.notices.map((n) => n.name).sort(), ['all', 'both', 'guest', 'nobody', 'owner'], 'in the place, it is there for all who may look');
+  for (const to of [[], 'owner', ['someone'], Array(11).fill('owner')]) assert.equal((await a.call(at(shed, 'flows'), { name: 'x', when: { hand: true }, steps: [{ notify: { text: 'x', to } }] })).status, 400, JSON.stringify(to));
+  await a.call('push/unsubscribe', { endpoint: endpoint('owner') }); await guest.call('push/unsubscribe', { endpoint: endpoint('guest') }); await a.call(`people/${person}`, { reach: { [room]: 'edit' } });
+});
+test('a trial: one value, place by place: the owner sees every place side by side, a guest only their own', async () => {
+  const say = (key, guests) => fetch(`${a.base}/${key}`, { method: 'POST', body: JSON.stringify({ now: { guests } }) }), till = (await a.call(at(shed, 'devices'), { name: 'till' })).data, counter = (await a.call(at(room, 'devices'), { name: 'counter' })).data;
+  for (const n of [12, 30, 18]) assert.equal((await say(counter.key, n)).status, 200); for (const n of [7, 9]) await say(till.key, n);
+  const all = (await a.call('across?name=guests&hours=24')).data.places, by = Object.fromEntries(all.map((x) => [x.name, x]));
+  assert.deepEqual(Object.keys(by).sort(), ['Living room', 'Shed', (await a.call('namespaces')).data.namespaces.find((n) => n.id === 'main').name].sort());
+  assert.deepEqual([by['Living room'].n, by['Living room'].sum, by['Living room'].mean, by['Living room'].lo, by['Living room'].hi, by['Living room'].sets], [3, 60, 20, 12, 30, 1]); assert.deepEqual([by.Shed.n, by.Shed.sum, by.Shed.hi], [2, 16, 9]);
+  assert.deepEqual(all.find((x) => x.id === 'main').n, 0, 'a place without that value is there too, with nothing');
+  assert.deepEqual((await guest.call('across?name=guests&hours=24')).data.places.map((x) => [x.name, x.sum]), [['Living room', 60]], 'only where they were let in');
+  for (const q of ['across', 'across?name=guests&hours=0', 'across?name=guests&hours=1000', 'across?name=a%20b']) assert.equal((await a.call(q)).status, 400, q);
 });
 test('a notice goes to the people of its Namespace; an open page hears at once', async () => {
   const mine = await live(cookies, room); assert.ok(mine); assert.equal(await live(cookies, 'main'), null, 'not their place'); assert.equal(await live(cookies, room, 'https://example.com'), null, 'from another site'); assert.equal(await live('', room), null, 'nobody');

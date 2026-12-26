@@ -22,7 +22,7 @@ export const atLeast = (has, needs) => LEVELS.indexOf(has) >= LEVELS.indexOf(nee
 export function levelOf(method, path) {
   if (/^apps(\/|$)/.test(path) || (method !== 'GET' && /^guards(\/|$)/.test(path))) return 'owner';
   if (method === 'GET') return 'see';
-  return ['desired', 'desired/unsay', 'commands'].includes(path) || /^rollouts\/[^/]+\/stop$/.test(path) || /^flows\/[^/]+\/start$/.test(path) ? 'use' : 'edit';
+  return ['desired', 'desired/unsay', 'commands'].includes(path) || /^rollouts\/[^/]+\/stop$/.test(path) || /^flows\/[^/]+\/(start|answer)$/.test(path) ? 'use' : 'edit';
 }
 
 const summary = (p, d) => ({ id: d.id, name: d.name, tags: d.tags, online: d.online === 1, waiting: d.waiting === 1, seen: p.seen(d), connected: p.links.has(d.id), via: d.via, dataset: d.dataset, routes: d.routes, state: d.state, ...p.wanted(d), silence: p.silence(d), created: d.created, hasKey: Boolean(d.key) });
@@ -213,6 +213,7 @@ async function route(p, who, method, [top, id, what], b, q) {
       person(); return def;
     };
     if (at === 'GET flows') return { flows: [...p.flows.all.values()].map((f) => ({ id: f.id, name: f.def.name, enabled: f.enabled === 1, next: f.next, when: f.def.when })) };
+    if (at === 'GET flows/.' && id === 'asked') return { asked: p.flows.asked() };
     if (at === 'POST flows') { if (p.flows.all.size >= 200) no(409, 'too many Workflows'); const f = newId('f'); p.flows.save(f, good(b), true); p.event(null, 'workflow added', { id: f, name: b.name }, { by }); return { id: f }; }
     if (at === 'POST flows/.' && id === 'try') { const bad = wrongWith(b); if (bad) no(400, bad); return wouldHave(p, b); }
     const f = here(p.flows.all, 'Workflow');
@@ -225,6 +226,8 @@ async function route(p, who, method, [top, id, what], b, q) {
       if (b.data !== undefined && !(plain(b.data) && JSON.stringify(b.data).length <= 1000)) no(400, 'data is a few short parts');
       p.flows.byHand(f, b.data === undefined ? null : brief(b.data)); p.event(null, 'workflow started', { id, name: f.def.name }, { by }); return;
     }
+    // A trial: only a person answers what a Workflow asks. A program's key, or an AI's, does not: that is the point of asking.
+    if (what === 'answer') { if (!['owner', 'person'].includes(who.kind)) no(403, 'only a person answers'); if (typeof b.yes !== 'boolean') no(400, 'yes: true or false'); if (!p.flows.answer(id, String(b.run ?? ''), by, b.yes)) no(404, 'nothing is asked there'); return; }
     if (what === 'cancel') { if (!p.flows.cancel(id, String(b.run ?? ''))) no(404, 'no such run under way'); return; }
     if (what === 'key') { const k = await p.mint(id); p.flows.hookKey(id, k.hash); return { id, key: k.key }; }
     // A trial: the settings as they were before the last change are put back. They are checked as new ones are (what
@@ -267,6 +270,13 @@ async function route(p, who, method, [top, id, what], b, q) {
   }
   if (at === 'POST apps/remove') { const a = here(p.apps, 'key'); p.apps.delete(id); p.run('DELETE FROM app WHERE id = ?', id); p.event(null, 'app key removed', { name: a.name }, { by }); return; }
 
+  // A trial: what one value came to in this place over the last hours, all its Datasets together: so that places can
+  // be put side by side (Home asks each). From the rows of the hours: nothing is unpacked.
+  if (at === 'GET across') {
+    const hours = Number(q.hours ?? 24); if (!NAME.test(q.name ?? '') || !Number.isInteger(hours) || hours < 1 || hours > 168) no(400, 'across: which value (name), over how many hours (1 to 168)');
+    const h = Math.floor(p.now() / 3600), [r] = p.run('SELECT sum(n) AS n, min(lo) AS lo, max(hi) AS hi, sum(sum) AS sum, count(DISTINCT dataset) AS sets FROM hours WHERE name = ? AND h > ? AND h <= ?', q.name, h - hours, h);
+    return r.n ? { n: r.n, sum: r.sum, mean: r.sum / r.n, lo: r.lo, hi: r.hi, sets: r.sets } : { n: 0, sets: 0 };
+  }
   if (at === 'GET notices') return { notices: p.run('SELECT * FROM notice ORDER BY id DESC LIMIT 50').map((n) => ({ ...n, pushed: n.pushed && JSON.parse(n.pushed) })) };
   if (at === 'GET events') return { events: p.run('SELECT * FROM event WHERE id < ? ORDER BY id DESC LIMIT 100', Number(q.before) || 1e15).map((e) => event(p, e)) };
   no(404, 'no such thing');

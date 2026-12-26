@@ -36,6 +36,62 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     assert.ok(await until(async () => (await read(p, set, 'temp')).points.length === 3), JSON.stringify(await p.trace(f))); const temps = (await read(p, set, 'temp')).points.map((x) => x[1]);
     assert.deepEqual(temps.map((t, i) => Number((t - temps[0]).toFixed(1))), [0, 1, 2], 'one value an hour'); assert.equal((await p.get(`devices/${outside.id}`)).state.sky, 'clear');
   });
+  // ---- a number worked out from other numbers (a Step that was missing: "calc") ----
+  it('greenhouse: how dry the air is, worked out from temperature and humidity every ten minutes, is kept as a value of its own and sets the mist going', async () => {
+    const p = await open(), house = await p.device('house'), air = await p.device('house air (worked out)', [], { silence: 3 * 3600 }), mist = await p.joined('mist', ['mist']), set = (await p.get(`devices/${air.id}`)).dataset;
+    const f = await p.flow({ name: 'how dry', when: { every: '10m' }, steps: [
+      { read: { of: house.id, point: 'temp', over: '10m', as: 't' } }, { read: { of: house.id, point: 'humid', over: '10m', as: 'h' } },
+      { calc: { as: 'vpd', is: '0.6108 * exp(17.27 * answer.t / (answer.t + 237.3)) * (1 - answer.h / 100)' } },
+      { check: { answer: 'vpd', above: -1 } }, // nothing was read: nothing is kept
+      { keep: { as: air.id, values: { vpd: 'answer.vpd' } } }] });
+    const m = await p.flow({ name: 'mist', when: { of: air.id, point: 'vpd', above: 1.5, back: 0.5 }, steps: [{ desired: { to: ['mist'], set: { mist: 'on' } } }], after: [{ desired: { to: ['mist'], set: { mist: 'off' } } }] });
+    await p.skip(11); // the house has said nothing yet
+    for (const [temp, humid] of [[20, 80], [26, 60], [30, 50], [30, 48], [22, 75]]) { await post(house.key, { now: { temp, humid } }); await p.skip(10); if (temp === 30 && humid === 48) assert.ok(await isSet(mist, 'mist', 'on'), JSON.stringify(await p.trace(f))); }
+    const kept = (await read(p, set, 'vpd')).points.map((x) => Number(x[1].toFixed(2)));
+    assert.deepEqual(kept, [0.47, 1.34, 2.12, 2.21, 0.66], 'the same as worked out by hand'); assert.ok(await isSet(mist, 'mist', 'off'), JSON.stringify(await p.trace(m)));
+    const runs = await p.trace(f); assert.equal(runs.at(-1).status, 'stopped'); assert.ok(runs.at(-1).trace.some((t) => /vpd is nothing: a part of it was not there/.test(t)), JSON.stringify(runs.at(-1)));
+  });
+  it('workshop: how many are still to make today is told (a difference); a sum that is not a sum is refused when it is written', async () => {
+    const p = await open(), line = await p.device('line');
+    await p.at('08:00'); for (const made of [40, 55, 30]) { await post(line.key, { now: { made } }); await p.skip(60); }
+    const steps = (is) => [{ read: { of: line.id, point: 'made', over: 'today', how: 'sum', as: 'made' } }, { calc: { as: 'left', is } }, { calc: { as: 'share', is: 'round(answer.made / data.goal * 100)' } }, { notify: { text: '{{answer.made}} made, {{answer.left}} to go ({{answer.share}} % of {{data.goal}})' } }];
+    const f = await p.flow({ name: 'to go', when: { hand: true }, steps: steps('max(data.goal - answer.made, 0)') });
+    await p.put(`flows/${f}/start`, { data: { goal: 200 } }); assert.ok(await until(async () => (await p.told()).length === 1)); assert.deepEqual(await p.told(), ['125 made, 75 to go (63 % of 200)']);
+    await p.put(`flows/${f}/start`, { data: { goal: 100 } }); assert.ok(await until(async () => (await p.told()).length === 2)); assert.equal((await p.told()).at(-1), '125 made, 0 to go (125 % of 100)');
+    await p.put(`flows/${f}/start`, { data: { goal: 0 } }); assert.ok(await until(async () => (await p.told()).length === 3)); assert.equal((await p.told()).at(-1), '125 made, 0 to go (? % of 0)', 'divided by nothing: no number, and the rest goes on');
+    for (const [is, why] of [['1 +', /ends too soon/], ['fetch(1)', /no such function/], ['answer.made; 1', /not a sum/], ['(1 + 2', /missing/], ['process.exit', /not a sum/], ['1 2', /left over/], ['9'.repeat(201), /short/]]) {
+      const r = await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: steps(is) }); assert.equal(r.status, 400, is); assert.match(r.body.error, why, is);
+    }
+    const odd = await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: [], otherwise: [] }); assert.equal(odd.status, 400); assert.match(odd.body.error, /no such part: otherwise/);
+  });
+  // ---- a person is asked, and the answer decides (a Step that was missing: "ask") ----
+  it('heating: people are asked before it is turned on; yes turns it on, no and silence leave it; a big move waits for two; a program cannot answer', async () => {
+    const p = await open(), room = await p.device('room'), heater = await p.joined('heater', ['heater']), kai = { id: 'pKai000000000', kind: 'person' }, app = { id: 'a1', kind: 'app' };
+    const f = await p.flow({ name: 'cold', when: { of: room.id, point: 'temp', below: 10, back: 2 }, steps: [{ ask: { text: 'It is {{value}} degrees. Turn the heating on?', limit: '30m', as: 'heat' } }, { check: { answer: 'heat', is: true } }, { desired: { to: ['heater'], set: { heat: 'on' } } }] });
+    const asked = async () => (await p.get('flows/asked')).asked, cold = async () => { await post(room.key, { now: { temp: 14 } }); await post(room.key, { now: { temp: 8 } }); assert.ok(await until(async () => (await asked()).length === 1)); return (await asked())[0]; };
+    // yes
+    const one = await cold(); assert.deepEqual([one.flow, one.text, one.needs, one.said], [f, 'It is 8 degrees. Turn the heating on?', 1, []]); assert.deepEqual(await p.told(), ['It is 8 degrees. Turn the heating on?']);
+    assert.equal((await p.ask('POST', `flows/${f}/answer`, { run: one.run, yes: true }, { who: app })).status, 403, 'a program does not answer for people'); assert.equal((await p.ask('POST', `flows/${f}/answer`, { run: one.run })).status, 400);
+    assert.equal((await p.ask('POST', `flows/${f}/answer`, { run: one.run, yes: true }, { who: kai })).status, 200); assert.ok(await isSet(heater, 'heat', 'on')); assert.deepEqual(await asked(), []);
+    assert.equal((await p.ask('POST', `flows/${f}/answer`, { run: one.run, yes: true }, { who: kai })).status, 404, 'answered already');
+    assert.ok((await p.trace(f))[0].trace.some((t) => /ask: pKai000000000: yes/.test(t)), JSON.stringify((await p.trace(f))[0]));
+    // no
+    await p.put('desired', { to: ['heater'], set: { heat: 'off' } }); await p.skip(11); const two = await cold(); await p.put(`flows/${f}/answer`, { run: two.run, yes: false });
+    assert.ok(await until(async () => (await p.trace(f))[0].status === 'stopped')); assert.equal(heater.desired.heat, 'off');
+    // nobody
+    await p.skip(11); await cold(); await p.skip(31); assert.ok(await until(async () => (await asked()).length === 0 && (await p.trace(f))[0].status === 'stopped')); assert.equal(heater.desired.heat, 'off');
+    assert.ok((await p.trace(f))[0].trace.some((t) => /nobody decided/.test(t)));
+    // two have to say yes
+    const gate = await p.joined('gate', ['gate']), g = await p.flow({ name: 'open the gate', when: { hand: true }, steps: [{ ask: { text: 'Open the gate?', limit: '1h', as: 'open', needs: 2 } }, { branch: { if: { answer: 'open', is: true }, then: [{ command: { to: ['gate'], name: 'open' } }], else: [{ notify: { text: 'the gate stays shut' } }] } }] });
+    await p.put(`flows/${g}/start`); assert.ok(await until(async () => (await asked()).length === 1)); const q = (await asked())[0];
+    await p.put(`flows/${g}/answer`, { run: q.run, yes: true }); await p.put(`flows/${g}/answer`, { run: q.run, yes: true }); assert.deepEqual((await asked())[0].said, ['owner'], 'the same person twice is one'); assert.deepEqual(gate.commands, []);
+    await p.nap(); assert.deepEqual((await asked())[0].said, ['owner'], 'kept while the place sleeps');
+    assert.equal((await p.ask('POST', `flows/${g}/answer`, { run: q.run, yes: true }, { who: kai })).status, 200); assert.ok(await until(() => gate.commands.length === 1)); assert.equal(gate.commands[0].name, 'open');
+    await p.put(`flows/${g}/start`); assert.ok(await until(async () => (await asked()).length === 1)); const q2 = (await asked())[0];
+    await p.put(`flows/${g}/answer`, { run: q2.run, yes: true }); assert.equal((await p.ask('POST', `flows/${g}/answer`, { run: q2.run, yes: false }, { who: kai })).status, 200);
+    assert.ok(await until(async () => (await p.told()).at(-1) === 'the gate stays shut')); assert.equal(gate.commands.length, 1, 'one no is enough');
+    assert.equal(levelOf('POST', `flows/${g}/answer`), 'use'); assert.equal((await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: [{ ask: { text: 'x', limit: '10s', as: 'a' } }] })).status, 400);
+  });
   // ---- a Trigger on what a span of time holds ----
   it('rain: more than 20 mm within an hour is told once, with the sum, and when it lets up; a drizzle all day is not', async () => {
     const p = await open(), gauge = await p.device('rain');

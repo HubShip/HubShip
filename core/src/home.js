@@ -195,9 +195,11 @@ export class Home extends DurableObject {
   /** A place tells its people something: every browser of the owner's, and of those who were let into it. It is kept
    *  in the place already; this only carries it. The push services do so without being able to read it.
    *  say: one of the hub's own sentences; the browser puts it into its own language (HUB in screen/says.js). */
-  async push({ ns = null, title, text, say, only }) { // only: to the browsers of this one person (null: the owner), whatever the place
+  async push({ ns = null, title, text, say, only, to }) { // to (a trial): of the people of this place, only these (their ids, or "owner")
+    // only: to the browsers of this one person (null: the owner), whatever the place
     const message = { title: String(title ?? '').slice(0, 60), body: String(text).slice(0, 300), ns, ...(say ? { say } : {}) };
     const rows = only !== undefined ? this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS ?', only).toArray()
+      : to !== undefined ? this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE (person IS NULL AND ?) OR person IN (SELECT m.person FROM members m JOIN people p ON p.id = m.person WHERE m.ns = ? AND (p.until IS NULL OR p.until > ?) AND m.person IN (SELECT value FROM json_each(?)))', to.includes('owner') ? 1 : 0, ns ?? '', Math.floor(Date.now() / 1000), JSON.stringify(to)).toArray()
       : this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS NULL OR person IN (SELECT m.person FROM members m JOIN people p ON p.id = m.person WHERE m.ns = ? AND (p.until IS NULL OR p.until > ?))', ns ?? '', Math.floor(Date.now() / 1000)).toArray();
     if (!rows.length) return [];
     const sender = await this.#sender(), subject = this.#settings().address ?? 'https://localhost';
@@ -366,6 +368,12 @@ export class Home extends DurableObject {
       }
       const reach = this.#reach(person), [top, ns, ...inside] = path.split('/');
       if (route === 'GET namespaces') return answer(200, { namespaces: await this.#overview(reach) });
+      // A trial: one value, place by place (shops side by side). Each place someone may reach is asked: one request to
+      // each, so a look at 20 places is 20 requests of the day. One that cannot answer does not hide the others.
+      if (route === 'GET across') {
+        const places = await Promise.all(this.#names(reach).map(async (n) => { try { const r = await this.#place(n.id).api({ id: person ?? 'owner', kind: person ? 'person' : 'owner' }, 'GET', 'across', null, query ?? {}); return r.status === 200 ? { id: n.id, name: n.name, ...r.body } : { status: r.status, ...r.body }; } catch (e) { return { id: n.id, name: n.name, error: e.message }; } }));
+        const bad = places.find((x) => x.status); return bad ? no(bad.status, bad.error) : answer(200, { places });
+      }
       if (top === 'namespaces' && ns !== undefined) return await this.#inPlace(method, ns, inside, body, query ?? {}, person, reach);
       if (person) {
         // Everything else is the owner's, but for the notices to their own browser. It answers as if it were not

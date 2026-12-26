@@ -10,6 +10,7 @@
 //   - what a person has just set is left alone (said.js)
 import { beyond, due, fine, see, spanned, tick } from './judge.js';
 import { meant } from './said.js';
+import { calc } from './sum.js';
 import { brief, clock, compare, dayStart, fill, fillBody, inClock, isLasting, kindOf, nameOf, next, nextTime, seconds, stepAt } from './flowdef.js';
 
 export const FRESH = 900;   // what is older than this is kept, but starts nothing
@@ -102,6 +103,25 @@ export class Flows {
     this.#note(r, nameOf(pos, step), `${why}: ${goOn ? 'went on' : 'stopped'}`);
     if (goOn) this.#advance(f, r, next(f.def, pos)); else this.#end(r, 'stopped');
   }
+  /** A trial: a person answers what a run asks. Yes from as many as it needs, or one no, and it goes on. False: nothing is asked there. */
+  answer(id, run, by, yes) {
+    const r = this.open.get(`${id} ${run}`), f = this.all.get(id), pos = r && JSON.parse(r.pos), step = r && stepAt(f.def, pos), s = step?.ask;
+    if (!s || r.status !== 'waiting') return false;
+    if (!yes) { this.#answered(f, r, pos, step, false, `${by}: no`); return true; }
+    const all = r.answer ? JSON.parse(r.answer) : {}, said = [...new Set([...(all[`${s.as} said`] ?? []), by])], left = (s.needs ?? 1) - said.length;
+    if (left <= 0) { this.#answered(f, r, pos, step, true, `${by}: yes`); return true; }
+    r.answer = JSON.stringify({ ...all, [`${s.as} said`]: said }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
+    this.#note(r, nameOf(pos, step), `${by}: yes; ${left} more to say so`); return true;
+  }
+  #answered(f, r, pos, step, value, why) {
+    const { [`${step.ask.as} said`]: said, ...all } = r.answer ? JSON.parse(r.answer) : {};
+    r.answer = JSON.stringify({ ...all, [step.ask.as]: value }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
+    this.#note(r, nameOf(pos, step), why); this.#advance(f, r, next(f.def, pos));
+  }
+  /** What is being asked now. */
+  asked() {
+    return [...this.open.values()].flatMap((r) => { const f = this.all.get(r.flow), s = r.status === 'waiting' && stepAt(f.def, JSON.parse(r.pos)).ask; return s ? [{ flow: r.flow, run: r.id, name: f.def.name, text: fill(s.text, this.#about(f, r)), until: r.due, needs: s.needs ?? 1, said: (r.answer ? JSON.parse(r.answer) : {})[`${s.as} said`] ?? [] }] : []; });
+  }
 
   // ---- a run ----
   #note(r, step, what) { this.run('INSERT INTO trace (flow, run, n, at, step, what) VALUES (?, ?, (SELECT count(*) FROM trace WHERE flow = ? AND run = ?), ?, ?, ?)', r.flow, r.id, r.flow, r.id, this.place.now(), step, what); }
@@ -165,11 +185,22 @@ export class Flows {
         this.#note(r, name, `${why}: ${kind === 'check' ? (ok ? 'went on' : 'stopped') : ok ? 'then' : 'else'}`);
         if (kind === 'check') { if (!ok) return this.#end(r, 'stopped'); } else if (s[ok ? 'then' : 'else']?.length) { pos = [...pos, ok ? 'then' : 'else', 0]; continue; }
       } else if (kind === 'call') return this.#rest(r, pos, 'out', now + 60, r.tries); // begun by send(); the time is for when that is lost
-      else if (kind === 'notify') { this.place.notify(f, fill(s.text, this.#about(f, r))); this.#note(r, name, 'told'); }
+      else if (kind === 'notify') { this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to); this.#note(r, name, s.to ? `told: to the phones of ${s.to.length} chosen` : 'told'); }
       else if (kind === 'read') {
         const v = this.#read(s, r) ?? null;
         r.answer = JSON.stringify({ ...(r.answer ? JSON.parse(r.answer) : {}), [s.as]: v }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
         this.#note(r, name, `read ${s.as}: ${v ?? 'nothing was there'}`);
+      }
+      else if (kind === 'ask') {
+        // A trial. People are told, and it rests like a wait; what ends it is an answer (answer()) or the limit (tick()).
+        this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to); this.#note(r, name, `asked: waiting up to ${s.limit} for ${s.needs ?? 1} to say yes`);
+        return this.#rest(r, pos, 'waiting', now + seconds(s.limit), 0);
+      }
+      else if (kind === 'calc') {
+        // A trial. A part that is not there makes the whole of it nothing: a Step after it can see that ({ "check": { "answer": …, "above": … } } is then not so).
+        const about = this.#about(f, r), v = calc(s.is, (path) => { const [what, ...key] = path.split('.'); return about[what]?.[key.join('.')]; }), n = v === null ? null : Number(v.toPrecision(10));
+        r.answer = JSON.stringify({ ...(r.answer ? JSON.parse(r.answer) : {}), [s.as]: n }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
+        this.#note(r, name, `${s.as} is ${n ?? 'nothing: a part of it was not there'}`);
       }
       else if (kind === 'keep') {
         // What came from outside is taken as what a device said: so it is kept, shown, judged and missed like any other.
@@ -234,7 +265,7 @@ export class Flows {
       const side = f.def.when.above !== undefined ? 1 : -1, [src, p] = f.def.when.point ? [...this.place.values.latest(subject, f.def.when.point)].sort((x, y) => side * (y[1][1] - x[1][1]))[0] ?? [] : [];
       this.#turn(f, subject, what, f.def.when.point ? { device: src ?? null, data: { value: f.def.when.over ? this.#spanned(f.def.when, subject) : p?.[1] } } : { device: subject, data: this.place.devices.get(subject)?.state ?? null });
     });
-    for (const r of [...this.open.values()]) if (r.status === 'waiting' && r.due <= now) each(this.all.get(r.flow), () => { const f = this.all.get(r.flow), pos = JSON.parse(r.pos); this.#passed(f, r, pos, stepAt(f.def, pos), 'onLimit', 'the limit passed'); });
+    for (const r of [...this.open.values()]) if (r.status === 'waiting' && r.due <= now) each(this.all.get(r.flow), () => { const f = this.all.get(r.flow), pos = JSON.parse(r.pos), step = stepAt(f.def, pos); if (step.ask) this.#answered(f, r, pos, step, null, 'the limit passed: nobody decided it'); else this.#passed(f, r, pos, step, 'onLimit', 'the limit passed'); });
   }
   #schedule(f) { const w = f.def.when; f.next = f.enabled && (w.every !== undefined || w.at !== undefined) ? nextTime(w, this.place.zone, this.place.now(), this.place.spot) : null; this.run('UPDATE flow SET next = ? WHERE id = ?', f.next, f.id); }
 
