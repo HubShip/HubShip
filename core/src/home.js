@@ -86,11 +86,11 @@ export class Home extends DurableObject {
   #one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
   #all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
   #place(ns) { return this.env.PLACE.getByName(ns); }
-  /** A trial: the names of moments a place may be put back to, kept here (a place that goes back forgets what it was told). The last ten. */
+  /** A trial: the names of moments a place may be put back to, kept here (a place that goes back forgets what it was told). The last ten that people kept, and the last five kept by itself (auto). */
   #moments(ns, more) {
     const key = `moments ${ns}`, l = JSON.parse(this.#one('SELECT value FROM settings WHERE key = ?', key)?.value ?? '[]').filter((m) => m.time > Date.now() / 1000 - 30 * 86400);
     if (!more) return l;
-    this.sql.exec('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify([...l, more].slice(-10)));
+    this.sql.exec('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify([...l.filter((m) => Boolean(m.auto) !== Boolean(more.auto)), ...l.filter((m) => Boolean(m.auto) === Boolean(more.auto)).concat(more).slice(more.auto ? -5 : -10)].sort((x, y) => x.time - y.time)));
   }
   #settings() { return Object.fromEntries(this.#all("SELECT key, value FROM settings WHERE key NOT LIKE 'moments %'").map((r) => [r.key, r.value])); }
 
@@ -523,7 +523,10 @@ export class Home extends DurableObject {
     if (kept && method === 'GET') { const f = await place.file(null, null, kept[1], 0); return f ? answer(200, null, { download: f.body, type: 'application/octet-stream', file: f.name }) : no(404, 'no such file'); }
     const owner = can === 'owner', flows = owner && ['flows', 'asks'].includes(inside[0]) && method === 'POST';
     const who = { id: person ?? 'owner', kind: owner ? 'owner' : 'person', ...(flows ? { hosts: this.#all('SELECT host FROM hosts').map((h) => h.host), secrets: this.#all('SELECT name FROM secrets').map((x) => x.name) } : {}) };
-    return await place.api(who, method, rest, body, query);
+    // A trial: before something is taken away, the name of that moment is kept by itself. Where there are no moments, it goes on without.
+    const cut = method === 'POST' && /^(devices|datasets|flows)\/[\w-]+\/(remove|forget)$/.exec(rest), moment = cut ? await place.moment().catch(() => null) : null, done = await place.api(who, method, rest, body, query);
+    if (moment && done.status === 200) this.#moments(ns, { moment, time: Math.floor(Date.now() / 1000), auto: cut[2] === 'forget' ? 'values' : cut[1] });
+    return done;
   }
 
   // ---- everything out, and back in ----

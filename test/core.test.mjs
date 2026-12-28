@@ -169,6 +169,9 @@ test('a trial: a place as it was at a moment before is asked for; on this machin
   assert.deepEqual([back.status, moment.status], [501, 200], JSON.stringify([back.data, moment.data])); assert.match(back.data.error, /not implement/); assert.match(moment.data.moment, /^[0-]+$/, 'the name of now is nothing but zeros here');
   for (let i = 1; i <= 11; i++) assert.equal((await a.call('namespaces/main/moments', { why: `change ${i}` })).status, 200); assert.equal((await a.call('namespaces/main/moments', {})).status, 400);
   assert.deepEqual((await a.call('namespaces/main/moments')).data.moments.map((m) => m.why), Array.from({ length: 10 }, (_, i) => `change ${11 - i}`), 'the last ten, the newest first');
+  const gone = async () => { const d = (await a.call('namespaces/main/devices', { name: 'gone' })).data; assert.equal((await a.call(`namespaces/main/devices/${d.id}/remove`, {})).status, 200); };
+  for (let i = 0; i < 6; i++) await gone(); await a.call('namespaces/main/devices/dNobody00000/remove', {});
+  const kept = (await a.call('namespaces/main/moments')).data.moments; assert.deepEqual([kept.filter((m) => m.auto === 'devices').length, kept.filter((m) => m.why).length], [5, 10], 'five by itself, and none of those that people kept is pushed out');
   assert.equal((await a.call('namespaces/main')).status, 200, 'and the place is as it was');
 });
 

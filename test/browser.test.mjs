@@ -255,6 +255,7 @@ step('a trial: what had only an API has a field: where the place lies, how a val
   // One wrong value is taken away, on the page of the value.
   await post(thermo, { now: { temp: 999 } }); await tab('値'); await page.locator('main').getByRole('link', { name: '台所の温度計', exact: true }).first().click(); await page.getByText('表で見る').click();
   const wild = page.getByRole('row').filter({ hasText: '999' }); await wild.first().waitFor(); await press(wild.first(), '消す'); await settled(); assert.equal(await page.getByRole('row').filter({ hasText: '999' }).count(), 0);
+  await tab('この場所'); await box('戻せる時点').getByRole('cell', { name: '値を消す直前' }).first().waitFor();
 });
 
 step('someone is let into one place: they see only that, and only what they may do; and are out at once', async () => {

@@ -31,6 +31,9 @@ try {
     step('put back to what was kept', { status: (await call(`${at}/back`, { moment: (await list())[0].moment })).status, now: await seen() });
     const l = await list(); step('the list after it', l.map((m) => m.why ?? 'undo'));
     step('put back to just before that', { status: (await call(`${at}/back`, { moment: l[0].moment })).status, now: await seen() });
+    // By itself: the device is removed, and the place put back to just before that.
+    step('the device is removed', { status: (await call(`${at}/devices/${meter.id}/remove`, {})).status, left: (await call(`${at}/devices`)).data.devices.map((d) => d.name) });
+    const auto = (await list())[0]; step('put back to just before it', { auto: auto.auto, status: (await call(`${at}/back`, { moment: auto.moment })).status, now: await seen(), speaks: await say({ now: { temp: 5 } }) });
     throw Object.assign(new Error('done'), { done: true });
   }
   if (process.argv[2] === 'lag') {
