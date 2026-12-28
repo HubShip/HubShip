@@ -13,8 +13,15 @@ export class Place extends Real {
     for (await this.after(); this.next <= end; ) { to(Math.max(this.next, this.now())); await this.alarm(); }
     to(end); await this.after();
   }
+  /** The same, and how many rows the place itself wrote on the way: not those with which the clock is moved here. */
+  async quiet(s) {
+    const end = this.now() + s, to = (t) => { this.about('shift', Number(this.about('shift') ?? 0) + (t - this.now())); }; let rows = 0, rang = 0;
+    for (await this.after(); this.next <= end; ) { to(Math.max(this.next, this.now())); const before = this.written; await this.alarm(); rows += this.written - before; rang++; }
+    to(end); return { rows, rang };
+  }
   time() { return this.now(); }
   run(q, ...a) { const before = this.written, rows = super.run(q, ...a), more = this.written - before; if (more) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + more); return rows; }
+  async after() { const was = this.alarmAt; await super.after(); if (this.alarmAt !== was) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + 1); } // setting the clock is billed as a row, too
   rows() { return this.ctx.storage.kv.get('rows') ?? 0; }
   raw(q, ...a) { return this.run(q, ...a); }
   async out() { return (await new Response(this.exportStream()).text()).trim().split('\n').map((l) => JSON.parse(l)); }

@@ -31,17 +31,25 @@ export const VIEW_JS = `'use strict';\nconst __name = (f) => f;\n(${view})(${JSO
 
 // Runs in the background of the browser, and only shows what arrives.
 export const SW_JS = `'use strict';
-const HUB = ${JSON.stringify(HUB)}[(navigator.language || 'en').startsWith('ja') ? 'ja' : 'en'];
+const LANG = (navigator.language || 'en').startsWith('ja') ? 'ja' : 'en', HUB = ${JSON.stringify(HUB)}[LANG], SAY = ${JSON.stringify(Object.fromEntries(Object.entries(WORDS).map(([l, w]) => [l, [w.yes, w.no]])))}[LANG];
 self.addEventListener('push', (event) => {
   let m = {};
   try { m = event.data.json(); } catch (e) { m = { body: event.data ? event.data.text() : '' }; }
   // The hub about itself: in the language of this browser.
   if (m.say && HUB[m.say[0]]) { m.title = HUB.title; m.body = HUB[m.say[0]].replace(/\\{(\\d)\\}/g, (_, i) => m.say[Number(i) + 1]); }
-  event.waitUntil(self.registration.showNotification(m.title || '\u00b7', { body: m.body || '', data: m.ns || (m.say ? 'all' : '') }));
+  // A trial: a Workflow asks, and the notice itself can say yes or no. Where a browser has no buttons there, it is a notice like any other.
+  event.waitUntil(self.registration.showNotification(m.title || '\u00b7', { body: m.body || '', data: m.asks ? { ns: m.ns, asks: m.asks } : m.ns || (m.say ? 'all' : ''),
+    ...(m.asks ? { actions: [{ action: 'yes', title: SAY[0] }, { action: 'no', title: SAY[1] }], requireInteraction: true } : {}) }));
 });
 self.addEventListener('notificationclick', (event) => {
+  const { data } = event.notification, open = (hash) => self.clients.openWindow(self.registration.scope + hash);
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(self.registration.scope + (event.notification.data === 'all' ? '#/all' : event.notification.data ? '#/' + event.notification.data + '/log' : '')));
+  if (!data || !data.asks) { event.waitUntil(open(data === 'all' ? '#/all' : data ? '#/' + data + '/log' : '')); return; }
+  const flow = data.asks.split(' ', 1)[0], run = data.asks.slice(flow.length + 1), here = '#/' + data.ns;
+  if (!event.action) { event.waitUntil(open(here)); return; }
+  // It is this browser that is signed in, and so this person who answers. If that did not work (signed out, too late), the page says how things stand.
+  event.waitUntil(fetch(self.registration.scope + 'api/namespaces/' + data.ns + '/flows/' + flow + '/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run, yes: event.action === 'yes' }) })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); }).catch(() => open(here)));
 });
 `;
 

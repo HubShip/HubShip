@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
-import { CODE, DOOR, install, stopAll } from './local.mjs';
+import { CODE, DOOR, install, stopAll, until } from './local.mjs';
 
 const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const skip = CHROME ? false : 'no Chrome on this machine';
@@ -206,6 +206,40 @@ step('a trial: a Workflow asks; the question is on the page as it comes, and a y
   await box('知らせ').getByText('暖房を入れた').waitFor(); await page.getByRole('heading', { name: 'Workflow が、聞いています' }).waitFor({ state: 'detached' });
 });
 
+step('a trial: asked first, summed up, only to some phones, and later: made from blanks, without writing JSON', async () => {
+  await tab('Workflow'); const make = box('よくある形から作る');
+  const shape = async (name, blanks) => {
+    await choose(make, '形', { label: name });
+    for (const [label, value] of blanks) { const c = make.getByRole('combobox', { name: label, exact: true }); if (await c.count() && await c.evaluate((e) => e.tagName === 'SELECT')) await choose(make, label, value); else await fill(make, label, value); }
+    await press(make, 'JSON で見る'); await page.waitForFunction((n) => document.querySelector('details textarea').value.includes(n), name); return JSON.parse(await page.locator('details textarea').inputValue());
+  };
+  const asks = await shape('値が境めを越えたら、人に聞いてから、変える', [['値の名前', 'temp'], ['境めを', 'below'], ['境め', '5'], ['答えを待つ時間（分）', '20'], ['だれの電話へ', 'owner'], ['変える相手', 'all'], ['何を', 'heat'], ['どうする', 'on']]);
+  assert.deepEqual(asks.steps.map((x) => Object.keys(x)[0]), ['ask', 'check', 'desired']); assert.deepEqual(asks.steps[0].ask, { text: '{{device}}: {{value}}。動かしますか', limit: '20m', as: 'ok', to: ['owner'] });
+  await press(make, '作る'); await page.getByRole('heading', { name: '値が境めを越えたら、人に聞いてから、変える' }).waitFor();
+  await tab('Workflow'); const sum = await shape('決まった時刻に、1日のまとめを知らせる', [['時刻', '20:00'], ['値の名前', 'temp'], ['この24時間の', 'max'], ['計算（n が、その数）', 'round(n * 1.8 + 32)']]);
+  assert.deepEqual(sum.steps, [{ read: { of: 'all', point: 'temp', over: '1d', how: 'max', as: 'n' } }, { calc: { as: 'r', is: 'round(answer.n * 1.8 + 32)' } }, { notify: { text: '{{answer.r}}' } }]);
+  await press(make, '作る'); await page.getByRole('heading', { name: '決まった時刻に、1日のまとめを知らせる' }).waitFor();
+  await tab('Workflow'); const late = await shape('端末が答えなくなったら、知らせる', [['すぐでなく、この時刻に（なくてもよい）', '07:00']]); assert.equal(late.steps[0].notify.later, '07:00'); assert.equal(late.steps[0].notify.to, undefined);
+  await press(make, '作る'); await page.getByRole('heading', { name: '端末が答えなくなったら、知らせる' }).waitFor(); nothingWrong();
+});
+
+step('a trial: the notice on the phone says yes or no by itself; where that fails, the page opens', async () => {
+  // The push arrives through the browser's own tools, and the button is pressed by the script of the background: no push service, no hand.
+  const ns = new URL(page.url()).hash.split('/')[1] || 'main', api = (path, body) => page.evaluate(async ([p, b]) => (await fetch('api/' + p, b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {})).json(), [path, body]);
+  await page.context().grantPermissions(['notifications'], { origin: new URL(root).origin });
+  const [worker] = await Promise.all([page.context().serviceWorkers()[0] ?? page.context().waitForEvent('serviceworker'), page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; })]);
+  const { id } = await api(`namespaces/${ns}/flows`, { name: '門', when: { hand: true }, steps: [{ ask: { text: '門を閉めますか', limit: '30m', as: 'shut' } }, { check: { answer: 'shut', is: true } }, { notify: { text: '閉めた' } }] });
+  const ask = async () => { await api(`namespaces/${ns}/flows/${id}/start`, {}); let q; assert.ok(await until(async () => (q = (await api(`namespaces/${ns}/flows/asked`)).asked.find((x) => x.flow === id)), 10)); return q; };
+  const arrives = (q) => worker.evaluate(async (m) => { const e = new PushEvent('push', { data: JSON.stringify(m) }), waits = []; e.waitUntil = (p) => waits.push(p); self.dispatchEvent(e); await Promise.all(waits); return (await self.registration.getNotifications()).map((n) => [n.body, n.actions.map((a) => a.title)]); }, { title: '門', body: q.text, ns, asks: `${id} ${q.run}` });
+  const says = (action) => worker.evaluate(async (what) => { const [notification] = await self.registration.getNotifications(), e = new NotificationEvent('notificationclick', { notification, action: what }), waits = []; let opened = null; Object.defineProperty(self.clients, 'openWindow', { configurable: true, value: async (u) => { opened = u; } }); e.waitUntil = (p) => waits.push(p); self.dispatchEvent(e); await Promise.all(waits); return opened; }, action);
+  const trace = async () => (await api(`namespaces/${ns}/flows/${id}`)).runs[0];
+  let q = await ask(); assert.deepEqual(await arrives(q), [['門を閉めますか', ['はい', 'いいえ']]]);
+  assert.equal(await says('yes'), null, 'nothing opens: it is said'); assert.ok(await until(async () => (await trace()).status === 'complete', 10), JSON.stringify(await trace()));
+  q = await ask(); await arrives(q); assert.equal(await says('no'), null); assert.ok(await until(async () => (await trace()).status === 'stopped', 10));
+  await arrives(q); assert.match(await says('yes'), new RegExp(`#/${ns}$`), 'too late: the page tells how it stands'); 
+  q = await ask(); await arrives(q); assert.match(await says(''), new RegExp(`#/${ns}$`), 'pressed beside the buttons: the page'); await api(`namespaces/${ns}/flows/${id}/remove`, {});
+});
+
 step('values of two devices are laid over each other; one is laid over the time before', async () => {
   await post(fan, { now: { temp: 24 } });
   await tab('値'); await page.getByText('重ねて比べる').click();
@@ -251,7 +285,7 @@ step('a trial: what had only an API has a field: where the place lies, how a val
   await json.fill(was.replace('台所が暑い', '台所がとても暑い')); await press(page.locator('main'), '保存'); await settled();
   assert.match(await page.locator('main textarea').inputValue(), /とても/); await press(page.locator('main'), '1つ前の形に戻す'); await settled();
   assert.ok(!(await page.locator('main textarea').inputValue()).includes('とても'), 'as it was');
-  await tab('この場所'); const moments = box('戻せる時点'); await fill(moments, '何をする前か', '配線を変える'); await press(moments, 'いまを控える'); await settled(); await moments.getByRole('cell', { name: '配線を変える' }).waitFor(); assert.equal(await moments.getByRole('button', { name: 'ここへ戻す' }).count(), 1); // going back itself: only on an account (check 33)
+  await tab('この場所'); const moments = box('戻せる時点'); await fill(moments, '何をする前か', '配線を変える'); await press(moments, 'いまを控える'); await settled(); await moments.getByRole('cell', { name: '配線を変える' }).waitFor(); assert.equal(await moments.getByRole('row').filter({ hasText: '配線を変える' }).getByRole('button', { name: 'ここへ戻す' }).count(), 1); // going back itself: only on an account (check 33)
   // One wrong value is taken away, on the page of the value.
   await post(thermo, { now: { temp: 999 } }); await tab('値'); await page.locator('main').getByRole('link', { name: '台所の温度計', exact: true }).first().click(); await page.getByText('表で見る').click();
   const wild = page.getByRole('row').filter({ hasText: '999' }); await wild.first().waitFor(); await press(wild.first(), '消す'); await settled(); assert.equal(await page.getByRole('row').filter({ hasText: '999' }).count(), 0);

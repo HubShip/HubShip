@@ -179,16 +179,20 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   // ---- the shapes that Workflows often have ----
   // A few blanks, and out comes the same JSON that anyone could write by hand.
   const RECIPES = {
-    rSilent: { blanks: ['bWho', 'bText'], text: t.tSilent, make: (v) => ({ when: { of: v.bWho, silent: true }, steps: [{ notify: { text: v.bText } }], after: [{ notify: { text: t.tSilentAfter } }] }) },
-    rLine: { blanks: ['bWho', 'bPoint', 'bDir', 'bLine', 'bFor', 'bText'], text: t.tLine, make: (v) => ({ when: { of: v.bWho, point: v.bPoint, [v.bDir]: v.bLine, ...lasting(v) }, steps: [{ notify: { text: v.bText } }], after: [{ notify: { text: t.tLineAfter } }] }) },
-    rStayed: { blanks: ['bWho', 'bState', 'bIs', 'bFor', 'bText'], text: t.tStayed, minutes: 10, make: (v) => ({ when: { of: v.bWho, state: v.bState, is: v.bIs, for: v.bFor + 'm' }, steps: [{ notify: { text: v.bText } }], after: [{ notify: { text: t.tStayedAfter } }] }) },
+    rSilent: { blanks: ['bWho', 'bText', 'bPhones', 'bLater'], text: t.tSilent, make: (v) => ({ when: { of: v.bWho, silent: true }, steps: [telling(v)], after: [{ notify: { text: t.tSilentAfter } }] }) },
+    rLine: { blanks: ['bWho', 'bPoint', 'bDir', 'bLine', 'bFor', 'bText', 'bPhones', 'bLater'], text: t.tLine, make: (v) => ({ when: { of: v.bWho, point: v.bPoint, [v.bDir]: v.bLine, ...lasting(v) }, steps: [telling(v)], after: [{ notify: { text: t.tLineAfter } }] }) },
+    rStayed: { blanks: ['bWho', 'bState', 'bIs', 'bFor', 'bText', 'bPhones', 'bLater'], text: t.tStayed, minutes: 10, make: (v) => ({ when: { of: v.bWho, state: v.bState, is: v.bIs, for: v.bFor + 'm' }, steps: [telling(v)], after: [{ notify: { text: t.tStayedAfter } }] }) },
     rWhile: { blanks: ['bWho', 'bPoint', 'bDir', 'bLine', 'bFor', 'bTo', 'bKey', 'bVal', 'bAfter'], make: (v) => ({ when: { of: v.bWho, point: v.bPoint, [v.bDir]: v.bLine, ...lasting(v) }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }], after: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bAfter } } }] }) },
     rPress: { blanks: ['bWho', 'bEvent', 'bTo', 'bKey', 'bVal'], make: (v) => ({ when: { of: v.bWho, event: v.bEvent }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }] }) },
     rDaily: { blanks: ['bClock', 'bTo', 'bKey', 'bVal'], make: (v) => ({ when: { at: v.bClock }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }] }) },
     rRemote: { blanks: ['bClock', 'bTo', 'bCmd', 'bArg'], make: (v) => ({ when: { at: v.bClock }, steps: [{ command: { to: v.bTo, name: v.bCmd, ...(v.bArg === '' ? {} : { args: v.bArg }) } }] }) },
     rHook: { blanks: ['bText'], text: '{{data.text}}', make: (v) => ({ when: { hook: true }, steps: [{ notify: { text: v.bText } }] }) },
     rPhone: { blanks: ['bPlace', 'bMove', 'bTo', 'bKey', 'bVal'], make: (v) => ({ when: { hook: 'automation', place: v.bPlace, event: v.bMove }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }] }) },
+    // Trials: people are asked first; a day is summed up, and reckoned with.
+    rAsk: { blanks: ['bWho', 'bPoint', 'bDir', 'bLine', 'bFor', 'bText', 'bLimit', 'bPhones', 'bTo', 'bKey', 'bVal'], text: t.tAsk, make: (v) => ({ when: { of: v.bWho, point: v.bPoint, [v.bDir]: v.bLine, ...lasting(v) }, steps: [{ ask: { text: v.bText, limit: v.bLimit + 'm', as: 'ok', ...only(v) } }, { check: { answer: 'ok', is: true } }, { desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }] }) },
+    rSum: { blanks: ['bClock', 'bWho', 'bPoint', 'bHow', 'bSum', 'bText', 'bPhones'], text: '{{answer.r}}', make: (v) => ({ when: { at: v.bClock }, steps: [{ read: { of: v.bWho, point: v.bPoint, over: '1d', how: v.bHow, as: 'n' } }, ...(v.bSum === 'n' ? [] : [{ calc: { as: 'r', is: v.bSum.replace(/\bn\b/g, 'answer.n') } }]), { notify: { text: v.bSum === 'n' ? v.bText.replaceAll('{{answer.r}}', '{{answer.n}}') : v.bText, ...only(v) } }] }) },
   };
+  const only = (v) => (v.bPhones ? { to: [v.bPhones] } : {}), telling = (v) => ({ notify: { text: v.bText, ...only(v), ...(v.bLater ? { later: v.bLater } : {}) } });
   const lasting = (v) => ({ ...(v.bFor > 0 ? { for: v.bFor + 'm' } : {}), calm: '5m' });
   /** The blanks of one shape. Returns what to show, and what to make of it. */
   function blanks(kind) {
@@ -196,11 +200,13 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     const boxes = r.blanks.map((b) => {
       if (b === 'bWho' || b === 'bTo') { const w = whom(t[b], b === 'bTo' ? '' : 'all'); return add(b, w.box, w.value); }
       if (b === 'bDir' || b === 'bMove') { const s = select((b === 'bDir' ? [['above', t.above], ['below', t.below]] : [['arrived', t.arrived], ['left', t.leftIt]])); return add(b, field(t[b], s), () => s.value); }
-      const kindOf = { bLine: 'number', bFor: 'number', bClock: 'time' }[b] ?? 'text', i = input({ type: kindOf, value: b === 'bText' ? r.text : b === 'bFor' ? r.minutes ?? 0 : '' });
+      if (b === 'bHow') { const s = select([['sum', t.howSum], ['mean', t.howMean], ['max', t.howMax], ['min', t.howMin], ['rise', t.howRise], ['last', t.howLast]]); return add(b, field(t[b], s), () => s.value); }
+      if (b === 'bPhones') { const s = select([['', t.phonesAll], ['owner', t.phonesOwner], ...(model.people ?? []).map((x) => [x.id, x.name])]); return add(b, field(t[b], s), () => s.value); }
+      const kindOf = { bLine: 'number', bFor: 'number', bLimit: 'number', bClock: 'time', bLater: 'time' }[b] ?? 'text', i = input({ type: kindOf, value: b === 'bText' ? r.text : b === 'bFor' ? r.minutes ?? 0 : b === 'bLimit' ? 30 : b === 'bSum' ? 'n' : '' });
       i.dataset.was = i.value;
-      if (kindOf === 'number') { i.step = b === 'bLine' ? 'any' : '1'; if (b === 'bFor') i.min = 0; }
+      if (kindOf === 'number') { i.step = b === 'bLine' ? 'any' : '1'; if (b === 'bFor') i.min = 0; if (b === 'bLimit') i.min = 1; }
       const list = { bPoint: 'names', bState: 'keys', bKey: 'keys' }[b]; if (list) i.setAttribute('list', list);
-      return add(b, field(t[b], i), () => { if (b === 'bArg') return read(i.value); const v = need(i, t[b]); return kindOf === 'number' ? Number(v) : ['bIs', 'bVal', 'bAfter'].includes(b) ? read(v) : v; });
+      return add(b, field(t[b], i), () => { if (b === 'bArg') return read(i.value); if (b === 'bLater') return i.value; const v = need(i, t[b]); return kindOf === 'number' ? Number(v) : ['bIs', 'bVal', 'bAfter'].includes(b) ? read(v) : v; });
     });
     const plain = boxes.filter((x) => x.tagName === 'LABEL'), wide = boxes.filter((x) => x.tagName !== 'LABEL');
     return { box: [wide.length ? wide[0] : null, el('div', { className: 'row' }, plain), wide.slice(1)], make: () => ({ name: t[kind], ...r.make(Object.fromEntries(r.blanks.map((b) => [b, fields[b]()]))) }) };
@@ -309,6 +315,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
 
     async flows(id) {
       await load('devices', 'datasets', 'flows');
+      model.people = !me.guest ? (await api('people')).people.filter((x) => at.ns in x.reach) : [];
       if (id) return workflow(id);
       return () => {
         const kind = select(Object.keys(RECIPES).map((k) => [k, t[k]])), form = el('div'), past = el('div'), draft = el('textarea', { rows: 10, value: '' }), written = fold(t.json, draft, row(button(t.save, async () => { const made = await inPlace('flows', JSON.parse(draft.value)); go(at.ns, 'flows', made.id); })));

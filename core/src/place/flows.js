@@ -195,7 +195,7 @@ export class Flows {
       }
       else if (kind === 'ask') {
         // A trial. People are told, and it rests like a wait; what ends it is an answer (answer()) or the limit (tick()).
-        this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to); this.#note(r, name, `asked: waiting up to ${s.limit} for ${s.needs ?? 1} to say yes`);
+        this.place.notify(f, fill(s.text, this.#about(f, r)), undefined, s.to, undefined, r.id); this.#note(r, name, `asked: waiting up to ${s.limit} for ${s.needs ?? 1} to say yes`);
         this.#rest(r, pos, 'waiting', now + seconds(s.limit), 0); this.place.toScreens({ asked: this.asked() }); return;
       }
       else if (kind === 'calc') {

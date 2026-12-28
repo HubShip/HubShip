@@ -92,6 +92,11 @@ export class Home extends DurableObject {
     if (!more) return l;
     this.sql.exec('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify([...l.filter((m) => Boolean(m.auto) !== Boolean(more.auto)), ...l.filter((m) => Boolean(m.auto) === Boolean(more.auto)).concat(more).slice(more.auto ? -5 : -10)].sort((x, y) => x.time - y.time)));
   }
+  /** A trial: a place that went back is put right with the others (Place.rejoin). It starts anew a moment later, so this may take more than one try. */
+  async #rejoin(ns, was, by) {
+    const names = Object.fromEntries(this.#all('SELECT id, name FROM namespaces').map((n) => [n.id, n.name]));
+    for (let i = 0, why; ; i++) { try { return await this.#place(ns).rejoin(was, names, by); } catch (e) { why = e.message; } if (i === 4) return { failed: why }; await new Promise((r) => setTimeout(r, 500 * 2 ** i)); }
+  }
   #settings() { return Object.fromEntries(this.#all("SELECT key, value FROM settings WHERE key NOT LIKE 'moments %'").map((r) => [r.key, r.value])); }
 
   /** For the updater: which version answers, whether it is well, and what the owner allowed. Nothing else. */
@@ -201,9 +206,9 @@ export class Home extends DurableObject {
   /** A place tells its people something: every browser of the owner's, and of those who were let into it. It is kept
    *  in the place already; this only carries it. The push services do so without being able to read it.
    *  say: one of the hub's own sentences; the browser puts it into its own language (HUB in screen/says.js). */
-  async push({ ns = null, title, text, say, only, to }) { // to (a trial): of the people of this place, only these (their ids, or "owner")
+  async push({ ns = null, title, text, say, only, to, asks }) { // to (a trial): of the people of this place, only these (their ids, or "owner")
     // only: to the browsers of this one person (null: the owner), whatever the place
-    const message = { title: String(title ?? '').slice(0, 60), body: String(text).slice(0, 300), ns, ...(say ? { say } : {}) };
+    const message = { title: String(title ?? '').slice(0, 60), body: String(text).slice(0, 300), ns, ...(say ? { say } : {}), ...(asks ? { asks } : {}) };
     const rows = only !== undefined ? this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS ?', only).toArray()
       : to !== undefined ? this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE (person IS NULL AND ?) OR person IN (SELECT m.person FROM members m JOIN people p ON p.id = m.person WHERE m.ns = ? AND (p.until IS NULL OR p.until > ?) AND m.person IN (SELECT value FROM json_each(?)))', to.includes('owner') ? 1 : 0, ns ?? '', Math.floor(Date.now() / 1000), JSON.stringify(to)).toArray()
       : this.sql.exec('SELECT endpoint, p256dh, auth FROM subscriptions WHERE person IS NULL OR person IN (SELECT m.person FROM members m JOIN people p ON p.id = m.person WHERE m.ns = ? AND (p.until IS NULL OR p.until > ?))', ns ?? '', Math.floor(Date.now() / 1000)).toArray();
@@ -493,11 +498,12 @@ export class Home extends DurableObject {
     if (route === 'POST back') {
       const ago = body?.ago, moment = body?.moment;
       if (!(moment === undefined ? Number.isInteger(ago) && ago >= 1 && ago <= 30 * 86400 : typeof moment === 'string' && /^[0-9a-f-]{20,200}$/.test(moment))) return no(400, 'back: ago (seconds, up to thirty days), or moment (a name that "moment" gave)');
-      let undo; try { undo = await place.back(moment ?? null, ago ?? null); } catch (e) { return no(/not implement/i.test(e.message) ? 501 : 409, e.message); }
+      let undo, was; try { was = await place.standing(); undo = await place.back(moment ?? null, ago ?? null); } catch (e) { return no(/not implement/i.test(e.message) ? 501 : 409, e.message); }
       try { await place.end(); } catch { /* it ends here: that is how it goes back */ }
       if (typeof undo === 'string') this.#moments(ns, { moment: undo, time: Math.floor(Date.now() / 1000), undo: true });
-      this.#log('place put back', { id: ns, ...(moment === undefined ? { ago } : {}), undo });
-      return answer(200, { undo });
+      const moved = await this.#rejoin(ns, was, person ?? 'owner');
+      this.#log('place put back', { id: ns, ...(moment === undefined ? { ago } : {}), undo, moved });
+      return answer(200, { undo, moved });
     }
     if (inside.length === 3 && inside[0] === 'devices' && inside[2] === 'move' && method === 'POST') { // to another place, with the key it has: it has to be theirs to change, too
       const to = String(body?.to ?? ''), id = inside[1], by = person ?? 'owner', named = (n) => this.#one('SELECT name FROM namespaces WHERE id = ?', n)?.name;

@@ -160,7 +160,7 @@ export class Place extends DurableObject {
     return { time: Math.floor(this.now()), ...this.wanted(d), ...(commands.length ? { commands } : {}), ...(show ? { show } : {}) };
   }
   /** Tells the people of this place. It is kept here first; whether it reached a phone is written down when it is known. */
-  notify(f, text, say, to, later) { // say: one of the hub's own sentences (Home.push). to (a trial): only to the phones of these people; in the place, everyone who may look still sees it
+  notify(f, text, say, to, later, asks) { // say: one of the hub's own sentences (Home.push). to (a trial): only to the phones of these people; in the place, everyone who may look still sees it. asks (a trial): the run that waits for a yes or a no; the phone can say it in the notice
     const [{ id }] = this.run('INSERT INTO notice (at, flow, name, text) VALUES (?, ?, ?, ?) RETURNING id', this.now(), f.id, f.def.name, text.slice(0, 300));
     this.run('DELETE FROM notice WHERE id <= ?', id - NOTICES);
     this.toScreens({ notice: { at: this.now(), flow: f.id, name: f.def.name, text } });
@@ -171,7 +171,7 @@ export class Place extends DurableObject {
       return;
     }
     this.ctx.waitUntil((async () => {
-      let pushed; try { pushed = await this.env.HOME.getByName('home').push({ ns: this.id, title: f.def.name, text, ...(say ? { say } : {}), ...(to ? { to } : {}) }); } catch (e) { pushed = `failed: ${e.message}`; }
+      let pushed; try { pushed = await this.env.HOME.getByName('home').push({ ns: this.id, title: f.def.name, text, ...(say ? { say } : {}), ...(to ? { to } : {}), ...(asks ? { asks: `${f.id} ${asks}` } : {}) }); } catch (e) { pushed = `failed: ${e.message}`; }
       this.run('UPDATE notice SET pushed = ? WHERE id = ?', JSON.stringify(pushed ?? null), id);
     })());
   }
@@ -482,8 +482,8 @@ export class Place extends DurableObject {
     // only a person may do must not become open to programs by a move, whomever it was said about.
     return { name, key, chip, tags, silence, state, got, said: this.said.list.filter((s) => s.to === id && s.value !== null && !this.files.all.has(s.value)).map(({ key: k, value }) => [k, value]), guards: [...new Set(this.guards.list.filter((g) => this.guards.has(d, g.name)).map((g) => g.name))] };
   }
-  async arrive({ name, key, chip, tags, silence, state, got, said, guards }, by, from) {
-    const d = this.#insert({ name, key, chip, tags, silence });
+  async arrive({ name, key, chip, tags, silence, state, got, said, guards }, by, from, id) {
+    const d = this.#insert({ name, key, chip, tags, silence, ...(id ? { id } : {}) });
     this.set(d, { state, got });
     for (const g of guards) this.guards.set(d.id, g, true, by);
     if (said.length) this.said.set({ to: d.id, set: Object.fromEntries(said) }, by, this.now(), 0);
@@ -507,7 +507,7 @@ export class Place extends DurableObject {
     for (const d of this.devices.values()) if (d.online === 1) t.push((this.seen(d) ?? this.now()) + this.silence(d));
     this.next = Math.max(Math.min(...t), this.hold ?? 0); // hold: something in the clock failed a moment ago, and is not tried again at once
     const ms = Date.now() + Math.max(0, Math.ceil((this.next - this.now()) * 1000));
-    if (this.alarmAt === null || ms < this.alarmAt) { this.alarmAt = ms; await this.ctx.storage.setAlarm(ms); }
+    if (this.alarmAt === null || ms < this.alarmAt) { this.alarmAt = ms; await this.ctx.storage.setAlarm(ms); this.written++; } // setting the clock is billed as a row
     this.usage.settle();
     const much = this.usage.tight();
     if (much) this.ctx.waitUntil(this.env.HOME.getByName('home').push({ ns: this.id, title: 'HubShip', text: `used ${much}%`, say: ['used', much] }).catch(() => {})); // it is on the screen as well
@@ -606,6 +606,28 @@ export class Place extends DurableObject {
    *  moment just before, and nothing has happened yet: it happens when the Object next starts (end()). */
   async back(moment, ago) { return this.ctx.storage.onNextSessionRestoreBookmark(moment ?? await this.ctx.storage.getBookmarkForTime(Date.now() - ago * 1000)); }
   end() { this.ctx.abort('put back to a moment before'); }
+  /** A trial, for going back: what has to be known of now, afterwards. Which devices are here (with all they would take
+   *  along to another place), and which went elsewhere. */
+  standing() { return { here: [...this.devices.values()].filter((d) => d.key).map((d) => ({ id: d.id, name: d.name, goes: this.packed(d.id) })), left: this.run('SELECT id, ns, device FROM moved') }; }
+  /** Is this device here, or did it go on from here? */
+  knows(id) { return this.devices.has(id) || this.run('SELECT 1 FROM moved WHERE id = ?', id).length > 0; }
+  /** Which of its own devices went to that place, and what they are called there. */
+  sentTo(ns) { return this.run('SELECT device FROM moved WHERE ns = ?', ns).map((r) => r.device); }
+  /** A trial: a place went back, the others did not. Without this, a device that had moved away since stands in both
+   *  places, and what it says goes to the old one; one that had moved in stands in none, and its address leads nowhere.
+   *  So who had left leaves again, and who had come comes again, under the same id: the place it came from still sends it
+   *  there. The rest is as it was. names: what the places are called. */
+  async rejoin({ here, left }, names, by) {
+    const out = { left: [], came: [], gone: [] }, other = (ns) => this.env.PLACE.getByName(ns);
+    for (const { id, ns, device } of left) if (this.devices.has(id) && !here.some((x) => x.id === id) && names[ns] && await other(ns).knows(device)) { out.left.push(this.devices.get(id).name); await this.leftFor(id, ns, device, names[ns], by); }
+    const lost = here.filter((x) => !this.devices.has(x.id)); // they came after that moment: moved in, or new
+    for (const ns of lost.length ? Object.keys(names) : []) { if (ns === this.id) continue;
+      const sent = new Set(await other(ns).sentTo(this.id));
+      for (const x of lost) if (sent.has(x.id) && x.goes && !x.goes.stays && !this.devices.has(x.id)) { await this.arrive(x.goes, by, names[ns], x.id); out.came.push(x.name); }
+    }
+    for (const x of lost) if (!this.devices.has(x.id)) out.gone.push(x.name); // new since then: their keys no longer open anything
+    return out;
+  }
 
   // ---- programs of the owner's own ----
   /** One request with an app's key. Such a key is expected to be taken out of the program that holds it, so it can do

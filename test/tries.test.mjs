@@ -309,4 +309,31 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     assert.equal(levelOf('POST', `datasets/${set}`), 'edit');
     await p.put(`datasets/${set}`, { shown: { temp: { unit: '℃' } } }); const out = await inside(p.ns, 'out'), q = await open(); await inside(q.ns, 'into', out); assert.deepEqual((await q.get('datasets')).datasets.find((x) => x.id === set).shown, { temp: { unit: '℃' } }, 'it goes along');
   });
+  it('a place that went back is put right with the others: who had left leaves again, who had come comes again, who is new is named', async () => {
+    // Going back itself needs Cloudflare; here the old rows are put back by hand, and the place starts anew from them.
+    const a = await open(), b = await open(), names = { [a.ns]: 'A', [b.ns]: 'B' };
+    const cart = await a.device('cart'), stays = await a.device('stays'), guest = await b.device('guest', ['g']); await post(guest.key, { state: { on: 1 } });
+    const row = (await inside(a.ns, 'raw', 'SELECT * FROM device WHERE id = ?', cart.id))[0];
+    const move = async (from, to, id) => { const there = await inside(to.ns, 'arrive', await inside(from.ns, 'packed', id), 'owner', names[from.ns]); await inside(from.ns, 'leftFor', id, to.ns, there, names[to.ns], 'owner'); return there; };
+    const cartThere = await move(a, b, cart.id), guestHere = await move(b, a, guest.id), fresh = await a.device('fresh');
+    const was = await inside(a.ns, 'standing'); assert.deepEqual(was.here.map((x) => x.name).sort(), ['fresh', 'guest', 'stays']);
+    const { r_, ...old } = row; await inside(a.ns, 'raw', 'DELETE FROM moved'); await inside(a.ns, 'raw', `INSERT INTO device (${Object.keys(old).join(', ')}) VALUES (${Object.keys(old).map(() => '?').join(', ')})`, ...Object.values(old));
+    await inside(a.ns, 'raw', 'DELETE FROM device WHERE id IN (?, ?)', guestHere, fresh.id); await a.crash();
+    assert.deepEqual((await a.get('devices')).devices.map((d) => d.name).sort(), ['cart', 'stays']); assert.equal(await post(guest.key, {}), null, 'as it would be: its address leads nowhere');
+    assert.deepEqual(await inside(a.ns, 'rejoin', was, names, 'owner'), { left: ['cart'], came: ['guest'], gone: ['fresh'] });
+    assert.deepEqual((await a.get('devices')).devices.map((d) => d.name).sort(), ['guest', 'stays']); assert.deepEqual((await b.get('devices')).devices.map((d) => d.name), ['cart']);
+    await post(cart.key, { state: { at: 'B' } }); assert.deepEqual((await b.get(`devices/${cartThere}`)).state, { at: 'B' }, 'what it says goes to where it is');
+    await post(guest.key, { state: { on: 2 } }); assert.deepEqual((await a.get(`devices/${guestHere}`)).state, { on: 2 }); assert.ok(await post(stays.key, {})); assert.equal(await post(fresh.key, {}), null);
+    assert.deepEqual(await inside(a.ns, 'rejoin', was, names, 'owner'), { left: [], came: [], gone: ['fresh'] }, 'once more changes nothing');
+  });
+  it('rows: a day in which nothing happens writes next to nothing', async () => {
+    const p = await open(), all = []; for (let i = 0; i < 10; i++) { const d = await p.device(`d${i}`, ['x']); all.push(d); await post(d.key, { now: { temp: 20 }, state: { on: true } }); }
+    await p.flow({ name: 'gone', when: { of: 'all', silent: true }, steps: [{ notify: { text: '{{device}} is gone' } }] }); await p.flow({ name: 'hot', when: { of: 'all', point: 'temp', above: 30, for: '5m' }, steps: [{ notify: { text: 'hot' } }] });
+    await p.put('boards', { name: 'top', point: 'temp', of: 'all', to: all[0].id }); await p.skip(24 * 60); // they fall silent, and are told
+    const quiet = await inside(p.ns, 'quiet', 86400); console.log(`      a day without anything: ${quiet.rows} rows, the clock rang ${quiet.rang} times`);
+    assert.ok(quiet.rows <= 30, JSON.stringify(quiet));
+    await p.flow({ name: 'hourly', when: { every: '1h' }, steps: [{ check: { of: all[0].id, online: true } }, { notify: { text: 'x' } }] });
+    const hourly = await inside(p.ns, 'quiet', 86400); console.log(`      with one Workflow every hour that finds nothing to do: ${hourly.rows} rows, the clock rang ${hourly.rang} times`);
+    assert.ok(hourly.rang >= 24 && hourly.rows / hourly.rang < 15, JSON.stringify(hourly));
+  });
 });
