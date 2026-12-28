@@ -366,4 +366,24 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     await p.put(`apps/${app.id}/key`); assert.ok(await until(() => l.closed === 4001, 10), 'the key was changed'); await assert.rejects(p.link(`${app.key}/live`));
     const ai = await p.put('apps', { name: 'ai', ai: true }); await assert.rejects(p.link(`${ai.key}/live`)); await assert.rejects(p.link(`${d.key}/live`));
   });
+  it('the trials with each other: a monthly bill from a long number, put right, asked of two, told in the morning; taken out and in again while it waits', async () => {
+    const p = await open(), m = await p.device('meter', ['house']), valve = await p.joined('valve', ['house']), set = (await p.get(`devices/${m.id}`)).dataset;
+    await post(m.key, { now: { kwh: 12345678.9 } }); await p.skip(600); await post(m.key, { now: { kwh: 12345690.4 } });
+    await p.put(`datasets/${set}/write`, { name: 'kwh', value: 12345701.9, note: 'read by hand', device: m.id }); assert.deepEqual((await read(p, set, 'kwh')).points.map((x) => x[1]), [12345678.9, 12345690.4, 12345701.9], 'a long number by hand, among those of the device');
+    await p.put(`datasets/${set}/adjust`, { name: 'kwh', from: 0, to: (await p.time()) + 60, add: 0.1 }); assert.deepEqual((await read(p, set, 'kwh')).points.map((x) => x[1]), [12345679, 12345690.5, 12345702], 'put right, and still whole');
+    const f = await p.flow({ name: 'bill', when: { hand: true }, steps: [{ read: { of: m.id, point: 'kwh', over: '1d', how: 'rise', as: 'used' } }, { calc: { as: 'yen', is: 'round(answer.used * 31)' } },
+      { ask: { text: '{{answer.yen}} yen. Shut the valve?', limit: '12h', as: 'shut', needs: 2 } }, { check: { answer: 'shut', is: true } }, { desired: { to: valve.id, set: { open: false } } }, { notify: { text: 'shut at {{answer.yen}}', later: '07:00', to: ['owner'] } }] });
+    await p.at('20:00'); await p.put(`flows/${f}/start`); let q; assert.ok(await until(async () => (q = (await p.get('flows/asked')).asked[0]))); assert.equal(q.text, '713 yen. Shut the valve?', 'what a person wrote in its place counts');
+    await p.nap(); await p.put(`flows/${f}/answer`, { run: q.run, yes: true }); await p.crash(); assert.equal((await p.get('flows/asked')).asked[0].said.length, 1, 'one said yes, and that outlives a sleep and a fall');
+    const kai = { id: 'pkai', kind: 'person', hosts: [], secrets: [] }; assert.equal((await p.ask('POST', `flows/${f}/answer`, { run: q.run, yes: true }, { who: kai })).status, 200);
+    const line = await p.link(valve.key); assert.ok(await isSet(line, 'open', false)); assert.deepEqual(await p.told(), ['713 yen. Shut the valve?', 'shut at 713']); const phones = async () => (await inside('home', 'what', p.ns)).filter((x) => x.text?.includes('shut at')).length; assert.equal(await phones(), 0); await p.at('07:01'); assert.ok(await until(async () => await phones() === 1), 'in the morning');
+    // While it asks once more, the place is taken out, and put in elsewhere: the long numbers and the hand come along, the run that waited has ended.
+    await p.put(`flows/${f}/start`); assert.ok(await until(async () => (await p.get('flows/asked')).asked.length === 1)); const out = await inside(p.ns, 'out'), n = await open(); await inside(n.ns, 'into', out);
+    assert.deepEqual((await read(n, set, 'kwh')).points.map((x) => [x[1], x[2]]).at(-1), [12345702, m.id]); assert.equal((await n.get('flows/asked')).asked.length, 0); assert.equal((await n.get('across', { name: 'kwh', hours: 48 })).n, 3);
+  });
+  it('how long a pump ran: it says 0 or 1; the mean over a day, times 24, are the hours', async () => {
+    const p = await open(), pump = await p.device('pump'); const f = await p.flow({ name: 'ran', when: { hand: true }, steps: [{ read: { of: pump.id, point: 'on', over: '1d', how: 'mean', as: 'part' } }, { calc: { as: 'hours', is: 'round(answer.part * 240) / 10' } }, { notify: { text: 'ran {{answer.hours}} h' } }] });
+    for (let i = 0; i < 144; i++) { await post(pump.key, { now: { on: i >= 30 && i < 66 ? 1 : 0 } }); await inside(p.ns, 'skip', 600); }
+    await p.put(`flows/${f}/start`); assert.ok(await until(async () => (await p.told()).length === 1)); assert.deepEqual(await p.told(), ['ran 6 h'], 'six hours of 24, by a value every ten minutes');
+  });
 });

@@ -312,6 +312,7 @@
 
 - Slack の「Incoming Webhook」は、**アドレスそのものが、鍵。** 知っている人は、だれでも、そのチャンネルに書ける。なので、アドレスの、鍵にあたる部分（`/services/` のあとの `T…/B…/…`）を、Secret として預け、設定には、名前だけを書く。設定を人に見せても、書き出しても、鍵は出ない。
 - 用意: 「全体」の「ほかのサービス」で、あて先 `hooks.slack.com` を認める。Secret `slack_hook` に、`/services/` のあとを入れる。
+- うまくいくと、200 と、文字の `ok` が返る。だめなときは、400番台と、わけ（`no_text` など）が返り、経過に残る。送り先のチャンネルや名前は、ここからは変えられない（アドレスを作ったときに決まる）。[Slack の資料](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
 - **Secret は、あて先（ホスト）のあとにだけ、書ける。** あて先そのものは、Secret にできない。どこへ送るかは、いつも、設定に見えていて、持ち主が認めたものだけ。
 - 【試し: アドレスの中の Secret は、小さく作って動かした形。入れるとは、決めていない。入らないときは、アドレスの全部を、設定に書くことになる（鍵が、設定に見える）】
 
@@ -321,10 +322,13 @@
 { "name": "Discord へ",
   "when": { "of": ["ハウス"], "point": "temp", "above": 32, "back": 2, "for": "15m" },
   "steps": [ { "call": { "url": "https://discord.com/api/webhooks/{{secret.discord_hook}}",
-                         "body": { "content": "{{device}} が {{value}} 度" } } } ] }
+                         "body": { "content": "{{device}} が {{value}} 度",
+                                   "allowed_mentions": { "parse": [] } } } } ] }
 ```
 
 - 形は、Slack と同じ。違うのは、あて先（`discord.com`）と、中身の名前（`content`）。Secret `discord_hook` には、`/webhooks/` のあとの `<番号>/<文字>` を入れる。
+- `allowed_mentions` は、文の中の `@everyone` などで、みんなを鳴らさないための1行。書かないと、鳴る。端末の名前や、外から届いた言葉を文に入れるなら、書いておく。
+- `content` は、2,000字まで。うまくいくと、中身のない 204 が返る。[Discord の資料](https://docs.discord.com/developers/resources/webhook)
 
 ## 20. ntfy へ知らせる
 
@@ -337,7 +341,7 @@
 ```
 
 - ntfy は、アドレスの最後の「トピック」の名前を知っている人に、届く。登録は、要らない。**トピックの名前が、鍵のかわり**なので、当てられない長い名前にして、Secret に入れる。
-- 中身は、JSON でなく、文字だけ。`body` に、文字を書くと、そのまま送る。
+- 中身は、JSON でなく、文字だけ。`body` に、文字を書くと、そのまま送る。題は、ヘッダーの `Title`、急ぎの度合いは `Priority`（1〜5。何もなければ3）。JSON で送る形もあるが、そのときのあて先は、トピックでなく、いちばん上（`https://ntfy.sh/`）で、`topic` を中身に書く。[ntfy の資料](https://docs.ntfy.sh/publish/)
 - 自分で ntfy のサーバーを置いているなら、あて先を、その名前にする。
 
 ## 21. LINE へ知らせる
@@ -353,6 +357,7 @@
 
 - LINE は、アドレスではなく、**ヘッダーの鍵**で確かめる形。アドレスの中の Secret は、使わない（標準の形で動く）。
 - 用意: LINE の「Messaging API」のチャネルを作り、チャネルのアクセストークンを Secret `line_token` に、送る相手の ID を `line_to` に入れる。あて先 `api.line.me` を認める。
+- `messages` は、1回に5つまで。[LINE の資料](https://developers.line.biz/en/reference/messaging-api/)
 - 月に送れる数に、上限がある（LINE の側のプラン）。黙った端末のような、数の少ない知らせに向く。前にあった「LINE Notify」は、2025年3月で終わっている。
 
 18〜21に共通すること。

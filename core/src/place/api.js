@@ -201,10 +201,11 @@ async function route(p, who, method, [top, id, what], b, q) {
       p.flushAll(); const changed = p.values.adjust(s.id, b.name, from, to, add, times); p.event(null, 'values put right', { dataset: s.name, name: b.name, from, to, add, times, changed }, { by }); return { changed };
     }
     if (at === 'POST datasets/write') { // a trial: a person writes a value down, also one of yesterday, with a word on it. Who did stands in the log
-      const t = Number(b.time ?? p.now()), now = p.now();
+      const t = Number(b.time ?? p.now()), now = p.now(), src = b.device ?? 'hand'; // device: written as if that one had said it, so that it counts in what a meter rose by; else it is a line of its own
+      if (b.device !== undefined && !p.devices.has(b.device)) no(400, 'no such device');
       if (!NAME.test(b.name ?? '') || typeof b.value !== 'number' || !Number.isFinite(b.value) || !(t > now - 366 * DAY && t <= now + 60) || (b.note !== undefined && !(typeof b.note === 'string' && b.note.length <= 200))) no(400, 'a name, a number, a time (seconds; not later than now, up to a year ago), and maybe a note');
-      person(); p.values.keep(s.id, b.name, 'hand', [[t, clean(b.value)]]); p.values.latest(s.id, b.name); p.values.remember(s.id, b.name, 'hand', [Math.floor(t), clean(b.value)]);
-      p.event(null, 'value written', { dataset: s.name, name: b.name, value: clean(b.value), time: Math.floor(t), ...(b.note?.trim() ? { note: b.note.trim() } : {}) }, { by }); p.toScreens({ device: 'hand', dataset: s.id, name: b.name, t: Math.floor(t), v: clean(b.value) }); return;
+      person(); p.values.keep(s.id, b.name, src, [[t, clean(b.value)]]); p.values.latest(s.id, b.name); p.values.remember(s.id, b.name, src, [Math.floor(t), clean(b.value)]);
+      p.event(null, 'value written', { dataset: s.name, name: b.name, ...(b.device ? { device: p.devices.get(src).name } : {}), value: clean(b.value), time: Math.floor(t), ...(b.note?.trim() ? { note: b.note.trim() } : {}) }, { by }); p.toScreens({ device: src, dataset: s.id, name: b.name, t: Math.floor(t), v: clean(b.value) }); return;
     }
     if (at === 'POST datasets/remove') { if ([...p.devices.values()].some((d) => d.dataset === s.id || Object.values(d.routes).includes(s.id))) no(409, 'a device still writes to it'); p.dropSet(s.id); p.event(null, 'dataset removed', { name: s.name }, { by }); return; }
     no(404, 'no such thing');

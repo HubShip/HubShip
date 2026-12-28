@@ -129,7 +129,7 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
   });
   it('19: to Discord', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']), f = await keep(p, recipe(19)); await post(d.key, { now: { temp: 33 } }); await p.skip(16);
-    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://discord.com/api/webhooks/{{secret.discord_hook}}', { content: '北の棚 が 33 度' }]);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://discord.com/api/webhooks/{{secret.discord_hook}}', { content: '北の棚 が 33 度', allowed_mentions: { parse: [] } }]);
   });
   it('20: to ntfy, as plain text', async () => {
     const p = await open(), d = await p.device('裏口', ['扉'], { silence: 7 * 86400 }), f = await keep(p, recipe(20)); await post(d.key, { state: { door: 'open' } }); await p.skip(11);
