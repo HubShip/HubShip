@@ -77,10 +77,7 @@ describe('more uses, with what is there', { concurrency: 4 }, () => {
     const p = await open(), meter = await p.device('meter'), set = (await p.get(`devices/${meter.id}`)).dataset;
     await post(meter.key, { now: { kwh: 12345678.9, small: 1234.567, lat: 35.681236, lon: 139.767125 } });
     const got = Object.fromEntries(await Promise.all(['kwh', 'small', 'lat', 'lon'].map(async (n) => [n, (await read(p, set, n)).points[0][1]])));
-    assert.equal(got.small, 1234.567, 'seven digits come back as they went in');
-    assert.equal(got.kwh, 12345680, 'a large count keeps its first seven digits only: the last two here are lost');
-    const metres = Math.hypot((got.lat - 35.681236) * 111_000, (got.lon - 139.767125) * 91_000);
-    assert.ok(metres > 1 && metres < 6, `a position east of 100 degrees keeps four places behind the point: it is off by ${metres.toFixed(2)} m`);
+    assert.deepEqual(got, { kwh: 12345678.9, small: 1234.567, lat: 35.681236, lon: 139.767125 }, 'as they went in (a trial: before it, only seven digits were kept, and the position was off by 2 m)');
   });
   it('rain by the day: the sum of a day is in what is kept, though no screen shows it', async () => {
     const p = await open(), gauge = await p.device('rain'), set = (await p.get(`devices/${gauge.id}`)).dataset;
