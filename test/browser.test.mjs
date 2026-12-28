@@ -251,6 +251,7 @@ step('a trial: what had only an API has a field: where the place lies, how a val
   await json.fill(was.replace('台所が暑い', '台所がとても暑い')); await press(page.locator('main'), '保存'); await settled();
   assert.match(await page.locator('main textarea').inputValue(), /とても/); await press(page.locator('main'), '1つ前の形に戻す'); await settled();
   assert.ok(!(await page.locator('main textarea').inputValue()).includes('とても'), 'as it was');
+  await tab('この場所'); const moments = box('戻せる時点'); await fill(moments, '何をする前か', '配線を変える'); await press(moments, 'いまを控える'); await settled(); await moments.getByRole('cell', { name: '配線を変える' }).waitFor(); assert.equal(await moments.getByRole('button', { name: 'ここへ戻す' }).count(), 1); // going back itself: only on an account (check 33)
   // One wrong value is taken away, on the page of the value.
   await post(thermo, { now: { temp: 999 } }); await tab('値'); await page.locator('main').getByRole('link', { name: '台所の温度計', exact: true }).first().click(); await page.getByText('表で見る').click();
   const wild = page.getByRole('row').filter({ hasText: '999' }); await wild.first().waitFor(); await press(wild.first(), '消す'); await settled(); assert.equal(await page.getByRole('row').filter({ hasText: '999' }).count(), 0);

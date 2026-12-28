@@ -167,6 +167,8 @@ test('a trial: a place as it was at a moment before is asked for; on this machin
   assert.equal((await a.call('namespaces/main/back', { ago: 0 })).status, 400); assert.equal((await a.call('namespaces/main/back', { moment: 'not a name' })).status, 400);
   const back = await a.call('namespaces/main/back', { ago: 60 }), moment = await a.call('namespaces/main/moment');
   assert.deepEqual([back.status, moment.status], [501, 200], JSON.stringify([back.data, moment.data])); assert.match(back.data.error, /not implement/); assert.match(moment.data.moment, /^[0-]+$/, 'the name of now is nothing but zeros here');
+  for (let i = 1; i <= 11; i++) assert.equal((await a.call('namespaces/main/moments', { why: `change ${i}` })).status, 200); assert.equal((await a.call('namespaces/main/moments', {})).status, 400);
+  assert.deepEqual((await a.call('namespaces/main/moments')).data.moments.map((m) => m.why), Array.from({ length: 10 }, (_, i) => `change ${11 - i}`), 'the last ten, the newest first');
   assert.equal((await a.call('namespaces/main')).status, 200, 'and the place is as it was');
 });
 

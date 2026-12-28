@@ -23,7 +23,9 @@ function work(text, find) {
   const p = pieces(text); if (!p || !p.length) throw new Error('not a sum');
   let i = 0;
   const is = (op) => p[i]?.op === op, need = (op) => { if (!is(op)) throw new Error(`"${op}" is missing`); i++; };
-  const sum = () => { let v = product(); while (is('+') || is('-')) v = p[i++].op === '+' ? v + product() : v - product(); return v; };
+  // What is left of two large numbers is as fine as they were: 12345680.1 - 12345679.2 is 0.9, and not 0.9000000003.
+  const added = (a, b) => { const v = a + b, top = Math.max(Math.abs(a), Math.abs(b)); return Number.isFinite(v) && top > 0 ? Number(v.toFixed(Math.min(100, Math.max(0, 13 - Math.floor(Math.log10(top)))))) : v; };
+  const sum = () => { let v = product(); while (is('+') || is('-')) v = p[i++].op === '+' ? added(v, product()) : added(v, -product()); return v; };
   const product = () => { let v = sign(); while (is('*') || is('/')) v = p[i++].op === '*' ? v * sign() : v / sign(); return v; };
   const sign = () => (is('-') ? (i++, -sign()) : one());
   const one = () => {

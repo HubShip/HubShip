@@ -22,6 +22,17 @@ try {
     const points = d?.dataset ? (await call(`${at}/datasets/${d.dataset}/points?name=temp`)).data.points?.map((p) => p[1]) : null;
     return { devices: list.data.devices?.map((x) => x.name).sort() ?? list.status, mode: d?.state?.mode ?? null, temp: points };
   };
+  if (process.argv[2] === 'kept') {
+    // The way of the screen: this moment is kept with a word, something changes, the place is put back from the list,
+    // and then put back to just before that.
+    const list = async () => (await call(`${at}/moments`)).data.moments;
+    await say({ state: { mode: 'a' }, now: { temp: 12345678.9 } }); step('kept', (await call(`${at}/moments`, { why: 'a change' })).status);
+    await say({ state: { mode: 'b' }, now: { temp: 2 } }); await call(`${at}/devices`, { name: 'extra' }); step('changed', await seen());
+    step('put back to what was kept', { status: (await call(`${at}/back`, { moment: (await list())[0].moment })).status, now: await seen() });
+    const l = await list(); step('the list after it', l.map((m) => m.why ?? 'undo'));
+    step('put back to just before that', { status: (await call(`${at}/back`, { moment: l[0].moment })).status, now: await seen() });
+    throw Object.assign(new Error('done'), { done: true });
+  }
   if (process.argv[2] === 'lag') {
     // How exact is a moment named by time? Without going back: a name is taken every two minutes, each after something
     // was written; then Cloudflare is asked for the name of "N seconds ago", and that name is put among the others

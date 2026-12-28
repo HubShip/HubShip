@@ -86,7 +86,13 @@ export class Home extends DurableObject {
   #one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
   #all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
   #place(ns) { return this.env.PLACE.getByName(ns); }
-  #settings() { return Object.fromEntries(this.#all('SELECT key, value FROM settings').map((r) => [r.key, r.value])); }
+  /** A trial: the names of moments a place may be put back to, kept here (a place that goes back forgets what it was told). The last ten. */
+  #moments(ns, more) {
+    const key = `moments ${ns}`, l = JSON.parse(this.#one('SELECT value FROM settings WHERE key = ?', key)?.value ?? '[]').filter((m) => m.time > Date.now() / 1000 - 30 * 86400);
+    if (!more) return l;
+    this.sql.exec('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify([...l, more].slice(-10)));
+  }
+  #settings() { return Object.fromEntries(this.#all("SELECT key, value FROM settings WHERE key NOT LIKE 'moments %'").map((r) => [r.key, r.value])); }
 
   /** For the updater: which version answers, whether it is well, and what the owner allowed. Nothing else. */
   status() {
@@ -463,7 +469,7 @@ export class Home extends DurableObject {
     if (!can) return no(404, 'no such Namespace'); // not theirs: the same as not there
     // Whether they may do it is asked before whether it is there, so a refusal tells nothing about what exists.
     if (can !== 'owner') {
-      if (['POST ', 'GET export', 'POST remove', 'GET moment', 'POST back'].includes(route)) return no(403, 'only the owner does this');
+      if (['POST ', 'GET export', 'POST remove', 'GET moment', 'GET moments', 'POST moments', 'POST back'].includes(route)) return no(403, 'only the owner does this');
       if (!atLeast(can, levelOf(method, rest))) return no(403, levelOf(method, rest) === 'owner' ? 'only the owner does this' : can === 'use' ? 'you may use what is here, not change it' : 'you may only look');
     }
     const place = this.#place(ns);
@@ -478,11 +484,18 @@ export class Home extends DurableObject {
     // may reach it) is not touched. The answer names the moment just before, so that going back can itself be undone:
     // it is written here, since the place forgets that it was ever asked.
     if (route === 'GET moment') { const ago = Number(query.ago); try { return answer(200, { moment: await place.moment(Number.isInteger(ago) && ago >= 1 && ago <= 30 * 86400 ? ago : undefined), time: Math.floor(Date.now() / 1000) }); } catch (e) { return no(501, e.message); } }
+    if (route === 'GET moments') return answer(200, { moments: this.#moments(ns).reverse() });
+    if (route === 'POST moments') { // keeps the name of now, with a word on why
+      if (!LABEL.test(body?.why ?? '')) return no(400, 'not a name');
+      try { this.#moments(ns, { moment: await place.moment(), time: Math.floor(Date.now() / 1000), why: body.why }); } catch (e) { return no(501, e.message); }
+      return answer(200, { ok: true });
+    }
     if (route === 'POST back') {
       const ago = body?.ago, moment = body?.moment;
       if (!(moment === undefined ? Number.isInteger(ago) && ago >= 1 && ago <= 30 * 86400 : typeof moment === 'string' && /^[0-9a-f-]{20,200}$/.test(moment))) return no(400, 'back: ago (seconds, up to thirty days), or moment (a name that "moment" gave)');
       let undo; try { undo = await place.back(moment ?? null, ago ?? null); } catch (e) { return no(/not implement/i.test(e.message) ? 501 : 409, e.message); }
       try { await place.end(); } catch { /* it ends here: that is how it goes back */ }
+      if (typeof undo === 'string') this.#moments(ns, { moment: undo, time: Math.floor(Date.now() / 1000), undo: true });
       this.#log('place put back', { id: ns, ...(moment === undefined ? { ago } : {}), undo });
       return answer(200, { undo });
     }
@@ -500,6 +513,7 @@ export class Home extends DurableObject {
       if (ns === 'main') return no(409, 'the first Namespace stays');
       await place.empty({ gone: true });
       for (const [table, key] of [['members', 'ns'], ['namespaces', 'id']]) this.sql.exec(`DELETE FROM ${table} WHERE ${key} = ?`, ns);
+      this.sql.exec('DELETE FROM settings WHERE key = ?', `moments ${ns}`);
       this.#log('namespace removed', { id: ns });
       return answer(200, { ok: true });
     }

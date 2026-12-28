@@ -348,15 +348,16 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     },
 
     async place() {
-      const info = await inPlace(''); await load(...(can('owner') ? ['apps'] : []));
+      const info = await inPlace(''), moments = can('owner') ? (await inPlace('moments')).moments : []; await load(...(can('owner') ? ['apps'] : []));
       return () => {
         const name = input({ maxLength: 60, value: at.name }), zone = input({ value: info.zone }); zone.setAttribute('list', 'zones');
         const north = input({ type: 'number', step: 'any', min: -90, max: 90, value: info.where?.[0] ?? '' }), east = input({ type: 'number', step: 'any', min: -180, max: 180, value: info.where?.[1] ?? '' }); // a trial: where the place lies, for sunrise and sunset
-        const appName = input({ maxLength: 60 }), level = select([['see', t.see], ['use', t.use]]), perDay = input({ type: 'number', min: 1, max: 50000, value: 1000 }), [aiBox, forAi] = tick(t.forAi);
+        const why = input({ maxLength: 60 }), appName = input({ maxLength: 60 }), level = select([['see', t.see], ['use', t.use]]), perDay = input({ type: 'number', min: 1, max: 50000, value: 1000 }), [aiBox, forAi] = tick(t.forAi);
         return [
           can('edit') && section(t.settings, can('owner') && row(field(t.name, name), button(t.rename, () => inPlace('', { name: need(name, t.name) }))), row(field(t.zone, zone), button(t.save, () => inPlace('settings', { zone: need(zone, t.zone) }))), row(field(t.north, north), field(t.east, east), button(t.saveWhere, () => inPlace('settings', { where: [Number(need(north, t.north)), Number(need(east, t.east))] }))), note(t.whereNote), el('datalist', { id: 'zones' }, Intl.supportedValuesOf('timeZone').map((value) => el('option', { value })))),
           can('owner') && section(t.apps, note(t.appsNote), table(model.apps.map((a) => [a.ai ? `${a.name} (AI)` : a.name, cell('soft', t[a.can]), cell('soft', `${t.today} ${a.usedToday} / ${a.perDay}`), cell('end', danger(t.remove, t.sureOne, () => inPlace(`apps/${a.id}/remove`, {}), { className: 'small' }))])),
             row(field(t.name, appName), field(t.level, level), field(t.perDay, perDay)), row(aiBox), note(t.forAiNote), row(button(t.add, async () => { const made = await inPlace('apps', { name: need(appName, t.name), can: level.value, perDay: Number(perDay.value), ai: forAi.checked }); once(forAi.checked ? t.aiOnce : t.appOnce, [front + '/' + made.key + (forAi.checked ? '/mcp' : '/devices')]); }))),
+          can('owner') && section(t.moments, note(t.momentsNote), table(moments.map((m) => [m.undo ? t.momentUndo : m.why, cell('soft', when(m.time)), cell('end', danger(t.putBack, t.surePutBack, () => inPlace('back', { moment: m.moment }), { className: 'small' }))])), row(field(t.momentWhy, why), button(t.keepMoment, () => inPlace('moments', { why: need(why, t.momentWhy) })))), // a trial
           can('owner') && section(t.data, row(el('a', { className: 'button', href: `api/namespaces/${at.ns}/export`, textContent: t.takeOut })), note(t.takeOutNote), at.ns !== 'main' && row(danger(t.removePlace, t.sure, async () => { await inPlace('remove', {}); go(); }))),
         ];
       };
