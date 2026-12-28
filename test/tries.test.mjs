@@ -94,6 +94,15 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     await p.at('07:01'); assert.equal((await pushes()).length, 3, 'nothing waits: nothing goes');
     assert.equal((await p.ask('POST', 'flows', { name: 'x', when: { hand: true }, steps: [{ notify: { text: 'x', later: 'morning' } }] })).status, 400);
   });
+  it('meter: a number of more than seven digits is kept whole; what it rose by is right; rows from before are read as ever', async () => {
+    const p = await open(), m = await p.device('meter'), t = await p.device('thermo'), set = async (d) => (await p.get(`devices/${d.id}`)).dataset, size = async (d, name) => (await inside(p.ns, 'raw', `SELECT sum(length(pts)) AS b, sum(n) AS n FROM hours WHERE dataset = '${await set(d)}' AND name = '${name}'`))[0];
+    await p.at('09:05'); await each10(p, m, 'kwh', [12345678.9, 12345679.2, 12345680.1]); await each10(p, t, 'temp', [21.5, 21.299999999999997, Math.fround(19.7)]); await p.skip(1);
+    assert.deepEqual((await read(p, await set(m), 'kwh')).points.map((x) => x[1]), [12345678.9, 12345679.2, 12345680.1]); assert.deepEqual((await read(p, await set(t), 'temp')).points.map((x) => x[1]), [21.5, 21.3, 19.7]);
+    assert.deepEqual([await size(m, 'kwh'), await size(t, 'temp')], [{ b: 31, n: 3 }, { b: 18, n: 3 }], 'ten bytes each and one more; six each, as before');
+    const f = await p.flow({ name: 'rose', when: { hand: true }, steps: [{ read: { of: m.id, point: 'kwh', over: '2h', how: 'rise', as: 'r' } }, { notify: { text: '{{answer.r}} kWh' } }] }); await p.put(`flows/${f}/start`); assert.ok(await until(async () => (await p.told()).length === 1)); assert.deepEqual(await p.told(), ['1.2 kWh']);
+    await post(t.key, { now: { temp: 1234567.89 } }); await p.skip(1); assert.deepEqual((await read(p, await set(t), 'temp')).points.map((x) => x[1]), [21.5, 21.3, 19.7, 1234567.89], 'an hour kept short becomes a long one');
+    const out = await inside(p.ns, 'out'), q = await open(); await inside(q.ns, 'into', out); const same = (await q.get('datasets')).datasets.find((s) => s.name === 'meter').id; assert.deepEqual((await read(q, same, 'kwh')).points.map((x) => x[1]), [12345678.9, 12345679.2, 12345680.1], 'through the way out and in again');
+  });
   // ---- a person is asked, and the answer decides (a Step that was missing: "ask") ----
   it('heating: people are asked before it is turned on; yes turns it on, no and silence leave it; a big move waits for two; a program cannot answer', async () => {
     const p = await open(), room = await p.device('room'), heater = await p.joined('heater', ['heater']), kai = { id: 'pKai000000000', kind: 'person' }, app = { id: 'a1', kind: 'app' };

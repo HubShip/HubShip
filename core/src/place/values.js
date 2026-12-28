@@ -4,8 +4,19 @@
 // values themselves (6 bytes each: seconds into the hour, and a 4-byte number), which go after a while.
 export const HOUR = 3600, DAY = 86400;
 export const NAME = /^[a-z][a-z0-9_]{0,23}$/;
-const pack = (l) => { const o = new Uint8Array(l.length * 6), w = new DataView(o.buffer); l.forEach(([s, v], i) => { w.setUint16(i * 6, s); w.setFloat32(i * 6 + 2, v); }); return o; };
-const unpack = (b, h) => { const w = new DataView(b), o = []; for (let i = 0; i + 6 <= w.byteLength; i += 6) o.push([h * HOUR + w.getUint16(i), Number(w.getFloat32(i + 2).toPrecision(7))]); return o; };
+// A value takes 6 bytes: its second in the hour, and the number to seven digits. A trial: an hour that holds a number
+// which needs more (a meter at 12345678.9, a position) takes 10 bytes for each, after one byte more in front: so its
+// length is odd, and the rows that are there already are read as ever.
+export const clean = (v) => Number(v.toPrecision(12)); // 21.299999999999997 is 21.3
+const short = (raw, v) => Number(Math.fround(v).toPrecision(7)) === v || (Math.fround(raw) === raw && Math.abs(raw) < 1e6 && !Number.isInteger(raw)); // the second: what a small device holds as 21.3 (19.700000762939453)
+export const pack = (l) => {
+  const pts = l.map(([s, v]) => [s, clean(v)]), wide = !l.every(([, v], i) => short(v, pts[i][1])), size = wide ? 10 : 6, from = wide ? 1 : 0, o = new Uint8Array(from + pts.length * size), w = new DataView(o.buffer);
+  pts.forEach(([s, v], i) => { const at = from + i * size; w.setUint16(at, s); if (wide) w.setFloat64(at + 2, v); else w.setFloat32(at + 2, v); }); return o;
+};
+export const unpack = (b, h) => {
+  const w = new DataView(b), wide = w.byteLength % 2 === 1, size = wide ? 10 : 6, o = [];
+  for (let i = wide ? 1 : 0; i + size <= w.byteLength; i += size) o.push([h * HOUR + w.getUint16(i), wide ? w.getFloat64(i + 2) : Number(w.getFloat32(i + 2).toPrecision(7))]); return o;
+};
 
 export class Values {
   constructor(place) { this.place = place; }

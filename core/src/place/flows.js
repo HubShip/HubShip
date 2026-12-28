@@ -200,7 +200,7 @@ export class Flows {
       }
       else if (kind === 'calc') {
         // A trial. A part that is not there makes the whole of it nothing: a Step after it can see that ({ "check": { "answer": …, "above": … } } is then not so).
-        const about = this.#about(f, r), v = calc(s.is, (path) => { const [what, ...key] = path.split('.'); return about[what]?.[key.join('.')]; }), n = v === null ? null : Number(v.toPrecision(10));
+        const about = this.#about(f, r), v = calc(s.is, (path) => { const [what, ...key] = path.split('.'); return about[what]?.[key.join('.')]; }), n = v === null ? null : Number(v.toPrecision(12));
         r.answer = JSON.stringify({ ...(r.answer ? JSON.parse(r.answer) : {}), [s.as]: n }); this.run('UPDATE run SET answer = ? WHERE flow = ? AND id = ?', r.answer, r.flow, r.id);
         this.#note(r, name, `${s.as} is ${n ?? 'nothing: a part of it was not there'}`);
       }

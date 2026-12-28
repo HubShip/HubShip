@@ -29,10 +29,12 @@ export function beyond(d, st, v) {
  *  it has seen less than half (since: where the span begins, half: half its length, or null for "today"). */
 export function spanned(how, above, pts, since, half) {
   if (!pts.length) return undefined;
-  const round = (v) => Number(v.toPrecision(7));
+  const round = (v) => Number(v.toPrecision(12));
   if (how !== 'rise' && how !== 'spread') { const s = pts.reduce((x, p) => x + p[1], 0); return round(how === 'sum' ? s : s / pts.length); }
+  // A difference is as fine as what it was taken from: 12345680.1 - 12345679.2 is 0.9, not 0.900000000373.
+  const top = Math.max(...pts.map((p) => Math.abs(p[1]))), fine = (v) => Number(v.toFixed(Math.min(20, Math.max(0, 11 - Math.floor(Math.log10(top || 1))))));
   const by = new Map(); for (const p of pts) (by.get(p[2]) ?? by.set(p[2], []).get(p[2])).push(p);
   const each = [...by.values()].filter((l) => l.length > 1 && (half === null || l[0][0] <= since + half)).map((l) => (how === 'rise' ? l.at(-1)[1] - l[0][1] : Math.max(...l.map((p) => p[1])) - Math.min(...l.map((p) => p[1]))));
-  return each.length ? round(above ? Math.max(...each) : Math.min(...each)) : undefined;
+  return each.length ? fine(above ? Math.max(...each) : Math.min(...each)) : undefined;
 }
 export const due = (d, st) => (st.s === 'waiting' ? st.since + (d.for ?? 0) : st.s === 'ending' ? st.since + (d.calm ?? 0) : null);
