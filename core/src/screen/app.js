@@ -140,7 +140,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   // ---- who is meant ----
   const tagsHere = () => [...new Set(model.devices.flatMap((d) => d.tags))].sort((a, b) => a.localeCompare(b, lang));
   const members = (to) => model.devices.filter((d) => !d.waiting && (to === 'all' || (Array.isArray(to) ? to.every((x) => d.tags.includes(x)) : to === d.id)));
-  const nameOf = (id) => model.devices?.find((d) => d.id === id)?.name ?? id;
+  const nameOf = (id) => (id === 'hand' ? t.byPerson : model.devices?.find((d) => d.id === id)?.name ?? id);
   const called = (to) => (to === 'all' ? t.all : to === 'this' ? t.itself : Array.isArray(to) ? to.join(' + ') : nameOf(to));
   /** Only a person may do these (the owner has marked them): so ask that person once more. */
   function sure(to, names) {
@@ -381,7 +381,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
         const file = el('input', { type: 'file', hidden: true, onchange: act(() => api('import', file.files[0])) }), [autoBox, auto] = tick(t.auto, { checked: me.settings.autoSecurity !== 'off' });
         auto.onchange = act(() => api('settings', { autoSecurity: auto.checked ? 'on' : 'off' }));
         return [
-          section(t.spaces, table(places.map((n) => [link(n.name, n.id), cell('end', link(t.settings, n.id, 'place'))])), row(field(t.name, space), field(t.near, near), button(t.addSpace, async () => { const made = await api('namespaces', { name: need(space, t.name), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(near.value ? { near: near.value } : {}) }); go(made.id); }))),
+          section(t.spaces, table(places.map((n) => [link(n.name, n.id), cell('end', link(t.settings, n.id, 'place'))])), row(field(t.name, space), field(t.near, near), button(t.addSpace, async () => { const made = await api('namespaces', { name: need(space, t.name), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(near.value === 'eu-only' ? { within: 'eu' } : near.value ? { near: near.value } : {}) }); go(made.id); }))),
           places.length > 1 && section(t.across, note(t.acrossNote), row(field(t.bPoint, which), button(t.acrossGo, async () => { const name = need(which, t.bPoint); sideBySide = { name, places: (await api('across?name=' + encodeURIComponent(name) + '&hours=24')).places }; })),
             sideBySide && table([t.acrossHead.split('|').map((h) => el('b', { textContent: h })), ...sideBySide.places.map((x) => [link(x.name, x.id), ...(x.n ? [x.sum, x.mean, x.lo, x.hi, x.n].map((v) => cell('end', number(v))) : [cell('soft', x.error ?? t.acrossNone)])])])),
           section(t.people, note(t.peopleNote), people.people.length ? people.people.map((p) => el('div', { className: 'person' }, row(el('strong', { textContent: p.name }), el('span', { className: 'soft', textContent: p.passkeys ? t.keys + ' ' + p.passkeys : t.notYet })),
@@ -427,7 +427,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     return section(t.files, note(t.filesNote),
       model.files.length > 0 && [row(field(t.fWhich, pick), field(t.fAs, as), button(t.fGive, async () => told(await desire(who.value(), { [need(as, t.fAs)]: pick.value }, little.checked ? { gradually: true } : {})), { className: 'main' })), row(littleBox), note(t.littleNote),
         part(() => model.rollouts.length > 0 && table(model.rollouts.map((r) => [called(r.to), r.key + ': ' + show(r.value), `${members(r.to).filter((d) => d.state?.[r.key] === r.value).length} ${t.of} ${r.of}`, cell('soft', r.next ? t.littleNext + when(r.next) : ''), cell('end', button(t.unsay, () => inPlace(`rollouts/${r.id}/stop`, {}), { className: 'small' }))]))),
-        table(model.files.map((f) => [el('a', { href: `api/namespaces/${at.ns}/files/${f.id}`, textContent: f.name }), cell('soft', size(f.size)), cell('long soft', f.uses.map((u) => model.flows.find((x) => x.id === u)?.name ?? called(u)).join(', ')), cell('end soft', time(f.created)),
+        table(model.files.map((f) => [el('span', {}, el('a', { href: `api/namespaces/${at.ns}/files/${f.id}`, textContent: f.name }), ' ', !/\.bin$/i.test(f.name) && el('button', { type: 'button', className: 'small', textContent: t.fSee, onclick: (e) => { const b = e.currentTarget, img = el('img', { className: 'seen', alt: f.name, src: `api/namespaces/${at.ns}/files/${f.id}`, onerror: () => img.replaceWith(note(t.fNoSee)) }); b.replaceWith(img); } })), cell('soft', size(f.size)), cell('long soft', f.uses.map((u) => model.flows.find((x) => x.id === u)?.name ?? called(u)).join(', ')), cell('end soft', time(f.created)),
           cell('end', can('edit') && !f.uses.length && danger(t.remove, t.sureOne, () => inPlace(`files/${f.id}/remove`, {}), { className: 'small' }))]))],
       can('edit') && row(el('button', { type: 'button', textContent: t.fPut, onclick: () => up.click() }), up));
   }
@@ -493,6 +493,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     const drawn = old ? over([[g, id, t.this], [old, 'before', before === days && days < 365 ? t.wasBefore : t.wasYear, before]]) : g, nothing = old && !(old.points ?? old.hours).length; model.graphs = g ? [drawn] : [];
     return () => {
       const title = input({ maxLength: 60, value: s.name }), keep = input({ type: 'number', min: 1, max: 3650, value: s.days ?? '' }), label = input({ maxLength: 40, value: s.shown?.[n]?.label ?? '' }), unit = input({ maxLength: 12, value: s.shown?.[n]?.unit ?? '' }); // label, unit: a trial
+      const any = { type: 'number', step: 'any' }, clockIn = { type: 'datetime-local' }, hv = input(any), hw = input(clockIn), hn = input({ maxLength: 200 }), af = input(clockIn), ao = input(clockIn), aa = input(any); // written by hand, put right: trials
       return [
         row(link('\u2190 ' + t.tabValues, at.ns, 'values')), el('h1', { textContent: s.name }),
         n && row(chooser(SPANS, days, (v) => [id, n, v]), names.length > 1 && chooser(names.map((x) => [x, x]), n, (v) => [id, v, days]), chooser([[0, t.alone], ...(days < 365 ? [[days, t.before]] : []), ...(days >= 30 ? [[365, t.yearAgo]] : [])], before, (v) => [id, n, days, ...(v ? [v] : [])])),
@@ -500,6 +501,8 @@ export function app(T, SAYS, EVENTS, GRAPH) {
           fold(t.asTable, table((g.points ? g.points.slice(-200).reverse().map(([t_, v, src]) => [when(t_), el('b', { textContent: number(v) }), cell('soft', nameOf(src)), can('edit') && id !== 'over' && cell('end', danger(t.forget, t.sureOne, () => inPlace(`datasets/${id}/forget`, { name: n, from: t_, to: t_ }), { className: 'small' }))].filter(Boolean)) : g.hours.slice(-200).reverse().map((h) => [when(h.t), el('b', { textContent: number(h.mean) }), cell('soft', number(h.lo) + ' \u2013 ' + number(h.hi)), cell('soft', nameOf(h.src))])))),
           row(el('a', { className: 'button', href: `api/namespaces/${at.ns}/datasets/${id}/csv?name=${n}`, textContent: t.csv }))) : note(t.noValues),
         can('edit') && n && section(t.shownAs, note(t.shownNote), row(field(t.label, label), field(t.unit, unit), button(t.save, () => inPlace('datasets/' + id, { shown: { [n]: label.value.trim() || unit.value.trim() ? { ...(label.value.trim() ? { label: label.value.trim() } : {}), ...(unit.value.trim() ? { unit: unit.value.trim() } : {}) } : null } })))),
+        can('edit') && n && section(null, fold(t.byHandTitle, note(t.byHandNote), row(field(t.value, hv), field(t.hWhen, hw), field(t.hNote, hn), button(t.hWrite, async () => { await inPlace(`datasets/${id}/write`, { name: n, value: Number(need(hv, t.value)), ...(hw.value ? { time: new Date(hw.value).getTime() / 1000 } : {}), ...(hn.value.trim() ? { note: hn.value.trim() } : {}) }); }))),
+          fold(t.adjTitle, note(t.adjNote), row(field(t.adjFrom, af), field(t.adjTo, ao), field(t.adjAdd, aa), danger(t.adjGo, t.sureOne, () => inPlace(`datasets/${id}/adjust`, { name: n, from: new Date(need(af, t.adjFrom)).getTime() / 1000, to: ao.value ? new Date(ao.value).getTime() / 1000 + 59 : now(), add: Number(need(aa, t.adjAdd)) }))))),
         section(t.from, table(model.devices.filter((d) => s.from.includes(d.id)).map((d) => [[dot(d), link(d.name, at.ns, 'devices', d.id)], cell('end soft', time(d.seen))]))),
         can('edit') && section(null, fold(t.settings, row(field(t.name, title), field(t.days, keep)), note(t.daysNote), row(button(t.save, () => inPlace('datasets/' + id, { name: need(title, t.name), days: keep.value ? Number(keep.value) : null })), !s.from.length && danger(t.remove, t.sure, async () => { await inPlace(`datasets/${id}/remove`, {}); go(at.ns, 'values'); })))),
       ];

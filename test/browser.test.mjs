@@ -240,6 +240,22 @@ step('a trial: the notice on the phone says yes or no by itself; where that fail
   q = await ask(); await arrives(q); assert.match(await says(''), new RegExp(`#/${ns}$`), 'pressed beside the buttons: the page'); await api(`namespaces/${ns}/flows/${id}/remove`, {});
 });
 
+step('a trial: a value is written down by hand, a sensor is put right, a picture is looked at', async () => {
+  await tab('値'); await box('値').getByRole('link', { name: '台所の温度計' }).click(); await page.getByRole('heading', { name: '台所の温度計' }).waitFor();
+  const open = async (title) => { const d = page.locator('details').filter({ hasText: title }); if (!(await d.first().evaluate((e) => e.open))) await d.first().getByText(title, { exact: true }).click(); return d.first(); };
+  const hand = await open('値を、手で書き残す'); await fill(hand, '値', '18.5'); await fill(hand, 'ひとこと（なくてもよい）', '水銀の温度計で'); await press(hand, '書き残す'); await page.getByText('できました。').waitFor();
+  await page.getByText('表で見る').first().click(); await page.getByRole('row').filter({ hasText: '18.5' }).filter({ hasText: '人が書いた' }).first().waitFor({ state: 'attached' });
+  const right = await open('ずれていたセンサーの値を、直す'); await fill(right, 'いつから', '2026-01-01T00:00'); await fill(right, '足す数', '1'); await press(right, '直す'); await page.locator('table').getByText('19.5').first().waitFor({ state: 'attached' }); await open('表で見る'); await page.getByRole('row').filter({ hasText: '19.5' }).filter({ hasText: '人が書いた' }).first().waitFor({ state: 'attached' });
+  await page.evaluate(async () => { // as it was, for what follows
+    const [, ns, , set] = location.hash.split('/'), at = `api/namespaces/${ns}/datasets/${set}`, say = (what, b) => fetch(`${at}/${what}`, { method: 'POST', body: JSON.stringify(b) }), now = Math.floor(Date.now() / 1000), { points } = await (await fetch(`${at}/points?name=temp`)).json();
+    await say('adjust', { name: 'temp', from: now - 86400, to: now, add: -1 }); for (const [t, , src] of points) if (src === 'hand') await say('forget', { name: 'temp', from: t, to: t });
+  });
+  await tab('できごと'); await page.getByText('値を書き残した').first().waitFor(); await page.getByText('値のずれを直した').first().waitFor(); await page.getByText('水銀の温度計で').first().waitFor();
+  const ns = new URL(page.url()).hash.split('/')[1] || 'main'; await page.evaluate(async (n) => { const c = new OffscreenCanvas(8, 8); c.getContext('2d').fillRect(0, 0, 8, 8); await fetch(`api/namespaces/${n}/files?name=door.png`, { method: 'POST', body: await c.convertToBlob() }); await fetch(`api/namespaces/${n}/files?name=notes.txt`, { method: 'POST', body: 'words' }); }, ns);
+  await tab('動かす'); const seen = page.getByRole('row').filter({ hasText: 'door.png' }); await press(seen, '見る'); await page.waitForFunction(() => document.querySelector('img.seen')?.naturalWidth === 8);
+  await press(page.getByRole('row').filter({ hasText: 'notes.txt' }), '見る'); await page.getByText('ブラウザーで見られる絵では、ありません。').waitFor(); nothingWrong();
+});
+
 step('values of two devices are laid over each other; one is laid over the time before', async () => {
   await post(fan, { now: { temp: 24 } });
   await tab('値'); await page.getByText('重ねて比べる').click();

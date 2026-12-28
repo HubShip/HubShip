@@ -9,6 +9,7 @@
 // here, before any Object is woken for it.
 // A wrong path, a path without a door, and plain HTTP all look the same from outside, and none of them
 // reaches an Object.
+import { placeOf } from './place/keys.js';
 import { isQuota, untilReset } from './budget.js';
 import { same, sha256hex } from './bytes.js';
 import { Home } from './home.js';
@@ -24,7 +25,7 @@ const nothing = () => new Response('not found\n', { status: 404, headers: { 'Con
 // The page may load only its own two files and talk only to its own address. The door is part of the address,
 // so no address is ever passed on to another site.
 const GUARD = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'Cache-Control': 'no-store',
@@ -90,7 +91,7 @@ async function answer(request, env, pathname, head) {
       const live = /^api\/namespaces\/([\w-]+)\/live$/.exec(path);
       if (live) {
         const who = request.headers.get('Upgrade') === 'websocket' && await home().live({ cookie: request.headers.get('Cookie'), origin: url.origin, requestOrigin: request.headers.get('Origin'), ns: live[1] });
-        return who ? env.PLACE.getByName(live[1]).fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-Screen': who } })) : nothing();
+        return who ? placeOf(env, live[1]).fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-Screen': who } })) : nothing();
       }
 
       let body = null;

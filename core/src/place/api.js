@@ -8,7 +8,7 @@ import { brief, clock, commandOk, KEY, kindOf, namesIn, plain, reachesOut, setOk
 import { newId } from './keys.js';
 import { wouldHave } from './past.js';
 import { TAG, toOk, toOf } from './said.js';
-import { NAME } from './values.js';
+import { clean, DAY, NAME } from './values.js';
 
 const LABEL = /^[^\u0000-\u001f]{1,60}$/;
 class No extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -192,7 +192,19 @@ async function route(p, who, method, [top, id, what], b, q) {
     if (at === 'POST datasets/forget') { // a trial: values that should not be there are taken away again
       const from = Number(b.from), to = Number(b.to);
       if (!NAME.test(b.name ?? '') || !(from >= 0) || !(to >= from)) no(400, 'which name, from when, to when');
+      p.flushAll(); // what still waits in a connection is among them
       const gone = p.values.forget(s.id, b.name, from, to); p.event(null, 'values removed', { dataset: s.name, name: b.name, from, to, gone }, { by }); return { gone };
+    }
+    if (at === 'POST datasets/adjust') { // a trial: a sensor that was off is put right, from one time to another
+      const from = Number(b.from), to = Number(b.to), { add = 0, times = 1 } = b;
+      if (!NAME.test(b.name ?? '') || !(from >= 0) || !(to >= from) || ![add, times].every((x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= 1e9) || times === 0 || (add === 0 && times === 1)) no(400, 'which name, from when, to when, and what is added to each value ("add") or what it is multiplied by first ("times", not 0)');
+      p.flushAll(); const changed = p.values.adjust(s.id, b.name, from, to, add, times); p.event(null, 'values put right', { dataset: s.name, name: b.name, from, to, add, times, changed }, { by }); return { changed };
+    }
+    if (at === 'POST datasets/write') { // a trial: a person writes a value down, also one of yesterday, with a word on it. Who did stands in the log
+      const t = Number(b.time ?? p.now()), now = p.now();
+      if (!NAME.test(b.name ?? '') || typeof b.value !== 'number' || !Number.isFinite(b.value) || !(t > now - 366 * DAY && t <= now + 60) || (b.note !== undefined && !(typeof b.note === 'string' && b.note.length <= 200))) no(400, 'a name, a number, a time (seconds; not later than now, up to a year ago), and maybe a note');
+      person(); p.values.keep(s.id, b.name, 'hand', [[t, clean(b.value)]]); p.values.latest(s.id, b.name); p.values.remember(s.id, b.name, 'hand', [Math.floor(t), clean(b.value)]);
+      p.event(null, 'value written', { dataset: s.name, name: b.name, value: clean(b.value), time: Math.floor(t), ...(b.note?.trim() ? { note: b.note.trim() } : {}) }, { by }); p.toScreens({ device: 'hand', dataset: s.id, name: b.name, t: Math.floor(t), v: clean(b.value) }); return;
     }
     if (at === 'POST datasets/remove') { if ([...p.devices.values()].some((d) => d.dataset === s.id || Object.values(d.routes).includes(s.id))) no(409, 'a device still writes to it'); p.dropSet(s.id); p.event(null, 'dataset removed', { name: s.name }, { by }); return; }
     no(404, 'no such thing');
@@ -264,11 +276,11 @@ async function route(p, who, method, [top, id, what], b, q) {
     if (!LABEL.test(name ?? '') || !['see', 'use'].includes(can) || !(Number.isInteger(perDay) && perDay >= 1 && perDay <= 50_000)) no(400, 'a key needs a name, see or use, and how many requests a day (up to 50000)');
     if (!had && p.apps.size >= 50) no(409, 'too many keys');
     const a = had?.id ?? newId('a'), k = await p.mint(a), row = { id: a, name, key: k.hash, can, per_day: perDay, day: 0, used: 0, created: had?.created ?? p.now(), last: null, ai: ai === true ? 1 : 0 };
-    p.apps.set(a, row); p.run('INSERT OR REPLACE INTO app (id, name, key, can, per_day, day, used, created, last, ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...Object.values(row));
+    p.leaveApp(a); p.apps.set(a, row); p.run('INSERT OR REPLACE INTO app (id, name, key, can, per_day, day, used, created, last, ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ...Object.values(row));
     p.event(null, had ? 'app key changed' : 'app key added', { name, can }, { by });
     return { id: a, key: k.key };
   }
-  if (at === 'POST apps/remove') { const a = here(p.apps, 'key'); p.apps.delete(id); p.run('DELETE FROM app WHERE id = ?', id); p.event(null, 'app key removed', { name: a.name }, { by }); return; }
+  if (at === 'POST apps/remove') { const a = here(p.apps, 'key'); p.apps.delete(id); p.leaveApp(id); p.run('DELETE FROM app WHERE id = ?', id); p.event(null, 'app key removed', { name: a.name }, { by }); return; }
 
   // A trial: what one value came to in this place over the last hours, all its Datasets together: so that places can
   // be put side by side (Home asks each). From the rows of the hours: nothing is unpacked.

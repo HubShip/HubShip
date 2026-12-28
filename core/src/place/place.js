@@ -19,7 +19,7 @@ import { Files, LAST, MOST } from './files.js';
 import { FRESH, Flows } from './flows.js';
 import { brief, nextTime, plain, taken, WORD } from './flowdef.js';
 import { Guards } from './guards.js';
-import { mint, newId } from './keys.js';
+import { mint, newId, placeOf } from './keys.js';
 import { mcp } from './agent.js';
 import { api, asked, atLeast, levelOf } from './api.js';
 import { Rollouts } from './rollouts.js';
@@ -190,7 +190,13 @@ export class Place extends DurableObject {
   }
   /** Someone no longer reaches this place: their open pages hear nothing more. */
   leave(person) { for (const ws of this.ctx.getWebSockets(`of ${person}`)) { ws.send('{"bye":true}'); ws.close(4003, 'no longer yours'); } } // said first: what lies between may hold a closing back
-  toScreens(message) { for (const ws of this.ctx.getWebSockets('screen')) try { ws.send(JSON.stringify(message)); } catch { /* closing */ } }
+  /** What an app's key listens with ends, with the key. */
+  leaveApp(id) { for (const ws of this.ctx.getWebSockets(`app ${id}`)) ws.close(4001, 'the key has changed'); }
+  flushAll() { for (const { a, ws } of this.links.values()) if (a.held) { this.flush(a); ws.serializeAttachment(a); } }
+  /** To the pages that are open; and (a trial) to the programs that listen: those hear of devices and values, and of nothing that is between people. */
+  toScreens(message) {
+    if (message.device) for (const ws of this.ctx.getWebSockets('app')) try { ws.send(JSON.stringify(message)); } catch { /* closing */ } for (const ws of this.ctx.getWebSockets('screen')) try { ws.send(JSON.stringify(message)); } catch { /* closing */ }
+  }
 
   // ---- the devices' side ----
   #is(d, hash) { return Boolean(d?.key) && !d.waiting && sameText(d.key, hash); }
@@ -198,6 +204,11 @@ export class Place extends DurableObject {
   async fetch(request) {
     const [client, server] = Object.values(new WebSocketPair());
     if (request.headers.get('X-Screen')) { this.ctx.acceptWebSocket(server, ['screen', `of ${request.headers.get('X-Screen')}`]); return new Response(null, { status: 101, webSocket: client }); }
+    if (request.headers.get('X-App')) { // a trial: a program of the owner's own hears at once what changes, instead of asking again and again
+      const id = request.headers.get('X-App'), a = this.apps.get(id);
+      if (!a?.key || a.ai === 1 || !sameText(a.key, request.headers.get('X-Hash')) || this.ctx.getWebSockets('app').length >= 20) return new Response('not found\n', { status: 404 });
+      this.usage.add({ w: 1, o: 1 }); this.ctx.acceptWebSocket(server, ['app', `app ${id}`]); return new Response(null, { status: 101, webSocket: client });
+    }
     const d = this.devices.get(request.headers.get('X-Id')), gone = d ? null : this.movedTo(request.headers.get('X-Id'), request.headers.get('X-Hash'));
     if (gone) return new Response(null, { status: 404, headers: { 'X-Moved': JSON.stringify(gone) } }); // the entrance goes on there
     if (!this.#is(d, request.headers.get('X-Hash'))) return new Response('not found\n', { status: 404 });
@@ -618,7 +629,7 @@ export class Place extends DurableObject {
    *  So who had left leaves again, and who had come comes again, under the same id: the place it came from still sends it
    *  there. The rest is as it was. names: what the places are called. */
   async rejoin({ here, left }, names, by) {
-    const out = { left: [], came: [], gone: [] }, other = (ns) => this.env.PLACE.getByName(ns);
+    const out = { left: [], came: [], gone: [] }, other = (ns) => placeOf(this.env, ns);
     for (const { id, ns, device } of left) if (this.devices.has(id) && !here.some((x) => x.id === id) && names[ns] && await other(ns).knows(device)) { out.left.push(this.devices.get(id).name); await this.leftFor(id, ns, device, names[ns], by); }
     const lost = here.filter((x) => !this.devices.has(x.id)); // they came after that moment: moved in, or new
     for (const ns of lost.length ? Object.keys(names) : []) { if (ns === this.id) continue;

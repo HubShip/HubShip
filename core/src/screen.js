@@ -14,6 +14,7 @@ export const PAGE = `<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>·</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -96,7 +97,7 @@ td, th { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px soli
 tr:last-child td { border-bottom: 0; }
 td.long { word-break: break-word; color: var(--soft); }
 td.end { text-align: right; padding-right: 0; white-space: nowrap; }
-.scroll { overflow-x: auto; }
+.scroll { overflow-x: auto; } img.seen { display: block; max-width: min(100%, 24rem); border-radius: .5rem; margin: .3rem 0; }
 pre { white-space: pre-wrap; word-break: break-all; font-size: .85rem; padding: .6rem; border-radius: .5rem; background: var(--bg); margin: .25rem 0; }
 .chip { display: inline-block; background: var(--chip); border-radius: 1rem; padding: .05rem .6rem; font-size: .8rem; margin: 0 .25rem .15rem 0; border: 0; min-height: 0; color: inherit; }
 button.chip, a.chip { cursor: pointer; padding: .3rem .8rem; margin: 0; text-decoration: none; color: inherit; }
@@ -137,6 +138,7 @@ export const VIEW_PAGE = `<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>\u00b7</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="../app.css?v=${MARKS.css}">
 </head>
 <body>

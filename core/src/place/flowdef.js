@@ -18,6 +18,7 @@ export const FORMAT = `when   what lasts (it starts once, and is over once)
        what happens
          { "of": T, "event": "press" }                        a device said so
          { "every": "1h" }   { "at": "07:30", "days": ["mon", …] }     a Schedule, by the clock of this Namespace
+         { "at": "09:00", "dates": [1, 15, "last"] }          a trial: on these days of the month ("last": its last day)
          { "at": "sunset", "before": "30m" }     also "sunrise", and "after"; where this Namespace says it lies
          { "hand": true }                                     a person starts it; what is given with it is its data
          { "hook": true, "take": {"who": "sender.login"}, "signed": { "secret": "NAME", "header": "X-Hub-Signature-256", "prefix": "sha256=", "as": "hex" } }
@@ -111,6 +112,7 @@ function whenOk(w) {
   if (w.hand !== undefined) return w.hand === true ? null : 'when: hand is true';
   if (w.every !== undefined) return seconds(w.every) >= 60 ? null : 'when: every is a minute or more';
   if (SUN.includes(w.at)) return [w.before, w.after].every((x) => x === undefined || (seconds(x) !== null && seconds(x) <= 6 * 3600)) && (w.before === undefined || w.after === undefined) && (w.days === undefined || (Array.isArray(w.days) && w.days.length > 0 && w.days.every((d) => WEEK.includes(d)))) ? null : 'when: sunrise or sunset, "before" or "after" up to 6h, days are like "mon"';
+  if (w.dates !== undefined) return CLOCK.test(w.at) && w.days === undefined && Array.isArray(w.dates) && w.dates.length > 0 && w.dates.length <= 31 && w.dates.every((d) => d === 'last' || (Number.isInteger(d) && d >= 1 && d <= 31)) ? null : 'when: dates are days of the month, 1 to 31 or "last", with at (HH:MM) and without days';
   if (w.at !== undefined) return CLOCK.test(w.at) && (w.days === undefined || (Array.isArray(w.days) && w.days.length > 0 && w.days.every((d) => WEEK.includes(d)))) ? null : 'when: at is HH:MM, days are like "mon"';
   if (!lasts(w)) return 'when: for and calm are like "10m", up to 7 days';
   if (w.point !== undefined && (w.over !== undefined || w.how !== undefined) && !((w.over === 'today' || (seconds(w.over) >= 60 && seconds(w.over) <= 86400)) && (w.how === undefined || HOWS.includes(w.how)))) return 'when: over is a minute to a day, or "today"; how is mean, sum, rise or spread';
@@ -129,7 +131,7 @@ function conditionOk(c, what) {
   return KEY.test(c.state ?? '') && testOk(c) ? null : `${what}: which part of the State, and exactly one of is, not, above, below`;
 }
 // A part whose name is not known would be kept and never do anything; so it is said when it is written.
-const WHEN_PARTS = ['of', 'in', 'point', 'above', 'below', 'back', 'for', 'calm', 'over', 'how', 'state', 'is', 'not', 'silent', 'event', 'every', 'at', 'days', 'before', 'after', 'hand', 'hook', 'take', 'signed', 'place'];
+const WHEN_PARTS = ['of', 'in', 'point', 'above', 'below', 'back', 'for', 'calm', 'over', 'how', 'state', 'is', 'not', 'silent', 'event', 'every', 'at', 'days', 'dates', 'before', 'after', 'hand', 'hook', 'take', 'signed', 'place'];
 const IF_PARTS = ['of', 'in', 'point', 'state', 'online', 'between', 'data', 'answer', 'is', 'not', 'above', 'below', 'silent', 'event'];
 const STEP_PARTS = { notify: ['text', 'to', 'later'], desired: ['to', 'set', 'keep'], command: ['to', 'name', 'args', 'ttl'], wait: ['limit', 'until', 'onEvent', 'onLimit'], check: IF_PARTS, branch: ['if', 'then', 'else'], read: ['of', 'in', 'point', 'over', 'how', 'as'], keep: ['as', 'values', 'state'], calc: ['as', 'is'], ask: ['text', 'limit', 'as', 'needs', 'to'], call: ['url', 'method', 'headers', 'body', 'keep'] };
 const odd = (o, known, where) => { const k = plain(o) ? Object.keys(o).find((x) => !known.includes(x)) : undefined; return k === undefined ? null : `${where}: no such part: ${String(k).slice(0, 40)}`; };
@@ -251,7 +253,9 @@ export function nextTime(when, zone, now, where = null) {
     return null;
   }
   const [h, m] = when.at.split(':').map(Number), today = Math.floor((now + shift(zone, now)) / 86400);
-  for (let day = today; day < today + 9; day++) {
+  const dated = (day) => { const d = new Date(day * 86400_000), n = d.getUTCDate(); return when.dates.includes(n) || (when.dates.includes('last') && new Date((day + 1) * 86400_000).getUTCDate() === 1); };
+  for (let day = today; day < today + (when.dates ? 100 : 9); day++) { // a 31st may be two months away
+    if (when.dates && !dated(day)) continue;
     if (when.days && !when.days.includes(WEEK[(day + 4) % 7])) continue;
     const wall = day * 86400 + h * 3600 + m * 60, t = wall - shift(zone, wall - shift(zone, wall));
     if (t > now) return t;

@@ -336,4 +336,34 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     const hourly = await inside(p.ns, 'quiet', 86400); console.log(`      with one Workflow every hour that finds nothing to do: ${hourly.rows} rows, the clock rang ${hourly.rang} times`);
     assert.ok(hourly.rang >= 24 && hourly.rows / hourly.rang < 15, JSON.stringify(hourly));
   });
+  it('on days of the month: the 1st, the 15th, the last; a 31st waits for a month that has one', async () => {
+    const at = (d) => Date.parse(d) / 1000, next = (dates, from) => new Date((nextTime({ at: '09:00', dates }, 'Asia/Tokyo', at(from)) + 9 * 3600) * 1000).toISOString().slice(0, 16);
+    assert.equal(next([1, 15], '2027-01-01T00:30:00Z'), '2027-01-15T09:00'); assert.equal(next(['last'], '2027-02-10T00:00:00Z'), '2027-02-28T09:00'); assert.equal(next(['last'], '2028-02-10T00:00:00Z'), '2028-02-29T09:00');
+    assert.equal(next([31], '2027-01-31T00:30:00Z'), '2027-03-31T09:00'); assert.equal(next([30], '2027-01-30T00:00:00Z'), '2027-03-30T09:00');
+    const p = await open(); for (const bad of [{ at: '09:00', dates: [] }, { at: '09:00', dates: [32] }, { at: '09:00', dates: [1], days: ['mon'] }, { dates: [1] }]) assert.equal((await p.ask('POST', 'flows', { name: 'x', when: bad, steps: [{ notify: { text: 'x' } }] })).status, 400, JSON.stringify(bad));
+    await p.flow({ name: 'monthly', when: { at: '09:00', dates: [1, 'last'] }, steps: [{ notify: { text: 'read the meter' } }] }); await p.skip(32 * 24 * 60); assert.equal((await p.told()).length, 2, 'the last of this month, and the first of the next');
+  });
+  it('a sensor that was off is put right from a day on; a person writes a value down, also of yesterday; both stand in the log', async () => {
+    const p = await open(), d = await p.joined('shelf'), set = (await p.get(`devices/${d.id}`)).dataset;
+    await d.say({ now: { temp: 20 } }); await p.skip(120); await d.say({ now: { temp: 21 } }); const t = await p.time();
+    await p.skip(30); await d.say({ now: { temp: 22.5 } }); // this one still waits in the connection
+    for (const bad of [{}, { name: 'temp', from: 0, to: t }, { name: 'temp', from: 0, to: t, times: 0 }, { name: 'temp', from: 2, to: 1, add: 1 }]) assert.equal((await p.ask('POST', `datasets/${set}/adjust`, bad)).status, 400);
+    assert.deepEqual(await p.put(`datasets/${set}/adjust`, { name: 'temp', from: t - 60, to: t + 7200, add: -0.5 }), { changed: 2 });
+    assert.deepEqual((await read(p, set, 'temp')).points.map((x) => x[1]), [20, 20.5, 22]); const day = (await read(p, set, 'temp', { by: 'hour' })).hours; assert.deepEqual([Math.min(...day.map((h) => h.lo)), Math.max(...day.map((h) => h.hi))], [20, 22]);
+    assert.equal((await p.get('datasets')).datasets.find((x) => x.id === set).names.temp.v, 22, 'the newest, too'); await p.put(`datasets/${set}/adjust`, { name: 'temp', from: t - 60, to: t + 7200, add: 0.5 }); assert.deepEqual((await read(p, set, 'temp')).points.map((x) => x[1]), [20, 21, 22.5], 'and back');
+    const f = await p.flow({ name: 'hot', when: { of: 'all', point: 'temp', above: 30 }, steps: [{ notify: { text: 'hot' } }] });
+    for (const bad of [{ name: 'temp', value: 'x' }, { name: 'temp', value: 1, time: t + 9 * 3600 }, { name: 'temp', value: 1, time: 5 }, { name: 'temp', value: 1, note: 'x'.repeat(201) }]) assert.equal((await p.ask('POST', `datasets/${set}/write`, bad)).status, 400, JSON.stringify(bad));
+    await p.put(`datasets/${set}/write`, { name: 'temp', value: 35, time: Math.floor(t - 86400), note: 'by the glass one' }); const all = (await p.get(`datasets/${set}/points`, { name: 'temp', from: t - 2 * 86400, to: t + 7200 })).points; assert.deepEqual([all[0][1], all[0][2]], [35, 'hand']);
+    assert.deepEqual((await p.trace(f)).length, 0, 'nothing starts by it'); const [log] = await p.log('value written'); assert.deepEqual([log.by, log.data.note, log.data.value], ['owner', 'by the glass one', 35]); assert.equal((await p.log('values put right')).length, 2);
+    // What still waited in the connection is taken away, too, when it is asked for.
+    await p.skip(1); await d.say({ now: { temp: 999 } }); const now = await p.time(); assert.deepEqual(await p.put(`datasets/${set}/forget`, { name: 'temp', from: now - 5, to: now + 5 }), { gone: 1 }); assert.ok(!(await read(p, set, 'temp')).points.some((x) => x[1] === 999));
+  });
+  it('a program of one\'s own listens: values and States as they come, nothing that is between people; the line ends with its key', async () => {
+    const p = await open(), d = await p.device('lamp'), app = await p.put('apps', { name: 'wall' }), l = await p.link(`${app.key}/live`), got = (f) => until(() => l.got.some(f), 10);
+    await p.flow({ name: 'secret', when: { of: 'all', point: 'temp', above: 5 }, steps: [{ notify: { text: 'for people' } }] });
+    await post(d.key, { now: { temp: 7 }, state: { on: true } }); assert.ok(await got((m) => m.name === 'temp' && m.v === 7)); assert.ok(await got((m) => m.state?.on === true)); assert.ok(!l.got.some((m) => m.notice), JSON.stringify(l.got));
+    await p.nap(); await post(d.key, { now: { temp: 3 } }); assert.ok(await got((m) => m.v === 3), 'also after a sleep'); l.ws.send('{"id":1}');
+    await p.put(`apps/${app.id}/key`); assert.ok(await until(() => l.closed === 4001, 10), 'the key was changed'); await assert.rejects(p.link(`${app.key}/live`));
+    const ai = await p.put('apps', { name: 'ai', ai: true }); await assert.rejects(p.link(`${ai.key}/live`)); await assert.rejects(p.link(`${d.key}/live`));
+  });
 });

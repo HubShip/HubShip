@@ -160,6 +160,10 @@ test('a trial: a place is asked to live near a part of the world, once, when it 
   assert.deepEqual([seen.near, seen.zone], ['weur', 'Europe/Paris']);
   assert.equal((await a.call(`namespaces/${far}/settings`, { near: 'apac' })).status, 400, 'it does not move: said once');
   assert.equal((await a.call('namespaces/main')).data.near, null);
+  // "Only in the EU" is no wish but another kind of Object. This machine has none: it says so, and no place without an Object is left in the list (on an account: check 35).
+  const count = async () => (await a.call('namespaces')).data.namespaces.length, had = await count();
+  for (const bad of [{ within: 'mars' }, { within: 'eu', near: 'weur' }]) assert.equal((await a.call('namespaces', { name: 'EU', ...bad })).status, 400);
+  const eu = await a.call('namespaces', { name: 'EU', within: 'eu' }); assert.equal(eu.status, 501, JSON.stringify(eu.data)); assert.equal(await count(), had);
 });
 
 test('a trial: a place as it was at a moment before is asked for; on this machine there is no such thing, and it says so', async () => {

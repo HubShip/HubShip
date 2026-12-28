@@ -6,8 +6,11 @@
 // floods the address uses up Worker requests, but no Object's allowance. The mark alone lets nobody in: the place
 // keeps the hash of the current key, and only that one is taken.
 import { b64u, same, sha256hex, utf8 } from '../bytes.js';
-const FORM = /^(main|n[\w-]{11})\.([djfa][\w-]{11})\.([\w-]{16})\.([\w-]{22})$/;
+const FORM = /^(main|[ne][\w-]{11})\.([djfa][\w-]{11})\.([\w-]{16})\.([\w-]{22})$/;
 export const newId = (kind) => kind + b64u(crypto.getRandomValues(new Uint8Array(9))).slice(0, 11);
+/** The Object of one place. A trial: one whose name begins with "e" is kept in the European Union, and nowhere else. Such a
+ *  one is another Object than the same name without it, so whoever wants a place asks here. */
+export const placeOf = (env, ns) => (ns.startsWith('e') ? env.PLACE.jurisdiction('eu') : env.PLACE).getByName(ns);
 let cached = null;
 async function mark(env, text) {
   if (typeof env.MINT_KEY !== 'string' || env.MINT_KEY.length < 32) throw new Error('this place cannot make keys');

@@ -3,20 +3,20 @@
 // Whatever is wrong, the answer is the same as for a path that does not exist, and nothing is woken for a made-up key.
 import { FILE, HANDED } from './files.js';
 import { NAME } from './values.js';
-import { readKey } from './keys.js';
+import { placeOf, readKey } from './keys.js';
 const LARGEST = { d: 16_000, j: 1000, f: 64_000 };
 const said = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...(body.retry ? { 'Retry-After': String(body.retry) } : {}) } });
 
 /** A device that was moved to another place keeps its address. The place it names says where it is now. */
 async function follow(env, { place, id }, ask) {
-  for (let i = 0; i < 5; i++) { const r = await ask(env.PLACE.getByName(place), id); if (!r?.moved) return r; ({ ns: place, id } = r.moved); }
+  for (let i = 0; i < 5; i++) { const r = await ask(placeOf(env, place), id); if (!r?.moved) return r; ({ ns: place, id } = r.moved); }
   return null;
 }
 
 export async function road(request, env, key, nothing) {
   const k = await readKey(env, key), most = LARGEST[k?.id[0]];
   if (!most) return nothing();
-  const place = env.PLACE.getByName(k.place), device = k.id[0] === 'd';
+  const place = placeOf(env, k.place), device = k.id[0] === 'd';
   if (device && request.headers.get('Upgrade') === 'websocket') {
     const r = await follow(env, k, async (p, id) => { const x = await p.fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-Id': id, 'X-Hash': k.hash } })), moved = x.headers.get('X-Moved'); return moved ? { moved: JSON.parse(moved) } : x; });
     return r?.status === 101 ? r : nothing();
@@ -46,6 +46,7 @@ export async function program(request, env, key, path, query, nothing) {
     return answer ? said(answer, answer.error === 'too many' ? 429 : answer.error ? 409 : 200) : nothing();
   }
   if (k?.id[0] !== 'a') return nothing();
+  if (path === 'live') { const r = request.headers.get('Upgrade') === 'websocket' && await placeOf(env, k.place).fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-App': k.id, 'X-Hash': k.hash } })); return r?.status === 101 ? r : nothing(); } // a trial
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...OPEN, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name', 'Access-Control-Max-Age': '86400' } });
   const ai = path === 'mcp', h = (n) => request.headers.get(n);
   if (ai && request.method !== 'POST') return new Response(null, { status: 405, headers: { ...OPEN, Allow: 'POST' } }); // nothing is sent unasked, and there is no session to end
@@ -56,7 +57,7 @@ export async function program(request, env, key, path, query, nothing) {
     if (text.length > (ai ? 64_000 : 8000)) return nothing();
     try { body = text ? JSON.parse(text) : {}; } catch { return Response.json({ error: 'not JSON' }, { status: 400, headers: OPEN }); }
   }
-  const out = await env.PLACE.getByName(k.place).app(k.id, k.hash, request.method, path, body, query, ai ? { version: h('MCP-Protocol-Version'), method: h('Mcp-Method'), name: h('Mcp-Name') } : undefined);
+  const out = await placeOf(env, k.place).app(k.id, k.hash, request.method, path, body, query, ai ? { version: h('MCP-Protocol-Version'), method: h('Mcp-Method'), name: h('Mcp-Name') } : undefined);
   if (out?.body === null) return new Response(null, { status: out.status, headers: OPEN });
   return out ? Response.json(out.body, { status: out.status, headers: { ...OPEN, ...(out.body.retry ? { 'Retry-After': String(out.body.retry) } : {}) } }) : nothing();
 }

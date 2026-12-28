@@ -63,6 +63,20 @@ export class Values {
     this.last.delete(`${set} ${name}`); this.whole.delete(`${set} ${name}`); // the newest is looked up again
     return gone;
   }
+  /** A trial: a sensor was off, and is put right from one time to another: each value times "times", and "add" more. An
+   *  hour at the edge of which only the summary is left stays as it is. Returns how many were changed. */
+  adjust(set, name, from, to, add, times) {
+    let changed = 0; const right = (v) => clean(v * times + add);
+    for (const r of this.place.run('SELECT h, src, n, lo, hi, sum, pts FROM hours WHERE dataset = ? AND name = ? AND h >= ? AND h <= ?', set, name, Math.floor(from / HOUR), Math.floor(to / HOUR))) {
+      const whole = r.h * HOUR >= from && (r.h + 1) * HOUR - 1 <= to; let l = null;
+      if (r.pts) { l = unpack(r.pts, 0).map(([s, v]) => (r.h * HOUR + s >= from && r.h * HOUR + s <= to ? (changed++, [s, right(v)]) : [s, v])); const vs = l.map((p) => p[1]); Object.assign(r, { lo: Math.min(...vs), hi: Math.max(...vs), sum: vs.reduce((x, y) => x + y, 0) }); }
+      else if (whole) { const ends = [right(r.lo), right(r.hi)]; changed += r.n; Object.assign(r, { lo: Math.min(...ends), hi: Math.max(...ends), sum: r.sum * times + add * r.n }); }
+      else continue;
+      this.place.run('UPDATE hours SET lo = ?, hi = ?, sum = ?, pts = ? WHERE dataset = ? AND name = ? AND h = ? AND src = ?', r.lo, r.hi, r.sum, l ? pack(l) : null, set, name, r.h, r.src);
+    }
+    this.last.delete(`${set} ${name}`); this.whole.delete(`${set} ${name}`);
+    return changed;
+  }
   /** Between two times: every value for up to three days (also those that still wait in a connection), else (or when asked so) a line an hour.
    *  daily: a line a day instead, made from those of its hours; the number says where a day begins (seconds east of UTC). */
   read({ set, name, from, to, hourly = false, daily = null }) {

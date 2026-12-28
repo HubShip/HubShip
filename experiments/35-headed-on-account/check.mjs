@@ -3,6 +3,9 @@
 //   node check.mjs up        puts it there under a random name, signs in, and looks at the head
 //   node check.mjs names     how a client is answered that names itself in this way or that (1010)
 //   node check.mjs back      putting a place back: with a device connected, with a device that moved away, with many rows
+//   node check.mjs renew     puts the core as it is now in the same place; what is in it stays
+//   node check.mjs eu        a place that is only in the European Union: does everything still find it
+//   node check.mjs press     puts a place back by pressing the button on the screen, in a browser
 //   node check.mjs before    notes a moment and values, for: node check.mjs hours (some hours later)
 //   node check.mjs quota     uses up the free requests of the day (only just before 09:00 in Japan), and looks at the answers
 //   node check.mjs down      takes it away
@@ -50,6 +53,27 @@ if (mode === 'up') {
 }
 if (!s) throw new Error('nothing is there: node check.mjs up');
 if (mode === 'down') { down(); process.exit(); }
+if (mode === 'renew') { run(['deploy', '--config', 'worker.json']); await sleep(15_000); say('renewed; the owner is still in', (await call('namespaces')).status); }
+if (mode === 'eu') {
+  const t = Date.now(), made = await call('namespaces', { name: 'EU', within: 'eu' }); say('made', [made.status, made.data.id?.[0] ?? made.data, `${Date.now() - t} ms`]); const eu = `namespaces/${made.data.id}`;
+  const d = (await call(`${eu}/devices`, { name: 'there' })).data, a = Date.now(); say('a device visits', [(await send(d.key, { now: { temp: 5 }, state: { x: 1 } })).status, `${Date.now() - a} ms`]);
+  const near = (await call(`${at}/devices`, { name: 'here' })).data, times = async (key) => { const l = []; for (let i = 0; i < 10; i++) { const b = Date.now(); await send(key, { now: { temp: i } }); l.push(Date.now() - b); } return l.sort((x, y) => x - y)[5]; }; say('a visit takes, the middle of ten (ms)', { eu: await times(d.key), here: await times(near.key) });
+  const line = new Device(`${s.base.replace('https', 'wss')}/${d.key}`).state({ led: 'on' }).start(); say('a line', await until(async () => (await call(`${eu}/devices/${d.id}`)).data.connected)); line.stop();
+  const app = (await call(`${eu}/apps`, { name: 'app', can: 'see' })).data; say('a program with a key', (await fetch(`${s.base}/${app.key}/devices`)).status);
+  const f = (await call(`${eu}/flows`, { name: 'f', when: { of: d.id, event: 'x' }, steps: [{ notify: { text: 'heard' } }] })).data; await send(d.key, { events: [{ type: 'x' }] }); say('a Workflow runs', await until(async () => (await call(`${eu}/flows/${f.id}`)).data.runs?.length === 1, 15));
+  const m = await call(`${eu}/devices/${d.id}/move`, { to: 'main' }); await send(d.key, { state: { x: 2 } }); say('it moves out of the EU, with its address', [m.status, (await call(`${at}/devices/${m.data.id}`)).data.state?.x]);
+  const b = await call(`${at}/devices/${near.id}/move`, { to: made.data.id }); await send(near.key, { state: { y: 1 } }); say('another moves in', [b.status, (await call(`${eu}/devices/${b.data.id}`)).data.state?.y]);
+  const out = await fetch(`${s.base}/${s.door}/api/${eu}/export`, { headers: { Cookie: s.cookie } }), text = await out.text(), back = await fetch(`${s.base}/${s.door}/api/import`, { method: 'POST', headers: { Cookie: s.cookie, Origin: s.origin }, body: text }); say('taken out, and in again: still one of the EU', [back.status, (await back.json()).places?.[0]?.[0]]);
+}
+if (mode === 'press') {
+  const { chromium } = await import('playwright-core'), browser = await chromium.launch({ executablePath: ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync), headless: true }), context = await browser.newContext({ locale: 'ja-JP' }), page = await context.newPage(); page.setDefaultTimeout(60_000);
+  try {
+    const cut = s.cookie.indexOf('='), box = (t) => page.locator('section').filter({ has: page.getByRole('heading', { name: t, exact: true }) }); page.on('dialog', (d) => d.accept()); await context.addCookies([{ name: s.cookie.slice(0, cut), value: s.cookie.slice(cut + 1).split(';')[0], url: s.origin, secure: true, httpOnly: true, sameSite: 'Strict' }]);
+    await page.goto(`${s.base}/${s.door}/#/main/place`); const moments = box('戻せる時点'); await moments.getByLabel('何をする前か', { exact: true }).fill('press'); await moments.getByRole('button', { name: 'いまを控える', exact: true }).click(); const line = moments.getByRole('row').filter({ hasText: 'press' }).first(); await line.waitFor();
+    const d = (await call(`${at}/devices`, { name: 'after-press' })).data; await sleep(2000); await line.getByRole('button', { name: 'ここへ戻す', exact: true }).click();
+    say('pressed on the screen: what came after is gone', await until(async () => { const r = await call(`${at}/devices/${d.id}`); return r.status === 404; }, 30)); await page.waitForTimeout(3000); say('and the page says', (await page.locator('#said').innerText()).slice(0, 200)); say('a way back is listed', await moments.getByRole('row').count());
+  } catch (e) { say('FAILED', e.message.slice(0, 400)); } finally { await browser.close(); }
+}
 if (mode === 'names') {
   const d = (await call(`${at}/devices`, { name: 'names' })).data, url = new URL(`${s.base}/${d.key}`);
   const ask = (ua) => new Promise((ok) => { const r = request(url, { method: 'POST', headers: { ...(ua === null ? {} : { 'User-Agent': ua }), 'Content-Length': 2 } }, (a) => { let t = ''; a.on('data', (c) => { t += c; }); a.on('end', () => ok([a.statusCode, a.headers['content-type'] ?? null, a.statusCode === 200 ? 'the product' : t.slice(0, 120), a.headers['retry-after'] ?? null])); }); r.on('error', (e) => ok([e.message])); r.end('{}'); });
@@ -57,7 +81,7 @@ if (mode === 'names') {
 }
 if (mode === 'back') {
   const names = async (ns = at) => (await call(`${ns}/devices`)).data.devices.map((d) => d.name).sort(), log = [];
-  const on = (await call(`${at}/devices`, { name: 'connected' })).data, away = (await call(`${at}/devices`, { name: 'moves' })).data, many = (await call(`${at}/devices`, { name: 'many' })).data, other = (await call('namespaces', { name: 'Other' })).data.id;
+  const on = (await call(`${at}/devices`, { name: 'connected' })).data, away = (await call(`${at}/devices`, { name: 'moves' })).data, many = (await call(`${at}/devices`, { name: 'many' })).data, other = (await call('namespaces', { name: 'Other' })).data.id, comes = (await call(`namespaces/${other}/devices`, { name: 'comes' })).data;
   const line = new Device(`${s.base.replace('https', 'wss')}/${on.key}`, { log: (...x) => log.push(hide(x.join(' '))) }).state({ led: 'before' }).start(); await until(() => log.includes('connected'));
   const COL = Array.from({ length: 15 }, (_, i) => `v${i}`), HOURS = 480; let n = 1;
   for (let h = 0; h < HOURS; h += 40) { const ago = Array.from({ length: 40 }, (_, i) => (HOURS - h - i) * 3600); const r = await send(many.key, { boot: 7, n, have: n, rows: { ago, ...Object.fromEntries(COL.map((c, k) => [c, ago.map((_, i) => (h + i + k) % 50)])) } }); n += 40; if (r.status !== 200) say('refused', r); }
@@ -65,11 +89,13 @@ if (mode === 'back') {
   say('hours kept of one of fifteen values', await count());
   await call(`${at}/moments`, { why: 'large' }); const m = (await call(`${at}/moments`)).data.moments[0].moment;
   const moved = await call(`${at}/devices/${away.id}/move`, { to: other }); say('one device moves to the other place', [moved.status, await names(), await names(`namespaces/${other}`)]);
+  const came = await call(`namespaces/${other}/devices/${comes.id}/move`, { to: 'main' }); await call(`${at}/devices`, { name: 'new' }); say('one from there moves here, and a new one is added', [came.status, await names()]);
   await send(many.key, { now: { v3: 999 } }); line.state({ led: 'after' }); line.flush?.(); await until(async () => (await call(`${at}/devices/${on.id}`)).data.state?.led === 'after');
-  const t = Date.now(), b = await call(`${at}/back`, { moment: m }), took = Date.now() - t; say('put back', { status: b.status, ms: took }); say('and it answers again after', { ms: (await count(), Date.now() - t), hours: await count() });
+  const t = Date.now(), b = await call(`${at}/back`, { moment: m }), took = Date.now() - t; say('put back', { status: b.status, ms: took, moved: b.data.moved }); say('and it answers again after', { ms: (await count(), Date.now() - t), hours: await count() });
   say('the device that was connected: comes back by itself, and says what it is now', [await until(async () => { const d = (await call(`${at}/devices/${on.id}`)).data; return d.connected && d.state?.led === 'after'; }, 90), (await call(`${at}/devices/${on.id}`)).data.state, log.slice(-3)]); line.stop();
-  say('the device that had moved is now in', { here: (await names()).includes('moves'), there: (await names(`namespaces/${other}`)).includes('moves') });
-  await send(away.key, { state: { where: 'x' } }); const where = async (ns) => { const d = (await call(`${ns}/devices`)).data.devices.find((x) => x.name === 'moves'); return d ? Boolean((await call(`${ns}/devices/${d.id}`)).data.state?.where) : null; }; say('what it says goes to', { here: await where(at), there: await where(`namespaces/${other}`) });
+  const there_ = moved.data.id; say('the device that had moved is now in', { here: (await call(`${at}/devices/${away.id}`)).status === 200, there: (await call(`namespaces/${other}/devices/${there_}`)).status === 200 });
+  say('the one that had come: its address', (await send(comes.key, { state: { ok: 1 } })).status);
+  await send(away.key, { state: { where: 'x' } }); say('what it says goes to there', (await call(`namespaces/${other}/devices/${there_}`)).data.state);
 }
 if (mode === 'before' || mode === 'hours') {
   if (mode === 'before') { s.clock = (await call(`${at}/devices`, { name: 'clock' })).data; s.marks = []; }
@@ -82,11 +108,16 @@ if (mode === 'before' || mode === 'hours') {
 if (mode === 'quota') {
   const left = Math.round((new Date().setUTCHours(24, 0, 0, 0) - Date.now()) / 60000); if (left > 45) throw new Error(`only in the last 45 minutes before the day of Cloudflare ends (${left} left)`);
   const d = (await call(`${at}/devices`, { name: 'quota' })).data, agent = new Agent({ keepAlive: true, maxSockets: 60 }), url = `${s.base}/`; let sent = 0, stop = null;
+  const k = (await call(`${at}/devices`, { name: 'stays on' })).data, talk = [], open = new Device(`${s.base.replace('https', 'wss')}/${k.key}`, { log: (...a) => talk.push(`${new Date().toISOString().slice(11, 19)} ${hide(a.join(' '))}`) }).state({ led: 'before' }).start(); await until(() => talk.some((l) => l.endsWith('connected')));
   const one = () => new Promise((ok) => { const r = request(url, { agent, headers: { 'User-Agent': 'HubShip-check/0.0.0' } }, (a) => { let t = ''; a.on('data', (c) => { t += c; }); a.on('end', () => { sent++; if (a.statusCode === 429 || a.statusCode === 503) stop ??= { status: a.statusCode, body: t.slice(0, 200), type: a.headers['content-type'], retry: a.headers['retry-after'] ?? null }; ok(); }); }); r.on('error', () => ok()); r.end(); });
-  const t = Date.now(); await Promise.all(Array.from({ length: 60 }, async () => { while (!stop && sent < 100_500 && Date.now() - t < 1500_000) await one(); })); agent.destroy();
+  const t = Date.now(), today = new Date().toISOString().slice(0, 10); if (s.spent !== today) await Promise.all(Array.from({ length: 60 }, async () => { while (!stop && sent < 100_500 && Date.now() - t < 1500_000) await one(); })); agent.destroy(); if (s.spent !== today) { s.spent = today; s.spentAt = Date.now(); save(s); }
+  while (!stop && Date.now() - s.spentAt < 30 * 60_000) { await sleep(10_000); const n = sent; await new Promise((ok) => { request(url, { headers: { 'User-Agent': 'HubShip-check/0.0.0' } }, (a) => { let b = ''; a.on('data', (c) => { b += c; }); a.on('end', () => { sent = n + 1; if (a.statusCode === 429 || a.statusCode === 503) stop = { status: a.statusCode, body: b.slice(0, 200), type: a.headers['content-type'], retry: a.headers['retry-after'] ?? null, after: `${Math.round((Date.now() - s.spentAt) / 1000)} s` }; ok(); }); }).on('error', () => ok()).end(); }); }
   say('sent', { sent, seconds: Math.round((Date.now() - t) / 1000), stop }); if (!stop) process.exit();
   await sleep(5000); const see = async (what, u, init) => { const r = await fetch(u, init).catch((e) => ({ status: e.message, headers: new Headers(), text: async () => '' })), b = await r.text(); say(what, [r.status, r.headers.get('content-type'), r.headers.get('retry-after'), b.replace(/\s+/g, ' ').slice(0, 160)]); };
   await see('a device visits', `${s.base}/${d.key}`, { method: 'POST', body: '{}' }); await see('the page', `${s.base}/${s.door}/`, { headers: { Accept: 'text/html' } }); await see('a still page, outside the head', `${s.origin}/wp-login.php`);
   for (const [road, u] of [['visits', `${s.base}/${d.key}`], ['a line', `${s.base.replace('https', 'wss')}/${d.key}`]]) { const log = [], x = new Device(u, { log: (...a) => log.push(hide(a.join(' '))) }).measured({ temp: 1 }).start(); await until(() => log.some((l) => /3[56]\d\d s|4\d\d\d s/.test(l)), 60); x.stop(); say(`the library, ${road}`, log.slice(-4)); }
+  const held = () => open.waiting ?? null; open.measured({ temp: 42 }); open.flush?.(); await sleep(8000); say('the line that was open before: what it logged, and is a value still held there', [talk.slice(-4), typeof held() === 'function' ? open.waiting() : held()]);
+  const from = Date.now(); let back = null; while (!back && Date.now() - from < 90 * 60_000) { await sleep(30_000); const x = await fetch(`${s.base}/${d.key}`, { method: 'POST', body: '{}' }).catch(() => null); if (x?.status === 200) back = new Date().toISOString().slice(11, 19); }
+  say('it lets requests in again at (UTC)', back); await sleep(5000); const kept = (await call(`${at}/devices/${k.id}`)).data, set = (await call(`${at}/datasets/${kept.dataset}/points?name=temp`)).data; say('the open line afterwards', [talk.slice(-4), kept.connected, set.points?.map((p) => [new Date(p[0] * 1000).toISOString().slice(11, 19), p[1]])]); open.stop();
 }
 process.exit();

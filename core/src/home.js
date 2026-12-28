@@ -10,7 +10,7 @@ import { hex, random, same, sha256hex, utf8 } from './bytes.js';
 import { createOptions, getOptions, newChallenge, readNew, readSignIn } from './passkey.js';
 import { atLeast, levelOf } from './place/api.js';
 import { taken } from './place/flowdef.js';
-import { newId } from './place/keys.js';
+import { newId, placeOf } from './place/keys.js';
 import { compare, fetchNews } from './releases.js';
 import { open, seal } from './seal.js';
 import { schemaOf, shape } from './shape.js';
@@ -58,7 +58,7 @@ const EXPORTED = ['settings', 'log', 'namespaces', 'hosts', 'people', 'members']
 // this place send requests to an address of their choosing.
 const PUSH_SERVICES = [/^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /\.push\.apple\.com$/];
 const NEAR = ['wnam', 'enam', 'sam', 'weur', 'eeur', 'apac', 'oc', 'afr', 'me']; // the parts of the world Cloudflare takes as a wish for where an Object lives
-const LABEL = /^[^\u0000-\u001f]{1,60}$/, PLACE = /^(main|n[\w-]{11})$/;
+const LABEL = /^[^\u0000-\u001f]{1,60}$/, PLACE = /^(main|[ne][\w-]{11})$/;
 const LEVELS = ['see', 'use', 'edit'];
 const SETTINGS = { approved: /^\d+\.\d+\.\d+$/, autoSecurity: /^(on|off)$/ };
 
@@ -85,7 +85,7 @@ export class Home extends DurableObject {
   }
   #one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
   #all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
-  #place(ns) { return this.env.PLACE.getByName(ns); }
+  #place(ns) { return placeOf(this.env, ns); }
   /** A trial: the names of moments a place may be put back to, kept here (a place that goes back forgets what it was told). The last ten that people kept, and the last five kept by itself (auto). */
   #moments(ns, more) {
     const key = `moments ${ns}`, l = JSON.parse(this.#one('SELECT value FROM settings WHERE key = ?', key)?.value ?? '[]').filter((m) => m.time > Date.now() / 1000 - 30 * 86400);
@@ -398,7 +398,10 @@ export class Home extends DurableObject {
         // reaches it first, and stays; so the wish goes along with the very first call, and with no later one. It is a
         // wish: Cloudflare puts it as near as it has room (check 32: asked for South America, it came to North America).
         if (body.near !== undefined && !NEAR.includes(body.near)) return no(400, `near is one of ${NEAR.join(', ')}`);
-        const id = newId('n');
+        // Another trial: "within": "eu" is no wish but a bound. The place is made, runs and is kept in the European Union.
+        if (body.within !== undefined && (body.within !== 'eu' || body.near !== undefined)) return no(400, 'within is "eu", and then without near');
+        const id = newId(body.within ? 'e' : 'n');
+        if (body.within) try { await this.#place(id).api({ id: 'owner', kind: 'owner' }, 'GET', '', null, {}); } catch (e) { return no(501, e.message); }
         this.sql.exec('INSERT INTO namespaces (id, name, created) VALUES (?, ?, ?)', id, body.name, Date.now());
         if (body.near !== undefined) await this.env.PLACE.get(this.env.PLACE.idFromName(id), { locationHint: body.near }).api({ id: 'owner', kind: 'owner' }, 'POST', 'settings', { near: body.near });
         if (body.zone !== undefined) await this.#place(id).api({ id: 'owner', kind: 'owner' }, 'POST', 'settings', { zone: body.zone });
@@ -577,7 +580,7 @@ export class Home extends DurableObject {
         if (!PLACE.test(id ?? '')) throw new Unfit('it holds something this version does not know');
         if (l.table === undefined && !l.end) {
           if (now || (head.only && made.length)) throw new Unfit('its places are not in order');
-          now = { from: id, id: head.only ? newId('n') : id, rows: 0, batch: [], size: 0 };
+          now = { from: id, id: head.only ? newId(id.startsWith('e') ? 'e' : 'n') : id, rows: 0, batch: [], size: 0 };
           made.push(now.id); await this.#place(now.id).importBegin(l.schema); continue;
         }
         if (now?.from !== id) throw new Unfit('its places are not in order');
