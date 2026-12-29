@@ -139,7 +139,7 @@ Object は、[用がなくなって10秒ほどで、眠る](https://developers.c
 |---|---|---|
 | メモリ | 下の2つから、作り直せるものだけ | 眠るたび、作り直されるたび |
 | 線の控え（attachment） | その線の相手のこと。まだ行に書いていない値。[16,384 バイトまで](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) | 線が切れたとき |
-| 行（SQLite） | 変わったこと、全部 | なくならない。[30日前までの、どの時点にも戻せる](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)。**戻す先は、時刻でなく、前もってもらっておいた「時点の名前」で言うのが確か。** 時刻で頼むと、頼んだ時刻より、1〜2分前の中身になった（[確かめ 33](../research/check-33-core-back-on-account.ja.md)の6章。残したい書きこみの、2分あとより後ろの時刻を頼む）。戻すと、Object は、頼まれたことも忘れるので、「戻す直前の名前」は、別の Object に控える。手元では、動かない |
+| 行（SQLite） | 変わったこと、全部 | なくならない。[30日前までの、どの時点にも戻せる](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)。**戻す先は、時刻でなく、前もってもらっておいた「時点の名前」で言うのが確か。** **ついさっき**を時刻で頼むと、頼んだ時刻より、1〜2分前の中身になった（[確かめ 33](../research/check-33-core-back-on-account.ja.md)の6章。残したい書きこみの、2分あとより後ろの時刻を頼む）。1時間あまり前なら、ずれは出なかった（[確かめ 35](../research/check-35-headed-on-account.ja.md)）。**戻るのは、その Object だけ。** ほかの Object と「移した」「渡した」のやりとりをしていると、同じものが両方にできたり、どちらにもなくなったりする。戻したあとに、突き合わせる段が要る。戻すと、Object は、頼まれたことも忘れるので、「戻す直前の名前」は、別の Object に控える。手元では、動かない |
 
 **基準。**
 
@@ -199,7 +199,7 @@ Object は、[用がなくなって10秒ほどで、眠る](https://developers.c
 |---|---|---|
 | 自分で決めた番号（話しすぎ、鍵が違う） | 自分のプログラム | 決めたとおり |
 | エラー 1027 | Cloudflare。入口の枠を、使い切った | 枠が戻るまで（長く）待つ。値は、持っておく |
-| エラー 1010 | Cloudflare。[workers.dev のアドレスには、ブラウザーらしさの確かめが、いつも入る。切れない](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)。道具の名前そのままの User-Agent は、断られることがある | 端末は、自分の名前の User-Agent を付ける。（測った）何も付けない ESP32 は、通った。ただし、この決まりは、Cloudflare の側で変わりうる |
+| エラー 1010 | Cloudflare。[workers.dev のアドレスには、ブラウザーらしさの確かめが、いつも入る。切れない](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)。道具の名前そのままの User-Agent は、断られることがある | 端末は、自分の名前の User-Agent を付ける。（測った）何も付けない ESP32 は、通った。断られたのは、`Python-urllib` と `libwww-perl` の名前そのままだけで、`curl` や `ESP32HTTPClient` は通った（[確かめ 35](../research/check-35-headed-on-account.ja.md)。403、本文は `error code: 1010` の1行）。ただし、この決まりは、Cloudflare の側で変わりうる |
 | 証明書が合わない | 端末の側 | 証明書の元（ルート）は、替わる。端末は、いくつか持つか、入れ替えられるようにする |
 
 **基準: 端末の側のプログラムは、小さく、変わらない形にする。** 決めることは、受ける側に寄せる。端末を取りに行って書き換えるのは、山や工場では、いちばん高い費用になる。

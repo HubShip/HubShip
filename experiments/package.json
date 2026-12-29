@@ -81,7 +81,9 @@
     "check:33": "cd 33-core-back-on-account && node check.mjs",
     "check:34": "cd 34-calling-oneself && node check.mjs account",
     "delete:34": "cd 34-calling-oneself && node check.mjs delete",
-    "check:33:lag": "cd 33-core-back-on-account && node check.mjs lag"
+    "check:33:lag": "cd 33-core-back-on-account && node check.mjs lag",
+    "check:35": "cd 35-headed-on-account && node check.mjs up",
+    "delete:35": "cd 35-headed-on-account && node check.mjs down"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

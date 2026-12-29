@@ -15,9 +15,9 @@ export class Place extends Real {
   }
   /** The same, and how many rows the place itself wrote on the way: not those with which the clock is moved here. */
   async quiet(s) {
-    const end = this.now() + s, to = (t) => { this.about('shift', Number(this.about('shift') ?? 0) + (t - this.now())); }; let rows = 0, rang = 0;
+    const end = this.now() + s, to = (t) => { this.about('shift', Number(this.about('shift') ?? 0) + (t - this.now())); }; let rows = 0, rang = 0; const all = this.written;
     for (await this.after(); this.next <= end; ) { to(Math.max(this.next, this.now())); const before = this.written; await this.alarm(); rows += this.written - before; rang++; }
-    to(end); return { rows, rang };
+    to(end); return { rows, rang, wrote: this.written - all };
   }
   time() { return this.now(); }
   run(q, ...a) { const before = this.written, rows = super.run(q, ...a), more = this.written - before; if (more) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + more); return rows; }

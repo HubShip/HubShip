@@ -17,7 +17,7 @@ const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { w
 const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
 
 describe('the Workflows of the guide', { concurrency: 4 }, () => {
-  it('all twenty-seven are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 27 }, (_, i) => i + 1)); });
+  it('all twenty-eight are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 28 }, (_, i) => i + 1)); });
 
   it('1: hot for a while, told; fine again, told', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']); await keep(p, recipe(1));
@@ -172,4 +172,5 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
     await p.at('22:00'); await post(a.key, { state: { battery: 25 } }); await post(b.key, { state: { battery: 12 } }); await told(p, '池 の電池が、12%'); assert.deepEqual(await pushes(), []);
     await p.at('07:01'); assert.ok(await until(async () => (await pushes()).length === 1)); assert.deepEqual(await pushes(), ['(2) 門 の電池が、25% / 池 の電池が、12%']);
   });
+  it('28: on the last day of the month', async () => { const p = await open(); await keep(p, recipe(28)); await p.skip(31 * 24 * 60 + 60); assert.ok((await p.told()).filter((x) => x === '水道とガスのメーターを、読んでください').length >= 1); });
 });

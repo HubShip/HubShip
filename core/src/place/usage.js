@@ -28,6 +28,11 @@ export class Usage {
   of(d, what, row = false) { const u = this.#turn(d.used); return (d.used = { ...u, ...plus(u, { ...what, r: this.#rows(row ? 1 : 0), q: this.#read() }) }); }
   /** For the place itself. */
   add(what) { this.open = plus(this.open, what); }
+  /** What the programs with a key have asked is counted with their keys (place.js, app()), and taken from there: one
+   *  that reads once a minute finds this place asleep each time, and what is only in memory here never got written. */
+  #apps(day) { const n = [...this.place.apps.values()].reduce((x, a) => x + (a.day === day ? a.used : 0), 0); return { ...NONE, w: n, o: n }; }
+  /** A key begins a new day: what it asked yesterday goes to yesterday. */
+  late(n) { this.own = this.#turn(this.own); this.own.was = plus(this.own.was ?? NONE, { w: n, o: n }); this.place.about('used', JSON.stringify(this.own)); }
   /** At the end of whatever happened: the rest is the place's own. */
   settle() {
     const r = this.#rows(), q = this.#read(); if (r || q) this.add({ r, q });
@@ -37,8 +42,8 @@ export class Usage {
   }
   /** Today and yesterday (null: nothing is known of it), and which devices used the most today. */
   view() {
-    const all = [...this.place.devices.values()].map((d) => ({ d, u: this.#turn(d.used) })), own = this.#turn(this.own), was = [...all.map((x) => x.u.was), own.was].filter(Boolean);
-    const today = all.reduce((x, { u }) => plus(x, u), plus(own, this.open));
+    const all = [...this.place.devices.values()].map((d) => ({ d, u: this.#turn(d.used) })), own = this.#turn(this.own), was = [...all.map((x) => x.u.was), own.was].filter(Boolean), before = this.#apps(this.today - 1); if (before.w) was.push(before);
+    const today = all.reduce((x, { u }) => plus(x, u), plus(plus(own, this.open), this.#apps(this.today)));
     return { today: shown(today), yesterday: was.length ? shown(was.reduce((x, y) => plus(x, y), NONE)) : null, share: share(today),
       most: all.map(({ d, u }) => ({ id: d.id, name: d.name, percent: Math.round(share(u) * 1000) / 10 })).filter((x) => x.percent >= 0.1).sort((x, y) => y.percent - x.percent).slice(0, 5) };
   }

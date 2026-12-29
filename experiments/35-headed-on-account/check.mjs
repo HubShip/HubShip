@@ -5,7 +5,10 @@
 //   node check.mjs back      putting a place back: with a device connected, with a device that moved away, with many rows
 //   node check.mjs renew     puts the core as it is now in the same place; what is in it stays
 //   node check.mjs eu        a place that is only in the European Union: does everything still find it
+//   node check.mjs live      a program of one's own listens on a line, also while the place sleeps
 //   node check.mjs press     puts a place back by pressing the button on the screen, in a browser
+//   node check.mjs board     the sketch of the guide (docs/guide/board.ja.md), as it stands there, on a real ESP32
+//   node check.mjs many      300 devices connected, 30 visiting, a program that reads: 75 minutes, and what it took
 //   node check.mjs before    notes a moment and values, for: node check.mjs hours (some hours later)
 //   node check.mjs quota     uses up the free requests of the day (only just before 09:00 in Japan), and looks at the answers
 //   node check.mjs down      takes it away
@@ -65,6 +68,12 @@ if (mode === 'eu') {
   const b = await call(`${at}/devices/${near.id}/move`, { to: made.data.id }); await send(near.key, { state: { y: 1 } }); say('another moves in', [b.status, (await call(`${eu}/devices/${b.data.id}`)).data.state?.y]);
   const out = await fetch(`${s.base}/${s.door}/api/${eu}/export`, { headers: { Cookie: s.cookie } }), text = await out.text(), back = await fetch(`${s.base}/${s.door}/api/import`, { method: 'POST', headers: { Cookie: s.cookie, Origin: s.origin }, body: text }); say('taken out, and in again: still one of the EU', [back.status, (await back.json()).places?.[0]?.[0]]);
 }
+if (mode === 'live') {
+  const d = (await call(`${at}/devices`, { name: 'heard' })).data, app = (await call(`${at}/apps`, { name: 'wall' })).data, got = [], ws = new WebSocket(`${s.base.replace('https', 'wss')}/${app.key}/live`); let closed = null; ws.onmessage = (m) => got.push(JSON.parse(m.data)); ws.onclose = (e) => { closed = e.code; };
+  say('it opens', await until(() => ws.readyState === 1)); await send(d.key, { now: { temp: 1 }, state: { on: true } }); say('it hears', [await until(() => got.some((m) => m.v === 1)), got.length]);
+  await sleep(30_000); const t = Date.now(); await send(d.key, { now: { temp: 2 } }); say('after half a minute of quiet, when the place has slept', [await until(() => got.some((m) => m.v === 2)), `${Date.now() - t} ms`]);
+  await call(`${at}/apps/${app.id}/key`, {}); say('the key is changed: the line ends', [await until(() => closed !== null), closed]);
+}
 if (mode === 'press') {
   const { chromium } = await import('playwright-core'), browser = await chromium.launch({ executablePath: ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync), headless: true }), context = await browser.newContext({ locale: 'ja-JP' }), page = await context.newPage(); page.setDefaultTimeout(60_000);
   try {
@@ -73,6 +82,39 @@ if (mode === 'press') {
     const d = (await call(`${at}/devices`, { name: 'after-press' })).data; await sleep(2000); await line.getByRole('button', { name: 'ここへ戻す', exact: true }).click();
     say('pressed on the screen: what came after is gone', await until(async () => { const r = await call(`${at}/devices/${d.id}`); return r.status === 404; }, 30)); await page.waitForTimeout(3000); say('and the page says', (await page.locator('#said').innerText()).slice(0, 200)); say('a way back is listed', await moments.getByRole('row').count());
   } catch (e) { say('FAILED', e.message.slice(0, 400)); } finally { await browser.close(); }
+}
+if (mode === 'board') {
+  // The blocks of the page, put together as the page says: the pin under the includes, the rest before device.begin.
+  // The address and the Wi-Fi reach the compiler from the environment (build_config.toml), not from a file.
+  const page = readFileSync(join(root, 'docs/guide/board.ja.md'), 'utf8'), c = [...page.matchAll(/```cpp\n([\s\S]*?)```/g)].map((m) => m[1]), lib = join(root, '..', 'hubship-arduino'), box = join(dir, 'guide'), hold = join(dir, 'done');
+  const d = (await call(`${at}/devices`, { name: 'desk' })).data, view = async () => (await call(`${at}/devices/${d.id}`)).data;
+  const sketch = c[0].replace('#include <HubShip.h>\n', (x) => x + c[1]).replace('  device.begin(ADDRESS);', (x) => c[2] + c[3] + x).replace('"Wi-Fi の名前"', 'TEST_WIFI_SSID').replace('"Wi-Fi のパスワード"', 'TEST_WIFI_PASSWORD').replace('"wss://<自分のアドレス>/<端末の鍵>"', 'TEST_ADDRESS');
+  const whole = sketch.replace(/device\.loop\(\);.*\n/, (x) => x + c[5]); // chapter 9: what it has trouble with
+  if (/[<"]自分|Wi-Fi の/.test(sketch) || !sketch.includes('onCommand') || !whole.includes('device.problem()')) throw new Error('the page has changed');
+  mkdirSync(box, { recursive: true }); rmSync(hold, { force: true }); writeFileSync(join(box, 'guide.ino'), whole);
+  writeFileSync(join(box, 'build_config.toml'), '[defines]\nTEST_WIFI_SSID = "TEST_WIFI_SSID"\nTEST_WIFI_PASSWORD = "TEST_WIFI_PASSWORD"\nTEST_ADDRESS = "TEST_ADDRESS"\n');
+  writeFileSync(join(box, 'sketch.yaml'), readFileSync(join(lib, 'tests/device/sketch.yaml'), 'utf8').replaceAll('../../', lib)); writeFileSync(join(box, 'test_guide.py'), `import os, time\ndef test_guide(dut):\n    end = time.time() + 300\n    while not os.path.exists(${JSON.stringify(hold)}) and time.time() < end:\n        try: print('BOARD', dut.expect(r'[^\\r\\n]+', timeout=1).group(0).decode(errors='replace'), flush=True)\n        except Exception as e:\n            if 'TIMEOUT' not in type(e).__name__: raise\n    assert os.path.exists(${JSON.stringify(hold)})\n`);
+  const { spawn } = await import('node:child_process'), { openSync } = await import('node:fs'), out = openSync(join(dir, 'board.log'), 'w', 0o600); let ended = null;
+  const py = spawn('uv', ['run', '--env-file', '.env', 'pytest', box, '--profile', 'esp32', '-s', '-p', 'no:cacheprovider'], { cwd: join(lib, 'tests'), env: { ...process.env, TEST_ADDRESS: `${s.base.replace('https', 'wss')}/${d.key}` }, stdio: ['ignore', out, out] }); py.on('exit', (code) => { ended = code; });
+  say('the board is there', await until(async () => ended !== null || (await view()).connected, 200)); if (ended !== null) throw new Error(`pytest ended with ${ended}: see .check/board.log`);
+  const points = async () => (await call(`${at}/datasets/${(await view()).dataset}/points?name=temp`)).data.points ?? []; say('its temperature', await until(async () => (await points()).length > 0, 90) && (await points())[0][1]);
+  for (const led of ['on', 'off']) { const t = Date.now(); await call(`${at}/desired`, { to: d.id, set: { led } }); say(`the LED is asked to be ${led}, and says so`, [await until(async () => (await view()).state?.led === led, 20), `${Date.now() - t} ms`]); }
+  const o = (await call(`${at}/commands`, { to: d.id, name: 'blink', args: { times: 5 } })).data; say('blink', await until(async () => (await view()).commands.find((x) => x.id === o.id)?.result, 20) && (await view()).commands.find((x) => x.id === o.id).result);
+  await call(`${at}/desired`, { to: d.id, set: { every: 10 } }); const n = (await points()).length; await sleep(35_000); say('at a pace of ten seconds, values in 35 s', (await points()).length - n);
+  writeFileSync(hold, ''); say('the test ends', await until(() => ended !== null, 60) && ended);
+}
+if (mode === 'many') {
+  // Three places, so that each one's own count is of one thing only: 300 on a line, 30 visiting (both say two values a
+  // minute, as the table in docs/guide/costs.ja.md has it), and a program with a key that reads once a minute.
+  const N = 300, V = 30, MIN = Number(process.argv[3] ?? 75), place = async (name) => (await call('namespaces', { name: `${name}-${randomBytes(2).toString('hex')}` })).data.id, lines = await place('lines'), visits = await place('visits'), reads = await place('reads'), made = []; let read = 0;
+  const add = async (ns, n) => { const l = []; for (let i = 0; i < n; i++) { const r = await call(`namespaces/${ns}/devices`, { name: `d${i}` }); if (r.status !== 200) { say('a device was refused', [i, r]); break; } l.push(r.data); } return l; };
+  const heard = {}, note = (...what) => { const k = what.filter((x) => typeof x !== 'number').join(' ').slice(0, 60); heard[k] = (heard[k] ?? 0) + 1; }, two = () => ({ temp: 20 + Math.random(), hum: 50 + Math.random() });
+  const a = await add(lines, N), b = await add(visits, V), app = (await call(`namespaces/${reads}/apps`, { name: 'wall', can: 'see' })).data; await add(reads, 1); say('made', [a.length, b.length, Boolean(app?.key)]);
+  const used = async () => { const t = Date.now(), g = (await call('budget')).data; return { ms: Date.now() - t, places: Object.fromEntries([['lines', lines], ['visits', visits], ['reads', reads]].map(([k, id]) => { const p = g.places.find((x) => x.id === id); return [k, { used: p.used?.today, day: [p.workerRequests, p.objectRequests, p.rowsWritten], kB: Math.round(p.bytes / 1024) }]; })) }; }; say('before', await used());
+  for (const d of a) { made.push(new Device(`${s.base.replace('https', 'wss')}/${d.key}`, { log: note }).onMeasure(two).start()); await sleep(200); } for (const d of b) { made.push(new Device(`${s.base}/${d.key}`, { log: note }).onMeasure(two).start()); await sleep(1000); }
+  const on = async () => (await call(`namespaces/${lines}/devices`)).data.devices.filter((d) => d.connected ?? d.online).length; say('connected', await on());
+  for (let i = 1; i <= MIN; i++) { await sleep(60_000); const r = await fetch(`${s.base}/${app.key}/devices`).catch(() => null); if (r?.status === 200) read++; if (i % 15 === 0) say(`after ${i} minutes`, { connected: await on(), heard, read, ...(await used()) }); }
+  const t = Date.now(), first = (await call(`namespaces/${lines}/devices/${a[0].id}`)).data; say('one device, asked for', `${Date.now() - t} ms`); const pts = (await call(`namespaces/${lines}/datasets/${first.dataset}/points?name=temp`)).data.points?.length; say('its values', pts); for (const d of made) d.stop();
 }
 if (mode === 'names') {
   const d = (await call(`${at}/devices`, { name: 'names' })).data, url = new URL(`${s.base}/${d.key}`);

@@ -508,7 +508,7 @@ export class Place extends DurableObject {
   }
 
   // ---- the people's side: called by Home, after it has checked who asks and what they may do ----
-  async api(who, method, path, body, query) { this.usage.add(who.kind === 'app' ? { w: 1, o: 1 } : { w: 1, o: 2 }); const out = await api(this, who, method, path, body, query); await this.after(); return out; }
+  async api(who, method, path, body, query) { if (who.kind !== 'app') this.usage.add({ w: 1, o: 2 }); const out = await api(this, who, method, path, body, query); await this.after(); return out; }
 
   // ---- the clock: one alarm for the whole place ----
   /** What has to happen next is not remembered but worked out, every time, from what is kept. */
@@ -518,7 +518,7 @@ export class Place extends DurableObject {
     for (const d of this.devices.values()) if (d.online === 1) t.push((this.seen(d) ?? this.now()) + this.silence(d));
     this.next = Math.max(Math.min(...t), this.hold ?? 0); // hold: something in the clock failed a moment ago, and is not tried again at once
     const ms = Date.now() + Math.max(0, Math.ceil((this.next - this.now()) * 1000));
-    if (this.alarmAt === null || ms < this.alarmAt) { this.alarmAt = ms; await this.ctx.storage.setAlarm(ms); this.written++; } // setting the clock is billed as a row
+    if (this.alarmAt === null || ms < this.alarmAt - 5) { this.alarmAt = ms; await this.ctx.storage.setAlarm(ms); this.written++; } // setting the clock is billed as a row; the same moment, worked out again, may come out a millisecond earlier, and is not set again
     this.usage.settle();
     const much = this.usage.tight();
     if (much) this.ctx.waitUntil(this.env.HOME.getByName('home').push({ ns: this.id, title: 'HubShip', text: `used ${much}%`, say: ['used', much] }).catch(() => {})); // it is on the screen as well
@@ -646,7 +646,7 @@ export class Place extends DurableObject {
   async app(id, hash, method, path, body, query, said) {
     const a = this.apps.get(id), today = Math.floor(this.now() / DAY);
     if (!a?.key || !sameText(a.key, hash)) return null;
-    if (a.day !== today) Object.assign(a, { day: today, used: 0 });
+    if (a.day !== today) { if (a.day === today - 1 && a.used) this.usage.late(a.used); Object.assign(a, { day: today, used: 0 }); }
     if (a.used >= a.per_day) return { status: 429, body: { error: 'this key has done its day', retry: Math.ceil((today + 1) * DAY - this.now()) } };
     // A trial: the count is not written at every request, since a program that only reads would then use up the rows
     // of the day by reading. It is written at every 50th part of the day's allowance, when a minute has gone by, and
@@ -669,12 +669,11 @@ export class Place extends DurableObject {
     let quickest = Infinity;
     for (const d of this.devices.values()) {
       const messages = DAY / this.every(d), n = names.get(d.id) ?? 1;
-      quickest = Math.min(quickest, this.silence(d));
       if (d.via) { t.rowsWritten += messages * (1 + n); continue; } // it comes with its relay
-      if (this.links.has(d.id) || d.online === null) { t.objectRequests += messages / 20; t.rowsWritten += 24 * (1 + n); } // 20 messages on a connection count as one request; values are written once an hour
-      else { t.workerRequests += messages; t.objectRequests += messages; t.rowsWritten += messages * (1 + n); }
+      if (this.links.has(d.id) || d.online === null) { t.objectRequests += messages / 20; t.rowsWritten += 24 * (2 + 2 * n); } // 20 messages on a connection count as one request; values are written once an hour, and a new line in the table of hours counts as two (measured: 6 an hour for two values, whether 1 or 10 are connected)
+      else { quickest = Math.min(quickest, this.silence(d)); t.workerRequests += messages; t.objectRequests += messages; t.rowsWritten += messages * (1 + n); }
     }
-    if (quickest < Infinity) { t.objectRequests += DAY / quickest; t.rowsWritten += DAY / quickest; } // one clock watches all of them
+    if (quickest < Infinity) { t.objectRequests += DAY / quickest; t.rowsWritten += DAY / quickest; } // one clock watches all that visit; of one that is connected, the line tells
     return { devices: this.devices.size, bytes: this.sql.databaseSize, used: this.usage.view(), ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Math.round(v)])) };
   }
 }

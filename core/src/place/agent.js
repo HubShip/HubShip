@@ -77,7 +77,6 @@ async function use(p, a, name, x) {
 
 /** One message. said: what the HTTP headers say about it (version, method, name). Returns { status, body }. */
 export async function mcp(p, a, m, said = {}) {
-  p.usage.add({ w: 1, o: 1 });
   if (!plain(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return { status: 400, body: { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'one JSON-RPC message at a time' } } };
   if (m.id === undefined) return { status: 202, body: null }; // a notification: nothing to answer
   const x = plain(m.params) ? m.params : {}, version = x._meta?.[`${META}protocolVersion`], modern = version !== undefined || m.method === 'server/discover';
