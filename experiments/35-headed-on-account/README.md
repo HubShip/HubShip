@@ -11,6 +11,7 @@
     node check.mjs many      # つないだ端末300台、来る端末30台、読むプログラム1つ。75分
     node check.mjs press     # 画面の「ここへ戻す」を、ブラウザーで押す
     node check.mjs large     # 約950 MB の場所を、前の時点へ戻す
+    node check.mjs large rows  # 細かい行が2万行の場所を、戻す（書く行を約4万使う）
     node check.mjs before    # いまの時点と値を控える。何時間かあとに:
     node check.mjs hours     # その時点へ、時刻で戻す
     node check.mjs renew     # いまの本体に入れ直す（中身は残る）
