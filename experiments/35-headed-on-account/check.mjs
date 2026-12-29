@@ -9,6 +9,7 @@
 //   node check.mjs press     puts a place back by pressing the button on the screen, in a browser
 //   node check.mjs board     the sketch of the guide (docs/guide/board.ja.md), as it stands there, on a real ESP32
 //   node check.mjs many      300 devices connected, 30 visiting, a program that reads: 75 minutes, and what it took
+//   node check.mjs large     a place of 950 MB (the free plan gives one Object 1 GB) is put back: how long it takes
 //   node check.mjs before    notes a moment and values, for: node check.mjs hours (some hours later)
 //   node check.mjs quota     uses up the free requests of the day (only just before 09:00 in Japan), and looks at the answers
 //   node check.mjs down      takes it away
@@ -138,6 +139,20 @@ if (mode === 'back') {
   const there_ = moved.data.id; say('the device that had moved is now in', { here: (await call(`${at}/devices/${away.id}`)).status === 200, there: (await call(`namespaces/${other}/devices/${there_}`)).status === 200 });
   say('the one that had come: its address', (await send(comes.key, { state: { ok: 1 } })).status);
   await send(away.key, { state: { where: 'x' } }); say('what it says goes to there', (await call(`namespaces/${other}/devices/${there_}`)).data.state);
+}
+if (mode === 'large') {
+  // The core as it is, with one more road that makes a place large; the road's name is as long as the door's.
+  const f = join(dir, 'worker.json'), w = JSON.parse(readFileSync(f, 'utf8')), road = b64u(randomBytes(32)), core = JSON.stringify(join(root, 'core/src/index.js'));
+  writeFileSync(join(dir, 'large.js'), `import core, { Home, Place as Real } from ${core};\nexport { Home };\nconst LONG = 1_900_000, bytes = () => { const b = new Uint8Array(LONG), r = crypto.getRandomValues(new Uint8Array(65536)); for (let i = 0; i < LONG; i += r.length) b.set(r.subarray(0, Math.min(r.length, LONG - i)), i); return b; };\nexport class Place extends Real {\n  more(from, n, again) { this.sql.exec('CREATE TABLE IF NOT EXISTS large (n INTEGER PRIMARY KEY, b BLOB)'); for (let i = from; i < from + n; i++) this.sql.exec(again ? 'UPDATE large SET b = ?1 WHERE n = ?2' : 'INSERT INTO large (b, n) VALUES (?1, ?2)', bytes(), i); return this.size(); }\n  size() { let n = 0; try { n = this.sql.exec('SELECT count(*) AS n FROM large').one().n; } catch { /* none */ } return { MB: Math.round(this.sql.databaseSize / 1e6), n }; }\n}\nexport default { ...core, async fetch(q, env, ctx) { const u = new URL(q.url); if (u.pathname !== '/' + env.HEAD + '/' + env.ROAD) return core.fetch(q, env, ctx); const g = (k) => Number(u.searchParams.get(k)), p = env.PLACE.getByName(u.searchParams.get('ns')); try { return Response.json(g('n') ? await p.more(g('from'), g('n'), g('again')) : await p.size()); } catch (e) { return Response.json({ error: e.message }); } } };\n`, { mode: 0o600 });
+  writeFileSync(f, JSON.stringify({ ...w, main: join(dir, 'large.js'), vars: { ROAD: road } }), { mode: 0o600 }); run(['deploy', '--config', 'worker.json']); await sleep(15_000);
+  const ns = (await call('namespaces', { name: 'large' })).data.id, here_ = `namespaces/${ns}`, fill = async (from, n, again = 0) => (await fetch(`${s.base}/${road}?ns=${ns}&from=${from}&n=${n}&again=${again}`)).json(), TOTAL = 500, BY = 5;
+  const all = async (again) => { const t = Date.now(); let r; for (let i = 0; i < TOTAL; i += BY) { r = await fill(i, BY, again); if (r.error) { say('stopped', [i, r]); break; } } return [r, `${Math.round((Date.now() - t) / 1000)} s`]; };
+  const d = (await call(`${here_}/devices`, { name: 'there' })).data, log = [], line = new Device(`${s.base.replace('https', 'wss')}/${d.key}`, { log: (...x) => log.push([Date.now(), hide(x.join(' '))]) }).state({ led: 'on' }).start(); await until(() => log.length);
+  const mark = async (why) => { await call(`${here_}/moments`, { why }); return (await call(`${here_}/moments`)).data.moments.find((m) => m.why === why).moment; };
+  const back = async (what, m) => { const extra = (await call(`${here_}/devices`, { name: 'after' })).data; log.length = 0; const t = Date.now(), b = await call(`${here_}/back`, { moment: m }), took = Date.now() - t; let first = null; await until(async () => { const r = await call(`${here_}/devices/${extra.id}`); if (r.status === 404) first ??= Date.now() - t; return first !== null; }, 300); const size = await fill(0, 0); await until(() => log.some(([, x]) => x === 'connected'), 120); say(what, { status: b.status, answered: `${took} ms`, 'as it was': `${first} ms`, size, 'the line is back': log.some(([, x]) => x === 'connected') ? `${log.find(([, x]) => x === 'connected')[0] - t} ms` : false, why: b.status === 200 ? undefined : b.data }); };
+  const small = await mark('small'); say('filled', await all(0)); const full = await mark('full');
+  await sleep(20_000); let t = Date.now(); await call(`${here_}/devices`); say('the first answer after 20 s of quiet', `${Date.now() - t} ms`); t = Date.now(); await call(`${here_}/devices`); say('the next', `${Date.now() - t} ms`);
+  await back('put back, little has changed since', full); await back('once more', full); say('everything written anew', await all(1)); await back('put back, everything has changed since', full); await back('put back to when it was small', small); line.stop();
 }
 if (mode === 'before' || mode === 'hours') {
   if (mode === 'before') { s.clock = (await call(`${at}/devices`, { name: 'clock' })).data; s.marks = []; }
