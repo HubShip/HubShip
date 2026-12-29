@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { Device, join } from '../clients/js/device.js';
+import { Listener } from '../clients/js/listen.js';
 import { install, sleep, stopAll, until } from './local.mjs';
 
 let a;
@@ -98,4 +99,19 @@ test('many join with one program, and a screen gets what it is to show', async (
   const shop = await put('devices', { name: 'shop 1', tags: ['counter'] }); await put('boards', { name: 'guests', of: ['counter'], point: 'guests', gap: 1, to: ['screen'] });
   let shown = null; const wall = new Device(`${a.ws}/${one.key}`).onShow((b) => { shown = structuredClone(b); }).start(); new Device(`${a.base}/${shop.key}`).measured({ guests: 12 }).start().stop();
   assert.ok(await until(() => shown?.guests?.[0]?.[1] === 12), JSON.stringify(shown)); assert.deepEqual(shown, { guests: [['shop 1', 12]] }); wall.stop();
+});
+
+test('a program that listens: everything first, then what changes; a line that is dead without a word is noticed; it ends with its key', async (t) => {
+  const d = await put('devices', { name: 'heard' }), app = await put('apps', { name: 'wall' }), all = [], got = [], ends = [], log = [], lines = []; let deaf = false, slow = 0;
+  class Line extends WebSocket { constructor(x) { super(x); lines.push(this); } send(x) { if (!deaf) super.send(x); } }
+  const post = (m) => fetch(`${a.base}/${d.key}`, { method: 'POST', body: JSON.stringify(m) }), last = () => got.filter((m) => m.device === d.id && m.name === 'temp').map((m) => m.v);
+  const listener = new Listener(`${a.ws}/${app.key}`, { WebSocket: Line, ping: 0.5, patience: 1.5, log: (...x) => log.push(x.join(' ')), fetch: async (...x) => { const r = await fetch(...x); await sleep(slow); return r; } });
+  t.after(() => listener.stop()); listener.onAll((devices) => { all.push(devices); got.push('all'); }).onChange((m) => { got.push(m); if (m.v === 2) throw new Error('mine'); }).onEnd((why) => ends.push(why));
+  slow = 700; listener.start(); await until(() => lines.length && lines[0].readyState === 1); await sleep(200); await post({ now: { temp: 1 } });
+  assert.ok(await until(() => last().length === 1)); assert.equal(got[0], 'all', 'what came while everything was read is told after it'); assert.ok(all[0].some((x) => x.id === d.id)); slow = 0;
+  await post({ now: { temp: 2 }, state: { on: true } }); await post({ now: { temp: 3 } }); assert.ok(await until(() => last().length === 3)); assert.deepEqual(last(), [1, 2, 3]); assert.ok(got.some((m) => m.state?.on === true)); assert.ok(log.some((l) => l.includes('mine')), 'a mistake in the program is told, and the line stays'); assert.equal(lines.length, 1);
+  await sleep(2500); assert.equal(lines.length, 1, 'quiet, and still the same line'); deaf = true; assert.ok(await until(() => lines.length === 2, 15), 'nobody answers: another line'); deaf = false;
+  assert.ok(await until(() => all.length >= 2, 30), 'and everything is read again'); await post({ now: { temp: 4 } }); assert.ok(await until(() => last().at(-1) === 4, 20));
+  await put(`apps/${app.id}/key`); assert.ok(await until(() => ends.length === 1)); assert.deepEqual(ends, ['key']); const n = lines.length; await sleep(2500); assert.equal(lines.length, n, 'it does not come back');
+  const late = new Listener(`${a.ws}/${app.key}`).onEnd((why) => ends.push(why)).start(); t.after(() => late.stop()); assert.ok(await until(() => ends.length === 2), 'the key was changed while no line was open');
 });

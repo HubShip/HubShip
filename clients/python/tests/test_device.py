@@ -4,7 +4,7 @@ import os
 import time
 
 import pytest
-from hubship import Device, join
+from hubship import Device, Listener, join
 
 NS = "namespaces/main/"
 
@@ -251,3 +251,48 @@ def test_cloudflare_answers_before_the_hub():
         assert (told.wait, told.problem) == (90, "refused")
     finally:
         server.shutdown()
+
+
+def test_a_program_that_listens(stage, add):
+    id, key = add("heard")
+    app = stage.call(NS + "apps", {"name": "wall"})
+    got, log = [], []
+    listener = Listener(f"{stage.ws}/{app['key']}", log=lambda *a: log.append(" ".join(map(str, a))), ping=0.5)
+    listener.on_all(lambda devices: got.append([d["id"] for d in devices]))
+
+    @listener.on_change
+    def _(m):
+        got.append(m)
+        if m.get("v") == 2:
+            raise ValueError("mine")
+
+    def temps():
+        return [m["v"] for m in got if isinstance(m, dict) and m.get("name") == "temp" and m["device"] == id]
+
+    spin(listener, 10, lambda: got)
+    assert id in got[0], "everything first"
+    visitor = Device(f"{stage.http}/{key}")
+    for v in (1, 2, 3):
+        visitor.measured({"temp": v})
+        visitor.state({"v": v})
+        assert visitor.visit()
+        spin(listener, 5, lambda: temps()[-1:] == [v])
+    assert temps() == [1, 2, 3]
+    assert any(m.get("state") == {"v": 3} for m in got[1:])
+    assert any("mine" in line for line in log), "a mistake in the program is told, and the line stays"
+    spin(listener, 2)
+    assert log.count("connected") == 1, "quiet, and still the same line"
+
+    # The line breaks: it comes back by itself, and everything is read again before what is new.
+    listener._sock.close()
+    spin(listener, 15, lambda: len([g for g in got if isinstance(g, list)]) == 2)
+    assert len([g for g in got if isinstance(g, list)]) == 2
+
+    stage.call(f"{NS}apps/{app['id']}/key", {})  # the key is changed: it ends, and does not come back
+    spin(listener, 10, lambda: listener.ended)
+    assert listener.ended and listener.closed == 4001
+    listener.run()
+
+    late = Listener(f"{stage.ws}/{app['key']}")  # the key was changed while no line was open
+    spin(late, 10, lambda: late.ended)
+    assert late.ended

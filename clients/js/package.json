@@ -3,6 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./device.js",
+  "exports": { ".": "./device.js", "./listen": "./listen.js" },
   "description": "A device's side of the conversation."
 }

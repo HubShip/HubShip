@@ -34,7 +34,7 @@ import ssl
 import struct
 import time
 
-__all__ = ["Device", "join"]
+__all__ = ["Device", "Listener", "join"]
 MOST, AT_ONCE, PATIENCE = 1000, 200, 20  # values held; values in one message; seconds to wait for an answer
 _GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 # What a device says it is. On an address of Cloudflare's own (workers.dev) a client that says nothing, or the name of
@@ -475,6 +475,92 @@ class Device(_Side):
             else:
                 self.visit()
                 time.sleep(self.wait)
+
+
+class Listener(Device):
+    """A trial: a program of one's own that hears what changes in a place, instead of asking again and again. The key is
+    one for a program (not a device's), and may be one that only looks.
+
+        listener = Listener("wss://<address>/<key>")
+        listener.on_all(lambda devices: ...)     # everything, as it is now: at the start, and again after every gap
+        listener.on_change(lambda m: ...)        # {device, dataset, name, t, v}, {device, state} or {device, online}
+        listener.run()                           # until the key is changed; or call loop() often from your own loop
+
+    What happens while the line is down does not reach it: so each time the line is open, everything is read once, and
+    what came in between is told after it. Each opening uses two requests of the day; listening uses none."""
+
+    def __init__(self, address, log=None, context=None, ping=50):
+        super().__init__(address.rstrip("/"), log, context)
+        if not self._stays:
+            raise ValueError("a listener stays connected: wss://<address>/<key>")
+        self._from, self._path = self._path + "/devices", self._path + "/live"
+        self._all, self._change, self._read_on = (lambda devices: None), (lambda m: None), None
+        self.every = ping  # "ping" is answered by Cloudflare itself: it wakes nothing, and is not billed
+        self.ended = False  # the key was changed or taken away: it does not come back
+
+    def on_all(self, fn):
+        self._all = fn
+        return fn
+
+    def on_change(self, fn):
+        self._change = fn
+        return fn
+
+    def _beat(self):
+        self._beat_at = time.monotonic()
+        self._say()
+        if self._sock and self._read_on is not self._sock:  # a new line: what comes on it waits there until this is told
+            self._back = self._later
+            status, answer = self._read_all()
+            if status != 200:
+                self.problem = "could not read"
+                self._drop(4001 if status == 404 else 0)
+                self._next_try = max(self._next_try, time.monotonic() + int(answer.get("retry") or 0))
+                return
+            self._read_on, self._back = self._sock, 1
+            self._own("on_all", self._all, answer["devices"])
+            self._sent_at = time.monotonic()  # reading took a while; the answer to "ping" lies there already
+
+    def _connect(self):
+        self._later = self._back  # opening the line alone does not count as well: everything must have been read
+        super()._connect()
+        # Refused: the key may have been changed while no line was open (or too many listen already): ask in plain HTTP.
+        if not self._sock and not self.ended and self.closed == 404 and self._read_all()[0] == 404:
+            self._drop(4001)
+
+    def _read_all(self):
+        status, data = _ask(self._host, self._port, self._from, self._context)
+        try:
+            answer = json.loads(data)
+        except ValueError:
+            answer = None
+        return (status, answer) if isinstance(answer, dict) else (0 if status == 200 else status, {})
+
+    def _say(self):
+        if not self._awaiting:  # counted from the first one that was not answered
+            self._sent_at = time.monotonic()
+        self._awaiting, self._soon = True, False
+        self._frame(0x1, b"ping")
+
+    def _drop(self, code):
+        super()._drop(code)
+        if code == 4001:
+            self.ended, self.problem = True, "the key is not good any more"
+
+    def _hear(self, m):
+        self._awaiting = False
+        if isinstance(m, dict):
+            self._own("on_change", self._change, m)
+        return False
+
+    def loop(self):
+        if not self.ended:
+            super().loop()
+
+    def run(self):
+        while not self.ended:
+            self.loop()
+            time.sleep(0.05)
 
 
 def join(address, chip, name=None, context=None):
