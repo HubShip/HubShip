@@ -1,8 +1,8 @@
 # HubShip
 
-[![HubShip: a greenhouse, a house and a shop at the foot of the mountains](site/img/banner.png)](https://hubship.github.io/hubship/)
+[![HubShip: a greenhouse, a house and a shop at the foot of the mountains](site/img/banner.png)](https://hubship.github.io/hubship/en/)
 
-New here? See the **[HubShip site](https://hubship.github.io/hubship/)** (in Japanese).
+New here? See the **[HubShip site](https://hubship.github.io/hubship/en/)**.
 
 [日本語](README.ja.md)
 

@@ -7,6 +7,7 @@ import { readFileSync as read, writeFileSync, mkdirSync, rmSync, cpSync, readdir
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, inline, cells, esc, slug } from './md.mjs';
+import EN from './en.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..'), guide = join(root, 'docs/guide');
 const out = process.env.SITE_OUT || join(root, 'build/site');
@@ -20,20 +21,26 @@ const icons = src('icons.svg').replace('</svg>\n', `<symbol id="logo" viewBox="0
 const mark = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>';
 const nav = (up, here) => {
   const a = (h, t, k, c = '') => `<a href="${h}"${k === here ? ' aria-current="page"' : ''}${c}>${t}</a>`;
-  return `<header class="top"><nav aria-label="全体"><a class="logo" href="${up}index.html">${mark}HubShip</a>${a(up + 'index.html#touch', 'できること', '-', ' class="wide"')}${a(up + 'uses.html', '使い道', 'uses')}${a(up + 'guide/index.html', 'ガイド', 'guide')}${a(REPO, 'GitHub', '-')}</nav></header>`;
+  return `<header class="top"><nav aria-label="全体"><a class="logo" href="${up}index.html">${mark}HubShip</a>${a(up + 'index.html#touch', 'できること', '-', ' class="wide"')}${a(up + 'uses.html', '使い道', 'uses')}${a(up + 'guide/index.html', 'ガイド', 'guide')}${a(REPO, 'GitHub', '-')}${here === 'index' ? `<a href="${up}en/index.html" lang="en" hreflang="en" aria-label="English">EN</a>` : ''}</nav></header>`;
 };
 const foot = up => `<footer class="band foot"><div class="in"><div><a class="logo" href="${up}index.html">${mark}HubShip</a><p>自分の Cloudflare に置いて使う、自分専用のしくみ。作っている途中で、まだ配っていません。</p></div>
 <div><h2>知る</h2><ul><li><a href="${up}index.html">できること</a></li><li><a href="${up}uses.html">使い道</a></li><li><a href="${up}guide/needs.html">要るものと、お金</a></li></ul></div>
 <div><h2>使う</h2><ul><li><a href="${up}guide/try.html">手元で試す</a></li><li><a href="${up}guide/index.html">ガイド</a></li><li><a href="${up}guide/sensors.html">センサーのつなぎ方</a></li></ul></div>
-<div><h2>作る</h2><ul><li><a href="${REPO}">GitHub</a></li><li><a href="${up}guide/build-your-own.html">似たものを作る</a></li><li><a href="${REPO}/blob/main/LICENSE">MIT License</a></li></ul></div></div></footer>`;
+<div><h2>作る</h2><ul><li><a href="${REPO}">GitHub</a></li><li><a href="${up}guide/build-your-own.html">似たものを作る</a></li><li><a href="${REPO}/blob/main/LICENSE">MIT License</a></li><li><a href="${up}en/index.html" lang="en" hreflang="en">English</a></li></ul></div></div></footer>`;
+// 英語のはじめのページの、上の帯と下の帯
+const navEn = up => `<header class="top"><nav aria-label="Main"><a class="logo" href="index.html">${mark}HubShip</a><a href="#touch" class="wide">What it does</a><a href="#places">Uses</a><a href="${REPO}">GitHub</a><a href="${up}index.html" lang="ja" hreflang="ja">日本語</a></nav></header>`;
+const footEn = up => `<footer class="band foot"><div class="in"><div><a class="logo" href="index.html">${mark}HubShip</a><p>A system of your own, placed on your own Cloudflare account. Still being made, not yet released.</p></div>
+<div><h2>Learn</h2><ul><li><a href="#touch">What it does</a></li><li><a href="${up}uses.html" hreflang="ja">Uses (Japanese)</a></li></ul></div>
+<div><h2>Use</h2><ul><li><a href="${up}guide/try.html" hreflang="ja">Try it (Japanese)</a></li><li><a href="${up}guide/index.html" hreflang="ja">Guides (Japanese)</a></li></ul></div>
+<div><h2>Build</h2><ul><li><a href="${REPO}">GitHub</a></li><li><a href="${REPO}/blob/main/LICENSE">MIT License</a></li><li><a href="${up}index.html" lang="ja" hreflang="ja">日本語</a></li></ul></div></div></footer>`;
 const head = (up, path, title, desc) => `<link rel="icon" href="${up}favicon.ico" sizes="32x32">
 <link rel="icon" href="${up}logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${up}apple-touch-icon.png">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="${SITE}/${path}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="HubShip"><meta property="og:locale" content="ja_JP">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HubShip"><meta property="og:locale" content="${path === 'en/' ? 'en_US' : 'ja_JP'}">${path === '' || path === 'en/' ? `<link rel="alternate" hreflang="ja" href="${SITE}/"><link rel="alternate" hreflang="en" href="${SITE}/en/">` : ''}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${SITE}/${path}"><meta property="og:image" content="${SITE}/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="HubShip。山のふもとの、ビニールハウスと家と店の絵">
+<meta property="og:url" content="${SITE}/${path}"><meta property="og:image" content="${SITE}/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${path === 'en/' ? 'HubShip. A greenhouse, a house and a shop at the foot of the mountains' : 'HubShip。山のふもとの、ビニールハウスと家と店の絵'}">
 <meta name="twitter:card" content="summary_large_image">`;
 const pages = {};
 function page(path, html) {
@@ -41,7 +48,7 @@ function page(path, html) {
   const title = html.match(/<title>(.*?)<\/title>/)[1], desc = html.match(/name="description" content="(.*?)"/)[1];
   const un = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   pages[path] = html.replace('<!--head-->', () => head(up, path.replace(/(^|\/)index\.html$/, '$1'), un(title), un(desc)))
-    .replace('<!--icons-->', () => icons).replace(/<!--nav:(\w+)-->/, (_, k) => nav(up, k)).replace('<!--foot-->', () => foot(up));
+    .replace('<!--icons-->', () => icons).replace(/<!--nav:(\w+)-->/, (_, k) => k === 'en' ? navEn(up) : nav(up, k)).replace('<!--foot-->', () => (path === 'en/index.html' ? footEn : foot)(up));
 }
 
 /* ---- ガイド ---- */
@@ -116,11 +123,24 @@ const chips = Object.entries(NAME).filter(([k]) => seen[k]).map(([k, t]) => `<bu
 page('uses.html', src('uses.html').replace('<!--places-->', () => usesHtml).replace('<!--chips-->', () => chips).replace('<!--count-->', count));
 
 page('index.html', src('index.html'));
+// 英語版。言葉を置きかえるだけで、絵と動きは同じもの
+const enWords = [...EN].sort((a, b) => b[0].length - a[0].length), unused = new Set(EN.map(e => e[0]));
+const english = (name, s) => {
+  for (const [ja, en] of enWords) if (s.includes(ja)) { unused.delete(ja); s = s.replaceAll(ja, () => en); }
+  const left = s.match(/[^<>'"`]*[\u3040-\u30ff\u4e00-\u9fff][^<>'"`]*/g);
+  if (left) throw new Error(`${name}: 英語がない（site/en.mjs に足す）: ${[...new Set(left)].join(' | ')}`);
+  return s;
+};
+page('en/index.html', english('index.html', src('index.html').replace(/<!-- .*? -->/g, '')).replace('<!--nav:index-->', '<!--nav:en-->').replace(/\s(href|src)="(?!https?:|#|top\.js)([^"]+)"/g, ' $1="../$2"'));
+const topEn = english('top.js', src('top.js').replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, ''));
+if (unused.size) throw new Error('site/en.mjs の、もう使われていない言葉: ' + [...unused].join(' | '));
 page('404.html', src('404.html').replaceAll('{{SITE}}', SITE));
 
 /* ---- 書き出す ---- */
 rmSync(out, { recursive: true, force: true }); mkdirSync(join(out, 'guide'), { recursive: true });
+mkdirSync(join(out, 'en'));
 for (const [p, h] of Object.entries(pages)) writeFileSync(join(out, p), h);
+writeFileSync(join(out, 'en/top.js'), topEn);
 for (const f of ['style.css', 'top.css', 'top.js', 'uses.css', 'uses.js', 'guide.css', 'logo.svg', 'favicon.ico', 'apple-touch-icon.png', 'font', 'img']) cpSync(join(here, f), join(out, f), { recursive: true });
 cpSync(join(guide, 'img'), join(out, 'img'), { recursive: true });
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(pages).filter(p => p !== '404.html').map(p => `<url><loc>${SITE}/${p.replace(/(^|\/)index\.html$/, '$1')}</loc></url>`).join('')}</urlset>\n`);
@@ -137,6 +157,6 @@ for (const [p, h] of Object.entries(pages)) for (const m of h.matchAll(/\s(?:hre
 const need = new Set([...'0123456789:°.%'].concat(...['index.html', 'uses.html', 'guide-index.html', 'top.js', 'uses.js'].map(f => [...src(f)])));
 for (const h of Object.values(pages)) for (const m of h.matchAll(/<(h[123]|legend)[ >][\s\S]*?<\/\1>/g)) for (const c of m[0].replace(/<[^>]*>/g, '').replace(/&\w+;/g, '')) need.add(c);
 if (process.env.CHARS) writeFileSync(process.env.CHARS, [...need].filter(c => c > ' ').sort().join(''));
-else { const have = new Set(src('font/chars.txt')), lack = [...need].filter(c => c > ' ' && !have.has(c)); if (lack.length) console.error(`見出しの書体にない字（ほかの書体で出る）: ${lack.join('')} → site/README.ja.md の「書体」`); }
+else { const have = new Set(src('font/chars.txt')), lack = [...need].filter(c => c > '~' && !have.has(c)); if (lack.length) console.error(`見出しの書体にない字（ほかの書体で出る）: ${lack.join('')} → site/README.ja.md の「書体」`); }
 console.log(`${Object.keys(pages).length} ページ、使い道 ${count}。切れたリンク ${bad}。→ ${out}`);
 if (bad) process.exit(1);

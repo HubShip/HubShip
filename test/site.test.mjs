@@ -22,7 +22,7 @@ async function open(path, size = { width: 1280, height: 800 }) {
   p.on('requestfailed', r => p.errors.push('読めない: ' + r.url()));
   await p.goto(pathToFileURL(join(out, path)).href); return p;
 }
-const pages = () => ['index.html', 'uses.html', ...readdirSync(join(out, 'guide')).map(f => 'guide/' + f)];
+const pages = () => ['index.html', 'en/index.html', 'uses.html', ...readdirSync(join(out, 'guide')).map(f => 'guide/' + f)];
 
 test('組み立てられて、切れたリンクがない', () => {
   assert.match(said, /切れたリンク 0/);
@@ -97,4 +97,15 @@ test('ガイドの図は、作り直したものと同じで、字がはみ出�
     }), [], f);
   }
   await p.close();
+});
+
+test('英語のはじめのページは、触っても日本語が出ない', async t => {
+  if (skip) return t.skip('Chrome がない');
+  const p = await open('en/index.html'), text = () => p.evaluate(() => { const m = document.querySelector('main'); return [m.innerText, ...[...m.querySelectorAll('[aria-label],[alt]')].map(e => e.getAttribute('aria-label') ?? e.alt)].join('\n'); }), none = async what => assert.doesNotMatch(await text(), /[\u3040-\u30ff\u4e00-\u9fff]/, what);
+  assert.equal(await p.getAttribute('html', 'lang'), 'en'); await none('はじめ');
+  for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
+  await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); assert.match(await p.textContent('#stA'), /The fan is on/);
+  await p.click('#push'); await p.click('#door'); await p.click('#adds button'); await none('触ったあと');
+  for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
+  assert.match(await p.textContent('#sentence'), /^When .+, .+\.$/); assert.deepEqual(p.errors, []); await p.close();
 });
