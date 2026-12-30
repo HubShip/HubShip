@@ -21,7 +21,7 @@ try {
   pngs.forEach(([n, d], i) => { const o = 6 + 16 * i; h[o] = n; h[o + 1] = n; h.writeUInt16LE(1, o + 4); h.writeUInt16LE(32, o + 6); h.writeUInt32LE(d.length, o + 8); h.writeUInt32LE(at, o + 12); at += d.length; });
   writeFileSync(join(here, 'favicon.ico'), Buffer.concat([h, ...pngs.map(x => x[1])]));
 
-  for (const [dir, ext, line, about] of [['', '', 'It runs while you are away.', 'Your own system for home, farm and shop'], ['ja/', '.ja', 'だれもいなくても、動く。', '家、畑、店の物をつなぐ、自分専用のしくみ']]) {
+  for (const [dir, ext, line, about] of [['', '', 'Far-off places, close at hand.', 'A system of your own, in your own Cloudflare account'], ['ja/', '.ja', '離れた所の様子が、手元に集まる。', '自分の Cloudflare に置いて使う、自分専用のしくみ']]) {
   const p = await b.newPage({ reducedMotion: 'reduce' });
   await p.goto(pathToFileURL(join(out, dir, 'index.html')).href); await p.evaluate(() => document.fonts.ready);
   const shot = async (w, hgt, file, css) => {
@@ -33,7 +33,7 @@ try {
     await p.waitForTimeout(300); await p.screenshot({ path: join(here, 'img', file.replace('.png', `${ext}.png`)) });
   };
   await shot(1200, 630, 'og.png', '#card>svg{bottom:-20px;height:675px}#t{left:64px;top:46px}#l{font-size:104px;gap:22px}#l svg{width:112px}#c{font-size:46px;margin-top:20px!important}#d{font-size:26px;margin-top:10px!important}#sun{transform:translate(1050px,120px)}');
-  await shot(1600, 500, 'banner.png', '#card>svg{bottom:-60px;height:900px}#t{left:72px;right:72px;top:34px;display:flex;align-items:center;justify-content:space-between}#l{font-size:92px;gap:20px}#l svg{width:98px}#c{font-size:46px}#d{display:none}#card .cloud,#card #sun{display:none}');
+  await shot(1600, 500, 'banner.png', '#card>svg{bottom:-60px;height:900px}#t{left:72px;right:72px;top:34px;display:flex;align-items:center;justify-content:space-between}#l{font-size:92px;gap:20px}#l svg{width:98px}#c{font-size:46px}#d{display:none}#card .cloud,#card #sun,#card #visits,#card g:has(>#visits){display:none}');
   await p.close();
   }
 } finally { await b.close(); }

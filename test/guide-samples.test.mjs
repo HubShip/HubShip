@@ -61,13 +61,13 @@ test('the pretend device and its test, in Python: both pass as written (test' + 
   const out = await new Promise((yes) => execFile(PYTHON, ['-c', run], { cwd: dir, env, timeout: 120000 }, (e, o, err) => yes({ failed: e?.message.slice(-400), o, err })));
   assert.equal(out.failed, undefined, out.err); assert.deepEqual(out.o.trim().split('\n'), ['passed test_blink_answers', 'passed test_led_follows']);
 });
-test('the curl lines of the guide (start, app): each is run as it stands there, and answers (' + g.md + ')', { skip: !CURL && 'no curl here' }, async () => {
+test('the curl lines of the guide (board, app): each is run as it stands there, and answers (' + g.md + ')', { skip: !CURL && 'no curl here' }, async () => {
   const place = `namespaces/${(await a.call('namespaces', { name: 'Curl' })).data.id}`, fan = (await a.call(`${place}/devices`, { name: '換気扇A', tags: [g.fan] })).data, meter = (await a.call(`${place}/devices`, { name: '温度計' })).data, app = (await a.call(`${place}/apps`, { name: 'curl', can: 'use' })).data;
   /** The lines of a page that begin with curl, without what is said after them. */
   const lines = (page) => blocks(page, 'sh').flatMap((b) => b.split('\n')).filter((l) => l.startsWith('curl ')).map((l) => l.replace(/\s+#.*$/, ''));
   const run = (line, A = '') => new Promise((ok) => execFile('/bin/bash', ['-c', line.replace(/^curl /, `${CURL} -s -w '\n%{http_code}' `)], { env: { A, PATH: '/usr/bin:/bin' } }, (e, out) => { const i = out.lastIndexOf('\n'), text = out.slice(0, i); let body = text; try { body = JSON.parse(text); } catch { /* not JSON */ } ok({ status: Number(out.slice(i + 1)), body }); }));
   // The first thing a reader sends, as a device.
-  const first = lines('start' + g.md); assert.equal(first.length, 1);
+  const first = lines('board' + g.md); assert.equal(first.length, 1);
   assert.equal((await run(put(first[0], [[`https://${g.address}/${g.device}`, `${a.base}/${meter.key}`]]))).status, 200);
   const set = (await a.call(`${place}/devices/${meter.id}`)).data.dataset, now = Math.floor(Date.now() / 1000), A = `${a.base}/${app.key}`;
   // Then as a program with a key of its own: the eleven lines, in the order of the page.

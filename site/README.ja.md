@@ -14,10 +14,13 @@ node --test test/site.test.mjs  # 組み立てて、本物の Chrome で開い�
 | もと | できるページ |
 |---|---|
 | `index.html`、`top.css`、`top.js` | はじめのページ。動く絵 |
+| `overview.html`、`overview.css`、`overview.js` | ひと目でわかる HubShip。読み進めると、1枚の絵ができていく |
+| `part-whole.html` | 「何がどこにあるか」の絵。上の2つのページに入る |
 | `uses.html`、`uses.js` と、[使い道ごとに](../docs/guide/uses.ja.md)の表 | 使い道。**表を直せば、ページも変わる** |
+| `uses-scenes.mjs`、`scenes.svg` | 使い道1つずつの絵と、「うれしいこと」。ためて見るだけで足りるものの印も、ここ。表と並びがずれると、組み立てが止まる |
 | `guide.html`、`guide-index.html` と、[ガイド](../docs/guide/README.ja.md) | ガイド。**文は、`docs/guide/` で直す**。並びと説明は、ガイドの入口の表から取る |
 | `lang/en.mjs`、`lang/ja.mjs` | 上と下の帯など、組み立てで足す言葉。`ja.mjs` には、ページの英語から日本語への対応表もある |
-| `figures.mjs`、`lang/figures.mjs` | ガイドの図。絵は `icons.svg` のものを使う |
+| `figures.mjs`、`lang/figures.mjs` | ガイドの図。絵は `icons.svg` と `more-icons.svg` のものを使う |
 | `logo.svg` | ロゴ。ファビコンと、バナーのもと |
 
 ## 言葉
@@ -66,5 +69,6 @@ uvx --from fonttools --with brotli pyftsubset ZenMaruGothic-Black.ttf --text-fil
 ## 約束
 
 - 外の書体、ライブラリ、解析の道具を読みこまない。見た人のことを、どこにも送らない。
+- **[コンセプト](../docs/concept.ja.md)の順で書く。** 「自分の Cloudflare に置いて使う、自分専用のしくみ」を、はじめに。使い方は、集める、知らせる、自動で動かす、手元から動かす、見せる、管理する、の順。集めるだけで足りる使い方が多いので、決まりと、動かすことは「ほしければ足す」と書く。
 - はじめのページには、何ができるかを書く。やり方は、ガイドに。
 - 絵の中の数は見本で、機器にはつながっていない。そう書いておく。

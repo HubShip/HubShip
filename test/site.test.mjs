@@ -22,7 +22,7 @@ async function open(path, size = { width: 1280, height: 800 }) {
   p.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') p.errors.push('読めない: ' + r.url()); });   // 取り消しは、次のページへ移ったため
   await p.goto(pathToFileURL(join(out, path)).href); return p;
 }
-const pages = () => ['', 'ja/'].flatMap(d => ['index.html', 'uses.html', ...readdirSync(join(out, d, 'guide')).map(f => 'guide/' + f)].map(f => d + f));
+const pages = () => ['', 'ja/'].flatMap(d => ['index.html', 'overview.html', 'uses.html', ...readdirSync(join(out, d, 'guide')).map(f => 'guide/' + f)].map(f => d + f));
 const JA = /[\u3040-\u30ff\u4e00-\u9fff]/;
 
 test('組み立てられて、切れたリンクがない', () => {
@@ -50,11 +50,25 @@ test('はじめのページは、触ると動く', async t => {
   const p = await open('ja/index.html');
   const at = m => p.$eval('#hour', (e, m) => { e.value = m; e.dispatchEvent(new Event('input')); }, m);
   const has = (sel, c) => p.$eval(sel, (e, c) => e.classList.contains(c), c);
-  await at(700); assert.ok(await has('#fan', 'run')); assert.match(await p.textContent('#told'), /1号ハウスが暑い/);
-  await at(800); assert.ok(!await has('#fan', 'run')); assert.match(await p.textContent('#told li'), /治まりました/);
+  // 数が、手元に集まる
+  await at(280); assert.equal(await p.textContent('#temp'), '2.1°'); assert.equal(await p.textContent('#gnow'), '2.1°'); assert.match(await p.textContent('#now'), /記録に残る/);
+  await at(690); assert.equal(await p.textContent('#told'), ''); assert.equal(await p.textContent('#visits'), await p.textContent('#snow') + '人');
+  const early = (await p.getAttribute('#gtod', 'd')).length; await at(720); assert.ok((await p.getAttribute('#gtod', 'd')).length > early, 'グラフが伸びる');
+  assert.ok(await has('#fan', 'run')); assert.match(await p.textContent('#told'), /1号ハウスが暑い/);
+  await at(800); assert.ok(!await has('#fan', 'run')); assert.equal(await p.textContent('#told'), '');
   await at(1300); assert.ok(await has('#doorlight', 'on')); assert.equal(await p.getAttribute('#hero', 'data-sky'), 'night');
   await at(1400); assert.ok(!await has('#lamps', 'on'));
   await at(0); assert.equal(await p.textContent('#told'), '');
+
+  // コンセプトの順: はじめに「自分専用のしくみ」、使い方は「集める」から
+  assert.deepEqual(await p.$$eval('main>section', l => l.slice(0, 3).map(e => e.id)), ['hero', 'what', 'six']);
+  assert.match(await p.textContent('#what h2'), /自分の Cloudflare に置いて使う、自分専用のしくみ/);
+  assert.deepEqual(await p.$$eval('#six .k', l => l.map(e => e.textContent)), ['1集める', '2知らせる', '3自動で動かす', '4手元から動かす', '5見せる', '6管理する']);
+  assert.match(await p.textContent('#stG'), /4:40は、2.1度。/);
+  await p.click('#beside [data-b=g2]'); assert.match(await p.textContent('#stG'), /2号ハウスのほうが、3.1度高い/); assert.ok(await p.isVisible('#k2'));
+  await p.click('#beside [data-b=wk]'); await p.fill('#when', '720'); assert.match(await p.textContent('#stG'), /1週間前より、9.4度高い/);
+  await p.click('#beside [data-b=""]'); assert.ok(!await p.isVisible('#k2'));
+  await p.click('#devs li:nth-child(5) button'); assert.match(await p.textContent('#stM'), /店の冷蔵庫/); await p.click('#devs li:nth-child(5) button'); assert.match(await p.textContent('#stM'), /6台とも/);
 
   await p.fill('#deg', '35'); assert.ok(await p.isVisible('#popA')); assert.match(await p.textContent('#stA'), /回っています/);
   await p.fill('#deg', '29'); assert.ok(await p.isVisible('#popA'), '境目のすぐ下では、まだ止まらない');
@@ -81,7 +95,28 @@ test('使い道のページは、しぼりこめて、つなぎ方を引ける',
   await p.click('#chips button[data-kind=door]'); assert.equal(await p.$$eval('.uses li:not([hidden])', l => l.length), all);
   await p.click('#p0'); await p.click('#w0'); assert.match(await p.textContent('#ans'), /遠くまで届く無線/);
   assert.match(await p.textContent('.warn'), /100 V/);
+  await p.goto('about:blank'); await p.goto(pathToFileURL(join(out, 'ja/uses.html')).href + '#look'); const look = await p.$$eval('.uses li:not([hidden])', l => l.length); assert.ok(look > 10 && look < all, '集めるだけで足りるもの');
   assert.deepEqual(p.errors, []); await p.close();
+});
+
+test('ひと目でわかるページは、読み進めると、絵ができていく', async t => {
+  if (skip) return t.skip('Chrome がない');
+  for (const [dir, size] of [['ja/', { width: 1280, height: 800 }], ['', { width: 390, height: 800 }]]) {
+    const p = await open(dir + 'overview.html', size), off = id => p.$eval('#' + id, e => e.classList.contains('off'));
+    const go = n => p.evaluate(async n => { document.querySelector(`[data-n="${n}"]`).scrollIntoView(); scrollBy(0, innerWidth < 900 ? -document.querySelector('.stick').offsetHeight : 0); await new Promise(r => setTimeout(r, 120)); }, n);
+    await go(1); assert.ok(await off('gDevice') && await off('gTemp') && !await off('gAsk'), 'まだ、機器がない');
+    await go(4); assert.ok(!await off('gNote') && await off('gRule') && await off('gPhone'));
+    await go(5); assert.ok(!await off('glook') && await off('gRule'), '見るだけなら、決まりは要らない'); await p.click('#two'); assert.match(await p.textContent('#lks'), /3\.1°/);
+    await go(6); assert.ok(!await off('gRule') && !await off('wn1') && await off('gFanline'), '知らせるだけ'); await p.fill('#rl', '36'); assert.ok(await off('wn1')); await p.fill('#rl', '32');
+    await go(7); assert.ok(await p.$eval('#wfan', e => e.classList.contains('run'))); await p.fill('#tp', '25'); assert.ok(!await p.$eval('#wfan', e => e.classList.contains('run')));
+    await go(8); await p.click('#cut'); await p.waitForFunction(() => !document.getElementById('wn2').classList.contains('off')); await p.click('#cut'); assert.ok(await off('wn2'));
+    await go(5); assert.ok(!await off('glook') && await off('gRule'), '戻っても、合っている');
+    for (const b of await p.$$('#desk input')) await b.check(); assert.match(await p.textContent('#sum'), dir ? /全部そろって/ : /everything/);
+    await p.click('#goals [data-l="4"]'); assert.equal(await p.$$eval('#stairs .on', l => l.length), 4);
+    assert.equal(await p.$$eval('svg use', us => us.filter(u => !document.querySelector(u.getAttribute('href'))).length), 0);
+    const words = await p.evaluate(() => document.body.innerText.replaceAll('日本語', '') + document.getElementById('world').textContent); if (!dir) assert.doesNotMatch(words, JA);
+    assert.deepEqual(p.errors, []); await p.close();
+  }
 });
 
 test('ガイドの図は、作り直したものと同じで、字がはみ出さず、重ならない', async t => {
@@ -108,7 +143,7 @@ test('英語のページには、日本語が出ない', async t => {
   assert.equal(await p.getAttribute('html', 'lang'), 'en'); await none('はじめ');
   for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
   await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); assert.match(await p.textContent('#stA'), /The fan is on/);
-  await p.click('#push'); await p.click('#door'); await p.click('#adds button'); await none('触ったあと');
+  await p.click('#push'); await p.click('#door'); await p.click('#adds button'); for (const b of await p.$$('#beside button, #devs button')) { await b.click(); await none('並べたあと'); } await none('触ったあと');
   for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
   assert.match(await p.textContent('#sentence'), /^When .+, .+\.$/); assert.deepEqual(p.errors, []);
   for (const path of pages().filter(f => !f.startsWith('ja/'))) { await p.goto(pathToFileURL(join(out, path)).href); assert.equal(await p.getAttribute('html', 'lang'), 'en', path); await none(path); }
@@ -123,7 +158,7 @@ test('日本語のページには、英語の文が残らない', async t => {
   const none = async what => assert.deepEqual((await seen()).filter(s => !JA.test(s) && /[a-z]{2,} [a-z]{2,}/i.test(s)), [], what);
   assert.equal(await p.getAttribute('html', 'lang'), 'ja'); await none('はじめ');
   for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
-  await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); await p.click('#push'); await p.click('#door'); await none('触ったあと');
+  await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); await p.click('#push'); await p.click('#door'); for (const b of await p.$$('#beside button, #devs button')) { await b.click(); await none('並べたあと'); } await none('触ったあと');
   for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
   await p.goto(pathToFileURL(join(out, 'ja/uses.html')).href); for (const id of ['p0', 'w0', 'p1', 'w1']) { await p.click('#' + id); await none(id); }
   await p.close();

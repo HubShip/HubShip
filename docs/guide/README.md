@@ -20,8 +20,9 @@ The guides of HubShip are divided into **six kinds, by reader and purpose.** The
 
 | Page | What is in it |
 |---|---|
-| [What you can do with HubShip](before.md) | For people who do not know HubShip. Only what it can do, place by place. Start here |
-| [Uses, and the sensor nodes they need](uses.md) | Home, farm, shop, factory, hills: what you can do, which parts, how many, which power and connection. Tables to look up by part |
+| [HubShip at a glance](https://hubship.github.io/hubship/overview.html) | Start here. What goes where and what you need, in one picture that fills in as you read |
+| [What you can do with HubShip](before.md) | For people who do not know HubShip. Only what it can do, place by place |
+| [Uses, and the small devices they need](uses.md) | Home, farm, shop, factory, hills: what you can do, which parts, how many, which power and connection. Tables to look up by part |
 | [From what you want to what you need](needs.md) | Devices, parts, effort and money. What it is not suited to. A checklist before you decide |
 
 ## Build something
@@ -39,9 +40,9 @@ Choose by what you will have at the end. Start each after [Connecting a real boa
 
 | Page | What is in it |
 |---|---|
-| [From beginning to end](tour.md) | Install it, use it, stop: the steps. Start here |
+| [From beginning to end](tour.md) | Install it, connect, use it, stop: the steps |
 | [Installing](install.md) | How to install it on your own Cloudflare account |
-| [Your first HubShip](start.md) | The whole shape. Why something sits in between, why it is in your own account. Keys, pace, the two ways to move things |
+| [Your first HubShip](start.md) | Why it has this shape. One picture for each chapter, no steps and no programs |
 
 ## Part 1: Values, even without a device
 
@@ -98,6 +99,12 @@ In no order. Open them when you are in trouble or use that function.
 - **Nobody guarantees storage or running.** What runs it is your own account. Make your own backups.
 - **You may make mistakes.** Keys can be replaced. Places can be made again. You can go back up to 30 days.
 
+## How it works
+
+| Page | What is in it |
+|---|---|
+| [How it works behind the scenes](how-it-works.md) | Starting from what Cloudflare is. With a reception desk and rooms, it follows a temperature until the fan runs. Money, safety and limits, too |
+
 ## Invited people
 
 | Page | What is in it |
@@ -112,12 +119,6 @@ Not needed if you only use the libraries. For moving to a language or microcontr
 |---|---|
 | [Writing a client: the device](client-device.md) | Everything a device has to promise, in stages, and how to test it |
 | [Writing a client: the app](client-app.md) | Everything an app has to know: keys, paths, answers, errors |
-
-## How it works
-
-| Page | What is in it |
-|---|---|
-| [How it works behind the scenes](how-it-works.md) | Starting from what Cloudflare is. The parts, and six scenes of what goes on |
 
 ## Building something like it
 

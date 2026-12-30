@@ -1,17 +1,17 @@
 # Your first HubShip (draft)
 
-Systems that connect devices and collect values mostly have the same shape. If you know that shape, and the reason for each part, new features will not confuse you later. What is particular to HubShip (it sits in your own account, and a key becomes an address) is explained here, too.
+Why HubShip has the shape it has. One picture for each chapter. There are no steps and no programs here. Read this first, and new features will not confuse you later.
 
-- If you do not know what HubShip is, read [What you can do with HubShip](before.md).
-- **For people who use it.** The steps are in [From beginning to end](tour.md). This page is the "why" behind them.
-- What goes on inside Cloudflare is in [How it works behind the scenes](how-it-works.md).
+- If you want to grasp the whole in pictures first, see [HubShip at a glance](https://hubship.github.io/hubship/overview.html).
+- **For people who begin to use it.** The steps are in [From beginning to end](tour.md). This page is the "why" behind them.
+- From here on, the small devices are called **devices.** Other words are in [Words](words.md).
 
 On this page
 
 - [1. The whole shape: why something sits in between](#1-the-whole-shape-why-something-sits-in-between)
 - [2. Why it sits in your own account](#2-why-it-sits-in-your-own-account)
 - [3. Three words to remember](#3-three-words-to-remember)
-- [4. Sending a value](#4-sending-a-value)
+- [4. All it sends is a name and a number](#4-all-it-sends-is-a-name-and-a-number)
 - [5. The key: the address says which device it is](#5-the-key-the-address-says-which-device-it-is)
 - [6. How often it talks](#6-how-often-it-talks)
 - [7. Moving things: "it should be so" and "do it once"](#7-moving-things-it-should-be-so-and-do-it-once)
@@ -23,34 +23,30 @@ On this page
 
 ![Devices and people never talk directly. Both talk to HubShip, which sits in between](img/fig-whole.svg)
 
-Devices and people do not talk to each other directly. Both talk to the HubShip Worker. **It is always the device or the person who starts.** The Worker never calls a device.
+Devices and people do not talk to each other directly. Both talk to HubShip. **It is always the device or the person who starts.** HubShip never calls a device.
 
-Why not connect them directly?
+Why not connect them directly? Because **nobody outside can call a device in your house.** The box where the internet enters your home (the router) stops whatever comes from outside. Going out from inside is always possible.
 
-- A device at home or in a field cannot be called from outside. The router stops connections from outside, and the address changes.
-- A device on a battery is asleep most of the time.
-- People do not always have the screen open. Even then, values should be kept and rules should run.
+![From outside, nobody can call a device in the house. When the device talks to HubShip first, the answer says what to do](img/fig-mailbox.svg)
 
-So the device speaks first, outward. The Worker works like a mailbox: it holds what is to be handed over until the device comes by.
+HubShip is like a mailbox. It holds what is to be handed over until the device comes by. The device may be asleep and nobody may have the screen open: with HubShip in between, the records and the rules go on.
 
 > **If you did not**
-> You could open a hole in the router and call the device from outside. Then attacks from all over the world reach it. Cases of devices with old software being taken over started from this shape.
+> You could make a hole at the entrance, so that the device can be called from outside. Then anybody in the world can call it. Cases of devices with old programs being taken over started from this shape.
 
 ## 2. Why it sits in your own account
 
-Many services connect everyone's devices to servers that someone runs. HubShip has **no service that anyone runs.** The Worker is placed on the Cloudflare account of each person who uses it.
+Many services connect everyone's devices to computers that someone runs. HubShip has **no service that anyone runs.** Each person puts it into a Cloudflare account of their own. Cloudflare is a company with computers in cities all over the world, and you can register there for free.
 
-| | A service someone runs | HubShip, in your own account |
-|---|---|---|
-| Where the values are | With the company | Inside your own account |
-| Money | Monthly, by devices or messages | Nothing, within Cloudflare's free allowance. To go beyond it, you choose a paid plan yourself |
-| If the service ends | You can no longer use it | What you installed keeps running |
-| Effort to set up | You sign up | You install it once ([Installing](install.md)) |
-| When you are stuck | You ask the company | You look into it yourself |
+![With a service someone runs, the records of everybody are in the company. With HubShip, your records are in a place of your own. In return, you look after it yourself](img/fig-own-room.svg)
 
-In return, **the allowance and the keys are yours to look after.** The free allowance is counted by the day. When it is used up, nothing runs until it is back. Whoever can get into the Cloudflare account can see everything.
+It costs nothing as long as you stay within what Cloudflare gives for free each day.
+
+In return, **the allowance and the keys are yours to look after.** When what is free for the day (the free allowance) is used up, nothing runs until it is back ([Money and the free allowance](costs.md)). When you are stuck, you look into it yourself ([When things go wrong](pitfalls.md)). Whoever can get into the Cloudflare account can see everything.
 
 ## 3. Three words to remember
+
+![A place holds devices and Datasets. The values a device sends go into the Dataset. Replace the device, and the graph goes on](img/fig-three-words.svg)
 
 | Word | What it is | For example |
 |---|---|---|
@@ -60,32 +56,24 @@ In return, **the allowance and the keys are yours to look after.** The free allo
 
 **Values go into the Dataset, not into the device.** If a thermometer breaks and is replaced, the graph of Greenhouse 1 goes on. Several thermometers can share one Dataset; which one a value came from is kept.
 
-## 4. Sending a value
+## 4. All it sends is a name and a number
 
-The smallest way is to POST this to the address of the device.
+What a device sends is very small: "`temp` (the temperature) is 21.5." That is all. You choose the name.
 
-```sh
-curl -X POST "https://<address>/<key of the device>" -d '{"now": {"temp": 21.5}}'
-```
+The answer holds the time, when to talk next, and what to do, such as "run the fan". **Sending and receiving are done in one round trip.**
 
-| Part | Meaning |
-|---|---|
-| `https://<address>` | The address of your Worker. It is set when you install |
-| `/<key of the device>` | Which device it is. Shown once, when you add the device |
-| `{"now": {"temp": 21.5}}` | "The value named temp, measured now, is 21.5." You choose the name |
-
-The answer holds the Worker's clock, the pace to talk at, and what is waiting for the device (desired state, Commands). **Sending and receiving are done in one round trip.**
-
-Without a device, **"Send in its place"** on the screen does the same.
-
-`now` is the simplest way, and one that **can lose values**: what was measured while the connection was down is kept nowhere. The way that loses nothing adds a number and "how many seconds ago" to each value. The sample programs (Arduino, JavaScript, Python) use that way from the start.
+- Without a device, **"Send in its place"** on the screen does the same.
+- While the connection is down, the device keeps its values and sends them later. The sample programs do so from the start.
+- What the message itself looks like is in chapter 10 of [Connecting a real board](board.md).
 
 ## 5. The key: the address says which device it is
 
-A device goes through no steps to identify itself. **The key is part of the address.**
+Each device has an address on the internet of its own. **That address is also the key.**
 
-- Each device has one key. It is shown once when you add the device, and never again.
-- Whoever knows the key can send values as that device and read what it is told. **They cannot see or change any other device.**
+![Each device has a key of its own. If one is stolen, it opens the door of that device only](img/fig-own-key.svg)
+
+- The key is shown once, when you add the device, and never again.
+- Whoever knows the key can send values as that device and read what it is told.
 - If you think it got out, give the device a new key on the screen. The old one stops working at once. The name, the records and the rules go on.
 
 > **Take care**
@@ -93,38 +81,36 @@ A device goes through no steps to identify itself. **The key is part of the addr
 
 ## 6. How often it talks
 
-The time between messages is one of the most important choices. A shorter time shows more detail, but costs more of these:
+The time between messages is one of the most important choices. A shorter time shows more detail, but the battery and what is free for the day run down sooner.
 
-| What grows | What happens |
-|---|---|
-| Battery | Every use of the radio takes power. Wi-Fi is especially hungry |
-| Free allowance | For a device that visits, each visit counts once at the entrance and once at the place. Every minute, that is 1,440 a day for one device. The allowance is 100,000 a day |
-| Amount of values | Storage fills up sooner |
+![Send less often, and the battery lasts longer and more devices fit: every minute, about 6 days and 20 devices; every 10 minutes, about 52 days and 200 devices](img/fig-pace.svg)
+
+This is for devices that come by each time (the battery is calculated for 2,000 mAh). Devices with a socket that stay connected can be several hundred (chapter 8).
 
 Ask yourself: "When I see this value, within how many seconds do I have to do something?" For the temperature of a room or a greenhouse, 1 to 10 minutes is often enough.
 
-**The Worker sets the pace, not the program of the device** (it is `every` in the answer; 60 seconds at first). You can change it on the screen for one device, for a group, or for all, without touching the devices.
+**HubShip sets the pace, not the program of the device** (60 seconds at first). You can change it on the screen for one device, for a group, or for all, without touching the devices.
 
 > **Tip**
 > You can measure every minute and send ten values together every 10 minutes. Each value says how many seconds ago it was measured, so the graph still has a point for every minute. That is easy on the battery and the allowance. In return, values arrive later.
 
 ## 7. Moving things: "it should be so" and "do it once"
 
-There are two ways to move a device. Which one you use decides what happens when the device was asleep or cut off.
+There are two ways to move a device: **a note on the door,** and **a doorbell.** The difference shows when the device was asleep.
 
-| | Desired state | Command |
+![A note on the door is read when the sleeping device wakes. A doorbell counts for nothing if the device does not wake in time](img/fig-note-bell.svg)
+
+| | A note on the door: desired state | A doorbell: Command |
 |---|---|---|
-| What it says | "It should be so" (the fan is running) | "Do this once" (sound the buzzer) |
-| If it arrives several times | The result is the same | The device does it only once; it knows it by its number |
-| If the device was asleep | When it wakes, it gets only what holds now | If it comes in time, it does it. If not, it does not |
-| How you know the result | The device says its State. The same name is compared, and you see when they match | The device says that it is done, and what came of it |
+| What it says | "The fan should be running" | "Sound the buzzer once" |
+| If it arrives several times | The result is the same | The device does it only once |
 | Suits | Lights, fans, settings, a picture to show | A buzzer, opening a valve for 5 minutes, a restart |
 
 > **If you mix them up**
 > - Switch a light with Commands, and "on", "off", "on" pile up while the device sleeps. With a short time limit, none arrives. With a long one, the light flickers when the device wakes.
 > - Make "ring once" a desired state, and it rings again whenever the device restarts.
 
-If in doubt, ask: "Does it matter if this arrives more than once?" If not, use the desired state. If it does, use a Command.
+If in doubt, ask: "Does it matter if this arrives more than once?" If not, put up a note. If it does, ring the bell.
 
 ## 8. Two roads: staying connected, and visiting
 
@@ -132,22 +118,22 @@ If in doubt, ask: "Does it matter if this arrives more than once?" If not, use t
 
 | Road | Until it is told something | Suits |
 |---|---|---|
-| **Staying connected** (`wss://…`) | At once (about a second) | Devices with power. Devices that are moved |
-| **Visiting** (`https://…`) | The next time it comes | Devices that sleep on a battery. Devices that only measure |
+| **Staying connected** | At once (about a second) | Devices with power. Devices that are moved |
+| **Visiting** | The next time it comes | Devices that sleep on a battery. Devices that only measure |
 
-The key and the form of the messages are the same. You switch by changing only the beginning of the address in the program. They use the free allowance very differently: staying connected takes far less.
+Think of a phone line that stays open, and of calling again each time. Staying connected uses far less of what is free for the day.
 
 ## 9. Be ready for failure
 
 Every network fails at some point. Build these four in from the start. The sample programs and the libraries have them.
 
-1. **Keep it and send it later.** Do not let go of a value until the Worker says it is written.
+1. **Keep it and send it later.** Do not let go of a value until HubShip says it is written.
 2. **Wait longer each time you retry.** If every device retries at the same moment, they knock over what had just come back.
 3. **When refused, wait as long as you are told.** Whether you talked too much or the allowance is used up, the answer says how many seconds to wait.
-4. **Decide what the device does while it is cut off.** Rules (Workflows) run inside the Worker. They do not reach a device that is cut off.
+4. **Decide what the device does while it is cut off.** Rules (called Workflows on the screen) run inside HubShip. They do not reach a device that is cut off.
 
 > **The most important thing**
-> Whatever is dangerous unless it stops at once, such as fire, water or heat, must be **judged inside the device.** "Above 80°C, switch the heater off" belongs in the program of the device. Use the rules in the Worker to tell people and to move other devices.
+> Whatever is dangerous unless it stops at once, such as fire, water or heat, must be **judged inside the device.** "Above 80°C, switch the heater off" belongs in the program of the device. Use the rules in HubShip to tell people and to move other devices.
 
 ## 10. What to read next
 

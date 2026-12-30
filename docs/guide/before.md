@@ -1,8 +1,10 @@
 # What you can do with HubShip (draft)
 
-**Know what is happening far away. Be told when something is wrong. Let things run while nobody is there.**
+**Far-off places, close at hand. Look back, and compare. Add notices and automatic moves if you want them.**
 
-HubShip is a system of your own that connects things to things: thermometers, buttons, doors, lights, screens. You decide what should happen when. It works at home, on a farm, in a shop.
+HubShip is a system of your own, placed in your own Cloudflare account. It connects things to things: thermometers, buttons, doors, lights, screens. What to connect, how to judge and what to move is for you to decide. It works at home, on a farm, in a shop.
+
+Cloudflare is a company with computers in cities around the world. You register for free and put HubShip inside your own account. All you borrow is the place. HubShip is a finished product that works as soon as it is there: nothing to build from scratch, and no server to look after.
 
 ![A screen of HubShip: the temperature of two greenhouses, yesterday](img/view.png)
 
@@ -19,7 +21,7 @@ HubShip is a system of your own that connects things to things: thermometers, bu
 | **Shows it on a screen** | The numbers of each shop on a screen, largest first. When a number changes, so does the order |
 | **Keeps many in view** | What is running and what has stopped, on one page |
 
-Use just one of these, or put them together.
+Use just one of these, or put them together. **Often, collecting and looking is enough:** the daily record of a fridge, the air of a classroom, the rain on a hill, the visitors of each shop. You need not make a single rule.
 
 ![A list of notices: hot, back to normal, still open](img/told.png)
 
@@ -29,6 +31,7 @@ Use just one of these, or put them together.
 
 ### At home
 
+- The temperature and humidity of each room are kept, to compare with yesterday or last week.
 - You are told when a window or the front door is left open.
 - The air conditioner goes on and off with the temperature of the room.
 - The lights are on when you come home.
@@ -40,11 +43,12 @@ Use just one of these, or put them together.
 
 ### On a farm
 
-- The fan turns when the greenhouse gets hot.
+- The temperature of the greenhouse is kept, to compare with the same season last year.
+- You see the temperature of the barn and the oxygen of a fish pen from home.
+- You see how dry each bed is becoming, and how the weight of a beehive changes.
 - You are told on a night when frost is likely.
 - You know that a trap has closed before you walk out to it.
-- You see the temperature of the barn and the oxygen of a fish pen from home.
-- You compare with the same season last year.
+- The fan turns when the greenhouse gets hot.
 
 ### In a shop or an inn
 
@@ -85,6 +89,7 @@ A day in a greenhouse.
 
 | Time | What happens |
 |---|---|
+| 7:00 | Over breakfast you see how cold the night was. The lowest was 2.1°C, at 4:40 |
 | 11:20 | It passes 32°C. The fan starts, and your phone says "Greenhouse 1 is hot" |
 | 13:05 | It has cooled. The fan stops, and you are told it is back to normal |
 | 15:30 | The thermometer lost its power. "The thermometer does not answer." **You notice that nothing comes, too** |
@@ -119,6 +124,6 @@ The 32°C, the fan and the phone are all your choice, and you can change them at
 
 ## Next
 
-- Which sensors and devices each use needs → [Uses, and the sensor nodes they need](uses.md)
+- Which sensors and devices each use needs → [Uses, and the small devices they need](uses.md)
 - What it takes, with money and effort → [From what you want to what you need](needs.md)
 - Touch it on your own computer → [Try all of it on your own computer](try.md)

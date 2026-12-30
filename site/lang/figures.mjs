@@ -4,8 +4,33 @@ export default {
   'センサー': 'Sensor', '電源': 'Power', '扉': 'Door',
   // whole
   '端末と人は、直接は話さない。どちらも、あいだにある HubShip に話しかける': 'Devices and people do not talk to each other directly. Both talk to HubShip in between',
-  '人': 'People', '値を送る\n指示を受け取る': 'send values,\nget Commands', '見る、指示を書く\n決まりを作る': 'look, set,\nmake rules',
+  '人': 'People', '値を送る': 'values', '指示を受け取る': 'what to do', '見る、決める': 'look, decide', '知らせが来る': 'notices',
   '自分の Cloudflare のアカウントの中': 'in your own Cloudflare account', '値をためる　渡すものを預かる\n決まりを動かす': 'keeps values, holds what is to be\nhanded over, runs the rules',
+  // why it has this shape
+  '外から、家の中の機器は呼べない。機器のほうから HubShip へ話しかけると、返事に指示が入っている': 'From outside, nobody can call a device in the house. When the device talks to HubShip first, the answer says what to do',
+  '外から呼ぶと': 'Called from outside', '家の入口で、止められる': 'stopped at the door of the house', '機器から話しかけると': 'When the device speaks first', '「34度です」': '“It is 34°”', '返事に「回して」': 'the answer: “run”',
+  '運営されたサービスは、みんなの記録が会社の中にある。HubShip は、自分の記録が自分の場所にある。その代わり、世話も自分でする': 'With a service someone runs, the records of everybody are in the company. With HubShip, your records are in a place of your own. In return, you look after it yourself',
+  '運営されたサービス': 'A service someone runs', 'みんなの記録が、会社に': 'all records in the company', '会社がやめたら、終わり': 'ends when the company stops', '世話は、会社がする': 'the company looks after it', '自分の記録が、自分の所に': 'your records in your place', '置いたものは、動き続ける': 'what you installed keeps on', '世話は、自分でする': 'you look after it',
+  '場所の中に、機器と、ためる先がある。機器が送った値は、ためる先に入る。機器を替えても、グラフは続く': 'A place holds devices and Datasets. The values a device sends go into the Dataset. Replace the device, and the graph goes on',
+  '温度計': 'Thermometer', '温度計@short': 'Heat', 'つなぐ@road': 'Connect', '10分ごと@short': 'Every 10 min', '換気扇': 'Fan', '場所': 'Place', '例: 1号ハウス': 'e.g. Greenhouse 1', 'ためる先': 'Dataset', '1号ハウスの温度': 'Heat in Greenhouse 1',
+  '機器ごとに、鍵が1つ。1つの鍵が盗まれても、開くのはその機器の扉だけ': 'Each device has a key of its own. If one is stolen, it opens the door of that device only',
+  '盗まれたら、\nここだけ替える': 'If stolen,\nchange only this', 'ほかの鍵では、\n開かない': 'No other key\nopens it',
+  '送る間隔を長くすると、電池は長くもち、置ける数は増える。1分ごとで約6日と20台ほど、10分ごとで約52日と200台ほど': 'Send less often, and the battery lasts longer and more devices fit: every minute, about 6 days and 20 devices; every 10 minutes, about 52 days and 200 devices',
+  '送る間隔': 'It sends', '電池がもつ日数': 'Battery lasts', '無料で置ける数': 'Fit in the free part', 
+  '貼り紙は、眠っていた機器が起きたときに読める。呼び鈴は、期限までに起きなければ、鳴ったことにならない': 'A note on the door is read when the sleeping device wakes. A doorbell counts for nothing if the device does not wake in time',
+  '眠っている': 'asleep', '起きた': 'awake', '貼り紙: こうあってほしい': 'A note on the door: it should be so', '例: 換気扇は、回っていてほしい': 'e.g. the fan should be running', '読んで、回す': 'reads it, runs', '呼び鈴: 1回だけ、して': 'A doorbell: do this once', '例: ブザーを、1回鳴らして': 'e.g. sound the buzzer once', '期限切れ。しない': 'too late: does not',
+  // behind the scenes
+  '部屋には、自分のノート、目覚まし時計、つないだままの電話線がある。用がなければ、線をつないだまま眠る': 'A room has a notebook of its own, an alarm clock, and lines that stay open. With nothing to do it sleeps, with the lines still open',
+  '部屋（場所1つに、1つ）': 'A room (one for each place)', 'ノート': 'Notebook', '値、決まり、\nできごと': 'values, rules,\nwhat happened', '目覚まし': 'Alarm clock', '「15分後に、\n起こして」': '“wake me in\n15 minutes”', 'することがなければ、眠る': 'With nothing to do, it sleeps', '線はつないだまま。眠る間は、数えない': 'The lines stay open. Sleep is not counted',
+  '温度計が20台、1分ごとに線で送るとき。1日に使えるうち、部屋への要求は約1.4パーセント、ノートに書く行は約2.9パーセントを使う': 'Twenty thermometers sending over a line every minute use about 1.4 percent of the daily requests to rooms and about 2.9 percent of the daily rows written',
+  '温度計20台で、1日に使う量': 'What 20 thermometers use in a day', '部屋への要求': 'Requests to rooms', '1,440 / 100,000回': '1,440 of 100,000', 'ノートに書く行': 'Rows written', '2,900 / 100,000行': '2,900 of 100,000',
+  // before you decide
+  '要るもの。もうあるもの、無料のもの、買うもの、自分でやること': 'What it takes: what you have, what is free, what you buy, and what you do yourself',
+  'もうある': 'You have it', 'スマホかパソコン': 'Phone or computer', '電源か、電池': 'Power or a battery', '無料': 'Free', 'Cloudflare への登録': 'Cloudflare account', '買う': 'You buy', '小さなコンピューター': 'Small computer', '動かす部品': 'A part that moves', '自分でやる': 'You do', '線でつなぐ、書きこむ': 'Wiring, loading', '決まりを作る': 'Making rules',
+  '自分でやることの、4つの段。1 画面で欄を埋める。2 見本のプログラムを書きこむ。3 部品を線でつなぐ。4 プログラムを書く': 'Four steps of what you do yourself. 1 Fill in blanks on the screen. 2 Load a sample program. 3 Join parts with wires. 4 Write a program',
+  '画面で、\n欄を埋める': 'Fill in\nblanks', '知識は\n要らない': 'no know-\nledge', '見本を\n書きこむ': 'Load a\nsample', 'ケーブル\n1本で': 'with one\ncable', '線で\nつなぐ': 'Join\nwires', '電子工作の\nはじめ': 'first steps in\nelectronics', 'プログラム\nを書く': 'Write a\nprogram', '見本が\nないときだけ': 'only without\na sample',
+  'はじめから終わりまでの道。入れる、つなぐ、見る、知らせてもらう、動かす、増やす、やめる': 'The road from beginning to end: install, connect, look, be told, move, add, stop',
+  '入れる': 'Install', '見る': 'Look', '知らせ': 'Be told', '動かす': 'Move', '増やす': 'Add', 'やめる': 'Stop', 'どこでやめても、よい': 'You can stop anywhere',
   // two-ways
   'つないだままの端末には、指示がすぐ届く。ときどき来る端末には、次に来たときに届く': 'A Command reaches a connected device at once. It reaches a device that visits now and then at its next visit',
   'つないだまま': 'Connected', '電源のある端末。動かされる端末': 'Devices with power. Devices that are moved', '指示': 'Command', 'すぐ届く（1秒ほど）': 'arrives at once (about a second)',
@@ -20,8 +45,8 @@ export default {
   '1号店と2号店が、客の数を HubShip に送る。店の画面には、多い順に並んで出る': 'Shop 1 and shop 2 send their number of visitors to HubShip. The screen in the shop shows them, largest first',
   '1号店': 'Shop 1', '2号店': 'Shop 2', '店の画面（何台でも）': 'shop screens, any number',
   // node
-  'センサーノードの中身は、測る部品、小さなコンピューター、つながり方、電源の4つ。HubShip に話しかける': 'Inside a sensor node: a part that measures, a small computer, a way to connect, and power. It talks to HubShip',
-  'センサーノード': 'Sensor node', '測る部品': 'Sensor', '温度、扉…': 'heat, door…', 'コンピューター': 'Computer', 'ESP32 など': 'ESP32 etc.', 'つながり方': 'Connection', 'USB、電池': 'USB, battery',
+  '小さな機器の中身は、測る部品、小さなコンピューター、つながり方、電源の4つ。HubShip に話しかける': 'Inside a small device: a part that measures, a small computer, a way to connect, and power. It talks to HubShip',
+  '小さな機器': 'Small device', '測る部品': 'Sensor', '温度、扉…': 'heat, door…', 'コンピューター': 'Computer', 'ESP32 など': 'ESP32 etc.', 'つながり方': 'Connection', 'USB、電池': 'USB, battery',
   // node-types
   '置く所で、つなぎ方が決まる。コンセントと Wi-Fi があれば A。Wi-Fi だけなら B。どちらもなければ C。C には、Wi-Fi のある所に中継が1台要る': 'Where you place it decides how it connects. With a socket and Wi-Fi, A. With Wi-Fi only, B. With neither, C, which needs one relay where there is Wi-Fi',
   'コンセントも、Wi-Fi もある': 'A socket and Wi-Fi', 'つないだまま。すぐ動く': 'Stays connected. Acts at once', 'Wi-Fi で、つないだまま': 'Wi-Fi, connected',

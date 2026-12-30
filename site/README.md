@@ -14,10 +14,13 @@ English is at `/`, Japanese at `/ja/`.
 | Source | Page |
 |---|---|
 | `index.html`, `top.css`, `top.js` | The landing page, with moving pictures |
+| `overview.html`, `overview.css`, `overview.js` | HubShip at a glance: one picture that fills in as you read |
+| `part-whole.html` | The picture “What goes where”, used on both pages above |
 | `uses.html`, `uses.js` and the tables of [the guide to uses](../docs/guide/uses.md) | Uses. **Change the table and the page changes** |
+| `uses-scenes.mjs`, `scenes.svg` | The drawing of each use and what is good about it, and the mark for uses where collecting and looking is enough. The build stops when the order differs from the table |
 | `guide.html`, `guide-index.html` and the [guides](../docs/guide/README.md) | The guides. **Change the text in `docs/guide/`.** The order and the descriptions come from the tables of its README |
 | `lang/en.mjs`, `lang/ja.mjs` | What the build adds (menu, footer), in each language. `ja.mjs` also has the table from the English of the pages to Japanese |
-| `figures.mjs`, `lang/figures.mjs` | The figures of the guides. The drawings come from `icons.svg` |
+| `figures.mjs`, `lang/figures.mjs` | The figures of the guides. The drawings come from `icons.svg` and `more-icons.svg` |
 | `logo.svg` | The logo, from which the icons and the banner are made |
 
 ## Languages
@@ -66,5 +69,6 @@ uvx --from fonttools --with brotli pyftsubset ZenMaruGothic-Black.ttf --text-fil
 ## Promises
 
 - No typeface, library or analytics from outside. Nothing about a visitor is sent anywhere.
+- **Write in the order of the [concept](../docs/concept.md).** First, that it is a system of your own, placed in your own Cloudflare account. Then the uses: collect, tell, move by itself, move by hand, show, manage. Collecting alone is often enough, so rules and moving things are written as something you add if you want them.
 - The landing page says what HubShip can do. How to do it belongs in the guides.
 - The numbers in the drawings are samples, not connected to any device. The page says so.

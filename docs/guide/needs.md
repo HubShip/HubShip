@@ -4,7 +4,7 @@ For each thing you may want: the device, the parts, the effort and the money. An
 
 - **For people who have not started yet.** If you do not know HubShip, read [What you can do with HubShip](before.md) first.
 - If you would rather touch than read, go to [Try all of it on your own computer](try.md). It takes no Cloudflare account and no device.
-- For the kind of sensor, how many, and their power, see [Uses, and the sensor nodes they need](uses.md).
+- For the kind of sensor, how many, and their power, see [Uses, and the small devices they need](uses.md).
 - These guides call whatever you connect a **device**: a microcontroller, a program on a computer, or a page in a browser.
 - 【Undecided: when it will be released, how it is installed】 What you can try today is the demo on your own computer. This page describes the finished product.
 
@@ -56,6 +56,8 @@ On this page
 
 ## 2. What it takes
 
+![What it takes: what you have, what is free, what you buy, and what you do yourself](img/fig-needs.svg)
+
 ### For everyone
 
 | What | More about it |
@@ -76,7 +78,9 @@ On this page
 > **A sensor from a shop will not simply connect**
 > Most thermometers and appliances you can buy talk only to their maker's service. HubShip can connect to something **you can program**, or something **with an API that others may call**. Check which one it is before you buy.
 
-### What helps to know
+### How much you do yourself
+
+![Four steps of what you do yourself. 1 Fill in blanks on the screen. 2 Load a sample program. 3 Join parts with wires. 4 Write a program](img/fig-stairs.svg)
 
 | You want | You need to know |
 |---|---|
@@ -92,7 +96,8 @@ On this page
 |---|---|
 | HubShip | Nothing |
 | Cloudflare | **On the free plan, no bill comes.** When the allowance of the day is used up, it stops until the allowance is back (00:00 UTC) |
-| Devices, sensors, power, internet | You buy them |
+| Devices, sensors | You buy them. For the first one, about $20 for the board of the small computer and about $6 for the part that measures temperature and humidity ([a board](https://www.adafruit.com/product/5400) and [a part](https://www.adafruit.com/product/4885) at Adafruit, prices seen on 30 December 2026) |
+| Power, internet | What you use already |
 | A domain, a paid plan, other services | Only if you want to add them |
 
 Roughly how many devices fit within the free allowance:

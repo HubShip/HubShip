@@ -6,15 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import EN from './lang/figures.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), out = process.env.FIG_OUT || join(here, '../docs/guide/img');
-const symbols = Object.fromEntries([...read(join(here, 'icons.svg'), 'utf8').matchAll(/<symbol id="i-(\w+)"[\s\S]*?<\/symbol>/g)].map(m => [m[1], m[0]]));
+const symbols = Object.fromEntries([...(read(join(here, 'icons.svg'), 'utf8') + read(join(here, 'more-icons.svg'), 'utf8')).matchAll(/<symbol id="i-(\w+)"[\s\S]*?<\/symbol>/g)].map(m => [m[1], m[0]]));
 const own = (id, body) => { symbols[id] = `<symbol id="i-${id}" viewBox="0 0 64 64">${body}</symbol>`; };
 own('hubship', read(join(here, 'logo.svg'), 'utf8').replace(/^<svg[^>]*>|<\/svg>\s*$/g, ''));
-own('board', '<path stroke="#8e98a3" stroke-width="4" d="M6 18h52M6 28h52M6 38h52M6 48h52"/><rect x="12" y="6" width="40" height="52" rx="4" fill="#20242c"/><rect x="19" y="12" width="26" height="20" rx="2" fill="#d9dde2"/><path fill="none" stroke="#8e98a3" stroke-width="2.500" d="M23 27v-9h5v6h5v-6h5v9"/><circle cx="22" cy="42" r="3.500" fill="#f04e2e"/><rect x="26" y="50" width="12" height="8" fill="#b9c0c8"/>');
-own('person', '<circle cx="32" cy="19" r="13" fill="#ffd23f"/><path fill="#20242c" d="M19 18q0-14 13-14t13 14q-7-1-10-6-6 6-16 6z"/><path fill="#f04e2e" d="M8 60q0-24 24-24t24 24z"/>');
-own('key', '<circle cx="20" cy="24" r="12" fill="none" stroke="#e5a800" stroke-width="8"/><path fill="none" stroke="#e5a800" stroke-width="8" d="M29 33l25 25M42 46l9-9"/>');
-own('battery', '<rect x="6" y="18" width="48" height="28" rx="5" fill="#20242c"/><rect x="55" y="26" width="6" height="12" rx="2" fill="#20242c"/><path fill="#46a85f" d="M11 23h26v18H11z"/>');
-own('antenna', '<path fill="none" stroke="#20242c" stroke-width="5" stroke-linecap="round" d="M32 28v30M18 58h28"/><circle cx="32" cy="24" r="6" fill="#f04e2e"/><path fill="none" stroke="#2f8fbd" stroke-width="5" stroke-linecap="round" d="M19 36a17 17 0 0 1 0-24M45 36a17 17 0 0 0 0-24M10 43a28 28 0 0 1 0-38M54 43a28 28 0 0 0 0-38"/>');
-own('files', '<path fill="#8a5a36" d="M4 6h56v5H4zM4 32h56v5H4zM4 57h56v5H4zM4 6h4v56H4zM56 6h4v56h-4z"/><path fill="#fff" d="M12 14h9v18h-9zM12 40h9v17h-9z"/><path fill="#f04e2e" d="M23 14h8v18h-8zM42 40h9v17h-9z"/><path fill="#ffd23f" d="M33 14h9v18h-9z"/><path fill="#4fb4dc" d="M23 40h12v17H23z"/>');
 
 const INK = '#20242c', SUB = '#4a515c', SKY = '#d8f1fa', RED = '#c6340f', BLUE = '#1b7199', SUN = '#ffd23f', LINE = '#b9c0c8';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -77,10 +71,65 @@ const D = '端末', S = 'HubShip';
 fig('whole', 430, '端末と人は、直接は話さない。どちらも、あいだにある HubShip に話しかける', () => {
   icon('temp', 30, 22, 60); icon('fan', 108, 22, 60); icon('screen', 186, 22, 60); mid(138, 112, '端末@many', { w: 700 });
   icon('person', 362, 22, 60); icon('phone', 436, 22, 60); icon('pc', 508, 22, 60); mid(465, 112, '人', { w: 700 });
-  arrow(138, 128, 138, 238, BLUE); text(152, 168, '値を送る\n指示を受け取る', { size: 18 });
-  arrow(465, 128, 465, 238, RED); text(451, 168, '見る、指示を書く\n決まりを作る', { size: 18, a: 'end' });
+  arrow(40, 128, 40, 238, BLUE); text(52, 190, '値を送る', { size: 17 }); arrow(140, 238, 140, 128, RED); text(152, 190, '指示を受け取る', { size: 17 });
+  arrow(336, 128, 336, 238, BLUE); text(348, 190, '見る、決める', { size: 17 }); arrow(470, 238, 470, 128, RED); text(482, 190, '知らせが来る', { size: 17 });
   box(24, 246, 552, 160); icon('hubship', 46, 272, 76); text(144, 288, 'HubShip', { size: 24, w: 700 }); text(144, 316, '自分の Cloudflare のアカウントの中', { size: 17, c: SUB });
   text(144, 350, '値をためる　渡すものを預かる\n決まりを動かす', { size: 19 });
+});
+/* ---- はじめての HubShip: なぜ、この形か ---- */
+fig('mailbox', 396, '外から、家の中の機器は呼べない。機器のほうから HubShip へ話しかけると、返事に指示が入っている', () => {
+  const home = (y, c) => { add(`<path fill="${c}" d="M392 ${y + 62}L472 ${y + 14}l80 48v84H392z"/>`); add(`<path fill="#c6340f" d="M472 ${y + 4}l-92 54 8 12 84-50 84 50 8-12z"/>`); };
+  box(14, 14, 572, 178); text(32, 46, '外から呼ぶと', { w: 700, size: 20 }); home(28, '#e8dfd0'); icon('fan', 442, 92, 60); icon('phone', 34, 76, 62); arrow(112, 106, 352, 106, SUB, 4); add('<circle cx="366" cy="106" r="22" fill="#fff"/>'); path('M356 96l20 20M376 96l-20 20', RED, 8); text(120, 148, '家の入口で、止められる', { size: 17 });
+  box(14, 204, 572, 178); text(32, 236, '機器から話しかけると', { w: 700, size: 20 }); home(218, '#e8dfd0'); icon('fan', 442, 282, 60); icon('hubship', 34, 266, 62); arrow(384, 284, 112, 284, BLUE); mid(246, 274, '「34度です」', { size: 17 }); arrow(112, 322, 384, 322, RED); mid(246, 350, '返事に「回して」', { size: 17 });
+});
+fig('own-room', 356, '運営されたサービスは、みんなの記録が会社の中にある。HubShip は、自分の記録が自分の場所にある。その代わり、世話も自分でする', () => {
+  const col = (x, t, rows, c) => { box(x, 14, 280, 328, c); mid(x + 140, 44, t, { w: 700, size: 19 }); rows.forEach((r, i) => text(x + 18, 232 + i * 38, r, { size: 17 })); };
+  col(14, '運営されたサービス', ['みんなの記録が、会社に', '会社がやめたら、終わり', '世話は、会社がする'], '#fff'); col(306, 'HubShip', ['自分の記録が、自分の所に', '置いたものは、動き続ける', '世話は、自分でする'], '#fff3c4');
+  box(64, 62, 180, 140, '#8e98a3', 6); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { box(76 + c * 42, 72 + r * 42, 32, 32, '#fff', 4); path(`M${81 + c * 42} ${96 + r * 42}l7-${6 + (r + c) % 3 * 3} 7 4 8-${8 + c % 2 * 4}`, BLUE, 3); }
+  box(376, 72, 140, 130, '#fff', 8); path('M376 72h140v130H376z', INK, 5); path('M392 172l22-22 20 12 26-42 20 8', BLUE, 6); icon('key', 486, 146, 62);
+});
+fig('three-words', 318, '場所の中に、機器と、ためる先がある。機器が送った値は、ためる先に入る。機器を替えても、グラフは続く', () => {
+  box(14, 14, 572, 290, '#fff'); path('M30 14H570a16 16 0 0 1 16 16V288a16 16 0 0 1-16 16H30a16 16 0 0 1-16-16V30a16 16 0 0 1 16-16z', INK, 4); text(34, 50, '場所', { w: 700, size: 21 }); text(118, 50, '例: 1号ハウス', { size: 18, c: SUB });
+  box(36, 70, 214, 212, SKY); text(54, 102, '端末', { w: 700, size: 20 }); icon('temp', 50, 122, 60); text(118, 160, '温度計', { size: 18 }); icon('fan', 50, 202, 60); text(118, 240, '換気扇', { size: 18 });
+  arrow(234, 152, 330, 152, BLUE); mid(290, 136, '値', { size: 17 });
+  box(338, 70, 226, 212, '#fff3c4'); text(356, 102, 'ためる先', { w: 700, size: 20 }); path('M362 122V222H544', LINE, 4); path('M368 206l24-14 20 8 26-44 24-14 22 16 26 30 24 6', BLUE, 5); text(356, 254, '1号ハウスの温度', { size: 17 });
+});
+fig('own-key', 266, '機器ごとに、鍵が1つ。1つの鍵が盗まれても、開くのはその機器の扉だけ', () => {
+  [['temp', '温度計@short', 0], ['fan', '換気扇', 1], ['screen', '画面', 0]].forEach(([ic, t, lost], i) => {
+    const x = 18 + i * 192; box(x, 14, 180, 238, lost ? '#ffe3da' : '#fff'); icon(ic, x + 20, 28, 58); text(x + 88, 64, t, { w: 700, size: 18 }); icon('key', x + 26, 104, 48); arrow(x + 80, 128, x + 112, 128, INK, 4);
+    add(`<path fill="${lost ? '#ffd23f' : '#7c4a2d'}" d="M${x + 122} 98h44v66h-44z"/><circle cx="${x + 157}" cy="132" r="4" fill="${lost ? INK : '#ffd23f'}"/>`); mid(x + 90, 200, lost ? '盗まれたら、\nここだけ替える' : 'ほかの鍵では、\n開かない', { size: 16 });
+  });
+});
+fig('pace', 300, '送る間隔を長くすると、電池は長くもち、置ける数は増える。1分ごとで約6日と20台ほど、10分ごとで約52日と200台ほど', () => {
+  text(24, 42, '送る間隔', { w: 700, size: 18 }); text(170, 42, '電池がもつ日数', { w: 700, size: 18 }); text(400, 42, '無料で置ける数', { w: 700, size: 18 });
+  [['1分ごと', '約6日', 1, '20台ほど', 1], ['10分ごと@short', '約52日', 4, '200台ほど', 6]].forEach(([t, d, n, c, m], i) => { const y = 58 + i * 116; box(14, y, 572, 104); text(28, y + 58, t, { w: 700, size: 20 }); for (let k = 0; k < n; k++) icon('battery', 166 + k * 46, y + 14, 42); text(170, y + 84, d, { size: 18 }); for (let k = 0; k < m; k++) icon('temp', 396 + k * 28, y + 14, 42); text(400, y + 84, c, { size: 18 }); });
+}, '#fff3c4');
+fig('note-bell', 330, '貼り紙は、眠っていた機器が起きたときに読める。呼び鈴は、期限までに起きなければ、鳴ったことにならない', () => {
+  const row = (y, t, s, c, r) => { box(14, y, 572, 146); text(30, y + 32, t, { w: 700, size: 20 }); text(30, y + 58, s, { size: 16, c: SUB }); box(40, y + 96, 330, 24, '#6d7a8a', 12); mid(150, y + 114, '眠っている', { size: 15, c: '#fff' }); box(374, y + 96, 190, 24, SUN, 12); mid(420, y + 114, '起きた', { size: 15 }); mid(478, y + 82, r, { size: 17, w: 700, c }); };
+  row(14, '貼り紙: こうあってほしい', '例: 換気扇は、回っていてほしい', '#1f7a3a', '読んで、回す'); add('<path fill="#ffd23f" stroke="#20242c" stroke-width="3" d="M262 84h34v34h-34z"/>'); path('M268 95h22M268 105h14', INK, 3); path('M300 98H384', '#1f7a3a', 4, ' stroke-dasharray="1 9"');
+  row(170, '呼び鈴: 1回だけ、して', '例: ブザーを、1回鳴らして', RED, '期限切れ。しない'); icon('sound', 256, 234, 46); path('M308 254H340', RED, 4, ' stroke-dasharray="1 9"'); path('M346 246l14 14M360 246l-14 14', RED, 5);
+});
+/* ---- 裏側 ---- */
+fig('room-inside', 330, '部屋には、自分のノート、目覚まし時計、つないだままの電話線がある。用がなければ、線をつないだまま眠る', () => {
+  box(120, 14, 466, 302, '#fff'); path('M136 14H570a16 16 0 0 1 16 16V300a16 16 0 0 1-16 16H136a16 16 0 0 1-16-16V30a16 16 0 0 1 16-16z', INK, 4); text(142, 48, '部屋（場所1つに、1つ）', { w: 700, size: 19 });
+  [['book', 'ノート', '値、決まり、\nできごと'], ['clock', '目覚まし', '「15分後に、\n起こして」']].forEach(([ic, t, s], i) => { const x = 146 + i * 216; box(x, 66, 204, 130, '#fff3c4'); icon(ic, x + 12, 80, 60); text(x + 82, 104, t, { w: 700, size: 18 }); text(x + 82, 132, s, { size: 15, c: SUB }); });
+  box(146, 210, 420, 88, '#6d7a8a'); mid(356, 246, 'することがなければ、眠る', { w: 700, size: 18, c: '#fff' }); mid(356, 276, '線はつないだまま。眠る間は、数えない', { size: 16, c: '#fff' });
+  ['temp', 'fan', 'pc'].forEach((ic, i) => { icon(ic, 14, 60 + i * 84, 54); path(`M72 ${88 + i * 84}H120`, BLUE, 6); add(`<circle cx="120" cy="${88 + i * 84}" r="8" fill="${BLUE}"/>`); });
+});
+fig('allowance', 264, '温度計が20台、1分ごとに線で送るとき。1日に使えるうち、部屋への要求は約1.4パーセント、ノートに書く行は約2.9パーセントを使う', () => {
+  text(24, 42, '温度計20台で、1日に使う量', { w: 700, size: 20 });
+  [['部屋への要求', 1440, '1,440 / 100,000回'], ['ノートに書く行', 2900, '2,900 / 100,000行']].forEach(([t, n, l], i) => { const y = 60 + i * 96; box(14, y, 572, 84); text(28, y + 32, t, { w: 700, size: 18 }); text(572, y + 32, l, { size: 17, a: 'end' }); box(28, y + 46, 544, 22, '#d9dde2', 6); add(`<rect x="28" y="${y + 46}" width="${(544 * n / 1e5).toFixed(1)}" height="22" fill="${RED}"/>`); });
+}, '#fff3c4');
+/* ---- 決める前に ---- */
+fig('needs', 372, '要るもの。もうあるもの、無料のもの、買うもの、自分でやること', () => {
+  [['もうある', [['phone', 'スマホかパソコン'], ['antenna', 'Wi-Fi'], ['battery', '電源か、電池']], '#fff'], ['無料', [['hubship', 'HubShip'], ['files', 'Cloudflare への登録']], '#fff'], ['買う', [['board', '小さなコンピューター'], ['temp', '測る部品'], ['fan', '動かす部品']], '#fff3c4'], ['自分でやる', [['key', '線でつなぐ、書きこむ'], ['book', '決まりを作る']], '#fff3c4']].forEach(([t, l, c], i) => { const x = 14 + i % 2 * 290, y = 14 + (i >> 1) * 176; box(x, y, 282, 168, c); text(x + 16, y + 32, t, { w: 700, size: 20 }); l.forEach(([ic, n], k) => { icon(ic, x + 16, y + 44 + k * 40, 34); text(x + 60, y + 68 + k * 40, n, { size: 17 }); }); });
+});
+fig('stairs', 330, '自分でやることの、4つの段。1 画面で欄を埋める。2 見本のプログラムを書きこむ。3 部品を線でつなぐ。4 プログラムを書く', () => {
+  [['pc', '画面で、\n欄を埋める', '知識は\n要らない'], ['board', '見本を\n書きこむ', 'ケーブル\n1本で'], ['temp', '線で\nつなぐ', '電子工作の\nはじめ'], ['files', 'プログラム\nを書く', '見本が\nないときだけ']].forEach(([ic, t, s], i) => { const x = 14 + i * 144, y = 116 - i * 34, h = 330 - y; box(x, y, 138, h + 20, i < 3 ? SUN : '#fff', 12); icon(ic, x + 12, y + 12, 46); text(x + 14, y + 86, t, { w: 700, size: 18 }); text(x + 14, y + 142, s, { size: 15, c: INK }); });
+});
+fig('road', 210, 'はじめから終わりまでの道。入れる、つなぐ、見る、知らせてもらう、動かす、増やす、やめる', () => {
+  path('M52 78H548', SUN, 18); [['hubship', '入れる'], ['board', 'つなぐ@road'], ['screen', '見る'], ['phone', '知らせ'], ['fan', '動かす'], ['temp', '増やす'], ['files', 'やめる']].forEach(([ic, t], i) => { const x = 52 + i * 82.6; add(`<circle cx="${x}" cy="78" r="36" fill="#fff" stroke="${INK}" stroke-width="4"/>`); icon(ic, x - 22, 56, 44); mid(x, 144, t, { w: 700, size: 17 }); });
+  mid(300, 188, 'どこでやめても、よい', { size: 17, c: SUB });
 });
 fig('two-ways', 372, 'つないだままの端末には、指示がすぐ届く。ときどき来る端末には、次に来たときに届く', () => {
   const row = (y, ic, t, s) => { box(16, y, 568, 166); icon(ic, 30, y + 14, 46); text(88, y + 34, t, { w: 700, size: 20 }); text(88, y + 60, s, { size: 17, c: SUB }); };
@@ -178,8 +227,8 @@ fig('make-screen', 270, '1号店と2号店が、客の数を HubShip に送る�
 }, '#fff3c4');
 
 /* ---- 使い道ごとに ---- */
-fig('node', 250, 'センサーノードの中身は、測る部品、小さなコンピューター、つながり方、電源の4つ。HubShip に話しかける', () => {
-  box(14, 14, 446, 222); text(34, 48, 'センサーノード', { w: 700, size: 20 });
+fig('node', 250, '小さな機器の中身は、測る部品、小さなコンピューター、つながり方、電源の4つ。HubShip に話しかける', () => {
+  box(14, 14, 446, 222); text(34, 48, '小さな機器', { w: 700, size: 20 });
   [['temp', '測る部品', '温度、扉…'], ['board', 'コンピューター', 'ESP32 など'], ['antenna', 'つながり方', 'Wi-Fi…'], ['battery', '電源', 'USB、電池']].forEach(([ic, t, s], i) => { const x = 72 + i * 110; icon(ic, x - 34, 74, 68); mid(x, 174, t, { w: 700, size: 15 }); mid(x, 200, s, { size: 15, c: SUB }); });
   arrow(466, 110, 504, 110, BLUE, 5); icon('hubship', 512, 74, 72); mid(548, 174, S, { w: 700, size: 16 });
 });

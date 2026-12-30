@@ -78,7 +78,7 @@ The guides are apart from these levels, written for each kind of reader (drafts:
 | Reader | Where to start |
 |---|---|
 | All guides | [Index of the guides](docs/guide/README.md) |
-| Before using it | [What you can do with it](docs/guide/before.md), [uses and the sensor nodes they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) |
+| Before using it | [What you can do with it](docs/guide/before.md), [uses and the small devices they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) |
 | People who use it | [Try it on your own machine](docs/guide/try.md), [build something](docs/guide/README.md#build-something), [from beginning to end](docs/guide/tour.md), [your first HubShip](docs/guide/start.md), [operating it](docs/guide/operate.md) |
 | Invited people | [For people who were invited](docs/guide/invited.md) |
 | People who write a client | [The device](docs/guide/client-device.md), [the app](docs/guide/client-app.md) |

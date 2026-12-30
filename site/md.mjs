@@ -52,7 +52,7 @@ export function render(text, link) {
             if (ind <= base) break;
             sub.push(L[i].slice(Math.min(ind, w))); i++;
           }
-          const inner = blocks(sub); items += `<li>${inner.replace(/^<p>([\s\S]*?)<\/p>/, '$1')}</li>`;
+          const inner = blocks(sub); const one = inner.replace(/^<p>([\s\S]*?)<\/p>/, '$1'), tick = one.match(/^\[[ x]\] ([\s\S]*)$/); items += tick ? `<li class="tick"><label><input type="checkbox"><span>${tick[1]}</span></label></li>` : `<li>${one}</li>`;
           let j = i; while (j < L.length && !L[j].trim()) j++;
           const nx = L[j]?.match(LI); if (nx && nx[1].length === base && /\d/.test(nx[2]) === ol) i = j;
         }

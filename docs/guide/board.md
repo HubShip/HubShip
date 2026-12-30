@@ -188,6 +188,22 @@ A wrong key gets the same answer as any unknown path: not found. It will not tel
 
 The three libraries use the same names for the same things.
 
+### The smallest way to send
+
+POST this to the address of the device. You can try it from a computer, too.
+
+```sh
+curl -X POST "https://<address>/<key of the device>" -d '{"now": {"temp": 21.5}}'
+```
+
+| Part | Meaning |
+|---|---|
+| `https://<address>` | The address of your HubShip. It is set when you install |
+| `/<key of the device>` | Which device it is. Shown once, when you add the device |
+| `{"now": {"temp": 21.5}}` | "The value named temp, measured now, is 21.5." You choose the name |
+
+`now` is the simplest way, and one that **can lose values**: what was measured while the connection was down is kept nowhere. The way that loses nothing adds a number and "how many seconds ago" to each value ([Designing values](data.md), [How connections work](connection.md)).
+
 ## 11. Before it leaves your desk
 
 - [ ] After you cut the power and restore it, it connects by itself
