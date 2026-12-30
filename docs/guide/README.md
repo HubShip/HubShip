@@ -32,17 +32,17 @@ Choose by what you will have at the end. Start each after [Connecting a real boa
 | Page | What you will have | Devices |
 |---|---|---|
 | [Try all of it on your own computer](try.md) | Look, set, be told, connect, notice a stop, take it out: each once | None, and no account |
-| [Tell me when it gets hot](make-room.md) | A record of the temperature. When it is hot, a notice on your phone and an LED in place of a fan | One ESP32, a temperature and humidity sensor |
+| [Collect the temperature of a room](make-room.md) | A record of the temperature to look back on. If you want, a notice on your phone when it is hot, and an LED in place of a fan | One ESP32, a temperature and humidity sensor |
 | [A button and a door](make-button.md) | A button that switches a light far away. A door that tells you when it stays open | One or two ESP32, a button, a magnetic switch |
 | [Numbers on a screen in the shop](make-screen.md) | The number of each shop on a browser screen, largest first | A screen with a browser |
 
 ## Getting started
 
-| Page | What is in it |
-|---|---|
-| [From beginning to end](tour.md) | Install it, connect, use it, stop: the steps |
-| [Installing](install.md) | How to install it on your own Cloudflare account |
-| [Your first HubShip](start.md) | Why it has this shape. One picture for each chapter, no steps and no programs |
+| | Page | What is in it |
+|---|---|---|
+| | [From beginning to end](tour.md) | Install it, connect, use it, stop: the steps |
+| | [Installing](install.md) | How to install it on your own Cloudflare account |
+| 1 | [Your first HubShip](start.md) | Why it has this shape. One picture for each chapter, no steps and no programs |
 
 ## Part 1: Values, even without a device
 
@@ -92,7 +92,7 @@ In no order. Open them when you are in trouble or use that function.
 | [What it cannot do, and its limits](limits.md) | Limits that are set, the free allowance, what it leaves out on purpose |
 | [A phone as the trigger](phone.md) | Start a Workflow when you arrive or leave |
 
-**What to keep in mind when using it**
+## What to keep in mind when using it
 
 - **Watch the allowance yourself.** The free allowance is for a day. When it is used up, nothing runs until 00:00 UTC. Do not leave something that has to be stopped to HubShip alone.
 - **An address is as good as a key.** Do not let the address of a device get into photos or posts.

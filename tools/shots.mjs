@@ -1,5 +1,5 @@
 // Takes the pictures of the guide (docs/guide/img/): the product on this machine, with a made-up day of values.
-//   node tools/shots.mjs       in English: view.png, told.png, devices.png, shop.png
+//   node tools/shots.mjs       in English: view.png, view-phone.png, told.png, devices.png, shop.png
 //   node tools/shots.mjs ja    in Japanese: view.ja.png and the others
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,6 +40,9 @@ try {
   await page.locator('section').filter({ has: page.getByRole('heading', { name: t.tabDevices, exact: true }) }).first().screenshot({ path: file('devices') });
   await page.goto(`${base}view/`); await page.locator('svg.graph').first().waitFor(); await page.getByRole('button', { name: VIEW[en ? 'en' : 'ja'].yesterday, exact: true }).click(); await sleep(2000);
   await page.screenshot({ path: file('view'), fullPage: true });
+  // The same on a phone: one house, yesterday. A tab of the same browser, so already signed in.
+  const seen = page.url(), phone = await (await browser.newContext({ locale, timezoneId: 'Asia/Tokyo', viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, storageState: await context.storageState() })).newPage();
+  await phone.goto(seen); await phone.locator('svg.graph').first().waitFor(); await sleep(2000); await phone.screenshot({ path: file('view-phone') }); await phone.context().close();
   await page.goto(base); await page.getByRole('navigation').waitFor();
   // The screen in a shop: a browser that is a device (<key>/screen).
   const shop = await api(`${ns}/devices`, { name: w('店の画面', 'Shop screen'), tags: [w('店の画面', 'shop screens')] }), first = w('駅前店', 'Station');

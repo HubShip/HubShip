@@ -92,7 +92,7 @@ Ask yourself: "When I see this value, within how many seconds do I have to do so
 **HubShip sets the pace, not the program of the device** (60 seconds at first). You can change it on the screen for one device, for a group, or for all, without touching the devices.
 
 > **Tip**
-> You can measure every minute and send ten values together every 10 minutes. Each value says how many seconds ago it was measured, so the graph still has a point for every minute. That is easy on the battery and the allowance. In return, values arrive later.
+> You can measure every minute and send ten values together every 10 minutes. Each value says how many seconds ago it was measured, so the graph still has a point for every minute. That is easy on the battery and the allowance. In return, values arrive later ([Running on a battery](battery.md)).
 
 ## 7. Moving things: "it should be so" and "do it once"
 
@@ -135,6 +135,8 @@ Every network fails at some point. Build these four in from the start. The sampl
 > **The most important thing**
 > Whatever is dangerous unless it stops at once, such as fire, water or heat, must be **judged inside the device.** "Above 80°C, switch the heater off" belongs in the program of the device. Use the rules in HubShip to tell people and to move other devices.
 
+More about this: [Making it hard to break](reliable.md).
+
 ## 10. What to read next
 
 It makes more sense once you have tried things. The pages go with the steps of [From beginning to end](tour.md).
@@ -149,6 +151,6 @@ It makes more sense once you have tried things. The pages go with the steps of [
 | 10. What to do with the records | [Money and the free allowance](costs.md) |
 | 11. Take it out, stop | [Taking it out, stopping, moving](leaving.md) |
 
-To build something useful first: [Tell me when it gets hot](make-room.md), [A button and a door](make-button.md), [Numbers on a screen in the shop](make-screen.md).
+To build something useful first: [Collect the temperature of a room](make-room.md), [A button and a door](make-button.md), [Numbers on a screen in the shop](make-screen.md).
 
 Next: [Designing values](data.md)

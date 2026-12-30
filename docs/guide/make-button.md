@@ -149,7 +149,7 @@ The switches are the same, but what they say is not.
 | What you want to know | That it happened, each time | What it is like now, and for how long |
 | If the connection was down | It arrives later. **If it is older than 15 minutes, it is only kept and moves nothing** | What it is like when it connects again arrives |
 
-If a door sent an Event "opened", you could not count 10 minutes, and if one went missing, the door would seem closed for ever.
+If a door sent an Event "opened", you could not count 10 minutes, and if one went missing, the door would seem closed for ever. More about this: [Four ways to move things](control.md).
 
 ## 8. When it does not work
 

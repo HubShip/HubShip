@@ -52,7 +52,7 @@ The figures and the pictures of the screen are in `docs/guide/img/`. The plain n
 ```sh
 node site/figures.mjs       # all figures. A figure is made in English when all of its words are in lang/figures.mjs
 SHOTS=docs/guide/img node --test --test-concurrency=1 test/tutorials.test.mjs   # try-*.png, taken while following the tutorials
-node tools/shots.mjs        # view, told, devices, shop
+node tools/shots.mjs        # view, view-phone, told, devices, shop
 # for the Japanese ones: put TUTORIAL=ja in front of the second, and ja after the third
 ```
 
@@ -71,4 +71,5 @@ uvx --from fonttools --with brotli pyftsubset ZenMaruGothic-Black.ttf --text-fil
 - No typeface, library or analytics from outside. Nothing about a visitor is sent anywhere.
 - **Write in the order of the [concept](../docs/concept.md).** First, that it is a system of your own, placed in your own Cloudflare account. Then the uses: collect, tell, move by itself, move by hand, show, manage. Collecting alone is often enough, so rules and moving things are written as something you add if you want them.
 - The landing page says what HubShip can do. How to do it belongs in the guides.
+- Change the English and the Japanese together. `node --test test/pairs.test.mjs` compares chapters, rows of tables, pictures, links between the pages and programs, and finds what only one of them has (it takes a second). It does not compare what the sentences say.
 - The numbers in the drawings are samples, not connected to any device. The page says so.

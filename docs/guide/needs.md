@@ -26,7 +26,7 @@ On this page
 
 | You want | At the device | In HubShip | Try it |
 |---|---|---|---|
-| To look back on the temperature of a room | A microcontroller and a temperature sensor | Standard | [Tell me when it gets hot](make-room.md) |
+| To look back on the temperature of a room | A microcontroller and a temperature sensor | Standard | [Collect the temperature of a room](make-room.md) |
 | To be told when it gets hot | The same | Standard, and a browser that may show notices | The same page |
 | To notice a door or window left open | A microcontroller and a magnetic switch | Standard | [A button and a door](make-button.md) |
 | To know when a device or a computer has stopped | Anything that is connected | Standard | [Try all of it](try.md), chapter 7 |
@@ -38,7 +38,7 @@ On this page
 | You want | At the device | In HubShip | Try it |
 |---|---|---|---|
 | A button that lights a lamp far away | A device with the button, a device with the lamp | Standard | [A button and a door](make-button.md) |
-| The fan to run only while it is hot | A device that measures, a device that can switch the fan | Standard | [Tell me when it gets hot](make-room.md), chapter 6 |
+| The fan to run only while it is hot | A device that measures, a device that can switch the fan | Standard | [Collect the temperature of a room](make-room.md), chapter 7 |
 | The air conditioner to follow the clock | A device that acts as the infrared remote. **The program that learns and sends the signal is yours to supply** | Standard | [Workflow recipes](recipes.md), chapter 7 |
 | The lights on when you get home | A device with the light, and a setting on your phone | Standard | [A phone as the trigger](phone.md) |
 | To move a smart appliance from a shop | Nothing (its maker's API is called) | **Extra:** an account and a key from that maker. Without an API it cannot be done | [Workflow recipes](recipes.md), chapter 16 |
@@ -147,7 +147,7 @@ Take the next step when the last one works. You can stop at any step.
 | 0 | Touch everything in the demo | A computer, Node.js | [Try all of it](try.md) |
 | 1 | Install it on your own account | A Cloudflare account | [Installing](install.md) |
 | 2 | Connect one device, see its value | An ESP32 | [Connecting a real board](board.md) |
-| 3 | Be told, and move something | A sensor, a button | [Tell me when it gets hot](make-room.md), [A button and a door](make-button.md) |
+| 3 | Be told, and move something | A sensor, a button | [Collect the temperature of a room](make-room.md), [A button and a door](make-button.md) |
 | 4 | Add more, show it to others | A few more devices | [Numbers on a screen in the shop](make-screen.md), [More devices](fleet.md) |
 
 If you buy one thing first, make it **one ESP32 development board with an LED and a button on it.** You can get through step 2 without a sensor.

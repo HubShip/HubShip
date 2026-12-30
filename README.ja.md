@@ -82,7 +82,11 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | `release/` | 配る側の道具。版を組み立てる、一覧に署名する |
 | `clients/` | 端末の側のライブラリ。`js/`、`python/`。Arduino は、別のリポジトリ [hubship-arduino](https://github.com/hubship/hubship-arduino) |
 | `samples/` | 使う人の側のプログラムの見本。`called/` は、Workflow から呼ばれる側 |
-| `test/` | 手元で通す確かめ。`npm test`（Cloudflare のアカウントは使わない） |
-| `test/stage.mjs` | ライブラリの確かめが相手にする本体を起動する（手元、ローカルのネットワーク、アカウント） |
+| `test/` | 手元で通す確かめ。`npm test`（Cloudflare のアカウントは使わない）。`test/stage.mjs` は、ライブラリの確かめが相手にする本体を起動する |
 | `tools/` | 手元で触るためのもの。デモと、端末のまねをするプログラム |
+| `site/` | [公開ページ](site/README.ja.md)。英語が `/`、日本語が `/ja/` |
 | `experiments/` | 段階0の確かめ。1つずつフォルダを分け、結果は `docs/research/` に残す |
+
+## ライセンス
+
+[MIT](LICENSE)

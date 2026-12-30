@@ -1,6 +1,6 @@
 # Reading sensors, moving things (draft)
 
-For common parts: how to wire them, and a short program that reads them. Use these in place of the measuring part of the sketches in [Connecting a real board](board.md) and [Tell me when it gets hot](make-room.md).
+For common parts: how to wire them, and a short program that reads them. Use these in place of the measuring part of the sketches in [Connecting a real board](board.md) and [Collect the temperature of a room](make-room.md).
 
 - **For people who use it.** A page to open when you need it. Which part to choose is in [Uses, and the small devices they need](uses.md).
 - None of these needs another library. They were **checked to compile for the ESP32. They have not been run with the parts connected yet.**
@@ -41,7 +41,7 @@ Copy the function from a chapter below and call it inside `onMeasure`.
 
 ## 3. Temperature and humidity (SHT30, SHT31, SHT40)
 
-VCC → 3V3, GND → GND, SDA → 21, SCL → 22. For SHT30 and SHT31, use the code in chapter 4 of [Tell me when it gets hot](make-room.md). The SHT40 is asked differently, and its humidity is calculated differently.
+VCC → 3V3, GND → GND, SDA → 21, SCL → 22. For SHT30 and SHT31, use the code in chapter 4 of [Collect the temperature of a room](make-room.md). The SHT40 is asked differently, and its humidity is calculated differently.
 
 ```cpp
 #include <Wire.h>
@@ -250,7 +250,7 @@ void servo(int degrees) {                            // 0 to 180 degrees, told b
 
 - **For water, heat and locks, keep what stops them inside the device.** They should stop after a time even if "stop" never arrives.
 - The infrared signal for an air conditioner or a television differs with each model. Use an Arduino library such as IRremoteESP8266 to learn the signal of the remote and send the same.
-- "Run the pump for 30 seconds" suits a one-time Command. "The fan is running" suits the desired state. See chapter 7 of [Your first HubShip](start.md).
+- "Run the pump for 30 seconds" suits a one-time Command. "The fan is running" suits the desired state. See [Four ways to move things](control.md).
 
 ## 11. Do not trust every value you read
 

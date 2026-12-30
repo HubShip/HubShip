@@ -6,6 +6,7 @@
 html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.75 var(--body);overflow-x:clip}
 h1,h2,h3{font-family:var(--head);font-weight:900;line-height:1.25;margin:0;text-wrap:balance;word-break:auto-phrase}
+@supports not (word-break:auto-phrase){[lang=ja] :is(h1,h2,h3,legend){word-break:keep-all;overflow-wrap:anywhere}}   /* breaks only where build.mjs put <wbr> */
 h2{font-size:clamp(30px,4.4vw,50px)}
 h3{font-size:clamp(20px,2.2vw,26px)}
 p{margin:0;max-width:36em}
@@ -32,7 +33,7 @@ button{cursor:pointer}
 .top nav a:not(.logo){display:inline-flex;align-items:center;min-height:44px;padding:0 13px;text-decoration:none;font-weight:600;font-size:15px;border-radius:22px;white-space:nowrap}
 .top nav a:not(.logo):hover,.top nav a[aria-current]{background:var(--sky2)}
 @media(max-width:680px){.top nav{gap:0;min-height:58px}.top nav a:not(.logo){padding:0 9px;font-size:14px}.top nav .wide{display:none!important}.logo{font-size:20px;gap:7px}.logo svg{width:28px;height:28px}}
-@media(max-width:440px){[lang=en] .top nav a:not(.logo){padding:0 6px;font-size:13px}.logo svg{flex:none}.top nav a.repo{display:none!important}}   /* it is at the bottom, too */
+@media(max-width:440px){[lang=en] .top nav a:not(.logo){padding:0 5px;font-size:13px}[lang=en] .logo{font-size:18px;gap:6px}.logo svg{flex:none}.top nav a.repo{display:none!important}}   /* it is at the bottom, too */
 
 /* The bar at the bottom */
 .foot{background:var(--ink);color:#fff}

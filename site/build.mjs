@@ -24,7 +24,7 @@ const allFiles = readdirSync(guide).filter(f => f.endsWith('.md'));
 const langOf = f => LANGS.find(l => l !== en && f.endsWith(l.md)) ?? en;
 const nameOfFile = f => /^https:/.test(f) ? f : f.slice(0, -langOf(f).md.length);
 // the drawings at the top of each guide
-const ART = { uses: ['temp', 'door'], needs: ['board', 'temp'], try: ['pc'], 'make-room': ['temp', 'fan'], 'make-button': ['button', 'lamp'], 'make-screen': ['screen'], tour: ['logo', 'board'], install: ['pc', 'logo'], start: ['temp', 'logo'], data: ['temp', 'book'], workflow: ['clock', 'fan'], control: ['phone', 'lamp'], connection: ['antenna', 'logo'], board: ['board', 'pc'], security: ['key'], fleet: ['board', 'board'], 'updating-devices': ['files', 'board'], reliable: ['silent', 'clock'], costs: ['book'], leaving: ['files', 'pc'], operate: ['person', 'clock'], recipes: ['clock', 'phone'], pitfalls: ['silent'], trace: ['book', 'clock'], words: ['files'], sensors: ['soil', 'weight'], library: ['files', 'board'], battery: ['battery', 'clock'], relay: ['antenna', 'antenna'], app: ['pc', 'key'], test: ['board', 'pc'], limits: ['level'], phone: ['phone', 'door'], invited: ['person', 'phone'], 'client-device': ['board'], 'client-app': ['pc'], 'how-it-works': ['clock', 'files'], 'build-your-own': ['pc', 'files'], 'cloudflare-parts': ['files'] };
+const ART = { uses: ['temp', 'door'], needs: ['board', 'temp'], try: ['pc'], 'make-room': ['temp', 'book'], 'make-button': ['button', 'lamp'], 'make-screen': ['screen'], tour: ['logo', 'board'], install: ['pc', 'logo'], start: ['temp', 'logo'], data: ['temp', 'book'], workflow: ['clock', 'fan'], control: ['phone', 'lamp'], connection: ['antenna', 'logo'], board: ['board', 'pc'], security: ['key'], fleet: ['board', 'board'], 'updating-devices': ['files', 'board'], reliable: ['silent', 'clock'], costs: ['book'], leaving: ['files', 'pc'], operate: ['person', 'clock'], recipes: ['clock', 'phone'], pitfalls: ['silent'], trace: ['book', 'clock'], words: ['files'], sensors: ['soil', 'weight'], library: ['files', 'board'], battery: ['battery', 'clock'], relay: ['antenna', 'antenna'], app: ['pc', 'key'], test: ['board', 'pc'], limits: ['level'], phone: ['phone', 'door'], invited: ['person', 'phone'], 'client-device': ['board'], 'client-app': ['pc'], 'how-it-works': ['clock', 'files'], 'build-your-own': ['pc', 'files'], 'cloudflare-parts': ['files'] };
 const WAYS = ['socket', 'battery', 'wifi', 'radio', 'screen'];
 const HAND = new Set(['README', 'before']);   // the index and the first page are made by hand
 /** The page of a guide, from the root of the site. */
@@ -32,6 +32,8 @@ const pageOf = f => { const l = langOf(f), n = nameOfFile(f); return l.dir + (n 
 
 /* ---- What every page has ---- */
 const logo = src('logo.svg').replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
+/** Where a Japanese heading may break: after a mark or a particle. Chrome finds phrases by itself; Safari and Firefox use these (style.css). */
+const phrases = t => t.replace(/([、。！？」）]|(?:から|まで|より|[をがにはでのへ]|(?<!ひ)と)(?=[\u4e00-\u9fff\u30a1-\u30faA-Za-z0-9「]))(?![、。！？」）]|$)/g, '$1<wbr>');
 const icons = src('icons.svg').replace('</svg>\n', `<symbol id="logo" viewBox="0 0 64 64">${logo}</symbol></svg>`);
 const mark = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>';
 const pages = {}, paths = new Set(LANGS.flatMap(l => ['index.html', 'overview.html', 'uses.html'].map(p => l.dir + p)).concat(allFiles.map(pageOf)));
@@ -68,6 +70,7 @@ function page(l, rest, html) {
 <meta name="twitter:card" content="summary_large_image">`;
   // Styles, pictures and typefaces are shared: in the folder of a language they are one step further up.
   if (l.dir) html = html.replace(/(\s(?:href|src)=")(?!https?:|#)([^"]+\.(?:css|png|svg))"/g, (_, a, u) => `${a}${'../'.repeat(l.dir.split('/').length - 1)}${u}"`);
+  if (l === ja) html = html.replace(/<(h[123]|legend)[ >][\s\S]*?<\/\1>/g, h => h.replace(/>[^<]+/g, phrases));
   pages[path] = html.replace(/<html lang="\w+">/, `<html lang="${l.code}">`).replace('<!--head-->', head)
     .replace('<!--icons-->', () => icons).replace(/<!--nav:(\w+)-->/, (_, k) => nav(k)).replace('<!--foot-->', foot);
 }

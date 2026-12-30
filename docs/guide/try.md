@@ -77,6 +77,8 @@ A green dot appears to the left of `thermometer`. It means the device is connect
 
 **What happened:** HubShip sets the pace, not the device. You can change it for a device on a hill without going there.
 
+**If you only want to keep values and look at them, this is all.** From chapters 4 to 7, try what you want.
+
 ## 4. Set something from the screen
 
 1. On the **"Act"** tab, set **"To whom"** to **"device"** and choose `thermometer`.
@@ -183,4 +185,4 @@ To go on where you were, run `npm run demo` again. To start afresh, run `npm run
 | You pressed | Event | The same page |
 | You were told, you connected things | Workflow | [Building Workflows](workflow.md) |
 
-Next: to build it with a real device, [Tell me when it gets hot](make-room.md).
+Next: to build it with a real device, [Collect the temperature of a room](make-room.md).

@@ -62,6 +62,8 @@ The same tab shows the numbers as they stand now. You can see them here even bef
 
 In the browser that will be the screen in the shop, open the **bottom** address of `shop screen`, the one that ends with `/screen`. That is all: the numbers appear in large letters, largest first.
 
+![An example of the screen of a device: the numbers of three shops, largest first](img/shop.png)
+
 Send `{"now": {"guests": 25}}` from `shop 1`, and within seconds the order changes.
 
 - Leave it open. If the connection breaks, it reconnects by itself.
@@ -192,4 +194,4 @@ Let a rule set it back to 0 every morning. Set **"Shape"** to **"At a time of da
 | Pictures or notices | Hand out a file instead of a list. See [Four ways to move things](control.md) |
 | The small screen of a microcontroller | Use `onShow` of the library. See [Libraries](library.md), chapter 3 |
 
-Back to the [guide index](README.md).
+Next: [More devices](fleet.md), or back to the [guide index](README.md)

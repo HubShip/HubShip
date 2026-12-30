@@ -36,8 +36,9 @@ export default {
   'つないだまま': 'Connected', '電源のある端末。動かされる端末': 'Devices with power. Devices that are moved', '指示': 'Command', 'すぐ届く（1秒ほど）': 'arrives at once (about a second)',
   'ときどき': 'Now and then', '電池で眠る端末。測るだけの端末': 'Devices that sleep on a battery, or only measure', '次に来たときに届く': 'arrives at the next visit',
   // make-room
-  '温度センサーの値を ESP32 が HubShip に送る。28度を5分こえたら、スマホに知らせ、ESP32 につないだ fan を on にする。治まったら off にする': 'An ESP32 sends the temperature to HubShip. When it is above 28°C for 5 minutes, your phone is told and the fan on the ESP32 goes on. When it is over, the fan goes off',
-  '知らせる': 'tells you', 'fan を on に': 'fan on', '28度を5分こえたら、知らせて、回す': 'Above 28°C for 5 minutes: tell me, run the fan', '治まったら、fan を off に': 'When it is over, fan off',
+  '温度センサーの値を ESP32 が送り、HubShip がためる。グラフで見る。ここまでで完成。ほしければ、28度を5分こえたらスマホに知らせ、ESP32 につないだ fan を on にする': 'An ESP32 sends the temperature, HubShip keeps it, and you look at the graph. It is complete there. If you want, above 28°C for 5 minutes your phone is told and the fan on the ESP32 goes on',
+  'あとから、見る': 'look back', 'ここまでで、完成': 'It is complete here', 'ほしければ、足す': 'If you want, add', '28度を5分こえたら': 'Above 28°C for 5 minutes',
+  '知らせる': 'tells you', 'fan を on に': 'fan on', '治まったら、fan を off に': 'When it is over, fan off',
   // make-button
   'ボタンが押されると、入口の ESP32 ができごとを送り、HubShip が照明の led を反対にする。扉が10分開いたままなら、スマホに知らせる': 'When the button is pressed, the ESP32 at the entrance sends an Event and HubShip switches the led of the light. When the door stays open for 10 minutes, your phone is told',
   '「入口」': 'entrance', '「照明」': 'light', 'ボタン': 'Button', '押されたら、led を反対に': 'Pressed: switch the led', '10分、開いたままなら、知らせる': 'Open for 10 minutes: tell me',

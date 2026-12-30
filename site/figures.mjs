@@ -208,12 +208,15 @@ talk('relay', '後ろの端末 shed と gate の知らせを、中継が1通に�
   { from: 0, to: 1, t: 'shed: temp 5.2' }, { from: 0, to: 1, t: 'gate: open', sub: 'BLE、LoRa、線' }, { at: 1, t: 'まとめて、1通に' }, { from: 1, to: 2, t: 'from: {shed: {…},\ngate: {…}}' }, { from: 2, to: 1, t: 'from: {shed: {…},\ngate: {…}}' }, { at: 1, t: '名前ごとに、返す' }, { from: 1, to: 0, t: 'shed: led on' }]);
 
 /* ---- 作ってみる ---- */
-fig('make-room', 334, '温度センサーの値を ESP32 が HubShip に送る。28度を5分こえたら、スマホに知らせ、ESP32 につないだ fan を on にする。治まったら off にする', () => {
-  icon('temp', 14, 40, 76); mid(52, 142, 'センサー', { size: 16 }); arrow(94, 78, 134, 78); icon('board', 142, 40, 76); mid(180, 142, 'ESP32', { size: 17, w: 700 });
-  arrow(226, 78, 334, 78, BLUE); mid(278, 62, 'temp, hum', { size: 16 }); icon('hubship', 342, 40, 76); mid(380, 142, S, { size: 17, w: 700 });
-  arrow(426, 78, 500, 78, RED); icon('phone', 508, 40, 76); mid(546, 142, '知らせる', { size: 17 });
-  path('M380 158V212H180', RED, 4); arrow(180, 212, 180, 156, RED); mid(280, 200, 'fan を on に', { size: 17 });
-  box(20, 240, 560, 76); mid(300, 271, '28度を5分こえたら、知らせて、回す', { w: 700, size: 19 }); mid(300, 300, '治まったら、fan を off に', { size: 17 });
+fig('make-room', 452, '温度センサーの値を ESP32 が送り、HubShip がためる。グラフで見る。ここまでで完成。ほしければ、28度を5分こえたらスマホに知らせ、ESP32 につないだ fan を on にする', () => {
+  icon('temp', 14, 26, 76); mid(52, 128, 'センサー', { size: 16 }); arrow(94, 64, 126, 64); icon('board', 130, 26, 76); mid(168, 128, 'ESP32', { size: 17, w: 700 });
+  arrow(212, 64, 296, 64, BLUE); mid(252, 48, 'temp, hum', { size: 16 }); icon('hubship', 302, 26, 76); mid(340, 128, S, { size: 17, w: 700 });
+  arrow(384, 64, 416, 64, BLUE); box(422, 14, 164, 100); path('M436 100H572', LINE, 2); path('M436 84C456 98 470 92 484 60S516 24 532 40S556 74 572 78', '#e59b00', 5); mid(504, 134, 'あとから、見る', { size: 17, w: 700 });
+  box(14, 154, 572, 54, SUN); mid(300, 188, 'ここまでで、完成', { w: 700, size: 21 });
+  add(`<rect x="14" y="230" width="572" height="206" rx="14" fill="#fff" fill-opacity=".55" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 8"/>`); text(32, 262, 'ほしければ、足す', { w: 700, size: 19 });
+  text(32, 296, '28度を5分こえたら', { size: 18 });
+  arrow(48, 352, 96, 352, RED); icon('phone', 106, 314, 76); text(190, 358, '知らせる', { size: 17 }); arrow(302, 352, 350, 352, RED); icon('fan', 360, 314, 76); text(444, 358, 'fan を on に', { size: 17 });
+  text(32, 418, '治まったら、fan を off に', { size: 17 });
 });
 fig('make-button', 330, 'ボタンが押されると、入口の ESP32 ができごとを送り、HubShip が照明の led を反対にする。扉が10分開いたままなら、スマホに知らせる', () => {
   const r = (y, a, an, l, b, bn, m) => { box(14, y, 572, 146); icon(a, 24, y + 14, 58); mid(53, y + 94, an, { size: 16 }); arrow(86, y + 44, 112, y + 44); icon('board', 116, y + 14, 58); mid(145, y + 94, '「入口」', { size: 16 }); arrow(180, y + 44, 296, y + 44, BLUE); mid(236, y + 30, l, { size: 15 }); icon('hubship', 302, y + 14, 58); mid(331, y + 94, S, { size: 16 }); arrow(366, y + 44, 500, y + 44, RED); icon(b, 510, y + 14, 58); mid(539, y + 94, bn, { size: 16 }); mid(300, y + 128, m, { size: 17, w: 700 }); };

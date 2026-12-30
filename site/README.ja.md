@@ -52,7 +52,7 @@ node site/build.mjs && node site/images.mjs && node site/build.mjs
 ```sh
 node site/figures.mjs       # 図を、全部作り直す。言葉が lang/figures.mjs に全部そろった図だけ、英語でもできる
 SHOTS=docs/guide/img node --test --test-concurrency=1 test/tutorials.test.mjs   # 手順の画面（try-*.png）。手順を最後までたどりながら写す
-node tools/shots.mjs        # view、told、devices、shop
+node tools/shots.mjs        # view、view-phone、told、devices、shop
 # 日本語のものは、2つめの前に TUTORIAL=ja を、3つめの後ろに ja を付ける
 ```
 
@@ -71,4 +71,5 @@ uvx --from fonttools --with brotli pyftsubset ZenMaruGothic-Black.ttf --text-fil
 - 外の書体、ライブラリ、解析の道具を読みこまない。見た人のことを、どこにも送らない。
 - **[コンセプト](../docs/concept.ja.md)の順で書く。** 「自分の Cloudflare に置いて使う、自分専用のしくみ」を、はじめに。使い方は、集める、知らせる、自動で動かす、手元から動かす、見せる、管理する、の順。集めるだけで足りる使い方が多いので、決まりと、動かすことは「ほしければ足す」と書く。
 - はじめのページには、何ができるかを書く。やり方は、ガイドに。
+- 英語と日本語は、いっしょに直す。`node --test test/pairs.test.mjs` が、章、表の行、図、ページどうしのリンク、プログラムを比べて、片方だけのものを見つける（1秒で終わる）。文の中身までは比べない。
 - 絵の中の数は見本で、機器にはつながっていない。そう書いておく。

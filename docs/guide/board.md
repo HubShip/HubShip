@@ -184,9 +184,9 @@ A wrong key gets the same answer as any unknown path: not found. It will not tel
 | Raspberry Pi, a computer, Node.js, a browser | The JavaScript library (one file) |
 | Raspberry Pi, a computer | The Python library (one file, no other packages) |
 | Another microcontroller | With a `Client` that speaks TLS, the Arduino library should work. Only the ESP32 has been checked |
-| Anything else | If it can POST over HTTPS, it can connect |
+| Anything else | If it can POST over HTTPS, it can connect ([How connections work](connection.md), chapter 10) |
 
-The three libraries use the same names for the same things.
+The three libraries use the same names for the same things ([Libraries](library.md)).
 
 ### The smallest way to send
 
@@ -212,7 +212,7 @@ curl -X POST "https://<address>/<key of the device>" -d '{"now": {"temp": 21.5}}
 - [ ] It says the version of its program with State (`device.state("fw", "1.0")`), so you can tell later which devices are old
 - [ ] You made a Workflow for when it goes silent
 - [ ] No program with a key in it is in a public place
-- [ ] If you build many, they use a joining key and not a key for each
-- [ ] If it goes far away, you can replace its program from afar
+- [ ] If you build many, they use a joining key and not a key for each ([More devices](fleet.md))
+- [ ] If it goes far away, you can replace its program from afar ([Updating the programs of devices](updating-devices.md))
 
-Next: [Tell me when it gets hot](make-room.md)
+Next: [Keeping it safe](security.md). To build something first: [Collect the temperature of a room](make-room.md)

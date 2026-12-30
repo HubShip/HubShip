@@ -1,6 +1,6 @@
-# Tell me when it gets hot (draft)
+# Collect the temperature of a room (draft)
 
-Put a thermometer in a room and keep its values. When it gets hot, tell your phone and light an LED that stands in for a fan. When it has cooled, turn it off. **One device does it all.**
+Put a thermometer in a room, keep its values, and look back at yesterday or last month. **It is complete at chapter 5.** What follows is only if you want it: when it gets hot, tell your phone and light an LED that stands in for a fan. **One device does it all.**
 
 - **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "First, send one value".
 - Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md), and with **"Send in its place"**.
@@ -12,15 +12,16 @@ On this page
 - [2. What you need](#2-what-you-need)
 - [3. Wire it](#3-wire-it)
 - [4. Upload the program](#4-upload-the-program)
-- [5. Make the rule that tells you](#5-make-the-rule-that-tells-you)
-- [6. Make the rule that moves the fan](#6-make-the-rule-that-moves-the-fan)
-- [7. Make it hot on purpose](#7-make-it-hot-on-purpose)
-- [8. When it does not work](#8-when-it-does-not-work)
-- [9. Change it for your own use](#9-change-it-for-your-own-use)
+- [5. Look and compare: it is complete](#5-look-and-compare-it-is-complete)
+- [6. If you want: a rule that tells you](#6-if-you-want-a-rule-that-tells-you)
+- [7. If you want: a rule that moves the fan](#7-if-you-want-a-rule-that-moves-the-fan)
+- [8. Make it hot on purpose](#8-make-it-hot-on-purpose)
+- [9. When it does not work](#9-when-it-does-not-work)
+- [10. Change it for your own use](#10-change-it-for-your-own-use)
 
 ## 1. What you will have
 
-![The ESP32 sends the value of a temperature sensor to HubShip. Above 28°C for 5 minutes, HubShip tells your phone and sets the fan on the ESP32 to on. When it has cooled, it sets it to off](img/fig-make-room.svg)
+![An ESP32 sends the temperature, HubShip keeps it, and you look at the graph. It is complete there. If you want, above 28°C for 5 minutes your phone is told and the fan on the ESP32 goes on](img/fig-make-room.svg)
 
 ## 2. What you need
 
@@ -111,12 +112,28 @@ void loop() {
 }
 ```
 
-**What you see now:** `temp` and `hum` appear on the **"Values"** tab. On the page of the device, its State shows `sensor` as `ok`. If it says `no answer`, go to chapter 8.
+**What you see now:** `temp` and `hum` appear on the **"Values"** tab. On the page of the device, its State shows `sensor` as `ok`. If it says `no answer`, go to chapter 9.
 
 > **Do not send 0 when it cannot be read**
 > If you send 0, a value stays that says it cooled down to 0°C, and rules act on it. When it cannot be read, send no value and say so with State.
 
-## 5. Make the rule that tells you
+## 5. Look and compare: it is complete
+
+1. Open the screen that only shows values. Take the address you have open, remove `#` and everything after it, and add `view/`. It is the same on a phone.
+2. The graph of **"Today"** appears. While it stays open, new values are added as they arrive.
+3. After a day, press **"Yesterday"**. You see how cold the night got, and at what hour it was hottest.
+4. When there is more, press **"7 days"**, **"30 days"** or **"1 year"**. For a single day, use **"A day"**.
+
+   ![The screen for values, opened on a phone, with a graph of yesterday's temperature in two places](img/view-phone.png)
+5. To measure one more place, add another device and upload the same sketch with its new address. Select both on this screen, and the two lines appear in one graph.
+6. To use the values in a spreadsheet, press the device on the **"Values"** tab, then **"As a table (CSV)"**.
+
+**It is complete.** For many uses, keeping values and looking back at them is enough. The values go on being kept, even if you never make a rule.
+
+> **Rules work better once you have some values**
+> How hot is "hot" differs from room to room. Collect for a week or so before you choose the line, and it will not tell you too often.
+
+## 6. If you want: a rule that tells you
 
 1. Sign in on the phone that should receive notices, open the **"What happened"** tab and press **"Tell me on this device"**. Then press **"Send a test notice"** and see that it arrives. On an iPhone, add the page to the Home Screen first.
 2. On the **"Workflows"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"Tell me when a value goes beyond a line"**.
@@ -133,7 +150,7 @@ void loop() {
 3. Press **"When would it have started?"** to see how often it would have told you with the values so far. If that is too often, raise the line or the minutes.
 4. Press **"Make it"**.
 
-## 6. Make the rule that moves the fan
+## 7. If you want: a rule that moves the fan
 
 In the same place, set **"Shape"** to **"While a value is beyond a line, let something run"**.
 
@@ -150,18 +167,18 @@ In the same place, set **"Shape"** to **"While a value is beyond a line, let som
 > **Before you connect a real fan**
 > Do not switch mains power with your own wiring. It can shock you or start a fire. Keep the LED at first, or switch a fan that runs on USB with a relay for low voltage.
 
-## 7. Make it hot on purpose
+## 8. Make it hot on purpose
 
 You can follow it without waiting for a hot day.
 
 1. On the page of the device, under **"Send in its place"**, send `{"now": {"temp": 31}}`.
-2. The LED lights up at once, because the rule of chapter 6 waits 0 minutes.
+2. The LED lights up at once, because the rule of chapter 7 waits 0 minutes.
 3. When the next real value arrives and is below 28°C, the LED goes off after about 5 minutes.
-4. The notice of chapter 5 comes only after 5 minutes. To see one at once, make a rule with **"For how many minutes"** set to `0`, and remove it later.
+4. The notice of chapter 6 comes only after 5 minutes. To see one at once, make a rule with **"For how many minutes"** set to `0`, and remove it later.
 
 What happened is kept under **"Runs"** when you open each rule on the **"Workflows"** tab.
 
-## 8. When it does not work
+## 9. When it does not work
 
 | What you see | Where to look |
 |---|---|
@@ -171,7 +188,7 @@ What happened is kept under **"Runs"** when you open each rule on the **"Workflo
 | No notice comes | If **"Runs"** is empty, it did not start: it has not lasted 5 minutes, or the name of the value differs. If it did start, notices are not allowed |
 | The LED does not light | On your board the LED has another number, such as 5. Is **"To what"** `on`? `ON` is something else |
 
-## 9. Change it for your own use
+## 10. Change it for your own use
 
 | Use | What to change |
 |---|---|

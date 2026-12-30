@@ -32,7 +32,7 @@ The spot decides the type. "Type" in the tables below means this.
 | Type | What is inside | Suits | Good to know |
 |---|---|---|---|
 | **A Power and Wi-Fi** | An ESP32 and power from USB or the like | Home, shop, factory. Almost everything that moves something | It stays connected, so it acts at once |
-| **B Battery and Wi-Fi** | An ESP32 and a battery. It sleeps, wakes now and then, and sends | No socket, but Wi-Fi reaches it | By calculation, a 2,000 mAh battery lasts about 52 days sending every 10 minutes, about 200 days sending every hour. It moves things only when it next wakes |
+| **B Battery and Wi-Fi** | An ESP32 and a battery. It sleeps, wakes now and then, and sends | No socket, but Wi-Fi reaches it | By [calculation](battery.md), a 2,000 mAh battery lasts about 52 days sending every 10 minutes, about 200 days sending every hour. It moves things only when it next wakes |
 | **C Battery and a long-range radio** | A small microcontroller with LoRa or the like, and **one relay where there is Wi-Fi** | The far end of a field, a hill, the corner of a warehouse | Up to 50 devices behind one relay. Choose a radio that is certified for your country |
 | **D Screen** | A tablet or computer with a browser | Where numbers or notices are shown | It needs no part that measures |
 | **E A computer you already have** | A small program on a computer or Raspberry Pi | Servers, 3D printers | Sometimes there is nothing to add |

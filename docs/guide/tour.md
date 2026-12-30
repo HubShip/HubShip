@@ -14,7 +14,7 @@ How to install HubShip, use it, and stop. It describes HubShip as it will be whe
 - A browser, on a computer or a phone.
 - The devices you want to connect. Without any, you can start by trying things from the screen.
 
-No other sign-up is needed, and it costs nothing. If your use grows, you can choose Cloudflare's paid plan.
+No other sign-up is needed, and it costs nothing (chapter 4 of [What it should be](../vision.md)). If your use grows, you can choose Cloudflare's paid plan.
 
 ## 1. Install it
 
@@ -55,6 +55,8 @@ Open the **screen for looking at values**. It is separate from the control scree
 - What is shown is decided on the control screen. 【Undecided: how】
 - Opening this screen uses hardly any of the free allowance.
 - Values go into a "Dataset", not into the device. When a thermometer breaks and is replaced, the graph of Greenhouse 1 goes on. 【Undecided: what a Dataset is called】
+
+**If you only want to keep values and look at them, it is complete here.** From chapters 5 to 8, add only what you want. Looking after it and its records is from chapter 9.
 
 ## 5. Be told
 

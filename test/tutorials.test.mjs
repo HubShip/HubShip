@@ -124,8 +124,13 @@ step('try 7 and 8: gone silent, back again, and everything taken out', async () 
   await tab(t('全体')); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: t('全部を書き出す') }).click()]); assert.ok(file.suggestedFilename());
 });
 
-step('make-room: over the line, told in its own words, and the fan goes on', async () => {
+step('make-room: its values on a phone, over the line, told in its own words, and the fan goes on', async () => {
   const room = standIn(await added(w('部屋', 'room'), w('部屋2', 'room2'))); // the tag 部屋 is that of the tutorial before
+  // Chapter 5: complete without any rule. The screen for values on a phone: today, both lines, and the table.
+  await instead(w('部屋', 'room'), '{"now": {"temp": 24}}'); const small = await page.context().newPage(); await small.setViewportSize({ width: 390, height: 780 }); await small.goto(`${base}view/`);
+  await small.getByText(VIEW[lang].today, { exact: true }).click(); for (const name of [w('温度計', 'thermometer'), w('部屋', 'room')]) { const chip = small.getByRole('button', { name: `${name} · temp`, exact: true }); await chip.waitFor(); if (await chip.getAttribute('aria-pressed') !== 'true') await chip.click(); }
+  await small.locator('svg.graph').first().waitFor(); assert.equal(await small.locator('svg.graph').count(), 1, 'both devices in one graph'); assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); await small.close();
+  await tab(t('値', 'tabValues')); await page.getByRole('link', { name: w('部屋', 'room'), exact: true }).click(); const [table] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: t('表で書き出す（CSV）') }).first().click()]); assert.match(readFileSync(await table.path(), 'utf8'), /24/);
   let form = await shape(t('値が境めを越えたら、知らせる')); await group(form, t('どの端末'), w('部屋2', 'room2')); await fill(form, t('値の名前'), 'temp'); await choose(form, t('境めを'), { label: t('上に越えたら') }); await fill(form, t('境め'), '28'); await fill(form, t('何分続いたら'), '0'); await fill(form, t('知らせの文'), w('部屋が暑い: {{value}} 度', 'The room is hot: {{value}}°C'));
   await press(form, t('いつ始まっていたか、試す')); await make(form);
   form = await shape(t('値が境めを越えているあいだ、動かす')); await group(form, t('どの端末'), w('部屋2', 'room2')); await fill(form, t('値の名前'), 'temp'); await fill(form, t('境め'), '28'); await group(form, t('変える相手'), w('部屋2', 'room2')); await fill(form, t('何を', 'bKey'), 'fan'); await fill(form, t('どうする'), 'on'); await fill(form, t('終わったら'), 'off'); await make(form);
