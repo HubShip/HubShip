@@ -105,6 +105,7 @@ const signedOk = (s) => (s === undefined || (plain(s) && /^[\w-]{1,40}$/.test(s.
 function whenOk(w) {
   if (!plain(w)) return 'when: what starts it';
   const unknown = odd(w, WHEN_PARTS, 'when'); if (unknown) return unknown;
+  if (w.person !== undefined && (w.person !== true || w.event === undefined || w.hook !== undefined)) return 'when: person is true, and only with the event of a device'; // a trial: somebody pressed it, so what a person set a moment ago does not hold it back
   if (w.hook !== undefined) {
     if (w.hook === true) return w.place !== undefined || w.event !== undefined ? 'when: only a phone names a place' : takeOk(w.take) ? signedOk(w.signed) : 'when: take names up to 10 parts, like {"who": "sender.login"}';
     return w.take === undefined && w.signed === undefined && ['automation', 'owntracks'].includes(w.hook) && (w.place === undefined || /^[\p{L}\p{N} _.-]{1,40}$/u.test(w.place)) && [undefined, 'arrived', 'left'].includes(w.event) ? null : 'when: hook is true, "automation" or "owntracks", with a place, and arrived or left';
@@ -131,7 +132,7 @@ function conditionOk(c, what) {
   return KEY.test(c.state ?? '') && testOk(c) ? null : `${what}: which part of the State, and exactly one of is, not, above, below`;
 }
 // A part whose name is not known would be kept and never do anything; so it is said when it is written.
-const WHEN_PARTS = ['of', 'in', 'point', 'above', 'below', 'back', 'for', 'calm', 'over', 'how', 'state', 'is', 'not', 'silent', 'event', 'every', 'at', 'days', 'dates', 'before', 'after', 'hand', 'hook', 'take', 'signed', 'place'];
+const WHEN_PARTS = ['of', 'in', 'point', 'above', 'below', 'back', 'for', 'calm', 'over', 'how', 'state', 'is', 'not', 'silent', 'event', 'every', 'at', 'days', 'dates', 'before', 'after', 'hand', 'hook', 'take', 'signed', 'place', 'person'];
 const IF_PARTS = ['of', 'in', 'point', 'state', 'online', 'between', 'data', 'answer', 'is', 'not', 'above', 'below', 'silent', 'event'];
 const STEP_PARTS = { notify: ['text', 'to', 'later'], desired: ['to', 'set', 'keep'], command: ['to', 'name', 'args', 'ttl'], wait: ['limit', 'until', 'onEvent', 'onLimit'], check: IF_PARTS, branch: ['if', 'then', 'else'], read: ['of', 'in', 'point', 'over', 'how', 'as'], keep: ['as', 'values', 'state'], calc: ['as', 'is'], ask: ['text', 'limit', 'as', 'needs', 'to'], call: ['url', 'method', 'headers', 'body', 'keep'] };
 const odd = (o, known, where) => { const k = plain(o) ? Object.keys(o).find((x) => !known.includes(x)) : undefined; return k === undefined ? null : `${where}: no such part: ${String(k).slice(0, 40)}`; };

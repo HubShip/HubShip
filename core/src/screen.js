@@ -1,6 +1,7 @@
 // The screen: one page, one script, one style sheet. They are part of the product's one file, so that a release is one
 // file too. The script itself is an ordinary function (screen/app.js), handed to the browser as text.
 import { app } from './screen/app.js';
+import { board } from './screen/board.js';
 import { graph } from './screen/graph.js';
 import { EVENTS, HUB, SAYS } from './screen/says.js';
 import { view } from './screen/view.js';
@@ -29,6 +30,9 @@ export const APP_JS = `'use strict';\nconst __name = (f) => f;\n(${app})(${[WORD
 
 // The page for looking at values: a page of its own, next to the owner's screen. It uses the same style sheet.
 export const VIEW_JS = `'use strict';\nconst __name = (f) => f;\n(${view})(${JSON.stringify(VIEW)}, ${graph});\n`;
+
+// A device's own page, that shows what a Board puts on it (a trial).
+export const BOARD_JS = `'use strict';\nconst __name = (f) => f;\n(${board})();\n`;
 
 // Runs in the background of the browser, and only shows what arrives.
 export const SW_JS = `'use strict';
@@ -108,7 +112,9 @@ section.once { border-color: var(--good); } section.once pre { flex: 1 1 16rem; 
 .person { border-top: 1px solid var(--line); padding: .5rem 0; }
 .door { padding-top: 3rem; max-width: 32rem; }
 .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--soft); margin-right: .4rem; }
-.dot.talking { background: var(--good); } .dot.silent { background: var(--bad); }
+.dot.talking { background: var(--good); } .dot.silent { background: transparent; border: 2px solid var(--bad); border-radius: 0; transform: rotate(45deg); }
+body.board { min-height: 100vh; padding: 3vw; } body.board main { max-width: none; padding: 0; } body.board h1 { font-size: 5vw; margin: 0 0 2vw; } body.board section { padding: 2vw 3vw; margin-bottom: 2vw; }
+body.board table { font-size: 5vw; } body.board td { padding: 1vw 0; } body.board td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } body.board #app > p { color: var(--soft); font-size: max(1.6vw, .85rem); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
 .cards a, .cards > div { border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; text-decoration: none; color: inherit; display: block; }
 .cards b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
@@ -129,6 +135,24 @@ details + details { margin-top: .5rem; }
 // browser may keep it: opening the page again then asks for the page alone.
 const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 export const MARKS = { view: mark(VIEW_JS), css: mark(APP_CSS) };
+
+export const BOARD_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>\u00b7</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="screen.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="screen.js"></script>
+</body>
+</html>
+`;
 
 export const VIEW_PAGE = `<!doctype html>
 <html lang="en">

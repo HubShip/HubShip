@@ -63,3 +63,4 @@
 | [33](check-33-core-back-on-account.ja.md) | 仮の本体で、場所を前の時点へ戻した |
 | [34](check-34-calling-oneself.ja.md) | Worker が、自分のアドレスを呼べるか |
 | [35](check-35-headed-on-account.ja.md) | 道に頭を付けた本体、EU の中だけの場所、300台、前の時点へ戻す時間、送りつけを、アカウントで見た |
+| [36](check-36-tutorial-sketches.ja.md) | 「作ってみる」のスケッチ3つを、本物の ESP32 で動かした（部品は、つながずに） |

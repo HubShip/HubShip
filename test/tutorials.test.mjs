@@ -60,7 +60,7 @@ const notice = async (text, seconds = 60) => { await tab('見わたす'); await 
 function standIn(address) {
   const child = spawn(process.execPath, [join(root, 'tools/device.mjs'), address], { stdio: ['pipe', 'pipe', 'pipe'] }); let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
   const stop = () => new Promise((r) => { if (child.exitCode !== null || child.signalCode) return r(); child.on('exit', r); child.kill('SIGINT'); }); stops.push(stop);
-  return { type: (line) => child.stdin.write(`${line}\n`), says: async (text, seconds = 30) => assert.ok(await until(() => out.includes(text), seconds), `it never said ${text}: ${out.slice(-400)}`), stop };
+  return { type: (line) => child.stdin.write(`${line}\n`), says: async (text, seconds = 30, times = 1) => assert.ok(await until(() => out.split(text).length > times, seconds), `it never said ${text}: ${out.slice(-400)}`), stop };
 }
 
 test('every name of the screen that the tutorials put in 「」 is one the screen has', () => {
@@ -117,11 +117,13 @@ step('make-room: over the line, told in its own words, and the fan goes on', asy
 });
 
 step('make-button: the light turns over at every press, and a door left open is told', async () => {
-  const light = await added('玄関の明かり', '玄関'), lamp = standIn(light); await device('玄関の明かり'); const id = page.url().split('/').pop(); assert.match(id, /^d/, 'the id is the end of the address');
+  const light = await added('玄関の明かり', '玄関'), lamp = standIn(light);
   const entry = standIn(await added('入口', '入口'));
-  await tab('Workflow'); const json = await fold('設定を書く（JSON）'); await json.locator('textarea').fill(put(blocks('make-button.ja.md', 'json')[0], [['<照明の ID>', id]])); await press(json, '保存'); await page.getByRole('heading', { name: '経過' }).waitFor();
+  // Set by hand just before, on the screen: the button works all the same.
+  await tab('動かす'); await choose(page, '相手', 'device'); await choose(page, '端末', { label: '玄関の明かり' }); const want = box('こうなっていてほしい'); await fill(want, '何を', 'led'); await fill(want, '値', 'off'); await press(want, '決める'); await lamp.says('"led":"off"');
+  const turn = await shape('ボタンを押すたびに、切り替える'); await group(turn, 'どの端末', '入口'); await choose(turn, '切り替える端末', { label: '玄関の明かり' }); await fill(turn, '何を', 'led'); await make(turn);
   entry.type('p'); await lamp.says('"led":"on"'); await page.waitForTimeout(1500);
-  entry.type('p'); await lamp.says('"led":"off"');
+  entry.type('p'); await lamp.says('"led":"off"', 30, 2);
   const form = await shape('そのままの時間が長すぎたら、知らせる'); await group(form, 'どの端末', '入口'); await fill(form, '状態の項目', 'door'); await fill(form, 'どうなったら', 'open'); await fill(form, '何分続いたら', '1'); await fill(form, '知らせの文', '{{device}} の扉が、開いたまま'); await make(form);
   entry.type('o'); await notice('入口 の扉が、開いたまま', 150); entry.type('o'); await notice('入口 は、治まりました', 90);
 });
@@ -131,6 +133,14 @@ step('make-screen: the page as written shows the numbers, the largest first, and
   await instead('1号店', '{"now": {"guests": 12}}'); await instead('2号店', '{"now": {"guests": 20}}');
   await tab('見せる'); const form = box('値を、端末の画面に出す');
   await fill(form, '名前', '来場'); await fill(form, '値の名前', 'guests'); await choose(form, '並べ方', { label: '大きい順' }); await group(form, 'どの端末', '受付'); await group(form, '出す相手', '画面'); await press(form, '出す');
+  // The page that comes with it: the last address, opened in any browser, without signing in.
+  const wall = await (await browser.newContext({ locale: 'ja-JP' })).newPage(); wall.on('pageerror', (e) => errors.push(e.message)); wall.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const large = async (want) => { const now = () => wall.locator('table tr').evaluateAll((l) => l.map((r) => [...r.cells].map((c) => c.textContent).join(' '))); assert.ok(await until(async () => JSON.stringify(await now()) === JSON.stringify(want), 30), JSON.stringify(await now())); };
+  const door = address.replace('ws', 'http'), last = door.at(-1) === 'A' ? 'B' : 'A';
+  for (const path of ['screen', 'screen.js', 'screen.css']) assert.deepEqual([(await fetch(`${door}/${path}`)).status, (await fetch(`${door.slice(0, -2)}${last}${last}/${path}`)).status], [200, 404], `${path}: only behind a key that was made here`);
+  await wall.goto(`${address.replace('ws', 'http')}/screen`); await wall.getByRole('heading', { name: '来場' }).waitFor(); await large(['2号店 20', '1号店 12']);
+  await instead('1号店', '{"now": {"guests": 21}}'); await large(['1号店 21', '2号店 20']); if (process.env.SHOT) await wall.screenshot({ path: process.env.SHOT }); await wall.close();
+  await instead('1号店', '{"now": {"guests": 12}}');
   copyFileSync(join(root, 'clients/js/device.js'), join(dir, 'device.js'));
   writeFileSync(join(dir, 'screen.html'), put(blocks('make-screen.ja.md', 'html')[0], [['wss://<自分のアドレス>/<店の画面の鍵>', address]]));
   const host = createServer((q, r) => { try { const body = readFileSync(join(dir, q.url.slice(1))); r.setHeader('Content-Type', q.url.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(body); } catch { r.writeHead(404).end(); } });

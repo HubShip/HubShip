@@ -134,17 +134,17 @@ export class Place extends DurableObject {
   send(id, message) { const l = this.links.get(id); if (!l) return false; try { l.ws.send(JSON.stringify(message)); return true; } catch { return false; } }
   /** "every" is part of what a device should be like, but it is the library that follows it: so it stands by itself. */
   wanted(d) { const { every = 60, ...desired } = this.said.desired(d); return { every, desired }; }
-  desire({ to, set, keep }, by, depth = 0, last = false) { // last: the last round of what is given out little by little
+  desire({ to, set, keep, person }, by, depth = 0, last = false) { // last: the last round of what is given out little by little
     if (!last) this.rollouts.overruled(to, Object.keys(set));
-    const all = this.members(to), { left, guarded, changes } = this.said.set({ to, set, keep }, by, this.now(), depth);
+    const all = this.members(to), { left, guarded, changes } = this.said.set({ to, set, keep, person }, by, this.now(), depth);
     if (byPerson(by)) this.event(null, 'desired', { to, set }, { by });
     return { of: all.length, now: all.filter((d) => this.send(d.id, this.wanted(d))).length, left, guarded: [...new Set(guarded)], changes: changes.slice(0, 50) };
   }
   /** One instruction, for now. It always has an end: delivered late is worse than not delivered. Whom it is for is
    *  settled at this moment: who joins later does not get it. */
-  command({ to, name, args = null, ttl = 60 }, by, depth = 0) {
+  command({ to, name, args = null, ttl = 60, person = false }, by, depth = 0) {
     const now = this.now(), left = [], guarded = [];
-    const all = this.members(to).filter((d) => { if (this.guards.forbids(d, name, by)) { guarded.push(d.name); return false; } const hand = !byPerson(by) && this.byHand(d, now); if (hand) left.push(d.name); return !hand; });
+    const all = this.members(to).filter((d) => { if (this.guards.forbids(d, name, by)) { guarded.push(d.name); return false; } const hand = !byPerson(by) && !person && this.byHand(d, now); if (hand) left.push(d.name); return !hand; });
     const id = (this.run('SELECT max(id) AS n FROM command')[0].n ?? 0) + 1, expires = now + ttl;
     this.run('INSERT INTO command (id, scope, name, args, created, expires, for_, by, depth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', id, JSON.stringify(to), name, JSON.stringify(args), now, expires, JSON.stringify(all.map((d) => d.id)), by, depth);
     return { id, of: all.length, now: all.filter((d) => this.send(d.id, { commands: [{ id, name, args, expires }] })).length, left, guarded };

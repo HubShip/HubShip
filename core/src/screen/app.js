@@ -184,6 +184,8 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     rStayed: { blanks: ['bWho', 'bState', 'bIs', 'bFor', 'bText', 'bPhones', 'bLater'], text: t.tStayed, minutes: 10, make: (v) => ({ when: { of: v.bWho, state: v.bState, is: v.bIs, for: v.bFor + 'm' }, steps: [telling(v)], after: [{ notify: { text: t.tStayedAfter } }] }) },
     rWhile: { blanks: ['bWho', 'bPoint', 'bDir', 'bLine', 'bFor', 'bTo', 'bKey', 'bVal', 'bAfter'], make: (v) => ({ when: { of: v.bWho, point: v.bPoint, [v.bDir]: v.bLine, ...lasting(v) }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }], after: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bAfter } } }] }) },
     rPress: { blanks: ['bWho', 'bEvent', 'bTo', 'bKey', 'bVal'], make: (v) => ({ when: { of: v.bWho, event: v.bEvent }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }] }) },
+    // One device, so that it is known how it is now. Somebody pressed the button: it need not give way to a person.
+    rToggle: { blanks: ['bWho', 'bEvent', 'bOne', 'bKey', 'bVal', 'bAfter'], fill: { bEvent: 'press', bVal: 'on', bAfter: 'off' }, make: (v) => { const so = (x) => [{ desired: { to: v.bOne, set: { [v.bKey]: x } } }]; return { when: { of: v.bWho, event: v.bEvent, person: true }, steps: [{ branch: { if: { of: v.bOne, state: v.bKey, is: v.bVal }, then: so(v.bAfter), else: so(v.bVal) } }] }; } },
     rDaily: { blanks: ['bClock', 'bTo', 'bKey', 'bVal'], make: (v) => ({ when: { at: v.bClock }, steps: [{ desired: { to: v.bTo, set: { [v.bKey]: v.bVal } } }] }) },
     rRemote: { blanks: ['bClock', 'bTo', 'bCmd', 'bArg'], make: (v) => ({ when: { at: v.bClock }, steps: [{ command: { to: v.bTo, name: v.bCmd, ...(v.bArg === '' ? {} : { args: v.bArg }) } }] }) },
     rHook: { blanks: ['bText'], text: '{{data.text}}', make: (v) => ({ when: { hook: true }, steps: [{ notify: { text: v.bText } }] }) },
@@ -201,8 +203,9 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       if (b === 'bWho' || b === 'bTo') { const w = whom(t[b], b === 'bTo' ? '' : 'all'); return add(b, w.box, w.value); }
       if (b === 'bDir' || b === 'bMove') { const s = select((b === 'bDir' ? [['above', t.above], ['below', t.below]] : [['arrived', t.arrived], ['left', t.leftIt]])); return add(b, field(t[b], s), () => s.value); }
       if (b === 'bHow') { const s = select([['sum', t.howSum], ['mean', t.howMean], ['max', t.howMax], ['min', t.howMin], ['rise', t.howRise], ['last', t.howLast]]); return add(b, field(t[b], s), () => s.value); }
+      if (b === 'bOne') { const s = select([['', '\u2014'], ...model.devices.map((d) => [d.id, d.name])]); return add(b, field(t[b], s), () => { if (!s.value) throw new Error(t.blank + t[b]); return s.value; }); }
       if (b === 'bPhones') { const s = select([['', t.phonesAll], ['owner', t.phonesOwner], ...(model.people ?? []).map((x) => [x.id, x.name])]); return add(b, field(t[b], s), () => s.value); }
-      const kindOf = { bLine: 'number', bFor: 'number', bLimit: 'number', bClock: 'time', bLater: 'time' }[b] ?? 'text', i = input({ type: kindOf, value: b === 'bText' ? r.text : b === 'bFor' ? r.minutes ?? 0 : b === 'bLimit' ? 30 : b === 'bSum' ? 'n' : '' });
+      const kindOf = { bLine: 'number', bFor: 'number', bLimit: 'number', bClock: 'time', bLater: 'time' }[b] ?? 'text', i = input({ type: kindOf, value: b === 'bText' ? r.text : b === 'bFor' ? r.minutes ?? 0 : b === 'bLimit' ? 30 : b === 'bSum' ? 'n' : r.fill?.[b] ?? '' });
       i.dataset.was = i.value;
       if (kindOf === 'number') { i.step = b === 'bLine' ? 'any' : '1'; if (b === 'bFor') i.min = 0; if (b === 'bLimit') i.min = 1; }
       const list = { bPoint: 'names', bState: 'keys', bKey: 'keys' }[b]; if (list) i.setAttribute('list', list);
@@ -220,13 +223,13 @@ export function app(T, SAYS, EVENTS, GRAPH) {
 
   // ---- the tabs ----
   const stateOf = (d) => (d.waiting ? ['', t.waiting] : !d.seen ? ['', t.unheard] : d.online ? ['talking', t.talking] : ['silent', t.silent]);
-  const dot = (d) => el('span', { className: 'dot ' + stateOf(d)[0], title: stateOf(d)[1] });
+  const dot = (d) => el('span', { className: 'dot ' + stateOf(d)[0], title: stateOf(d)[1], role: 'img', ariaLabel: stateOf(d)[1] });
   const inShort = (o) => Object.entries(o ?? {}).slice(0, 4).map(([k, v]) => k + ': ' + show(v)).join(' \u00b7 ');
   function addDevice() {
     const name = input({ maxLength: 60 }), tags = input(), via = select([['', t.viaNone], ...model.devices.filter((d) => !d.via).map((d) => [d.id, d.name])]);
     return [row(field(t.name, name), field(t.tags, tags), model.devices.length > 0 && field(t.via, via)), row(button(t.addDevice, async () => {
       const made = await inPlace('devices', { name: need(name, t.name), tags: tagsOf(tags.value), ...(via.value ? { via: via.value } : {}) });
-      if (made.key) once(t.keyOnce, [front.replace(/^http/, 'ws') + '/' + made.key, front + '/' + made.key], t.keyTwo);
+      if (made.key) once(t.keyOnce, [front.replace(/^http/, 'ws') + '/' + made.key, front + '/' + made.key, front + '/' + made.key + '/screen'], t.keyTwo);
     }, { className: 'main' }))];
   }
   const OPPOSITE = new Map([['on', 'off'], ['off', 'on'], [true, false], [false, true], ['open', 'closed'], ['closed', 'open']]);
@@ -452,7 +455,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
         graphs.length > 0 && section(t.graph, graphs.map((g) => part(() => [el('h3', null, link(g.name, at.ns, 'values', g.set, g.name)), graph(g, ...Object.values(spanOf(1)).reverse())]))),
         section(t.events, table(d.events.map((e) => [cell('soft', time(e.at)), happened(e), cell('long', e.data === undefined ? '' : show(e.data))]))),
         can('edit') && section(null, fold(t.settings, row(field(t.name, name), field(t.tags, tags)), row(field(t.silence, silence), field(t.via, via), field(t.dataset, into)), row(button(t.save, () => inPlace('devices/' + id, { name: need(name, t.name), tags: tagsOf(tags.value), ...(silence.value ? { silence: Number(silence.value) } : {}), via: via.value || null, dataset: into.value }))),
-          note(t.newKeyNote), row(button(t.newKey, async () => { const k = await inPlace(`devices/${id}/key`, {}); once(t.keyOnce, [front.replace(/^http/, 'ws') + '/' + k.key, front + '/' + k.key], t.keyTwo); }), danger(t.remove, t.sureOne, async () => { await inPlace(`devices/${id}/remove`, {}); go(at.ns, 'devices'); }))),
+          note(t.newKeyNote), row(button(t.newKey, async () => { const k = await inPlace(`devices/${id}/key`, {}); once(t.keyOnce, [front.replace(/^http/, 'ws') + '/' + k.key, front + '/' + k.key, front + '/' + k.key + '/screen'], t.keyTwo); }), danger(t.remove, t.sureOne, async () => { await inPlace(`devices/${id}/remove`, {}); go(at.ns, 'devices'); }))),
           !d.via && me.namespaces.filter((n) => n.id !== at.ns && ['owner', 'edit'].includes(n.can)).length > 0 && fold(t.moveIt, note(t.moveNote), row(field(t.moveTo, moveTo), danger(t.move, t.sureMove, async () => { const m = await inPlace(`devices/${id}/move`, { to: moveTo.value }); go(m.ns, 'devices', m.id); }))),
           fold(t.tryIt, note(t.tryNote), stand, row(button(t.send, () => inPlace(`devices/${id}/try`, JSON.parse(stand.value)))))),
         lists(),

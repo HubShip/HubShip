@@ -9,7 +9,7 @@ import { CODE, DOOR, install, sleep, stopAll } from '../test/local.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../docs/guide/img'), PORT = 8941, base = `http://localhost:${PORT}/${DOOR}/`;
 mkdirSync(out, { recursive: true });
-let browser; const lines = [];
+let browser, back; const lines = [];
 try {
   await install(PORT);
   browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -27,7 +27,7 @@ try {
       const ago = Array.from({ length: 30 }, (_, i) => Math.round((end + 5) * 3600 - i * 600)).filter((a) => a > 60);
       await post(key, { rows: { ago, temp: ago.map((a, i) => Math.round((low + high * warm(hour(a)) + Math.sin(i * 1.7) * 0.25) * 10) / 10) } });
     }
-    if (name === '裏口の扉') { await post(key, { state }); continue; }
+    if (name === '裏口の扉') { back = key; await post(key, { state }); continue; }
     const d = new Device(`ws://localhost:${PORT}/${key}`); d.state(state); d.start(); lines.push(d);
   }
   await sleep(4000);
@@ -35,5 +35,18 @@ try {
   await page.locator('section').filter({ has: page.getByRole('heading', { name: '端末', exact: true }) }).first().screenshot({ path: join(out, 'devices.png') });
   await page.goto(`${base}view/`); await page.locator('svg.graph').first().waitFor(); await page.getByRole('button', { name: '昨日', exact: true }).click(); await sleep(2000);
   await page.screenshot({ path: join(out, 'view.png'), fullPage: true });
+  await page.goto(base); await page.getByRole('navigation').waitFor();
+  // The screen in a shop: a browser that is a device (<key>/screen).
+  const shop = await api(`${ns}/devices`, { name: '店の画面', tags: ['店の画面'] });
+  for (const [name, guests] of [['駅前店', 128], ['本店', 96], ['港店', 74]]) { const { key } = await api(`${ns}/devices`, { name, tags: ['店'] }); await post(key, { now: { guests } }); }
+  await api(`${ns}/boards`, { name: 'きょうの来店', point: 'guests', of: ['店'], to: ['店の画面'], order: 'high' });
+  const wall = await (await browser.newContext({ locale: 'ja-JP', timezoneId: 'Asia/Tokyo', viewport: { width: 1000, height: 560 } })).newPage();
+  await wall.goto(`http://localhost:${PORT}/${shop.key}/screen`); await wall.getByText('駅前店').waitFor(); await sleep(1500); await wall.screenshot({ path: join(out, 'shop.png') });
+  // What is told: two Workflows, one that began and one that is over.
+  const hot = await api(`${ns}/devices`, { name: '育苗ハウス', tags: ['育苗'] });
+  await api(`${ns}/flows`, { name: '暑い', when: { of: hot.id, point: 'temp', above: 32, calm: '1s' }, steps: [{ notify: { text: '{{device}}が暑い: {{value}} 度' } }], after: [{ notify: { text: '{{dataset}}は、治まりました' } }] });
+  await api(`${ns}/flows`, { name: '開けっぱなし', when: { of: ['出荷場'], state: 'door', is: 'open' }, steps: [{ notify: { text: '{{device}}が、開いたまま' } }] });
+  await post(hot.key, { now: { temp: 33.5 } }); await sleep(1500); await post(hot.key, { now: { temp: 27 } }); await sleep(4000); await post(back, { state: { door: 'open' } }); await sleep(2000);
+  await page.getByRole('navigation').getByRole('link', { name: '見わたす', exact: true }).click(); const told = page.locator('section').filter({ has: page.getByRole('heading', { name: '知らせ', exact: true }) }).first(); await told.getByText('開いたまま').waitFor(); await told.screenshot({ path: join(out, 'told.png') });
 } finally { for (const d of lines) d.stop?.(); await browser?.close(); stopAll(); }
 process.exit(process.exitCode ?? 0);

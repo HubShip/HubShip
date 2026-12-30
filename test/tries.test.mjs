@@ -400,6 +400,19 @@ describe('what was missing, tried small', { concurrency: 4 }, () => {
     for (let i = 0; i < 144; i++) { await post(pump.key, { now: { on: i >= 30 && i < 66 ? 1 : 0 } }); await inside(p.ns, 'skip', 600); }
     await p.put(`flows/${f}/start`); assert.ok(await until(async () => (await p.told()).length === 1)); assert.deepEqual(await p.told(), ['ran 6 h'], 'six hours of 24, by a value every ten minutes');
   });
+  // ---- a button is a person's act (a trial: "person" on the event that starts it) ----
+  it('home: a lamp was set by hand a moment ago; the button turns it over all the same, a Workflow that nobody pressed still leaves it alone', async () => {
+    const p = await open(), lamp = await p.joined('lamp', ['light']), wall = await p.device('wall'), at = (when, power) => p.flow({ name: 'x', when, steps: [{ desired: { to: lamp.id, set: { power } } }] });
+    const plain = await at({ of: wall.id, event: 'other' }, 'off'), turn = await p.flow({ name: 'turn', when: { of: wall.id, event: 'press', person: true }, steps: [{ branch: { if: { of: lamp.id, state: 'power', is: 'on' }, then: [{ desired: { to: lamp.id, set: { power: 'off' } } }], else: [{ desired: { to: lamp.id, set: { power: 'on' } } }] } }, { command: { to: lamp.id, name: 'beep' } }] });
+    await p.put('desired', { to: lamp.id, set: { power: 'on' } }); await lamp.say({ state: { power: 'on' } });
+    let n = 0; const press = (type) => post(wall.key, { boot: 1, events: [{ type, id: ++n }] });
+    await press('other'); assert.ok(await until(async () => (await p.trace(plain)).length === 1)); assert.match(JSON.stringify(await p.trace(plain)), /left alone, set by hand a moment ago: lamp/); assert.equal((await p.get(`devices/${lamp.id}`)).desired.power, 'on');
+    await press('press'); assert.ok(await isSet(lamp, 'power', 'off')); assert.ok(!/left alone/.test(JSON.stringify(await p.trace(turn))), 'neither what it sets nor the Command is held back');
+    await lamp.say({ state: { power: 'off' } }); await press('press'); assert.ok(await isSet(lamp, 'power', 'on'));
+    // What only a person may do stays so: the mark is for people on the screen, not for whoever finds the button.
+    await p.put('guards', { to: lamp.id, name: 'power' }); await lamp.say({ state: { power: 'on' } }); await press('press'); assert.ok(await until(async () => /only a person may do this/.test(JSON.stringify(await p.trace(turn)))));
+    for (const when of [{ of: wall.id, event: 'press', person: 1 }, { at: '07:00', person: true }, { of: wall.id, point: 'temp', above: 1, person: true }, { hook: 'automation', event: 'arrived', person: true }]) { const r = await p.ask('POST', 'flows', { name: 'x', when, steps: [] }); assert.equal(r.status, 400, JSON.stringify(when)); assert.match(r.body.error, /person/); }
+  });
   it('the estimate for a day against what a day really takes: visiting, connected, and behind a clock', async () => {
     for (const [name, connected] of [['visits every ten minutes, two values', false], ['stays connected, says two values every five minutes', true]]) {
       const p = await open(), d = connected ? await p.joined('a') : await p.device('a'), id = d.id, every = connected ? 300 : 600; await p.put('desired', { to: id, set: { every } });

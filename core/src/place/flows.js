@@ -216,9 +216,9 @@ export class Flows {
         this.#note(r, name, `kept as ${d.name}: ${[...Object.keys(values), ...Object.keys(state)].join(', ') || 'nothing was there'}`);
       }
       else {
-        const to = s.to === 'this' ? r.device : s.to;
+        const to = s.to === 'this' ? r.device : s.to, person = f.def.when.person === true; // a trial: the Event is a person's act
         if (!to) return this.#end(r, 'failed', name, 'there is no "this": no device started it');
-        const out = kind === 'command' ? this.place.command({ ...s, to }, f.id, r.depth + 1) : this.place.desire({ ...s, to }, f.id, r.depth + 1);
+        const out = kind === 'command' ? this.place.command({ ...s, to, person }, f.id, r.depth + 1) : this.place.desire({ ...s, to, person }, f.id, r.depth + 1);
         this.#note(r, name, `${kind === 'command' ? `Command ${out.id}` : 'set'}: ${out.of} device(s), ${out.now} connected${out.guarded.length ? `; only a person may do this to: ${out.guarded.slice(0, 5).join(', ')}` : ''}${out.left.length ? `; left alone, set by hand a moment ago: ${out.left.slice(0, 5).join(', ')}` : ''}`);
       }
       pos = next(f.def, pos);

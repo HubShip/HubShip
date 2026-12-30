@@ -32,9 +32,9 @@ export class Said {
   /** The saying that counts for this device and this key. */
   of(d, key) { return this.list.findLast((s) => s.key === key && this.#counts(s, d)); }
   desired(d) { const out = {}; for (const s of this.list) if (this.#counts(s, d)) { if (s.value === null) delete out[s.key]; else out[s.key] = s.value; } return out; }
-  /** Says it. Returns who was left as they were (left: a hand, guarded: only a person may), and what changed for whom
+  /** Says it. person: a Workflow says it, but a person's own act (a button) started it. Returns who was left as they were (left: a hand, guarded: only a person may), and what changed for whom
    *  because something else was said before. */
-  set({ to, set, keep = false }, by, now, depth) {
+  set({ to, set, keep = false, person = false }, by, now, depth) {
     const scope = scopeOf(to), left = [], guarded = [], changes = [];
     for (const [key, value] of Object.entries(set)) {
       const again = new Map(); let all = 0, hands = 0;
@@ -42,7 +42,7 @@ export class Said {
         const was = this.of(d, key); all++;
         if (this.place.guards.forbids(d, key, by)) { guarded.push(d.name); hands++; if (was?.scope === scope) again.set(d.id, { ...was, scope: d.id, to: d.id }); continue; }
         if (!was || same(was.value, value)) continue;
-        if (!byPerson(by) && byPerson(was.by) && now - was.at < HANDS_OFF) { again.set(d.id, { ...was, scope: d.id, to: d.id }); hands++; left.push(d.name); }
+        if (!byPerson(by) && !person && byPerson(was.by) && now - was.at < HANDS_OFF) { again.set(d.id, { ...was, scope: d.id, to: d.id }); hands++; left.push(d.name); }
         else if (was.scope === scope) continue;
         else if (keep && narrower(was.to, to)) again.set(was.scope, was);
         else changes.push({ device: d.name, key, was: was.value, saidTo: was.to });
