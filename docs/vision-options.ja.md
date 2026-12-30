@@ -86,7 +86,7 @@ Sandbox Kit は、IoT のクラウドを**使って**学ぶ場所。ここは、
 
 | 見るところ | 無料で足りる目安 |
 |---|---|
-| 端末 | 1分ごとに送るものが、数十台 |
+| 端末 | つないだままなら数百台、10分ごとに来るものなら200台ほど、1分ごとに来るものなら20台ほど（測った数から割り算したもの。[お金と、無料の枠](guide/costs.ja.md)の4章） |
 | HubShip を使う人 | 持ち主と、招いた数人 |
 | 記録 | 細かい値は数か月。まとめは、ずっと |
 
@@ -328,13 +328,13 @@ URL は鍵ではないが、隠す理由ははっきりある。URL を知られ
 
 ## 13. 先に確かめること
 
-動かしたのは、確かめの1つめ（手元。[research/check-01-device-object.ja.md](research/check-01-device-object.ja.md)）、2つめ（アカウント。[research/check-02-on-account.ja.md](research/check-02-on-account.ja.md)）、3つめ（手元とアカウント。[research/check-03-flow-as-settings.ja.md](research/check-03-flow-as-settings.ja.md)）、4つめ（手元。[research/check-04-notify.ja.md](research/check-04-notify.ja.md)）、5つめ（手元。[research/check-05-update.ja.md](research/check-05-update.ja.md)）、6つめ（アカウント。[research/check-06-cpu-time.ja.md](research/check-06-cpu-time.ja.md)）、7つめ（手元。[research/check-07-phone-trigger.ja.md](research/check-07-phone-trigger.ja.md)）、8つめ（アカウント。[research/check-08-free-limits.ja.md](research/check-08-free-limits.ja.md)。1日めまで）、9つめ（アカウント。[research/check-09-device-conditions.ja.md](research/check-09-device-conditions.ja.md)）、10（アカウント。[research/check-10-live-update.ja.md](research/check-10-live-update.ja.md)）、11（仮のアカウント。[research/check-11-temporary-account.ja.md](research/check-11-temporary-account.ja.md)）、12（手元。[research/check-12-records.ja.md](research/check-12-records.ja.md)）、13（アカウント。[research/check-13-core-on-account.ja.md](research/check-13-core-on-account.ja.md)）。段階0のうちに小さく試し、どの機能で作るかを決める。結果しだいで、上の形が変わる。候補は [research/cloudflare.ja.md](research/cloudflare.ja.md)。
+段階0のうちに小さく試し、どの機能で作るかを決めるために並べたもの。**下は、2026年12月25日ごろまでの記録。** そのあとの確かめ（30〜35）で変わった所がある。動かしたものの全部は[調査メモと確かめの一覧](research/README.ja.md)、いま残っているものは[ギャップの整理](research/gaps.ja.md)の6章と12章。
 
 - **値を見る画面が、標準だけで、ほぼ費用なしに動くか。** 動いた。画面を開く、同じものをもう一度見る、絞り込む、は数に入らない。はじめて見る日や期間ごとに、入口を1回使う。開いたままの画面に、値が届く（[research/check-25-standard.ja.md](research/check-25-standard.ja.md)。値の出し方の比べは[23](research/check-23-dashboard.ja.md)、数に入らない場所に置き直す道は[24](research/check-24-static-place.ja.md)）。
 - **6つの使い方が、標準でどこまでできて、それ以上に何が要るか。** 調査メモにまとめた（[research/standard-and-beyond.ja.md](research/standard-and-beyond.ja.md)）。
 - **置き方と、更新の仕方。** 今後の課題（2026-12-25）。材料: 配る側が仮のアカウントに置き、引き取りのリンクを渡す道は、置くところまで動いた（[research/check-26-temporary-place.ja.md](research/check-26-temporary-place.ja.md)）。Node を中に入れたアプリから、置いたあとの世話をする道は、Linux で動いた（[research/check-27-app.ja.md](research/check-27-app.ja.md)）。下の行は、その前にわかっていたこと。
 - **9章の更新が、本当に組めるか。** いちばん不確か。配る側のサーバーに頼らない置き方ができるかも見る。署名を確かめて版を選び、合わなければ止まる処理は、手元で動いた。アカウントでも、持ち主の置き場に書き込むと、組み立てが始まり、新しい版が置かれた。わざとこわした版は、約3分で、前の版に戻った。戻した版は、次からは選ばれず、その先の修正が出ると入った。始める URL は、確かめていない。土台を作るときに確かめる。置き直しても、眠れる WebSocket でつないだ端末は切れず、次の通から新しい版が答えた（[research/check-10-live-update.ja.md](research/check-10-live-update.ja.md)）。
-- 1分ごとに話す端末が何台まで、無料枠に収まるか。有料にすると、どこまで広がり、いくらかかるか。アカウントで数えると、きついのは行よりリクエストだった。15万通を送っても止まらなかったので、数え方は126台の側とみられる。その9割は見張りのアラームで、作り方しだいでさらに増やせる（[research/check-02-on-account.ja.md](research/check-02-on-account.ja.md)）。値の記録は、1つに1行で残すと、34台で行が尽きる。接続の控えにためて1時間に1回書けば、行は気にしなくてよい数になる（[research/check-12-records.ja.md](research/check-12-records.ja.md)）。行の上限にわざと当てると、書き込みと、新しくつなぐことが止まった。入口は動き、つないだままの端末は切れなかった。同じアカウントの、ほかのワーカーも止まった（[research/check-08-free-limits.ja.md](research/check-08-free-limits.ja.md)。2日めの確かめは、していない。本体を作るほうを先にした）。
+- 1分ごとに話す端末が何台まで、無料枠に収まるか（いまの目安は、4章の「大きさの目安」。下は、はじめのころの数え方）。有料にすると、どこまで広がり、いくらかかるか。アカウントで数えると、きついのは行よりリクエストだった。15万通を送っても止まらなかったので、数え方は126台の側とみられる。その9割は見張りのアラームで、作り方しだいでさらに増やせる（[research/check-02-on-account.ja.md](research/check-02-on-account.ja.md)）。値の記録は、1つに1行で残すと、34台で行が尽きる。接続の控えにためて1時間に1回書けば、行は気にしなくてよい数になる（[research/check-12-records.ja.md](research/check-12-records.ja.md)）。行の上限にわざと当てると、書き込みと、新しくつなぐことが止まった。入口は動き、つないだままの端末は切れなかった。同じアカウントの、ほかのワーカーも止まった（[research/check-08-free-limits.ja.md](research/check-08-free-limits.ja.md)。2日めの確かめは、していない。本体を作るほうを先にした）。
 - Cloudflare を始めるときに、支払い方法やドメインを求められないか。初めて置くときに、workers.dev のサブドメインを決めるよう求められた。独自ドメインは求められなかった。支払い方法は、まだ確かめていない。ログインなしで、仮のアカウントに置く道もある。1行で置けて、Durable Objects も動いた。60分以内に引き取らないと、消える。引き取りは、試していない（[research/check-11-temporary-account.ja.md](research/check-11-temporary-account.ja.md)）。
 - 独自ドメインなしで、持ち主に知らせる道があるか。ブラウザの通知は、独自ドメインを求めない。手元の Worker から、本物の Chrome に通知が届いた。スマホでは、まだ。
 - スマホの位置を、きっかけにできるか。iPhone のショートカットや、[OwnTracks](https://owntracks.org/booklet/tech/http/) などで試す。受ける側は、手元で動いた。位置にかぎらず、スマホで起きたことの多くが、同じ道で送れる。受ける側は、アカウントでも動いた。本物のスマホでの試しは、作る段階に回した。

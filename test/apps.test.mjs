@@ -49,3 +49,12 @@ test('a key that uses, so many times a day; with a new key the old one is dead; 
   const { key } = (await a.call(`${room}/apps/${made.id}/key`, {})).data; assert.equal((await app('devices')).status, 404); assert.equal((await as(key)('devices')).status, 200);
   await a.call(`${room}/apps/${made.id}/remove`, {}); assert.equal((await as(key)('devices')).status, 404);
 });
+test('a key that uses does not touch Workflows or what spreads little by little, nor take back what only a person may do', async () => {
+  const app = as((await a.call(`${room}/apps`, { name: 'panel', can: 'use' })).data.key);
+  const flow = await a.call(`${room}/flows`, { name: 'by hand', when: { hand: true }, steps: [{ notify: { text: 'x' } }] }); assert.equal(flow.status, 200, JSON.stringify(flow.data));
+  const got = [(await app(`flows/${flow.data.id}/start`, {})).status, (await app(`flows/${flow.data.id}/answer`, { run: 'x', yes: true })).status, (await app('rollouts/r1/stop', {})).status];
+  assert.deepEqual(got, [404, 404, 404], 'as every path that is not for a program'); assert.equal((await a.call(`${room}/flows/${flow.data.id}`)).data.runs?.length ?? 0, 0, 'and nothing began');
+  assert.equal((await a.call(`${room}/desired`, { to: ['light'], set: { lock: 'shut' } })).status, 200); assert.equal((await a.call(`${room}/guards`, { to: ['light'], name: 'lock' })).status, 200);
+  assert.equal((await app('desired/unsay', { to: ['light'], key: 'lock' })).status, 403, 'taking it back moves the thing, too');
+  assert.equal((await a.call(`${room}/devices/${lamp.id}`)).data.desired.lock, 'shut'); assert.equal((await a.call(`${room}/desired/unsay`, { to: ['light'], key: 'lock' })).status, 200, 'a person may');
+});

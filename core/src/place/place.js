@@ -74,6 +74,7 @@ const MAX_MESSAGE = 16_000, HOLD_MAX = 240, MESSAGES = 100, SPAN = 10; // so man
 const SWAPS = 3, SWAP_SPAN = 1800; // taken over so often in so many seconds: two devices have the same key
 const EVENT_DAYS = 90, NOTICES = 200, HOOKS = 500; // so many calls a day for one Workflow
 const FOR_APPS = /^(|devices(\/[\w-]+)?|desired|commands(\/\d+)?|progress|datasets(\/[\w-]+\/points)?|boards)$/; // what a program may look at: not the Workflows, not who did what
+const BY_APPS = /^(desired(\/unsay)?|commands)$/; // and what it may do: not start a Workflow, nor stop what spreads little by little
 
 export class Place extends DurableObject {
   constructor(ctx, env) {
@@ -656,7 +657,7 @@ export class Place extends DurableObject {
     if (a.open >= Math.ceil(a.per_day / 50) || due || a.used >= a.per_day) { a.open = 0; a.wrote = at; this.run('UPDATE app SET day = ?, used = ?, last = ? WHERE id = ?', a.day, a.used, at, id); }
     if (path === 'mcp' && a.ai === 1 && method === 'POST') return mcp(this, a, body, said);
     const need = levelOf(method, path);
-    if (method === 'GET' ? !FOR_APPS.test(path) : need !== 'use') return { status: 404, body: { error: 'no such thing' } };
+    if (method === 'GET' ? !FOR_APPS.test(path) : !BY_APPS.test(path)) return { status: 404, body: { error: 'no such thing' } };
     if (!atLeast(a.can, need)) return { status: 403, body: { error: 'this key may only look' } };
     return this.api({ id, kind: 'app' }, method, path, body, query);
   }

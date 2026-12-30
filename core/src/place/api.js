@@ -131,7 +131,7 @@ async function route(p, who, method, [top, id, what], b, q) {
     return p.desire({ to: mayProgram(target(b.to), Object.keys(b.set)), set: b.set, keep: b.keep === true }, by); }
   if (at === 'GET rollouts') return { rollouts: p.rollouts.all.map((r) => about({ ...p.rollouts.view(r), by: r.by })) };
   if (at === 'POST rollouts/stop') { if (!p.rollouts.cancel(id)) no(404, 'no such thing under way'); return; }
-  if (at === 'POST desired/.' && id === 'unsay') { const to = target(b.to); p.said.unsay(to, String(b.key ?? '')); for (const d of p.members(to)) p.send(d.id, p.wanted(d)); return; }
+  if (at === 'POST desired/.' && id === 'unsay') { const to = target(b.to); if (app && p.members(to).some((d) => p.guards.has(d, b.key))) no(403, 'only a person may do this'); p.said.unsay(to, String(b.key ?? '')); for (const d of p.members(to)) p.send(d.id, p.wanted(d)); return; }
   if (at === 'POST commands') { const bad = commandOk(b); if (bad) no(400, bad); return p.command({ to: mayProgram(target(b.to), [b.name]), name: b.name, args: b.args ?? null, ttl: b.ttl }, by); }
   if (at === 'GET guards') return { guards: p.guards.list };
   if (at === 'POST guards' || (at === 'POST guards/.' && id === 'remove')) {
