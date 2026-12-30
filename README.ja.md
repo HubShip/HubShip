@@ -1,5 +1,9 @@
 # HubShip
 
+[![HubShip。山のふもとの、ビニールハウスと家と店の絵](site/img/banner.png)](https://hubship.github.io/hubship/)
+
+はじめての人は、**[HubShip の紹介ページ](https://hubship.github.io/hubship/)** へ。
+
 [English](README.md)
 
 **物と物をつなぐ、自分専用のハブ。**
@@ -51,6 +55,8 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | 4. 案 | [仕様の案](docs/spec.ja.md) | 端末との通、動かす、Workflow、人と鍵、API、守り。はじめに、上の文書との対応表。決めてほしいことは、19章 |
 | 材料 | [ユースケースの材料](docs/use-case-options.ja.md)、[作り方の案](docs/vision-options.ja.md)、[本設計の材料](docs/design-options.ja.md) | 2、3、4段めを決めるときの材料。まだ決めていない案と、試した作り方の比べ |
 | 記録 | [調査メモと確かめの一覧](docs/research/README.ja.md) | 調べたこと、動かして見たこと（確かめ 01〜36）。足りないものは、[ギャップの整理](docs/research/gaps.ja.md) |
+
+見せるページ（紹介、使い道、ガイドの読みやすい形）は、[site/](site/README.ja.md) で組み立てて、GitHub Pages に置く。
 
 ガイドは、上の段とは別に、読む人ごとに書いてある（下書き。できあがった姿で書き、決まっていない所は【未定】）。
 

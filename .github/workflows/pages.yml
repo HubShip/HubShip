@@ -1,0 +1,42 @@
+# 公開ページ（site/ と docs/guide/）を組み立てて、GitHub Pages に置く。
+# 使うには、Settings → Pages → Source を「GitHub Actions」にしておく。
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/guide/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+      - id: pages
+        uses: actions/configure-pages@v6
+      # 組み立ては Node だけで動く。npm install は、しない。切れたリンクがあれば、ここで止まる
+      - run: node site/build.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

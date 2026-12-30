@@ -1,5 +1,9 @@
 # HubShip
 
+[![HubShip: a greenhouse, a house and a shop at the foot of the mountains](site/img/banner.png)](https://hubship.github.io/hubship/)
+
+New here? See the **[HubShip site](https://hubship.github.io/hubship/)** (in Japanese).
+
 [日本語](README.ja.md)
 
 **A hub of your own that connects things to things.**
