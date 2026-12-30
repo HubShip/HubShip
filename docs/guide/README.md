@@ -1,8 +1,18 @@
 # Guides (draft)
 
-The guides of HubShip are written for different readers. These pages are in English:
+The guides of HubShip are divided into **six kinds, by reader and purpose.** They differ in how they are written and how deep they go.
 
-- All of them describe HubShip **as it will be when finished**. What is not decided is marked 【Undecided】.
+| Reader | Wants to know | How it is written |
+|---|---|---|
+| **Before using it** | What can it do, and what does it take? | Introductions, place by place, and tables to look up what you want. Not how to do it |
+| **People who use it** | Installing, connecting, using. Why it is done this way, and what happens if not | Steps and the reasons for them. Not what goes on inside Cloudflare |
+| **Invited people** | Getting in, looking, moving things. Not installing | One page. Five minutes |
+| **People who write a client** | Writing the program of a device or an app themselves. Everything it has to promise, and how to test it | The forms of messages and answers, refusals, the order to keep, lists |
+| **People who want to know how it works** (new to it) | What goes on behind the scenes, and where money is spent | Comparisons, and the flow of what happens. Not how to build it |
+| **People who build something like it** (with experience) | Criteria and fine points for building a new service | Choosing parts, numbers, what not to do |
+
+- All of them describe HubShip **as it will be when finished**, from the rules of Cloudflare and the way it ought to be. They are not fitted to the present provisional build. What is not decided is marked 【Undecided】.
+- How far the present build gets is in "How far the present build gets", below.
 - The figures about Cloudflare were checked in its official documents on 25 December 2026. Prices and limits change.
 - [日本語のガイド](README.ja.md)
 
@@ -25,47 +35,105 @@ Choose by what you will have at the end. Start each after [Connecting a real boa
 | [A button and a door](make-button.md) | A button that switches a light far away. A door that tells you when it stays open | One or two ESP32, a button, a magnetic switch |
 | [Numbers on a screen in the shop](make-screen.md) | The number of each shop on a browser screen, largest first | A screen with a browser |
 
-## Use it
+## Getting started
 
 | Page | What is in it |
 |---|---|
 | [From beginning to end](tour.md) | Install it, use it, stop: the steps. Start here |
 | [Installing](install.md) | How to install it on your own Cloudflare account |
 | [Your first HubShip](start.md) | The whole shape. Why something sits in between, why it is in your own account. Keys, pace, the two ways to move things |
-| [Connecting a real board](board.md) | Send one value from an ESP32 and turn on its LED from the screen. When it does not connect |
-| [Reading sensors, moving things](sensors.md) | Temperature, humidity, water, soil, level, weight, movement, rain. Relays and servos. Wiring and short programs for each |
 
-## In Japanese only, so far
+## Part 1: Values, even without a device
 
-These pages are not in English yet.
+With "Send in its place" on the screen you send values, store them, look at them, and move things by rules.
+
+| | Page | What is in it | Steps (From beginning to end) |
+|---|---|---|---|
+| 2 | [Designing values](data.md) | Names and units, how to split Datasets, "how many seconds ago", sending together, how long values stay | Chapter 4 |
+| 3 | [Building Workflows](workflow.md) | When they start and when they do not. Deciding by how long it lasted. Noticing silence | Chapters 5 and 6 |
+
+## Part 2: Adding devices
+
+| | Page | What is in it | Steps (From beginning to end) |
+|---|---|---|---|
+| 4 | [Four ways to move things](control.md) | Desired state, State, Command, Event, and what happens if you mix them up | Chapters 7 and 8 |
+| 5 | [How connections work](connection.md) | Staying connected and visiting. "Heard" and "written". When you are cut off |  |
+| 6 | [Connecting a real board](board.md) | Send one value from an ESP32 and turn on its LED from the screen. When it does not connect | Chapter 3 |
+| 7 | [Keeping it safe](security.md) | Kinds of secrets and where they are, how they get out, what to do then | Chapters 2 and 9 |
+| 8 | [More devices](fleet.md) | Places and tags, joining keys, replacing and moving, inviting people | Chapter 9 |
+| 9 | [Updating the programs of devices](updating-devices.md) | Updates that can go back, spreading little by little | Chapter 9 |
+| 10 | [Making it hard to break](reliable.md) | Cut off, no answer, a wrong clock, a restart, refused. Breaking it on purpose |  |
+
+## Part 3: Going on using it
+
+| | Page | What is in it | Steps (From beginning to end) |
+|---|---|---|---|
+| 11 | [Money and the free allowance](costs.md) | What uses the allowance, how many devices fit, what happens when it runs out | Chapter 10 |
+| 12 | [Taking it out, stopping, moving](leaving.md) | Export and restore, going back in time, moving house | Chapter 11 |
+| 13 | [Operating it](operate.md) | Who does what, what to look at, versions, copies, people coming and going | Chapters 9 and 12 |
+
+## When you need it
+
+In no order. Open them when you are in trouble or use that function.
 
 | Page | What is in it |
 |---|---|
-| [Designing values](data.ja.md) | Names and units, how to split Datasets, "how many seconds ago", sending together, how long values stay |
-| [Building Workflows](workflow.ja.md) | When they start and when they do not. Deciding by how long it lasted. Noticing silence |
-| [Four ways to move things](control.ja.md) | Desired state, State, Command, Event, and what happens if you mix them up |
-| [How connections work](connection.ja.md) | Staying connected and visiting. "Heard" and "written". When you are cut off |
-| [Keeping it safe](security.ja.md) | Kinds of secrets and where they are, how they get out, what to do then |
-| [More devices](fleet.ja.md) | Places and tags, joining keys, replacing and moving, inviting people |
-| [Updating the programs of devices](updating-devices.ja.md) | Updates that can go back, spreading little by little |
-| [Making it hard to break](reliable.ja.md) | Cut off, no answer, a wrong clock, a restart, refused. Breaking it on purpose |
-| [Money and the free allowance](costs.ja.md) | What uses the allowance, how many devices fit, what happens when it runs out |
-| [Taking it out, stopping, moving](leaving.ja.md) | Export and restore, going back in time, moving house |
-| [Operating it](operate.ja.md) | Who does what, what to look at, versions, copies, people coming and going |
-| [Workflow recipes](recipes.ja.md) | Settings for 28 common cases, to copy and change |
-| [When things go wrong](pitfalls.ja.md) | From symptom to cause |
-| [Reading runs and Events](trace.ja.md) | Where to look first, and in which order |
-| [Words](words.ja.md) | The words of the guides and the screen, and what other services call them |
-| [Libraries](library.ja.md) | Arduino, JavaScript, Python: who does what, and the same names in each |
-| [Running on a battery](battery.ja.md) | How many days it lasts. Reaching a device that sleeps |
-| [Relays](relay.ja.md) | Connecting devices without Wi-Fi (BLE, LoRa, wires) |
-| [From your own programs](app.ja.md) | Reading and moving with a key for apps. Being called by a Workflow. Letting an AI use it |
-| [Testing devices automatically](test.ja.md) | Ask, wait, compare. Write it with a pretend device, run it on a real one |
-| [What it cannot do, and its limits](limits.ja.md) | Limits that are set, the free allowance, what it leaves out on purpose |
-| [A phone as the trigger](phone.ja.md) | Start a Workflow when you arrive or leave |
-| [For people who were invited](invited.ja.md) | Getting in, what you can do, what to keep in mind |
-| [Writing a client: the device](client-device.ja.md) | Everything a device has to promise, in stages, and how to test it |
-| [Writing a client: the app](client-app.ja.md) | Everything an app has to know: keys, paths, answers, errors |
-| [How it works behind the scenes](how-it-works.ja.md) | Starting from what Cloudflare is. The parts, and six scenes of what goes on |
-| [Building a service like this](build-your-own.ja.md) | What to decide first, what to store where, and what to leave alone |
-| [Adding parts of Cloudflare](cloudflare-parts.ja.md) | Every part, what it costs, what it makes possible, and when to choose which |
+| [Workflow recipes](recipes.md) | Settings for 28 common cases, to copy and change |
+| [When things go wrong](pitfalls.md) | From symptom to cause |
+| [Reading runs and Events](trace.md) | Where to look first, and in which order |
+| [Words](words.md) | The words of the guides and the screen, and what other services call them |
+| [Reading sensors, moving things](sensors.md) | Temperature, humidity, water, soil, level, weight, movement, rain. Relays and servos. Wiring and short programs for each |
+| [Libraries](library.md) | Arduino, JavaScript, Python: who does what, and the same names in each |
+| [Running on a battery](battery.md) | How many days it lasts. Reaching a device that sleeps |
+| [Relays](relay.md) | Connecting devices without Wi-Fi (BLE, LoRa, wires) |
+| [From your own programs](app.md) | Reading and moving with a key for apps. Being called by a Workflow. Letting an AI use it |
+| [Testing devices automatically](test.md) | Ask, wait, compare. Write it with a pretend device, run it on a real one |
+| [What it cannot do, and its limits](limits.md) | Limits that are set, the free allowance, what it leaves out on purpose |
+| [A phone as the trigger](phone.md) | Start a Workflow when you arrive or leave |
+
+**What to keep in mind when using it**
+
+- **Watch the allowance yourself.** The free allowance is for a day. When it is used up, nothing runs until 00:00 UTC. Do not leave something that has to be stopped to HubShip alone.
+- **An address is as good as a key.** Do not let the address of a device get into photos or posts.
+- **Nobody guarantees storage or running.** What runs it is your own account. Make your own backups.
+- **You may make mistakes.** Keys can be replaced. Places can be made again. You can go back up to 30 days.
+
+## Invited people
+
+| Page | What is in it |
+|---|---|
+| [For people who were invited](invited.md) | Getting in, what you can do, what to keep in mind |
+
+## People who write a client
+
+Not needed if you only use the libraries. For moving to a language or microcontroller without one, correcting a library, or connecting your own app or service.
+
+| Page | What is in it |
+|---|---|
+| [Writing a client: the device](client-device.md) | Everything a device has to promise, in stages, and how to test it |
+| [Writing a client: the app](client-app.md) | Everything an app has to know: keys, paths, answers, errors |
+
+## How it works
+
+| Page | What is in it |
+|---|---|
+| [How it works behind the scenes](how-it-works.md) | Starting from what Cloudflare is. The parts, and six scenes of what goes on |
+
+## Building something like it
+
+| Page | What is in it |
+|---|---|
+| [Building a service like this](build-your-own.md) | What to decide first, what to store where, and what to leave alone |
+| [Adding parts of Cloudflare](cloudflare-parts.md) | Every part, what it costs, what it makes possible, and when to choose which |
+
+## How far the present build gets
+
+These notes are working material, in Japanese only.
+
+| Note | What was looked at |
+|---|---|
+| [Does the implementation fit into the guide?](../research/guide-fit.ja.md) | The steps (From beginning to end) |
+| [Does the present form reach what the guides for use say?](../research/guide-fit-use.ja.md) | The 21 pages for people who use it |
+| [Does the present form reach what the building guide says?](../research/guide-fit-build.ja.md) | How it works, building something like it |
+| [The level of the guides](../research/guide-bar.ja.md) | The distance to the model that was set as the aim |
+| [List of gaps](../research/gaps.ja.md) | What is missing, gathered in one place |

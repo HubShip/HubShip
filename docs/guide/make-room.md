@@ -179,7 +179,7 @@ What happened is kept under **"Runs"** when you open each rule on the **"Workflo
 | Fridge, freezer | Line 8, for 15 minutes, so that opening the door does not set it off. Use a waterproof sensor |
 | Freezing | **"When it goes"** **"below"**, line 2 |
 | Server room | Line 30. It matters if this stops, so also make **"Tell me when a device stops answering"** |
-| On a battery | The sketch takes another form. See [Running on a battery](battery.ja.md) (Japanese) |
+| On a battery | The sketch takes another form. See [Running on a battery](battery.md) |
 
 For another sensor, see [Reading sensors, moving things](sensors.md).
 

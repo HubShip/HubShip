@@ -179,8 +179,8 @@ To go on where you were, run `npm run demo` again. To start afresh, run `npm run
 | What you touched | Its name | More about it |
 |---|---|---|
 | You changed how often it talks | Pace | [Your first HubShip](start.md), chapter 6 |
-| You set `led` | Desired state | [Four ways to move things](control.ja.md) (Japanese) |
+| You set `led` | Desired state | [Four ways to move things](control.md) |
 | You pressed | Event | The same page |
-| You were told, you connected things | Workflow | [Building Workflows](workflow.ja.md) (Japanese) |
+| You were told, you connected things | Workflow | [Building Workflows](workflow.md) |
 
 Next: to build it with a real device, [Tell me when it gets hot](make-room.md).

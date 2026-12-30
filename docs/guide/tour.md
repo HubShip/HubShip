@@ -1,6 +1,6 @@
 # From beginning to end (draft)
 
-How to install HubShip, use it, and stop. **This is the finished product, written down first as the steps of someone who uses it.** It follows what is settled in the documents above it, the [concept](../concept.ja.md), the [use cases](../use-cases.ja.md) and the [vision](../vision.ja.md) (all in Japanese). What is not decided is marked 【Undecided】.
+How to install HubShip, use it, and stop. **This is the finished product, written down first as the steps of someone who uses it.** It follows what is settled in the documents above it, the [concept](../concept.md), the [use cases](../use-cases.md) and the [vision](../vision.md). What is not decided is marked 【Undecided】.
 
 - If you are not sure yet whether to use it, start with [What you can do with HubShip](before.md).
 - The example is the temperature of greenhouses: two thermometers, one fan, and a small screen at the entrance.

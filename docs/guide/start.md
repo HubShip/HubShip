@@ -4,7 +4,7 @@ Systems that connect devices and collect values mostly have the same shape. If y
 
 - If you do not know what HubShip is, read [What you can do with HubShip](before.md).
 - **For people who use it.** The steps are in [From beginning to end](tour.md). This page is the "why" behind them.
-- What goes on inside Cloudflare is in [How it works behind the scenes](how-it-works.ja.md) (Japanese).
+- What goes on inside Cloudflare is in [How it works behind the scenes](how-it-works.md).
 
 On this page
 
@@ -151,11 +151,18 @@ Every network fails at some point. Build these four in from the start. The sampl
 
 ## 10. What to read next
 
-This page makes more sense once you have tried things. It goes with the steps of [From beginning to end](tour.md).
+It makes more sense once you have tried things. The pages go with the steps of [From beginning to end](tour.md).
 
-| You want | Read |
+| Step (From beginning to end) | Read |
 |---|---|
-| To connect real hardware | [Connecting a real board](board.md) |
-| To build something useful | [Tell me when it gets hot](make-room.md), [A button and a door](make-button.md), [Numbers on a screen in the shop](make-screen.md) |
-| To read a sensor or drive a motor | [Reading sensors, moving things](sensors.md) |
-| The details: values, Workflows, connections, security, costs | The [guide index](README.md) lists them. They are in Japanese for now |
+| 3. Make a place and connect a device | This page, [Connecting a real board](board.md), [Reading sensors, moving things](sensors.md) |
+| 4. Look at the values | [Designing values](data.md) |
+| 5. Be told, 6. Let it move by itself | [Building Workflows](workflow.md) |
+| 7. Move things by hand, 8. Show things on a screen | [Four ways to move things](control.md), [How connections work](connection.md) |
+| 9. Add more, look after them | [More devices](fleet.md), [Keeping it safe](security.md) |
+| 10. What to do with the records | [Money and the free allowance](costs.md) |
+| 11. Take it out, stop | [Taking it out, stopping, moving](leaving.md) |
+
+To build something useful first: [Tell me when it gets hot](make-room.md), [A button and a door](make-button.md), [Numbers on a screen in the shop](make-screen.md).
+
+Next: [Designing values](data.md)

@@ -1,22 +1,24 @@
-# 見本: Workflow から呼ばれるプログラム
+# Example: a program that a Workflow calls
 
-Workflow の `call` の相手を、自分で書くときの見本。1つのファイル（[src/index.js](src/index.js)）で、守ることが3つ入っている。
+[日本語](README.ja.md)
 
-1. **入れるのは、Workflow だけ。** 両方が知っている長い乱数（`TOKEN`）で確かめる。
-2. **同じ Step が2回届いても、動くのは1回。** 答えが途中で消えると、同じ `Idempotency-Key` で、もう一度届く。
-3. **答え方で、次が決まる。** 200 番台は「済んだ」。500 番台・429・408 は、あとでやり直される。ほかは、そこで終わり。
+An example for writing the other side of a Workflow's `call` yourself. It is one file ([src/index.js](src/index.js)) and does the three things that matter.
 
-## 使う
+1. **Only the Workflow gets in.** A long random text both sides know (`TOKEN`) is checked.
+2. **Even if the same Step arrives twice, it acts once.** If the answer is lost on the way, the same `Idempotency-Key` arrives again.
+3. **How it answers decides what comes next.** Anything in the 200s means "done". The 500s, 429 and 408 are tried again later. Anything else ends it there.
 
-1. `TOKEN` にする長い乱数を作る。`npx wrangler secret put TOKEN` で、このプログラムに持たせる。
-2. 置く: `npx wrangler deploy`。`wrangler.jsonc` の `name` は、推測されない名前に変えておく。
-3. 本体の画面の「全体」→「ほかのサービス」で、このプログラムのあて先（`….workers.dev`）を認め、同じ乱数を Secret `called_token` として預ける。
-4. Workflow の Step に書く:
+## How to use it
+
+1. Make a long random text for `TOKEN`. Give it to this program with `npx wrangler secret put TOKEN`.
+2. Install it: `npx wrangler deploy`. Change `name` in `wrangler.jsonc` to a name nobody can guess first.
+3. On the screen of the product, under "Everything", "Other services", allow the host of this program (`….workers.dev`) and store the same random text as the Secret `called_token`.
+4. Write this into a Step of the Workflow:
 
 ```json
-{ "call": { "url": "https://<あて先>/", "headers": { "Authorization": "Bearer {{secret.called_token}}" }, "body": { "text": "{{value}}" } } }
+{ "call": { "url": "https://<host>/", "headers": { "Authorization": "Bearer {{secret.called_token}}" }, "body": { "text": "{{value}}" } } }
 ```
 
-端末の様子も読みたいときは、画面の「この場所」→「自分のプログラム用の鍵」で「見る」だけの鍵を作り、そのアドレス（`/devices` の前まで）を `PLACE` に入れる。
+If it should also read how the devices are, make a key that can only look on the page "This place", and put its address (up to just before `/devices`) into `PLACE`.
 
-同じ Cloudflare のアカウントの、別のワーカーからでも呼べる（アカウントで確かめた。[確かめ 13](../../docs/research/check-13-core-on-account.ja.md) の8章）。
+It can be called from another Worker in the same Cloudflare account, too (checked on an account: chapter 8 of [check 13](../../docs/research/check-13-core-on-account.ja.md), Japanese).

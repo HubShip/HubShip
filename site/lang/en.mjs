@@ -6,7 +6,7 @@ export default {
   learn: 'Learn', needs: 'What it takes, and money', use: 'Use', try: 'Try it on your computer', sensors: 'Wiring sensors', build: 'Build', own: 'Build something like it',
   card: 'HubShip. A greenhouse, a house and a shop at the foot of the mountains',
   onThis: 'On this page', prev: 'Previous', next: 'Next', draft: / \(draft\)/,
-  makes: 'Build something', skip: '',                       // groups of the index of the guides: drawn by hand, left out
+  makes: 'Build something', skip: 'How far the present build gets',                       // groups of the index of the guides: drawn by hand, left out
   places: { home: 'Home', farm: 'Fields, greenhouses, barns', shop: 'Shops, inns', factory: 'Factories, warehouses, machine rooms', wild: 'Hills, rivers, empty houses, schools, hobbies' },
   // the first word found in "What the node has" picks the drawing
   icons: [['CO2', 'co2'], ['leak sensor', 'water'], ['soil moisture', 'soil'], ['dissolved oxygen', 'fish'], ['weight', 'weight'], ['rain', 'rain'], ['air pressure', 'rain'], ['ultrasonic', 'level'], ['push button', 'button'], ['counting button', 'motion'], ['electric fence', 'current'], ['current', 'current'], ['vibration', 'current'], ['light sensor', 'machine'], ['magnetic', 'door'], ['motion', 'motion'], ['temperature', 'temp'], ['program', 'pc']],

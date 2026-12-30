@@ -30,8 +30,8 @@ On this page
 | To be told when it gets hot | The same | Standard, and a browser that may show notices | The same page |
 | To notice a door or window left open | A microcontroller and a magnetic switch | Standard | [A button and a door](make-button.md) |
 | To know when a device or a computer has stopped | Anything that is connected | Standard | [Try all of it](try.md), chapter 7 |
-| To measure where there is no power, in a field or on a hill | A microcontroller that sleeps on a battery, and **Wi-Fi or another line that reaches it** | Standard | [Running on a battery](battery.ja.md) (Japanese) |
-| To measure where Wi-Fi does not reach | Devices with a radio such as LoRa, and one relay within reach of Wi-Fi | Standard | [Relays](relay.ja.md) (Japanese) |
+| To measure where there is no power, in a field or on a hill | A microcontroller that sleeps on a battery, and **Wi-Fi or another line that reaches it** | Standard | [Running on a battery](battery.md) |
+| To measure where Wi-Fi does not reach | Devices with a radio such as LoRa, and one relay within reach of Wi-Fi | Standard | [Relays](relay.md) |
 
 ### To move things
 
@@ -39,18 +39,18 @@ On this page
 |---|---|---|---|
 | A button that lights a lamp far away | A device with the button, a device with the lamp | Standard | [A button and a door](make-button.md) |
 | The fan to run only while it is hot | A device that measures, a device that can switch the fan | Standard | [Tell me when it gets hot](make-room.md), chapter 6 |
-| The air conditioner to follow the clock | A device that acts as the infrared remote. **The program that learns and sends the signal is yours to supply** | Standard | [Workflow recipes](recipes.ja.md), chapter 7 (Japanese) |
-| The lights on when you get home | A device with the light, and a setting on your phone | Standard | [A phone as the trigger](phone.ja.md) (Japanese) |
-| To move a smart appliance from a shop | Nothing (its maker's API is called) | **Extra:** an account and a key from that maker. Without an API it cannot be done | [Workflow recipes](recipes.ja.md), chapter 16 (Japanese) |
+| The air conditioner to follow the clock | A device that acts as the infrared remote. **The program that learns and sends the signal is yours to supply** | Standard | [Workflow recipes](recipes.md), chapter 7 |
+| The lights on when you get home | A device with the light, and a setting on your phone | Standard | [A phone as the trigger](phone.md) |
+| To move a smart appliance from a shop | Nothing (its maker's API is called) | **Extra:** an account and a key from that maker. Without an API it cannot be done | [Workflow recipes](recipes.md), chapter 16 |
 
 ### To show it, or let others use it
 
 | You want | At the device | In HubShip | Try it |
 |---|---|---|---|
 | The numbers of every shop on a screen | A screen with a browser; an old tablet will do | Standard | [Numbers on a screen in the shop](make-screen.md) |
-| Your family or a manager to look and to use it | Nothing | Standard. Invite them and choose what they may do | [More devices](fleet.ja.md), chapter 8 (Japanese) |
-| To use it from an app you wrote | Nothing | Standard. A key for apps | [From your own programs](app.ja.md) (Japanese) |
-| Notices in Slack or another service | Nothing | **Extra:** an account there | [Workflow recipes](recipes.ja.md), chapters 18 to 21 (Japanese) |
+| Your family or a manager to look and to use it | Nothing | Standard. Invite them and choose what they may do | [More devices](fleet.md), chapter 8 |
+| To use it from an app you wrote | Nothing | Standard. A key for apps | [From your own programs](app.md) |
+| Notices in Slack or another service | Nothing | **Extra:** an account there | [Workflow recipes](recipes.md), chapters 18 to 21 |
 | Notices by email | Nothing | **Extra:** a domain of your own, or a service that sends mail | — |
 | Anyone to see it without a key | Nothing | **Extra.** Its form is not decided yet | — |
 
@@ -83,7 +83,7 @@ On this page
 | To look, to make rules, to invite | Nothing. You fill in blanks |
 | To load a sample program | How to upload with the Arduino IDE ([Connecting a real board](board.md) has the steps) |
 | To change a sensor or do the wiring | The first steps of electronics |
-| A rule that the blanks do not cover | How to read and write JSON. You can copy from the [recipes](recipes.ja.md) (Japanese) |
+| A rule that the blanks do not cover | How to read and write JSON. You can copy from the [recipes](recipes.md) |
 | To connect your own app | How to write a program that talks HTTP |
 
 ## 3. What it costs
@@ -103,7 +103,7 @@ Roughly how many devices fit within the free allowance:
 | Sends every 10 minutes | 200 |
 | Sends every minute, each time anew | 20 |
 
-A home or one shop will hardly reach the limit. More in [Money and the free allowance](costs.ja.md) (Japanese).
+A home or one shop will hardly reach the limit. More in [Money and the free allowance](costs.md).
 
 ## 4. What you do, and what HubShip does
 
@@ -117,7 +117,7 @@ No company runs it for you. This is the greatest difference from renting a servi
 | Tell you when the allowance is running low | Look now and then whether all is well. Keep a copy |
 | Tell you about a new version | Decide whether to install it |
 
-What looking after it involves is in [Operating it](operate.ja.md) (Japanese).
+What looking after it involves is in [Operating it](operate.md).
 
 ## 5. What it is not suited to
 
@@ -131,7 +131,7 @@ What looking after it involves is in [Operating it](operate.ja.md) (Japanese).
 | Thousands of devices, or devices of unknown owners | It is for small and medium sites |
 | Devices that speak only MQTT, as they are | It has no MQTT. A device has to translate in between |
 
-The other limits are in [What it cannot do, and its limits](limits.ja.md) (Japanese).
+The other limits are in [What it cannot do, and its limits](limits.md).
 
 ## 6. How to go about it: start small
 
@@ -143,7 +143,7 @@ Take the next step when the last one works. You can stop at any step.
 | 1 | Install it on your own account | A Cloudflare account | [Installing](install.md) |
 | 2 | Connect one device, see its value | An ESP32 | [Connecting a real board](board.md) |
 | 3 | Be told, and move something | A sensor, a button | [Tell me when it gets hot](make-room.md), [A button and a door](make-button.md) |
-| 4 | Add more, show it to others | A few more devices | [Numbers on a screen in the shop](make-screen.md), [More devices](fleet.ja.md) (Japanese) |
+| 4 | Add more, show it to others | A few more devices | [Numbers on a screen in the shop](make-screen.md), [More devices](fleet.md) |
 
 If you buy one thing first, make it **one ESP32 development board with an LED and a button on it.** You can get through step 2 without a sensor.
 

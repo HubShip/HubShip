@@ -1,0 +1,103 @@
+# What it should be
+
+The document that brings the [concept](concept.md) down to how it is made. **Only what is settled about how it is made is written here.** What is not written here is not settled.
+
+- Above it are the [concept](concept.md) and [Use cases and range](use-cases.md). If they disagree, fit this one to them. If the ones above seem wrong, begin the correction there.
+- Below it are [Ideas for how to make it](vision-options.ja.md) (Japanese), [Material for the design](design-options.ja.md) (Japanese) and the [draft of the specification](spec.md). Ideas and records of trying things are there.
+- On December 25, 2026, what was not settled was moved from the earlier version to "Ideas for how to make it".
+
+## 1. What it is for
+
+1. **Something that can be used.** A hub that connects things to things, handed out as a finished product that works at a practical level.
+2. **Learning material.** For people who build something like it themselves, it says why it came to have this form, down to what is behind it.
+
+The concept that meets the eye is kept small. On top of it there is learning material at a practical level.
+
+## 2. The form
+
+- **A finished product, used without changing the source.** What is changed is the connections and the settings (as in the concept). It is not made a base to modify and use. For people who want something different, there is the learning material.
+- **It runs only inside the Cloudflare account of whoever uses it.** What is placed is the Worker of HubShip. What can be used with only that placed in a free account is called "the standard" (chapter 2 of [Use cases and range](use-cases.md)).
+- **One Object for one place** (settled on December 24, 2026). A place is a home, a field, a shop and so on. One Durable Object holds all the devices, values, rules and records in it. The numbers that were compared are in the [Material for the design](design-options.ja.md) (Japanese).
+- **Values belong not to a device but to "where they are stored".** Even when a device is replaced, the record goes on. Many devices can send into one (4.1 of [Use cases and range](use-cases.md)).
+- **What is moved is not limited to one device.** One device, a group and all of them are pointed at in the same form.
+- **There are two screens:** the screen for managing (devices, settings, moving things) and the screen for looking at values (graphs). Both come from the Worker of HubShip.
+- **What is dangerous when it stops is protected on the side of the device** ("What it does not provide" of the concept).
+
+## 3. Who uses it
+
+| Who | What they are |
+|---|---|
+| Owner | The person who has the Cloudflare account and can decide everything |
+| Invited people | People the owner invited. For each place, a level is chosen: look, use, change. Only the owner can invite |
+| Devices | What the people who use it provide. Any kind |
+
+The people on the far side of a device (customers of a shop, people looking at a screen, people playing) are not in this table. HubShip neither tells them apart nor manages them ("Managing people" of the concept).
+
+## 4. Cost
+
+- That free is enough as long as it is used in a small way is **an aim.** It is not something that is protected.
+- How it is made is not complicated in order to fit into the free allowance.
+- When the allowance is used up, it cannot be used. That is all that is written. How it behaves then is not promised.
+- To use it beyond the allowance, the paid plan of Cloudflare widens the same thing as it is.
+- What costs something is chosen by the people who use it.
+- Cost includes, besides money, registering and the effort of making something additional (chapter 2 of [Use cases and range](use-cases.md), "The standard, and extensions").
+- Paid options are not considered for now.
+
+## 5. Safety
+
+- Because the source is public, the URL in real use is one that cannot be guessed.
+
+Ideas for how to protect it are in chapter 8 of [Ideas for how to make it](vision-options.ja.md) (Japanese).
+
+## 6. What is kept
+
+**What is promised goes as far as "What it protects" in the [concept](concept.md).** Nothing more detailed is added as a promise. Adding it would make the concept narrower.
+
+### Conditions for checking what it protects
+
+Only the words of the concept, said in a form that can be checked.
+
+| What it protects | The condition to check |
+|---|---|
+| Before everything: it is safe | Whoever has no key gets no answer but "not there". If one key leaks, it does not spread to others |
+| 1. It is yours | It runs only inside the account of whoever uses it. Neither values nor operations pass through a server of the people who hand it out. Everything can be written out, and removed without leaving anything |
+| 2. You can go on using it | Connected devices are not cut off by an update. Nothing breaks when a device is not connected, and it can go on when it next comes |
+| 3. You can see inside | What moved stays on record, and so does why something did not |
+
+### What the people who use it decide
+
+How to run it is theirs. HubShip does not decide it.
+
+- **How long records are kept.** They may be removed after a time, or go on being stored. What goes beyond the free allowance (5 GB in total) can go on being stored if they pay.
+- **Whether to stay within the free allowance or to pay and widen it.**
+- **Whether to use things that cost something.**
+
+## 7. Words
+
+- Terms are kept close to those of Cloudflare.
+- What is connected is called a **device.** The word "equipment" is used only for what a device moves (lights, valves, home appliances and so on).
+- **The people who use it** are everyone who places the Worker of HubShip and uses it. Among them, the one who has the Cloudflare account and can decide everything is called the **owner,** and those the owner invited are called **invited people.**
+- "Channel" is not used. At Cloudflare it means a way to reach people, such as chat and e-mail.
+- "Hub" is a word of the concept. Documents say concretely what they point at (HubShip, the Worker of HubShip, the Object).
+
+Ideas for the finer words are in chapter 7 of [Ideas for how to make it](vision-options.ja.md) (Japanese).
+
+## 8. The learning material
+
+- Its readers are people who want to build something like it themselves.
+- It is written at a practical level.
+- For each function of Cloudflare it says what can be done with it, how it differs from similar ones, and why it was chosen.
+- The source is public, too (MIT).
+
+## 9. How the work goes on
+
+- The finished form is settled first, and it is approached in stages. The way of releasing something small and adding to it is not taken. There is no "next version".
+- It may overlap with other products, as long as it is better.
+- It is not compatible with Sandbox Kit. Ideas that fit are carried over.
+- No guarantee of running is written. No other cloud is singled out by name.
+- **What it must be able to do (the requirements) is being decided now** (2026-12-25). The body that exists is a provisional one for checking whether this can be built; it is not even a prototype. That something runs is not made a reason to include it.
+
+## 10. What is not settled
+
+- **How to install and how to update.** Left for later (2026-12-25): the "placed" in "a finished product you can use as soon as it is placed", and, of "no everyday care", security corrections going in by themselves. The material is in 3.9 of the [research note](research/standard-and-beyond.ja.md) and in checks 26 and 27 (Japanese).
+- **Everything about how to make it.** What is in [Ideas for how to make it](vision-options.ja.md) (Japanese) is all ideas. It will be settled along the concept when it is built.

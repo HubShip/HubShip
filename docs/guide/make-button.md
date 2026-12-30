@@ -165,7 +165,7 @@ If a door sent an Event "opened", you could not count 10 minutes, and if one wen
 
 | Use | What to change |
 |---|---|
-| A bell for visitors | Tell on `press`. See the [recipes](recipes.ja.md) (Japanese) |
+| A bell for visitors | Tell on `press`. See the [recipes](recipes.md) |
 | A fridge left open | Set the time in chapter 6 to `2` |
 | Whether a room is free | Look at `door` in the list of devices |
 | One button that turns everything off | Use the shape in chapter 6 of [the demo](try.md), with the **"group"** `light` and **"To what"** `off` |

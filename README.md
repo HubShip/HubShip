@@ -9,15 +9,15 @@ New here? See the **[HubShip site](https://hubship.github.io/hubship/)**.
 **A hub of your own that connects things to things.**
 What to connect, how to judge, and what to set in motion is for you to decide.
 
-HubShip is two things: a finished product that you put on your own Cloudflare account and use, and learning material for people who want to build something like it themselves. The ideas behind it are on one page, the [concept](docs/concept.ja.md) (in Japanese).
+HubShip is two things: a finished product that you put on your own Cloudflare account and use, and learning material for people who want to build something like it themselves. The ideas behind it are on one page, the [concept](docs/concept.md).
 
 The name is hub + the -ship of ownership. It will be distributed through GitHub Pages.
 
-> The [guides](docs/guide/README.md) for newcomers are in English. The remaining guides and the design documents are in Japanese for now. The screen of the product is in English and Japanese, and the comments in the source are in English.
+> The guides, the concept, the use cases and the draft specification are in English and Japanese. The working material behind them (options that were weighed, research notes, records of checks) is in Japanese only. The screen of the product is in English and Japanese, and the comments in the source are in English.
 
 ## Where it stands
 
-- **The concept, the range of uses, and the basic shape (one Object for one place) are settled.** **The project is at the stage of defining requirements.** The [draft specification](docs/spec.ja.md) is one shape that looks buildable, written down. Nothing has been released yet.
+- **The concept, the range of uses, and the basic shape (one Object for one place) are settled.** **The project is at the stage of defining requirements.** The [draft specification](docs/spec.md) is one shape that looks buildable, written down. Nothing has been released yet.
 - The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, moving many devices at once, Workflows, showing things on a device's screen, notifications, invited people, export and restore, signed updates, and a screen in English and Japanese.
 - There are three client libraries for devices: JavaScript, Arduino and Python. None of them needs another library.
 - All of it is tested with five typical uses: a home, a farm, a mountain, shops, and a factory. Why it has this shape is in the [design options](docs/design-options.ja.md).
@@ -56,20 +56,34 @@ node tools/device.mjs http://localhost:8787/<the key you were shown>   # a devic
 | `samples/` | Sample programs for the user's side. `called/` is a program that a Workflow calls |
 | `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stage.mjs` starts the product for the tests of the client libraries |
 | `tools/` | The demo, and the program that stands in for a device |
-| `docs/` | The documents. `x.md` is English, `x.ja.md` Japanese. The [Japanese README](README.ja.md) lists all of them |
+| `docs/` | The documents. `x.md` is English, `x.ja.md` Japanese. `docs/research/` and the options are in Japanese only |
 | `site/` | The [public site](site/README.md): English at `/`, Japanese at `/ja/` |
 | `experiments/` | The early checks, one folder each. Their results are in `docs/research/` |
 
-## Documents to start with
+## Documents
 
-| Document | What it says |
+From the top down, each is the source of the next. **If two disagree, the lower one is fitted to the higher.** If the higher one seems wrong, the correction begins there.
+
+| Level | Document | What it says |
+|---|---|---|
+| 1. Ideas (settled) | [Concept](docs/concept.md) | What it is for. What it protects. What it provides, and what it does not |
+| 2. Range (settled) | [Use cases and range](docs/use-cases.md) | What can be done, five typical uses, what is not covered, the standard and extensions |
+| 3. How it is made (settled) | [What it should be](docs/vision.md) | The form, who uses it, cost, what is kept, words. What is not settled |
+| 4. Draft | [Specification](docs/spec.md) | Messages with devices, moving things, Workflows, people and keys, the API, protection |
+| Material (Japanese) | [Use cases](docs/use-case-options.ja.md), [how to make it](docs/vision-options.ja.md), [design](docs/design-options.ja.md) | What was weighed for levels 2, 3 and 4 |
+| Records (Japanese) | [Research notes and checks](docs/research/README.ja.md) | What was looked up, what was run, and the [list of gaps](docs/research/gaps.ja.md) |
+
+The guides are apart from these levels, written for each kind of reader (drafts: they describe the finished product, and mark what is 【Undecided】).
+
+| Reader | Where to start |
 |---|---|
-| [What you can do with it](docs/guide/before.md), [uses and the sensor nodes they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) | What it can do, and what each use needs |
-| [Try it on your own machine](docs/guide/try.md) | A hands-on tour without an account or a device |
-| [All guides](docs/guide/README.md) | Building something with an ESP32, installing, connecting |
-| [Concept](docs/concept.ja.md) (Japanese) | The ideas everything else follows |
-| [Use cases](docs/use-cases.ja.md) (Japanese) | What it is for, and what it is not for |
-| [Specification (draft)](docs/spec.ja.md) (Japanese) | Devices, moving things, Workflows, people and keys, the API, and how it is protected |
+| All guides | [Index of the guides](docs/guide/README.md) |
+| Before using it | [What you can do with it](docs/guide/before.md), [uses and the sensor nodes they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) |
+| People who use it | [Try it on your own machine](docs/guide/try.md), [build something](docs/guide/README.md#build-something), [from beginning to end](docs/guide/tour.md), [your first HubShip](docs/guide/start.md), [operating it](docs/guide/operate.md) |
+| Invited people | [For people who were invited](docs/guide/invited.md) |
+| People who write a client | [The device](docs/guide/client-device.md), [the app](docs/guide/client-app.md) |
+| People who want to know how it works | [How it works behind the scenes](docs/guide/how-it-works.md) |
+| People who build something like it | [Building a service like this](docs/guide/build-your-own.md), [adding parts of Cloudflare](docs/guide/cloudflare-parts.md) |
 
 ## License
 

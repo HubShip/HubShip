@@ -24,7 +24,8 @@ English is at `/`, Japanese at `/ja/`.
 
 - The pages are written in English. For another language there is a table, and no second copy of the page. **When you change the English, change `lang/ja.mjs`, too.** The build stops at an entry that is no longer used, or at a sentence without one.
 - Guides are `x.md` in English and `x.ja.md` in Japanese. The two are written separately. In the page of uses, both must have the same rows in the same order; otherwise the build stops.
-- A guide that is not in English yet is listed in the English index and leads to the Japanese page. To put it into English, write `x.md`, move its row in `docs/guide/README.md`, and change the links that lead to `x.ja.md`.
+- **When you change a guide, change it in both languages.** A new guide needs a row in `docs/guide/README.md` and in `README.ja.md`; otherwise the build stops. A guide that is in one language only can be listed in the other index, too, and leads to the page there is.
+- The words of the figures are in `lang/figures.mjs`. A figure is drawn in English when all of its words are there.
 - To add a language `xx`: write `lang/xx.mjs`, add it to `LANGS` in `build.mjs`, and write at least `README.xx.md` and `uses.xx.md`. Pictures with a version in that language are named `name.xx.png`.
 
 ## Publishing

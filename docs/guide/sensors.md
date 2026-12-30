@@ -258,7 +258,7 @@ void servo(int degrees) {                            // 0 to 180 degrees, told b
 |---|---|
 | A wire is off, yet 0 or −127 keeps coming | If you cannot read it, do not send it. Say so with State |
 | One impossible value | Read several times and take the middle one. In the Workflow, use **"For how many minutes"** |
-| The value never changes | The sensor is stuck. A rule can notice it: [recipes](recipes.ja.md), chapter 10 (Japanese) |
+| The value never changes | The sensor is stuck. A rule can notice it: [recipes](recipes.md), chapter 10 |
 | Always a little high or low | Put another thermometer next to it for a day and compare. Add the difference in the program |
 
-Next: to let it sleep on a battery, see [Running on a battery](battery.ja.md) (Japanese)
+Next: to let it sleep on a battery, see [Running on a battery](battery.md)

@@ -189,7 +189,7 @@ Let a rule set it back to 0 every morning. Set **"Shape"** to **"At a time of da
 |---|---|
 | The total made in a factory | Set **"Order"** to **"only the total"** |
 | The temperature of each greenhouse | **"Which value"** `temp`, and the group of the greenhouses |
-| Pictures or notices | Hand out a file instead of a list. See [Four ways to move things](control.ja.md) (Japanese) |
-| The small screen of a microcontroller | Use `onShow` of the library. See [Libraries](library.ja.md), chapter 3 (Japanese) |
+| Pictures or notices | Hand out a file instead of a list. See [Four ways to move things](control.md) |
+| The small screen of a microcontroller | Use `onShow` of the library. See [Libraries](library.md), chapter 3 |
 
 Back to the [guide index](README.md).

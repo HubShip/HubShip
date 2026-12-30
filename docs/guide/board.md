@@ -138,6 +138,8 @@ To say that a button was pressed, send an Event.
 
 ## 7. What happened
 
+![When the ESP32 connects, the clock, the pace and desired come back. When it sends the temperature, a point appears on the graph of the open screen. When you set led to on on the screen, it reaches the ESP32, which lights it, and the screen shows that it is as it should be](img/fig-board.svg)
+
 1. The ESP32 connects. The key is in the address.
 2. It gets the clock, the pace (60 seconds) and everything that should be so.
 3. It sends `temp: 41.2`. HubShip passes it on to every open screen, and the graph gets a point.

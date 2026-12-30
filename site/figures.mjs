@@ -21,8 +21,8 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const W = 600;
 let body, used, H, en = false, lack;
 const usedWords = new Set();
-/** 図の言葉。英語のときは、対応表から */
-const say = s => { s = String(s); if (!en || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(s)) return s; if (!Object.hasOwn(EN, s)) { lack.push(s); return s; } usedWords.add(s); return EN[s]; };
+/** 図の言葉。英語のときは、対応表から。英語だけ言い方を分けたいときは、後ろに @ と名前を付ける（日本語では、消える） */
+const say = t => { const s = String(t); if (!en) return s.replace(/@\w+$/, ''); if ( !/[\u3040-\u30ff\u4e00-\u9fff]/.test(s)) return s; if (!Object.hasOwn(EN, s)) { lack.push(s); return s; } usedWords.add(s); return EN[s]; };
 const add = s => { body += s; };
 const text = (x, y, s, { size = 19, w = 400, a = 'start', c = INK } = {}) => say(s).split('\n').forEach((l, i) => add(`<text x="${x}" y="${y + i * size * 1.4}" font-size="${size}"${w > 400 ? ' font-weight="700"' : ''}${a === 'start' ? '' : ` text-anchor="${a}"`} fill="${c}">${esc(l)}</text>`));
 const mid = (x, y, s, o = {}) => text(x, y, s, { a: 'middle', ...o });
@@ -36,7 +36,7 @@ function arrow(x1, y1, x2, y2, c = INK, w = 4) {
 const names = new Set();
 function fig(name, h, alt, draw, bg = SKY) {
   for (const e of [false, true]) {
-    en = e; lack = []; body = ''; used = new Set(); H = h; const title = say(alt); draw();
+    en = e; lack = []; body = ''; used = new Set(); H = typeof h === 'function' ? h() : h; const title = say(alt); draw();
     if (lack.length) { if (Object.hasOwn(EN, alt)) throw new Error(`fig-${name}: lang/figures.mjs にない言葉: ${lack.join(' | ')}`); continue; }
     const file = `fig-${name}${e ? '' : '.ja'}.svg`;
     const defs = [...used].map(n => symbols[n]).join('');
@@ -47,9 +47,12 @@ function fig(name, h, alt, draw, bg = SKY) {
 // やりとりの図。who: [絵, 名前][]、rows: {from,to,t,sub} 矢印 / {at,t} その場ですること / {gap} 時間がたつ / {sleep}/{wake} 眠る、起きる
 function talk(name, alt, who, rows) {
   const X = who.length === 2 ? [96, 504] : [78, 300, 522], top = 116;
-  let y = top + 14; const plan = rows.map(r => { const n = (r.t ?? r.gap ?? '').split('\n').length, h = r.gap ? 50 : r.sleep !== undefined || r.wake !== undefined ? 6 : r.at !== undefined ? 24 + n * 25 : 22 + n * 26 + (r.sub ? 22 : 0); const at = y; y += h; return { ...r, y: at, h, n }; });
-  const end = y + 14;
-  fig(name, end + 12, alt, () => {
+  const lay = () => { // 高さと幅は、その言葉で決まる
+    let y = top + 14; const plan = rows.map(r0 => { const r = { ...r0 }; for (const k of ['t', 'gap', 'sub']) if (r[k]) r[k] = say(r[k]); const n = (r.t ?? r.gap ?? '').split('\n').length, h = r.gap ? 50 : r.sleep !== undefined || r.wake !== undefined ? 6 : r.at !== undefined ? 24 + n * 25 : 22 + n * 26 + (r.sub ? 22 : 0); const at = y; y += h; return { ...r, y: at, h, n }; });
+    return { plan, end: y + 14 };
+  };
+  fig(name, () => lay().end + 12, alt, () => {
+    const { plan, end } = lay();
     who.forEach(([, ,], i) => path(`M${X[i]} ${top}V${end}`, LINE, 4));
     const z = {}; const night = (i, a, b) => box(X[i] - 11, a, 22, b - a, '#6d7a8a', 11);
     for (const r of plan) { if (r.sleep !== undefined) z[r.sleep] = r.y; if (r.wake !== undefined) { night(r.wake, z[r.wake], r.y); delete z[r.wake]; } }
@@ -72,7 +75,7 @@ const D = '端末', S = 'HubShip';
 
 /* ---- はじめての HubShip ---- */
 fig('whole', 430, '端末と人は、直接は話さない。どちらも、あいだにある HubShip に話しかける', () => {
-  icon('temp', 30, 22, 60); icon('fan', 108, 22, 60); icon('screen', 186, 22, 60); mid(138, 112, '端末', { w: 700 });
+  icon('temp', 30, 22, 60); icon('fan', 108, 22, 60); icon('screen', 186, 22, 60); mid(138, 112, '端末@many', { w: 700 });
   icon('person', 362, 22, 60); icon('phone', 436, 22, 60); icon('pc', 508, 22, 60); mid(465, 112, '人', { w: 700 });
   arrow(138, 128, 138, 238, BLUE); text(152, 168, '値を送る\n指示を受け取る', { size: 18 });
   arrow(465, 128, 465, 238, RED); text(451, 168, '見る、指示を書く\n決まりを作る', { size: 18, a: 'end' });
@@ -91,7 +94,7 @@ fig('on-demand', 330, '借りたサーバーは、用がなくてもずっと動
   box(16, 172, 568, 144); text(36, 206, 'Cloudflare に置く', { w: 700, size: 20 }); box(36, 228, 528, 34, '#eef1f4', 8); for (let i = 0; i < 9; i++) box(52 + i * 61, 228, 9, 34, BLUE, 3); text(36, 296, '端末が話した一瞬だけ動く。あとは止まっている', { size: 18 });
 });
 fig('parts', 470, '端末、ブラウザー、外のサービスは、受付に来る。受付が鍵を見て、場所ごとの部屋へ通す。画面のファイルは、棚から渡す', () => {
-  [['temp', '端末'], ['pc', 'ブラウザー'], ['phone', 'スマホ、外']].forEach(([ic, t], i) => { const x = 100 + i * 200; icon(ic, x - 28, 14, 56); mid(x, 94, t, { size: 18 }); arrow(x, 104, 300 + (i - 1) * 90, 148); });
+  [['temp', '端末@many'], ['pc', 'ブラウザー'], ['phone', 'スマホ、外']].forEach(([ic, t], i) => { const x = 100 + i * 200; icon(ic, x - 28, 14, 56); mid(x, 94, t, { size: 18 }); arrow(x, 104, 300 + (i - 1) * 90, 148); });
   box(110, 152, 380, 82, SUN); mid(300, 186, '受付（Worker）', { w: 700, size: 21 }); mid(300, 215, '鍵が正しいものだけを、通す', { size: 17 });
   arrow(110, 234, 90, 290); arrow(300, 234, 300, 290); arrow(490, 234, 510, 290);
   box(14, 294, 160, 158); icon('files', 66, 306, 56); mid(94, 388, '棚のファイル', { w: 700, size: 18 }); mid(94, 414, '画面そのもの\n（静的アセット）', { size: 15 });
