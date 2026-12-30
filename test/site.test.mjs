@@ -80,3 +80,21 @@ test('使い道のページは、しぼりこめて、つなぎ方を引ける',
   assert.match(await p.textContent('.warn'), /100 V/);
   assert.deepEqual(p.errors, []); await p.close();
 });
+
+test('ガイドの図は、作り直したものと同じで、字がはみ出さず、重ならない', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'hubship-fig-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  execFileSync('node', ['site/figures.mjs'], { cwd: root, env: { ...process.env, FIG_OUT: dir }, stdio: 'pipe' });
+  const at = join(root, 'docs/guide/img'), figs = readdirSync(dir), text = readdirSync(join(root, 'docs/guide')).filter(f => f.endsWith('.md')).map(f => readFileSync(join(root, 'docs/guide', f), 'utf8')).join('\n');
+  assert.deepEqual(readdirSync(at).filter(f => f.startsWith('fig-')), figs);
+  for (const f of figs) { assert.equal(readFileSync(join(at, f), 'utf8'), readFileSync(join(dir, f), 'utf8'), `${f}: node site/figures.mjs で作り直す`); assert.ok(text.includes(`img/${f})`), `${f}: どのページにもない`); }
+  if (skip) return;
+  const p = await browser.newPage();
+  for (const f of figs) {
+    await p.setContent(readFileSync(join(dir, f), 'utf8'));
+    assert.deepEqual(await p.evaluate(() => {
+      const s = document.querySelector('svg'), r = s.getBoundingClientRect(), T = [...s.querySelectorAll(':scope>text')].map(t => [t.textContent, t.getBoundingClientRect()]);
+      return T.flatMap(([c, a], i) => [...(a.left < r.left + 4 || a.right > r.right - 4 || a.top < r.top || a.bottom > r.bottom ? [`はみ出す: ${c}`] : []), ...T.slice(i + 1).filter(([, e]) => a.left < e.right - 1 && e.left < a.right - 1 && a.top + 5 < e.bottom - 5 && e.top + 5 < a.bottom - 5).map(([d]) => `重なる: ${c} / ${d}`)]);
+    }), [], f);
+  }
+  await p.close();
+});

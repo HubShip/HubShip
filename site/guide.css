@@ -20,7 +20,7 @@ article code{background:var(--soft);border-radius:5px;padding:.12em .36em;font:.
 .code.plain pre{background:var(--soft);color:var(--ink)}
 article blockquote{margin-inline:0;background:#fff3c4;border-radius:16px;padding:16px 22px}article blockquote>:last-child{margin-bottom:0}
 article blockquote p{margin:0 0 10px}
-article figure{margin-inline:0}article figure img{border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+article figure{margin-inline:0}article figure img[src*="/fig-"]{box-shadow:none;border-radius:0}article figure img[src*="/try-"]{width:min(100%,540px)}article li figure{margin-block:14px 20px}article figure:has(img[src*="/fig-"]){margin-block:26px}article figure img{border-radius:14px;box-shadow:0 0 0 1px var(--line)}
 article hr{border:0;height:3px;background:var(--line);margin-block:40px}
 .table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6}
 th{text-align:left;background:var(--sky2);padding:10px 14px;white-space:nowrap}th:first-child{border-radius:12px 0 0 0}th:last-child{border-radius:0 12px 0 0}

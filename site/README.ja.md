@@ -12,6 +12,7 @@ node --test test/site.test.mjs  # 組み立てて、本物の Chrome で開い�
 | `index.html`、`top.css`、`top.js` | はじめのページ。動く絵 |
 | `uses.html` と、[使い道ごとに](../docs/guide/uses.ja.md)の表 | 使い道。**表を直せば、ページも変わる** |
 | `guide.html`、`guide-index.html` と、[ガイド](../docs/guide/README.ja.md) | ガイド。**文は、`docs/guide/` で直す**。並びと説明は、ガイドの入口の表から取る |
+| `figures.mjs` | ガイドの図。絵は `icons.svg` のものを使う |
 | `logo.svg` | ロゴ。ファビコンと、バナーのもと |
 
 ## 公開
@@ -29,6 +30,14 @@ node site/build.mjs && node site/images.mjs && node site/build.mjs
 ```
 
 `favicon.ico`、`apple-touch-icon.png`、`img/og.png`（リンクを貼ったときに出る絵）、`img/banner.png`（README の上の絵）ができる。
+
+ガイドの図と、画面の写真は、`docs/guide/img/` にある。
+
+```sh
+node site/figures.mjs    # 図（fig-*.svg）を、全部作り直す。文を変えたら、図の中の字も見る
+SHOTS=docs/guide/img node --test --test-concurrency=1 test/tutorials.test.mjs   # 手順の画面（try-*.png）。手順を最後までたどりながら写す
+node tools/shots.mjs     # はじめのページにも使う、画面の写真
+```
 
 ## 書体
 

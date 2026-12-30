@@ -1,6 +1,7 @@
 // The tutorials of the guide, followed step by step in a real browser, with the stand-in device (tools/device.mjs) for the
 // hardware: docs/guide/try.ja.md, make-room.ja.md, make-button.ja.md, make-screen.ja.md. The JSON and the page of the
 // screen are read out of the tutorials, and every name in 「」 that a reader has to find must be on the screen.
+// SHOTS=folder also takes the pictures of the tutorials (docs/guide/img/try-*.png), never one that shows an address.
 // Not run here: the sketches (they are compiled by hand), and what waits for five minutes (SLOW=1 waits for it).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -25,7 +26,7 @@ before(async () => {
   if (skip) return;
   await install(PORT);
   browser = await chromium.launch({ executablePath: CHROME, headless: true });
-  const context = await browser.newContext({ locale: 'ja-JP', timezoneId: 'Asia/Tokyo' }); page = await context.newPage(); page.setDefaultTimeout(30_000);
+  const context = await browser.newContext({ locale: 'ja-JP', timezoneId: 'Asia/Tokyo', ...process.env.SHOTS && { viewport: { width: 560, height: 900 }, deviceScaleFactor: 2 } }); page = await context.newPage(); page.setDefaultTimeout(30_000);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
   const cdp = await context.newCDPSession(page); await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
@@ -41,6 +42,8 @@ const fill = (where, label, value) => where.getByLabel(label, { exact: true }).f
 const choose = (where, label, option) => where.getByRole('combobox', { name: label, exact: true }).selectOption(option);
 const group = async (where, label, tag) => { await choose(where, label, 'group'); await where.locator('.whom').filter({ hasText: label }).getByRole('button', { name: tag, exact: true }).click(); };
 const fold = async (title) => { const d = page.locator('details').filter({ has: page.locator('summary').getByText(title, { exact: true }) }).first(); if (!(await d.evaluate((e) => e.open))) await d.locator('summary').first().click(); return d; };
+/** A picture of one part of the screen, for the guide. */
+const pic = async (name, what) => { if (!process.env.SHOTS) return; await what.scrollIntoViewIfNeeded(); await page.waitForTimeout(5000); assert.doesNotMatch(await what.innerText(), /(ws|http)s?:\/\//); await what.screenshot({ path: join(process.env.SHOTS, `try-${name}.png`) }); };
 /** Adds a device; returns the upper address, the one that is copied. */
 async function added(name, tags) {
   await tab('端末'); const form = box('端末を足す');
@@ -71,9 +74,9 @@ test('every name of the screen that the tutorials put in 「」 is one the scree
 
 let thermo, meter;
 step('try 1 to 3: the passkey, a device, its pace, its values', async () => {
-  await page.goto(`${base}#setup=${CODE}`); await press(page, '最初のパスキーを作る'); await page.getByRole('heading', { name: 'はじめに' }).waitFor();
+  await page.goto(`${base}#setup=${CODE}`); await press(page, '最初のパスキーを作る'); await page.getByRole('heading', { name: 'はじめに' }).waitFor(); await pic('start', box('はじめに'));
   thermo = await added('温度計', '部屋'); meter = standIn(thermo);
-  await green('温度計');
+  await green('温度計'); if (process.env.SHOTS) { await tab('見わたす'); await tab('端末'); await green('温度計'); } await pic('devices', box('端末'));
   await device('温度計'); const want = box('こうなっていてほしい'); await fill(want, '話す間隔（秒）', '10');
   await want.locator('.row').filter({ has: page.getByLabel('話す間隔（秒）', { exact: true }) }).getByRole('button', { name: '決める', exact: true }).click();
   await tab('値'); await page.getByRole('link', { name: '温度計', exact: true }).click(); await page.locator('svg.graph').first().waitFor();
@@ -84,26 +87,26 @@ step('try 1 to 3: the passkey, a device, its pace, its values', async () => {
 });
 step('try 4: set from the screen, also while the device is away', async () => {
   const set = async (value) => { await tab('動かす'); await choose(page, '相手', 'device'); await choose(page, '端末', { label: '温度計' }); const want = box('こうなっていてほしい'); await fill(want, '何を', 'led'); await fill(want, '値', value); await press(want, '決める'); };
-  await set('on'); await meter.says('should be {'); await meter.says('"led":"on"'); await page.getByText('そろった端末: 1 / 1').waitFor();
+  await set('on'); await meter.says('should be {'); await meter.says('"led":"on"'); await page.getByText('そろった端末: 1 / 1').waitFor(); await pic('set', page.locator('section').filter({ hasText: 'そろった端末' }).first());
   await meter.stop(); await set('off'); await page.getByText('そろった端末: 0 / 1').waitFor();
   meter = standIn(thermo); await meter.says('"led":"off"'); await page.getByText('そろった端末: 1 / 1').waitFor();
 });
 step('try 5: hot, so it tells', async () => {
-  const form = await shape('値が境めを越えたら、知らせる'); await fill(form, '値の名前', 'temp'); await fill(form, '境め', '30'); await make(form);
-  await instead('温度計', blocks('try.ja.md', 'json')[0]); await notice('温度計: 35');
-  await tab('Workflow'); await page.getByRole('link', { name: '値が境めを越えたら、知らせる' }).click(); await box('経過').locator('details').first().waitFor();
+  const form = await shape('値が境めを越えたら、知らせる'); await fill(form, '値の名前', 'temp'); await fill(form, '境め', '30'); await pic('hot', form); await make(form);
+  await instead('温度計', blocks('try.ja.md', 'json')[0]); await notice('温度計: 35'); await pic('told', box('知らせ'));
+  await tab('Workflow'); await page.getByRole('link', { name: '値が境めを越えたら、知らせる' }).click(); await box('経過').locator('details').first().waitFor(); if (process.env.SHOTS) await box('経過').locator('details').first().evaluate((e) => { e.open = true; }); await pic('trace', box('経過'));
   if (process.env.SLOW) await notice('治まりました', 480);
 });
 step('try 6: a button here, a light there', async () => {
   const light = standIn(await added('照明', '照明'));
   await green('照明');
-  const form = await shape('何か起きたら、ほかの端末を変える'); await fill(form, 'できごとの名前', 'press'); await group(form, '変える相手', '照明'); await fill(form, '何を', 'led'); await fill(form, 'どうする', 'on'); await make(form);
+  const form = await shape('何か起きたら、ほかの端末を変える'); await fill(form, 'できごとの名前', 'press'); await group(form, '変える相手', '照明'); await fill(form, '何を', 'led'); await fill(form, 'どうする', 'on'); await pic('press', form); await make(form);
   meter.type('p'); await light.says('"led":"on"');
 });
 step('try 7 and 8: gone silent, back again, and everything taken out', async () => {
   await device('温度計'); const d = await fold('設定'); await fill(d, '黙ったとみなすまで（秒。空なら、間隔から決まる）', '30'); await press(d, '保存'); await page.waitForTimeout(800);
   await make(await shape('端末が答えなくなったら、知らせる'));
-  await meter.stop(); await notice('温度計 が答えません', 120); await box('答えない端末').getByText('温度計').first().waitFor();
+  await meter.stop(); await notice('温度計 が答えません', 120); await box('答えない端末').getByText('温度計').first().waitFor(); await pic('silent', box('答えない端末'));
   meter = standIn(thermo); await notice('温度計 が戻りました', 60);
   await tab('全体'); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: '全部を書き出す' }).click()]); assert.ok(file.suggestedFilename());
 });
@@ -121,7 +124,7 @@ step('make-button: the light turns over at every press, and a door left open is 
   const entry = standIn(await added('入口', '入口'));
   // Set by hand just before, on the screen: the button works all the same.
   await tab('動かす'); await choose(page, '相手', 'device'); await choose(page, '端末', { label: '玄関の明かり' }); const want = box('こうなっていてほしい'); await fill(want, '何を', 'led'); await fill(want, '値', 'off'); await press(want, '決める'); await lamp.says('"led":"off"');
-  const turn = await shape('ボタンを押すたびに、切り替える'); await group(turn, 'どの端末', '入口'); await choose(turn, '切り替える端末', { label: '玄関の明かり' }); await fill(turn, '何を', 'led'); await make(turn);
+  const turn = await shape('ボタンを押すたびに、切り替える'); await group(turn, 'どの端末', '入口'); await choose(turn, '切り替える端末', { label: '玄関の明かり' }); await fill(turn, '何を', 'led'); await pic('turn', turn); await make(turn);
   entry.type('p'); await lamp.says('"led":"on"'); await page.waitForTimeout(1500);
   entry.type('p'); await lamp.says('"led":"off"', 30, 2);
   const form = await shape('そのままの時間が長すぎたら、知らせる'); await group(form, 'どの端末', '入口'); await fill(form, '状態の項目', 'door'); await fill(form, 'どうなったら', 'open'); await fill(form, '何分続いたら', '1'); await fill(form, '知らせの文', '{{device}} の扉が、開いたまま'); await make(form);
@@ -132,7 +135,7 @@ step('make-screen: the page as written shows the numbers, the largest first, and
   await added('1号店', '受付'); await added('2号店', '受付'); const address = await added('店の画面', '画面');
   await instead('1号店', '{"now": {"guests": 12}}'); await instead('2号店', '{"now": {"guests": 20}}');
   await tab('見せる'); const form = box('値を、端末の画面に出す');
-  await fill(form, '名前', '来場'); await fill(form, '値の名前', 'guests'); await choose(form, '並べ方', { label: '大きい順' }); await group(form, 'どの端末', '受付'); await group(form, '出す相手', '画面'); await press(form, '出す');
+  await fill(form, '名前', '来場'); await fill(form, '値の名前', 'guests'); await choose(form, '並べ方', { label: '大きい順' }); await group(form, 'どの端末', '受付'); await group(form, '出す相手', '画面'); await pic('board', form); await press(form, '出す');
   // The page that comes with it: the last address, opened in any browser, without signing in.
   const wall = await (await browser.newContext({ locale: 'ja-JP' })).newPage(); wall.on('pageerror', (e) => errors.push(e.message)); wall.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const large = async (want) => { const now = () => wall.locator('table tr').evaluateAll((l) => l.map((r) => [...r.cells].map((c) => c.textContent).join(' '))); assert.ok(await until(async () => JSON.stringify(await now()) === JSON.stringify(want), 30), JSON.stringify(await now())); };
