@@ -4,7 +4,7 @@ Workflows for common situations, in a form you can copy and change. Each one say
 
 - **For people who use it.** The ideas behind Workflows come first, in [Building Workflows](workflow.md). This page shows forms.
 - Paste them into the field for writing the settings, under "Workflows" on the screen. Before that, change the names (tags, value names, the ID of a device) to your own.
-- Every recipe was read from this page and, against the present provisional build on a computer, **started by what starts it and run to the end** (2026-12-26, all 28 of them: the [test](../../test/recipes.test.mjs). The clock was moved on instead of waiting. Outside services were replaced by something that gives stand-in answers). Running them found one mistake on this page, which was corrected (`back` in 1 and 3). **They were not checked with real devices or real outside services.** Before you save your own settings, use "try it on the past" (those started by hand or from outside cannot be tried that way).
+- Every recipe was read from this page and, against the present provisional build on a computer, **started by what starts it and run to the end** (2026-12-30, all 28 of them: the [test](../../test/recipes.test.mjs). The clock was moved on instead of waiting. Outside services were replaced by something that gives stand-in answers). Running them found one mistake on this page, which was corrected (`back` in 1 and 3). **They were not checked with real devices or real outside services.** Before you save your own settings, use "try it on the past" (those started by hand or from outside cannot be tried that way).
 - Where it says `"<ID of the device>"`, put the ID shown on the page of the device (it begins with `d`).
 
 On this page

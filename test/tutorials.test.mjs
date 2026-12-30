@@ -5,7 +5,7 @@
 // Not run here: the sketches (they are compiled by hand), and what waits for five minutes (SLOW=1 waits for it).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -82,7 +82,7 @@ test('every name of the screen that the tutorials put in 「」 or "" is one the
   const words = readFileSync(join(root, 'core/src/screen/words.js'), 'utf8');
   for (const p of ['try', 'make-room', 'make-button', 'make-screen']) for (const [, name] of read(`${p}.ja.md`).matchAll(/\*\*「([^」]+)」\*\*/g)) assert.ok(words.includes(name.replace('（JSON）', '')), `${p}: 「${name}」`);
   const english = [...Object.values(WORDS.en), ...Object.values(VIEW.en)].join('\n');
-  for (const p of ['try', 'make-room', 'make-button', 'make-screen', 'board', 'start', 'tour', 'install']) for (const [, name] of read(`${p}.md`).matchAll(/\*\*"([^"]+)"\*\*/g)) if (name !== 'like this') assert.ok(english.includes(name.replace(' (JSON)', '')), `${p}: "${name}"`);
+  for (const p of readdirSync(join(root, 'docs/guide')).filter((f) => /^[\w-]+\.md$/.test(f)).map((f) => f.slice(0, -3))) for (const [, name] of read(`${p}.md`).matchAll(/\*\*"([^"]+)"\*\*/g)) if (name !== 'like this') assert.ok(english.includes(name.replace(' (JSON)', '')), `${p}: "${name}"`);
 });
 
 let thermo, meter;

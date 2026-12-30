@@ -1,22 +1,32 @@
-// The Workflows of the guide (docs/guide/recipes.ja.md), as they stand there: each is read out of the page, kept in a
+// The Workflows of the guide (docs/guide/recipes.md and recipes.ja.md), as they stand there: each is read out of the page, kept in a
 // place of its own, and its Trigger is made to happen. So the page cannot say what does not run. The clock is moved on
 // instead of waited for; another service is the stand-in of test/place-hub.js.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
-import { base, inside, isSet, mf, open, OWNER, post, until } from './place-stage.mjs';
+import { base, inside, isSet, mf, open as place, OWNER, post, until } from './place-stage.mjs';
 
 after(() => mf.dispose());
 
-const page = readFileSync(new URL('../docs/guide/recipes.ja.md', import.meta.url), 'utf8');
-const written = [...page.matchAll(/^## (\d+)\. [^\n]*\n[\s\S]*?```json\n([\s\S]*?)```/gm)].map((m) => [Number(m[1]), m[2]]);
-/** The settings of one of them, with the device it names put in. */
-const recipe = (n, device = 'd00000000000') => JSON.parse(written.find(([k]) => k === n)[1].replaceAll('<端末の ID>', device));
+/** What the test says in Japanese, as the English page has it. Tags, and the texts of notices. */
+const TAGS = { 'ハウス': 'greenhouse', '温度': 'temperature', '換気扇': 'fan', '窓': 'window', 'ボタン': 'button', '雨量': 'rain gauge', '水やり': 'watering', '外の明かり': 'outdoor lights', '電気メーター': 'electricity meter', '天窓': 'skylight', '扉': 'door', '明かり': 'light', 'エアコン': 'air conditioner', '水位': 'water level', '居間': 'living room', '暖房': 'heating', '果樹': 'fruit trees' };
+const SAID = {
+  '北の棚 が 33 度。15分、続いている': '北の棚 is at 33°C, for 15 minutes now', '北の棚 の温度が、治まった': 'The temperature of 北の棚 is fine again', '水位計 が、来なくなった': '水位計 does not come any more', '水位計 が、戻った': '水位計 is back',
+  '北の窓 が、10分、開いている': '北の窓 has been open for 10 minutes', 'きのうからの雨が 6 ミリ。水やりは、休み': '6 mm of rain since yesterday. No watering today', '玄関の鍵が、閉まらなかった': 'The front door did not lock', '今日の電気が、11 kWh をこえた': 'Electricity today: more than 11 kWh',
+  '温度計 の温度が、6時間、動いていない': 'The temperature of 温度計 has not moved for 6 hours', '1時間に 24 ミリ。天窓を閉めた': '24 mm in an hour. The skylights were told to close', '夜に、裏口 が開いた': '裏口 opened at night', '土の水分 の電池が、15%': 'Battery of 土の水分: 15%', '出かける用意を、した': 'Everything is ready for going out',
+  'kai が opened': 'kai: opened', '北の棚: 平均より高い': '北の棚: 平均より高い', '北の棚 が 33 度': '北の棚 is at 33°C', '裏口 が、10分、開いている': '裏口 has been open for 10 minutes', '8 度。暖房を入れますか': '8°C. Switch the heating on?', '川 の水位が 90 cm': 'Water level at 川: 90 cm',
+  '川 の水位が 90 cm。見ましたか': 'Water level at 川: 90 cm. Have you seen it?', '川 の水位が 90 cm。まだ、だれも見ていません': 'Water level at 川: 90 cm. Nobody has looked yet', '池 の電池が、12%': 'Battery of 池: 12%', '(2) 門 の電池が、25% / 池 の電池が、12%': '(2) Battery of 門: 25% / Battery of 池: 12%', '水道とガスのメーターを、読んでください': 'Please read the water and gas meters',
+};
 const who = { ...OWNER, hosts: [...OWNER.hosts, 'api.open-meteo.com', 'judge.example', 'hooks.slack.com', 'discord.com', 'ntfy.sh', 'api.line.me'], secrets: [...OWNER.secrets, 'hook_secret', 'judge_token', 'slack_hook', 'discord_hook', 'ntfy_topic', 'line_token', 'line_to'] };
 const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { who }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.id; };
-const told = async (p, text) => assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`);
 
-describe('the Workflows of the guide', { concurrency: 4 }, () => {
+for (const [file, id, en] of [['recipes.md', '<ID of the device>', true], ['recipes.ja.md', '<端末の ID>', false]]) describe(`the Workflows of the guide: ${file}`, { concurrency: 4 }, () => {
+  const page = readFileSync(new URL(`../docs/guide/${file}`, import.meta.url), 'utf8'), written = [...page.matchAll(/^## (\d+)\. [^\n]*\n[\s\S]*?```json\n([\s\S]*?)```/gm)].map((m) => [Number(m[1]), m[2]]);
+  /** The settings of one of them, with the device it names put in. */
+  const recipe = (n, device = 'd00000000000') => JSON.parse(written.find(([k]) => k === n)[1].replaceAll(id, device));
+  const in_ = (table, x) => { if (!en) return x; assert.ok(Object.hasOwn(table, x), `not in the table of the English page: ${x}`); return table[x]; }, says = (x) => in_(SAID, x);
+  const open = async () => { const p = await place(), { device } = p, tags = (l = []) => l.map((x) => in_(TAGS, x)); p.device = (name, l, more) => device(name, tags(l), more); p.joined = async (name, l, more) => { const d = await device(name, tags(l), more), link = await p.link(d.key); link.id = d.id; return link; }; return p; };
+  const told = async (p, inJapanese) => { const text = says(inJapanese); assert.ok(await until(async () => (await p.told()).includes(text), 20), `${text} <- ${JSON.stringify(await p.told())}`); };
   it('all twenty-eight are on the page', () => { assert.deepEqual(written.map(([n]) => n), Array.from({ length: 28 }, (_, i) => i + 1)); });
 
   it('1: hot for a while, told; fine again, told', async () => {
@@ -124,20 +134,20 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
   const sentBy = async (p, f) => { assert.ok(await until(async () => { await p.skip(1); return (await p.trace(f))[0]?.status === 'complete'; }), JSON.stringify(await p.trace(f))); return (await inside('home', 'what', f))[0]; };
   it('18: to Slack, with the part of the address that is its key kept as a Secret', async () => {
     const p = await open(), d = await p.device('水位計'), f = await keep(p, recipe(18)); await post(d.key, {}); await p.skip(11);
-    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://hooks.slack.com/services/{{secret.slack_hook}}', { text: '水位計 が、来なくなった' }]);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://hooks.slack.com/services/{{secret.slack_hook}}', { text: says('水位計 が、来なくなった') }]);
     assert.equal((await p.ask('POST', 'flows', recipe(18))).status, 400, 'not before the owner allowed where it goes');
   });
   it('19: to Discord', async () => {
     const p = await open(), d = await p.device('北の棚', ['ハウス']), f = await keep(p, recipe(19)); await post(d.key, { now: { temp: 33 } }); await p.skip(16);
-    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://discord.com/api/webhooks/{{secret.discord_hook}}', { content: '北の棚 が 33 度', allowed_mentions: { parse: [] } }]);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.body], ['https://discord.com/api/webhooks/{{secret.discord_hook}}', { content: says('北の棚 が 33 度'), allowed_mentions: { parse: [] } }]);
   });
   it('20: to ntfy, as plain text', async () => {
     const p = await open(), d = await p.device('裏口', ['扉'], { silence: 7 * 86400 }), f = await keep(p, recipe(20)); await post(d.key, { state: { door: 'open' } }); await p.skip(11);
-    const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://ntfy.sh/{{secret.ntfy_topic}}', { Title: 'HubShip' }, '裏口 が、10分、開いている']);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://ntfy.sh/{{secret.ntfy_topic}}', { Title: 'HubShip' }, says('裏口 が、10分、開いている')]);
   });
   it('21: to LINE, where the key is in a header', async () => {
     const p = await open(), d = await p.device('水位計'), f = await keep(p, recipe(21)); await post(d.key, {}); await p.skip(11);
-    const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://api.line.me/v2/bot/message/push', { Authorization: 'Bearer {{secret.line_token}}' }, { to: '{{secret.line_to}}', messages: [{ type: 'text', text: '水位計 が、来なくなった' }] }]);
+    const c = await sentBy(p, f); assert.deepEqual([c.url, c.headers, c.body], ['https://api.line.me/v2/bot/message/push', { Authorization: 'Bearer {{secret.line_token}}' }, { to: '{{secret.line_to}}', messages: [{ type: 'text', text: says('水位計 が、来なくなった') }] }]);
   });
   // 22 to 24: Steps that are trials (calc, ask, notify to).
   it('22: how dry the air is, worked out and kept as a value', async () => {
@@ -170,7 +180,7 @@ describe('the Workflows of the guide', { concurrency: 4 }, () => {
   it('27: small notices wait for the morning and go as one', async () => {
     const p = await open(), a = await p.device('門'), b = await p.device('池'); await keep(p, recipe(27)); const pushes = async () => (await inside('home', 'what', p.ns)).filter((m) => m.title).map((m) => m.text);
     await p.at('22:00'); await post(a.key, { state: { battery: 25 } }); await post(b.key, { state: { battery: 12 } }); await told(p, '池 の電池が、12%'); assert.deepEqual(await pushes(), []);
-    await p.at('07:01'); assert.ok(await until(async () => (await pushes()).length === 1)); assert.deepEqual(await pushes(), ['(2) 門 の電池が、25% / 池 の電池が、12%']);
+    await p.at('07:01'); assert.ok(await until(async () => (await pushes()).length === 1)); assert.deepEqual(await pushes(), [says('(2) 門 の電池が、25% / 池 の電池が、12%')]);
   });
-  it('28: on the last day of the month', async () => { const p = await open(); await keep(p, recipe(28)); await p.skip(31 * 24 * 60 + 60); assert.ok((await p.told()).filter((x) => x === '水道とガスのメーターを、読んでください').length >= 1); });
+  it('28: on the last day of the month', async () => { const p = await open(); await keep(p, recipe(28)); await p.skip(31 * 24 * 60 + 60); assert.ok((await p.told()).filter((x) => x === says('水道とガスのメーターを、読んでください')).length >= 1); });
 });
