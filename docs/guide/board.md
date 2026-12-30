@@ -1,0 +1,200 @@
+# Connecting a real board (draft)
+
+From getting an ESP32 to sending one value and turning on its LED from the screen. Also how to find out why it does not connect.
+
+- **For people who use it.** This is step 3, "Make a place and connect a device", of [From beginning to end](tour.md).
+- You can try all of this without a board, with **"Send in its place"** on the screen. There is no hurry to get hardware.
+- 【Undecided: how the library is distributed, and whether it will be in the Arduino library list. Here it is installed from a ZIP】
+
+On this page
+
+- [1. What you need](#1-what-you-need)
+- [2. Prepare your computer](#2-prepare-your-computer)
+- [3. Add the device on the screen](#3-add-the-device-on-the-screen)
+- [4. First, send one value](#4-first-send-one-value)
+- [5. Turn on the LED from the screen](#5-turn-on-the-led-from-the-screen)
+- [6. Take a one-time Command](#6-take-a-one-time-command)
+- [7. What happened](#7-what-happened)
+- [8. Certificates and the clock](#8-certificates-and-the-clock)
+- [9. When it does not connect](#9-when-it-does-not-connect)
+- [10. Other than an ESP32](#10-other-than-an-esp32)
+- [11. Before it leaves your desk](#11-before-it-leaves-your-desk)
+
+## 1. What you need
+
+| What | Keep in mind |
+|---|---|
+| An ESP32 development board | One with an LED and a button on it is easiest to try |
+| A USB cable | **One that carries data.** With a charging cable, the computer does not see the board |
+| A computer | For the Arduino IDE |
+| Wi-Fi | **2.4 GHz.** Most ESP32 boards cannot use 5 GHz. Have the name and the password ready |
+| HubShip | Installed, and you can sign in ([Installing](install.md)) |
+
+You do not need a sensor yet. The ESP32 has a thermometer inside.
+
+## 2. Prepare your computer
+
+1. Install the [Arduino IDE](https://www.arduino.cc/en/software).
+2. Add ESP32 to its boards: search for `esp32` in the Boards Manager and install it, version 3 or later.
+3. Install the HubShip library. Download [hubship-arduino](https://github.com/hubship/hubship-arduino) as a ZIP, then choose Sketch → Include Library → Add .ZIP Library.
+4. Connect the board, and choose the board type and the port under Tools.
+
+You need no other library. WebSocket and reading JSON are inside the HubShip library.
+
+## 3. Add the device on the screen
+
+1. Open the place and add a device. Name it "ESP32 on my desk".
+2. **Its addresses are shown once.** Copy the top one, which begins with `wss://`. After you close it, you cannot see it again. If you lose it, use **"Give it a new key"**.
+
+```text
+wss://<your address>/<the key of the device>
+```
+
+## 4. First, send one value
+
+```cpp
+#include <WiFi.h>
+#include <NetworkClientSecure.h>
+#include <HubShip.h>
+
+const char *WIFI_NAME = "name of your Wi-Fi";
+const char *WIFI_PASSWORD = "its password";
+const char *ADDRESS = "wss://<your address>/<key of the device>";
+
+NetworkClientSecure net;
+HubShipDevice device(net);
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
+  while (WiFi.status() != WL_CONNECTED) delay(200);
+  net.useBuiltinCACertBundle();           // the certificates that come with the board
+
+  device.onMeasure([] {                   // called whenever it is its turn to talk
+    device.measured("temp", temperatureRead());
+  });
+  device.begin(ADDRESS);
+}
+
+void loop() {
+  device.loop();                          // connects, sends, receives, reconnects
+}
+```
+
+Upload it and look at the list of devices. "ESP32 on my desk" starts to talk, and `temp` appears under the values.
+
+- Inside `onMeasure` you only measure and say it. **You do not write when to send.** The Worker sets the pace, 60 seconds at first.
+- If you cannot wait 60 seconds, set the pace of this device to 10 on the screen. The program stays as it is.
+
+## 5. Turn on the LED from the screen
+
+First, add the number of the LED pin at the top, below the `#include` lines. With the board type "ESP32 Dev Module", `LED_BUILTIN` is not defined and compiling stops (`'LED_BUILTIN' was not declared`). On many development boards it is 2. If yours differs, use its number.
+
+```cpp
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 2
+#endif
+```
+
+Then add this in `setup()`, before `device.begin(ADDRESS);`.
+
+```cpp
+  pinMode(LED_BUILTIN, OUTPUT);
+  device.onDesired([](const char *json) {            // what it should be like has arrived
+    char led[8] = "";
+    HubShipJson::text(json, "led", led, sizeof led);
+    bool on = !strcmp(led, "on");
+    digitalWrite(LED_BUILTIN, on);
+    device.state("led", on ? "on" : "off");          // say what it is like now
+  });
+  device.state("led", "off");
+```
+
+On the **"Act"** tab, choose "ESP32 on my desk" and set `led` to `on`. It lights up in about a second, and the screen shows that it is as it should be.
+
+- What arrives is **everything that should be so now.** It also arrives right after connecting. Even if you cut the power and restore it, the LED goes back to what it was told.
+- If you forget `device.state(...)`, the LED lights up but the screen keeps waiting.
+
+## 6. Take a one-time Command
+
+```cpp
+  device.onCommand("blink", [](const char *args) -> const char * {
+    int times = (int)HubShipJson::number(args, "times", 3);
+    for (int i = 0; i < times && i < 20; i++) {
+      digitalWrite(LED_BUILTIN, HIGH); delay(150);
+      digitalWrite(LED_BUILTIN, LOW);  delay(150);
+    }
+    return "blinked";                                // the result, shown on the screen
+  });
+```
+
+On the **"Act"** tab, send the Command `blink` with `{"times": 5}`. It blinks five times, and the screen shows that it is done, with `blinked`. If the connection breaks and the same Command arrives again, it still blinks only once.
+
+To say that a button was pressed, send an Event.
+
+```cpp
+  if (pressed) { device.event("press"); device.flush(); }   // flush: send now, without waiting for its turn
+```
+
+## 7. What happened
+
+1. The ESP32 connects. The key is in the address.
+2. It gets the clock, the pace (60 seconds) and everything that should be so.
+3. It sends `temp: 41.2`. HubShip passes it on to every open screen, and the graph gets a point.
+4. You set `led` to `on`. HubShip tells the ESP32 at once: `desired: {"led": "on"}`.
+5. The ESP32 lights the LED and answers `state: {"led": "on"}`. The screen shows that they match.
+
+There is no sign-in and no step to identify the device. The key is the path of the address.
+
+## 8. Certificates and the clock
+
+- **There is no road without encryption (HTTP).** HubShip takes HTTPS and WSS only. The key is in the address, so without encryption anyone along the way could read it.
+- To check that the other side is genuine, the bundle of certificates inside the ESP32 core is used (`useBuiltinCACertBundle()`). **There is nothing to paste in, and nothing that you have to replace when it expires.**
+- The clock of the device does not have to be right. Values say how many seconds ago they were measured.
+
+> **If you did not**
+> Some programs have the server's certificate pasted in. Certificates are replaced every few months. On that day, every device stops connecting, and you have to reload them one by one, by hand.
+
+## 9. When it does not connect
+
+Printing the problems the library noticed to the Serial Monitor helps to find the cause.
+
+```cpp
+  static const char *said = "";
+  if (device.problem() != said) { said = device.problem(); if (*said) Serial.println(said); }
+```
+
+| What you see | Likely cause |
+|---|---|
+| No port appears | A charging cable. A missing driver |
+| It stops at Wi-Fi | Wait about 40 seconds first; it usually takes a few seconds, but sometimes over 30. If that does not help: a 5 GHz network, the password, a weak signal |
+| Wi-Fi works, but the device is not in the list | The address begins with `http://` or `ws://`. The key was copied wrongly (a space before or after, the last character). An old key after you changed it |
+| It connects and drops again and again | The same key is on two boards. The USB port gives too little power |
+| Values appear, but the LED does not light | A different name (`led` and `LED`). A different value (`"on"` and `true`). A different LED pin |
+| Trouble where there are several access points | The ESP32 joins the first access point it finds, not the strongest. Write `WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);` before `WiFi.begin()` |
+
+A wrong key gets the same answer as any unknown path: not found. It will not tell you that you were close. If in doubt, change the key and load it again.
+
+## 10. Other than an ESP32
+
+| Where it runs | What to use |
+|---|---|
+| Raspberry Pi, a computer, Node.js, a browser | The JavaScript library (one file) |
+| Raspberry Pi, a computer | The Python library (one file, no other packages) |
+| Another microcontroller | With a `Client` that speaks TLS, the Arduino library should work. Only the ESP32 has been checked |
+| Anything else | If it can POST over HTTPS, it can connect |
+
+The three libraries use the same names for the same things.
+
+## 11. Before it leaves your desk
+
+- [ ] After you cut the power and restore it, it connects by itself
+- [ ] After you turn Wi-Fi off and on, it comes back by itself, and the values from in between are filled in
+- [ ] After it moves something, it says so with State (the screen shows that they match)
+- [ ] It says the version of its program with State (`device.state("fw", "1.0")`), so you can tell later which devices are old
+- [ ] You made a Workflow for when it goes silent
+- [ ] No program with a key in it is in a public place
+- [ ] If you build many, they use a joining key and not a key for each
+- [ ] If it goes far away, you can replace its program from afar
+
+Next: [Tell me when it gets hot](make-room.md)

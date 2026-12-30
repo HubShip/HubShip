@@ -19,15 +19,18 @@ async function open(path, size = { width: 1280, height: 800 }) {
   const p = await browser.newPage({ viewport: size, reducedMotion: 'reduce' }); p.errors = [];
   p.on('pageerror', e => p.errors.push(e.message));
   p.on('request', r => { if (/^https?:/.test(r.url())) p.errors.push('外へ: ' + r.url()); });
-  p.on('requestfailed', r => p.errors.push('読めない: ' + r.url()));
+  p.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') p.errors.push('読めない: ' + r.url()); });   // 取り消しは、次のページへ移ったため
   await p.goto(pathToFileURL(join(out, path)).href); return p;
 }
-const pages = () => ['index.html', 'en/index.html', 'uses.html', ...readdirSync(join(out, 'guide')).map(f => 'guide/' + f)];
+const pages = () => ['', 'ja/'].flatMap(d => ['index.html', 'uses.html', ...readdirSync(join(out, d, 'guide')).map(f => 'guide/' + f)].map(f => d + f));
+const JA = /[\u3040-\u30ff\u4e00-\u9fff]/;
 
 test('組み立てられて、切れたリンクがない', () => {
-  assert.match(said, /切れたリンク 0/);
-  const h = readFileSync(join(out, 'index.html'), 'utf8');
-  assert.match(h, /og:image" content="https:\/\/example\.test\/x\/img\/og\.png"/);
+  assert.match(said, /Broken: 0/);
+  for (const [d, og] of [['', 'og'], ['ja/', 'og.ja']]) {
+    const h = readFileSync(join(out, d, 'index.html'), 'utf8'); assert.ok(h.includes(`og:image" content="https://example.test/x/img/${og}.png"`)); assert.ok(h.includes(`<link rel="canonical" href="https://example.test/x/${d}">`));
+    assert.ok(h.includes('hreflang="en" href="https://example.test/x/"') && h.includes('hreflang="ja" href="https://example.test/x/ja/"'), 'もう1つの言葉へ案内する'); assert.ok(readdirSync(join(out, 'img')).includes(`${og}.png`));
+  }
   for (const p of pages()) { const t = readFileSync(join(out, p), 'utf8'); assert.doesNotMatch(t, /\{\{(title|desc|side|toc|body|next|edit)\}\}|<!--(head|nav|foot|icons)|\u0000/, p); }
 });
 
@@ -44,7 +47,7 @@ test('どのページも、せまい画面で横にはみ出さず、外へ通�
 
 test('はじめのページは、触ると動く', async t => {
   if (skip) return t.skip('Chrome がない');
-  const p = await open('index.html');
+  const p = await open('ja/index.html');
   const at = m => p.$eval('#hour', (e, m) => { e.value = m; e.dispatchEvent(new Event('input')); }, m);
   const has = (sel, c) => p.$eval(sel, (e, c) => e.classList.contains(c), c);
   await at(700); assert.ok(await has('#fan', 'run')); assert.match(await p.textContent('#told'), /1号ハウスが暑い/);
@@ -71,7 +74,7 @@ test('はじめのページは、触ると動く', async t => {
 
 test('使い道のページは、しぼりこめて、つなぎ方を引ける', async t => {
   if (skip) return t.skip('Chrome がない');
-  const p = await open('uses.html');
+  const p = await open('ja/uses.html');
   const all = await p.$$eval('.uses li', l => l.length); assert.ok(all >= 40);
   await p.click('#chips button[data-kind=door]');
   const some = await p.$$eval('.uses li:not([hidden])', l => l.length); assert.ok(some > 0 && some < all);
@@ -99,13 +102,29 @@ test('ガイドの図は、作り直したものと同じで、字がはみ出�
   await p.close();
 });
 
-test('英語のはじめのページは、触っても日本語が出ない', async t => {
+test('英語のページには、日本語が出ない', async t => {
   if (skip) return t.skip('Chrome がない');
-  const p = await open('en/index.html'), text = () => p.evaluate(() => { const m = document.querySelector('main'); return [m.innerText, ...[...m.querySelectorAll('[aria-label],[alt]')].map(e => e.getAttribute('aria-label') ?? e.alt)].join('\n'); }), none = async what => assert.doesNotMatch(await text(), /[\u3040-\u30ff\u4e00-\u9fff]/, what);
+  const p = await open('index.html'), text = () => p.evaluate(() => [document.title, document.body.innerText, ...[...document.querySelectorAll('[aria-label],[alt]')].map(e => e.getAttribute('aria-label') ?? e.alt)].join('\n').replaceAll('日本語', '')), none = async what => assert.doesNotMatch(await text(), JA, what);
   assert.equal(await p.getAttribute('html', 'lang'), 'en'); await none('はじめ');
   for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
   await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); assert.match(await p.textContent('#stA'), /The fan is on/);
   await p.click('#push'); await p.click('#door'); await p.click('#adds button'); await none('触ったあと');
   for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
-  assert.match(await p.textContent('#sentence'), /^When .+, .+\.$/); assert.deepEqual(p.errors, []); await p.close();
+  assert.match(await p.textContent('#sentence'), /^When .+, .+\.$/); assert.deepEqual(p.errors, []);
+  for (const path of pages().filter(f => !f.startsWith('ja/'))) { await p.goto(pathToFileURL(join(out, path)).href); assert.equal(await p.getAttribute('html', 'lang'), 'en', path); await none(path); }
+  await p.goto(pathToFileURL(join(out, 'uses.html')).href);
+  for (const id of ['p0', 'w0', 'p1', 'w1']) { await p.click('#' + id); await none(id); }
+  await p.click('#chips button'); assert.match(await p.textContent('#hit'), /\d+ uses/); await none('しぼったあと'); await p.close();
+});
+
+test('日本語のページには、英語の文が残らない', async t => {
+  if (skip) return t.skip('Chrome がない');
+  const p = await open('ja/index.html'), seen = () => p.evaluate(() => [...document.querySelectorAll('main *')].flatMap(e => [e.getAttribute('aria-label'), e.getAttribute('alt'), ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data)]).filter(Boolean));
+  const none = async what => assert.deepEqual((await seen()).filter(s => !JA.test(s) && /[a-z]{2,} [a-z]{2,}/i.test(s)), [], what);
+  assert.equal(await p.getAttribute('html', 'lang'), 'ja'); await none('はじめ');
+  for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
+  await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); await p.click('#push'); await p.click('#door'); await none('触ったあと');
+  for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
+  await p.goto(pathToFileURL(join(out, 'ja/uses.html')).href); for (const id of ['p0', 'w0', 'p1', 'w1']) { await p.click('#' + id); await none(id); }
+  await p.close();
 });

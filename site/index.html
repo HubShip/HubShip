@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HubShip — 離れた所の様子がわかる、ひとりでに動く</title>
-<meta name="description" content="温度計、ボタン、扉、照明、画面をつなぐ、自分専用のしくみ。家でも、畑でも、店でも。">
+<title>HubShip — know what is happening far away, and let things run by themselves</title>
+<meta name="description" content="Connect thermometers, buttons, doors, lights and screens in a system of your own. At home, on a farm, in a shop.">
 <!--head-->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="top.css">
 </head>
 <body>
-<a class="skip" href="#main">本文へ</a>
+<a class="skip" href="#main">Skip to content</a>
 <!--icons-->
 <!--nav:index-->
 <main id="main">
 
-<section class="hero" id="hero" data-sky="day" aria-label="HubShip の紹介">
+<section class="hero" id="hero" data-sky="day" aria-label="About HubShip">
   <div class="stage" id="stage">
-  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="山のふもとの、ビニールハウスと家と店。時刻を動かすと、換気扇が回り、照明が点き、扉が開く">
+  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A greenhouse, a house and a shop at the foot of the mountains. Move the time, and the fan turns, the lights come on, a door opens">
     <defs>
       <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop class="k1" offset="0"/><stop class="k2" offset=".72"/></linearGradient>
       <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fcff"/><stop offset="1" stop-color="#b5e2ee"/></linearGradient>
@@ -29,19 +29,19 @@
     <rect width="1600" height="900" fill="url(#gSky)"/>
     <g id="sun"><circle r="92" fill="#fff" opacity=".28"/><circle r="56" fill="#ffd23f"/></g>
     <g class="cloud" fill="#fff"><path d="M850 210a38 38 0 0 1 8-75 58 58 0 0 1 108-12 46 46 0 0 1 60 87z"/></g>
-    <!-- 遠い山 -->
+    <!-- far mountains -->
     <path fill="url(#gFar)" d="M0 560L150 420 250 480 420 330 560 460 690 390 860 520 1010 400 1140 480 1290 340 1450 470 1600 400V640H0z"/>
     <path fill="#fff" d="M420 330l-62 55 30-4 24 20 26-18 34 6zM1290 340l-58 54 30-4 22 18 24-16 36 2z"/>
     <path fill="#6da78f" d="M0 590Q180 480 380 560T760 540 1120 555 1600 500V680H0z"/>
     <path fill="#5a9a72" d="M900 620q200-90 420-50t280-30v120H900z"/>
     <g fill="#3d7d58"><path d="M590 600l22-66 22 66zM622 608l18-54 18 54zM1068 600l22-70 22 70zM1100 606l16-50 16 50zM30 606l22-70 22 70zM1530 590l24-78 24 78zM1500 596l17-54 17 54z"/></g>
-    <!-- 地面 -->
+    <!-- the ground -->
     <path fill="url(#gField)" d="M0 620Q400 570 800 612T1600 600V900H0z"/>
     <path fill="#3f8b47" d="M0 800Q500 770 900 800T1600 790V900H0z"/>
     <g fill="none" stroke="#7a4a2c" stroke-width="16" stroke-linecap="round"><path d="M0 838H560M0 876H600"/></g>
     <g id="crops" fill="#a5dc6d"></g>
     <path fill="#e9d9b4" d="M760 800h90l60 100H640z"/><path fill="#e9d9b4" d="M1000 832H1600V868H900q40-36 100-36z"/>
-    <!-- ビニールハウス。光は左から -->
+    <!-- the greenhouse; light comes from the left -->
     <path fill="#2f6e3b" opacity=".45" d="M90 800H560l60 26H130z"/>
     <path fill="url(#gGlass)" d="M210 520H430q120 0 120 120V800H330V640A120 120 0 0 0 210 520z"/>
     <path fill="#e9f8fc" d="M90 800V640a120 120 0 0 1 240 0V800z"/>
@@ -52,25 +52,25 @@
     <path fill="#8fb9c6" d="M164 690h92v110h-92z"/><path fill="#cfeaf2" d="M172 698h36v102h-36zM213 698h35v102h-35z"/>
     <g transform="translate(210 610)"><circle r="50" fill="#d9dde2"/><circle r="43" fill="#20242c"/><g id="fan" class="blades"><path fill="#9ed8ee" d="M0 0Q-18-18-7-38 14-35 0 0zM0 0Q18-18 38-7 35 14 0 0zM0 0Q18 18 7 38-14 35 0 0zM0 0Q-18 18-38 7-35-14 0 0z"/></g><circle r="8" fill="#f04e2e"/></g>
     <g id="board"><path fill="#20242c" d="M576 700h8v104h-8z"/><rect x="510" y="634" width="140" height="70" rx="12" fill="#20242c"/><text id="temp" x="580" y="684" text-anchor="middle" fill="#fff" font-size="42" font-weight="800">32.4°</text></g>
-    <!-- 家 -->
+    <!-- the house -->
     <path fill="#2f6e3b" opacity=".45" d="M690 800h400l60 24H740z"/>
     <path fill="#e8dfd0" d="M920 640h150V800H920z"/><path fill="#fff" d="M690 800V640L805 540 920 640V800z"/>
     <path fill="#fff" d="M880 466h22v60h-22z"/><path fill="#e8dfd0" d="M902 466h16v60h-16z"/><path fill="#20242c" d="M875 460h48v11h-48z"/><path fill="#b8391a" d="M805 516h150l140 126H935z"/><path fill="#f04e2e" d="M805 516L668 640l20 18L805 556 924 660l20-18z"/>
     <path fill="#7c4a2d" d="M830 690h58v110h-58z"/><circle cx="878" cy="748" r="4" fill="#ffd23f"/>
     <path fill="#5a7f94" d="M722 680h76v62h-76zM956 680h82v58h-82z"/><circle cx="805" cy="612" r="19" fill="#5a7f94"/>
     <path fill="none" stroke="#20242c" stroke-width="5" d="M722 680h76v62h-76zM760 680v62M956 680h82v58h-82zM997 680v58"/>
-    <!-- 店 -->
+    <!-- the shop -->
     <path fill="#2f6e3b" opacity=".45" d="M1160 806h390l50 20H1200z"/>
     <path fill="#ffd23f" d="M1160 590h390V806H1160z"/><path fill="#e5b31c" d="M1500 590h50V806h-50z"/><path fill="#20242c" d="M1150 578h410v18H1150z"/>
     <path fill="#5a7f94" d="M1184 676h190v106h-190z"/>
     <path fill="none" stroke="#20242c" stroke-width="6" d="M1184 676h190v106h-190z"/>
     <path fill="#20242c" d="M1404 676h76V806h-76z"/><path id="shopdoor" fill="#fff" stroke="#20242c" stroke-width="5" d="M1406 678h72V806h-72z"/>
     <g><path fill="#f04e2e" d="M1160 612h390l14 46H1146z"/><path fill="#fff" d="M1204 612h46l-3 46h-50zM1294 612h46l1 46h-50zM1386 612h46l6 46h-50zM1476 612h46l12 46h-50z"/></g>
-    <!-- 夜の影 -->
+    <!-- the shade of night -->
     <rect id="dark" width="1600" height="900" fill="#17204f"/>
     <g id="stars" fill="#fff"></g>
     <g id="moon"><circle r="44" fill="#fff6d6"/><circle cx="-14" cy="-8" r="8" fill="#e8dcb0"/><circle cx="12" cy="14" r="11" fill="#e8dcb0"/></g>
-    <!-- あかり -->
+    <!-- lights -->
     <g id="lamps"><circle class="glow" cx="850" cy="720" r="230" fill="url(#gGlow)"/><path fill="#ffe27a" d="M725 683h32v56h-32zM763 683h32v56h-32zM959 683h35v52h-35zM1000 683h35v52h-35z"/><circle cx="805" cy="612" r="17" fill="#ffe27a"/></g>
     <g id="shoplight"><circle class="glow" cx="1280" cy="740" r="190" fill="url(#gGlow)"/><path fill="#fff3b8" d="M1188 680h182v98h-182z"/><g><path fill="#20242c" d="M1204 690h150v76h-150z"/><path fill="#f04e2e" d="M1214 700h122v13h-122z"/><path fill="#ffd23f" d="M1214 721h88v13h-88z"/><path fill="#9ed8ee" d="M1214 742h54v13h-54z"/></g></g>
     <g id="doorlight"><path fill="#ffe27a" d="M1408 680h68v126h-68z"/><path fill="#ffe27a" opacity=".35" d="M1408 806h68l50 60h-120z"/></g>
@@ -78,116 +78,116 @@
   </svg>
   </div>
   <div class="say">
-    <h1>だれもいなくても、動く。</h1>
-    <p>温度計、ボタン、扉、照明、画面をつなぐ、自分専用のしくみ。「こうなったら、こうする」を自分で決めて、家でも、畑でも、店でも。</p>
-    <p class="go"><a class="btn" href="#touch">さわってみる</a><a class="btn two" href="uses.html">使い道を見る</a></p>
+    <h1>It runs while you are away.</h1>
+    <p>Connect thermometers, buttons, doors, lights and screens in a system of your own. You decide what happens when. At home, on a farm, in a shop.</p>
+    <p class="go"><a class="btn" href="#touch">Try it here</a><a class="btn two" href="uses.html">See the uses</a></p>
   </div>
-  <div class="phone" aria-live="off"><div class="glass"><p class="clock" aria-hidden="true"><b id="pclock">11:20</b></p><ul id="told"><li><b>1号ハウスが暑い</b><span>32.4度。換気扇を回しました</span><time>11:20</time></li></ul></div></div>
+  <div class="phone" aria-live="off"><div class="glass"><p class="clock" aria-hidden="true"><b id="pclock">11:20</b></p><ul id="told"><li><b>Greenhouse 1 is hot</b><span>32.4°C. The fan is on</span><time>11:20</time></li></ul></div></div>
   <div class="day">
     <div class="in">
-      <button id="play" type="button" aria-label="1日を動かす、止める"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M7 4l13 8-13 8z"/></svg></button>
+      <button id="play" type="button" aria-label="Play or pause the day"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M7 4l13 8-13 8z"/></svg></button>
       <output id="clock" for="hour">11:20</output>
-      <div class="track"><input id="hour" type="range" min="0" max="1439" step="1" value="684" aria-label="時刻"><div id="ticks"></div></div>
-      <p id="now" role="status">ハウスが32度をこえた。換気扇が回りはじめる。</p>
+      <div class="track"><input id="hour" type="range" min="0" max="1439" step="1" value="684" aria-label="Time of day"><div id="ticks"></div></div>
+      <p id="now" role="status">The greenhouse passes 32°C. The fan starts.</p>
     </div>
   </div>
 </section>
 
 <section class="band" id="touch"><div class="in">
-  <h2>さわると、わかる</h2>
-  <p class="lead">どれも、このページの中だけの絵。本物の機器には、つながっていません。</p>
+  <h2>Touch it and see</h2>
+  <p class="lead">These are drawings on this page. No real device is connected.</p>
 
   <div class="toy big" id="toyA">
-    <div class="pic hot" id="roomA"><svg viewBox="0 0 640 420" role="img" aria-label="部屋の温度計と換気扇">
+    <div class="pic hot" id="roomA"><svg viewBox="0 0 640 420" role="img" aria-label="A thermometer and a fan in a room">
       <path fill="#f7b267" d="M0 0h640v420H0z" id="wall"/><path fill="#7c4a2d" d="M0 340h640v80H0z"/><path fill="#5c341e" d="M0 340h640v10H0z"/>
       <path fill="#fff" d="M250 60h150v130H250z"/><path fill="#9ed8ee" d="M260 70h62v110h-62zM330 70h60v110h-60z"/><circle cx="366" cy="98" r="17" fill="#ffd23f"/>
       <path fill="#20242c" opacity=".16" d="M60 340h140l30 20H90z"/><path fill="#c6340f" d="M82 270h96l-12 78H94z"/><path fill="#8d2a12" d="M140 270h38l-12 78h-30z"/><path fill="#2f7c42" d="M130 270q-70-30-66-110 66 22 66 110zM130 270q-6-100 60-128 16 84-60 128zM130 270q-10-70 8-140 34 60-8 140z"/>
       <g transform="translate(500 130)"><circle r="96" fill="#d9dde2"/><circle r="84" fill="#20242c"/><g class="blades" id="fanA"><path transform="scale(2)" fill="#9ed8ee" d="M0 0Q-18-18-7-38 14-35 0 0zM0 0Q18-18 38-7 35 14 0 0zM0 0Q18 18 7 38-14 35 0 0zM0 0Q-18 18-38 7-35-14 0 0z"/></g><circle r="15" fill="#f04e2e"/></g>
       <g id="wind" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M390 250q-40 22-80 0t-80 0M400 285q-46 22-92 0t-92 0"/></g>
       <g transform="translate(400 236)"><rect width="196" height="86" rx="16" fill="#20242c"/><text id="tA" x="98" y="61" text-anchor="middle" fill="#fff" font-size="50" font-weight="800">26.0°</text></g></svg>
-      <p class="pop" id="popA" hidden><b>暑い</b><span></span></p></div>
-    <div class="txt"><h3>暑くなったら、回る</h3><p>温度を動かすと、決めた温度をこえたところで換気扇が回り、知らせが来る。境目も、自分で決める。</p>
-      <label for="deg">部屋の温度 <b id="degv">26.0度</b></label><input id="deg" type="range" min="15" max="40" step="0.5" value="26">
-      <label for="lim">換気扇を回す温度 <b id="limv">30度</b></label><input id="lim" type="range" min="20" max="38" step="1" value="30">
-      <p class="state" id="stA" role="status">換気扇は、止まっています。</p></div>
+      <p class="pop" id="popA" hidden><b>It is hot</b><span></span></p></div>
+    <div class="txt"><h3>Hot, so the fan turns</h3><p>Move the temperature. Past the point you set, the fan turns and you are told. The point is yours to choose.</p>
+      <label for="deg">Room temperature <b id="degv">26.0°C</b></label><input id="deg" type="range" min="15" max="40" step="0.5" value="26">
+      <label for="lim">Fan starts above <b id="limv">30°C</b></label><input id="lim" type="range" min="20" max="38" step="1" value="30">
+      <p class="state" id="stA" role="status">The fan is off.</p></div>
   </div>
 
   <div class="pair">
     <div class="toy" id="toyB">
-      <div class="pic lampbox" id="far"><svg viewBox="0 0 560 330" role="img" aria-label="手前のボタンと、離れた所のランプ">
+      <div class="pic lampbox" id="far"><svg viewBox="0 0 560 330" role="img" aria-label="A button up close and a lamp far away">
         <path fill="#2f8fbd" d="M0 0h560v330H0z"/><path fill="#277aa3" d="M0 0h270v330H0z"/><path fill="#20242c" d="M0 262h560v68H0z"/><path fill="#fff" opacity=".18" d="M262 0h14v262h-14z"/>
         <path id="wire" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16" d="M136 170Q270 20 420 96"/>
         <g id="cone"><path fill="#ffe27a" opacity=".75" d="M376 152h88l64 110H312z"/></g><path fill="#20242c" d="M416 0h8v66h-8z"/><path fill="#f04e2e" d="M420 60q56 6 60 92H360q4-86 60-92z"/><path fill="#c6340f" d="M420 60q56 6 60 92h-42q6-60-18-92z"/><ellipse id="bulb" cx="420" cy="154" rx="24" ry="14" fill="#8e98a3"/>
-      </svg><button id="push" type="button" aria-label="離れたランプを切り替えるボタン"></button></div>
-      <h3>ボタンを押すと、離れたランプが点く</h3><p>隣の部屋でも、隣の町でも。もう一度押すと、消える。</p><p class="state" id="stB" role="status">ランプは、消えています。</p>
+      </svg><button id="push" type="button" aria-label="Button that switches the distant lamp"></button></div>
+      <h3>Press here, a lamp lights there</h3><p>In the next room or the next town. Press again to turn it off.</p><p class="state" id="stB" role="status">The lamp is off.</p>
     </div>
     <div class="toy" id="toyD">
-      <div class="pic doorbox"><svg viewBox="0 0 560 330" role="img" aria-label="開け閉めできる扉">
+      <div class="pic doorbox"><svg viewBox="0 0 560 330" role="img" aria-label="A door that opens and closes">
         <path fill="#ffd23f" d="M0 0h560v330H0z"/><path fill="#e5b31c" d="M0 262h560v68H0z"/><path fill="#20242c" d="M196 28h168v234H196z"/><path fill="#9ed8ee" d="M208 40h144v222H208z"/><path fill="#6da78f" d="M208 210q70-40 144 0v52H208z"/><circle cx="318" cy="84" r="17" fill="#fff"/>
         <g id="leaf"><path fill="#f04e2e" d="M208 40h144v222H208z"/><path fill="#c6340f" d="M226 60h48v80h-48zM286 60h48v80h-48zM226 158h48v86h-48zM286 158h48v86h-48z"/><circle cx="340" cy="152" r="7" fill="#fff"/></g>
-        <path fill="#fff" d="M368 40h16v30h-16z"/></svg><p class="pop" id="popD" hidden><b>玄関が開いたまま</b><span>10分たちました</span></p></div>
-      <h3>開けっぱなしに、気づく</h3><p>開けて、すぐ閉めれば、何も来ない。10分そのままなら、知らせが来る。ここでは、10分を5秒に縮めています。</p>
-      <p class="state row"><button class="btn two" id="door" type="button">扉を開ける</button><span id="stD" role="status">閉まっています。</span></p>
+        <path fill="#fff" d="M368 40h16v30h-16z"/></svg><p class="pop" id="popD" hidden><b>The front door is open</b><span>For 10 minutes now</span></p></div>
+      <h3>Notice a door left open</h3><p>Close it soon and nothing happens. Leave it for 10 minutes and you are told. Here, 10 minutes take 5 seconds.</p>
+      <p class="state row"><button class="btn two" id="door" type="button">Open the door</button><span id="stD" role="status">It is closed.</span></p>
     </div>
   </div>
 
   <div class="toy big flip" id="toyC">
-    <div class="txt"><h3>数が変わると、画面が並び替わる</h3><p>店の入口で数えた来店が、離れた店の画面に、大きい順に出る。お客さんを入れてみてください。</p><div class="adds" id="adds"></div></div>
-    <div class="pic tv"><div class="screen"><p>きょうの来店</p><ol id="rank"></ol></div></div>
+    <div class="txt"><h3>The numbers change, the screen reorders</h3><p>Visitors counted at each door appear on a screen in another shop, largest first. Send some customers in.</p><div class="adds" id="adds"></div></div>
+    <div class="pic tv"><div class="screen"><p>Visitors today</p><ol id="rank"></ol></div></div>
   </div>
 </div></section>
 
 <section class="band mix" id="mix"><div class="in">
-  <h2>組み合わせは、自分で決める</h2>
-  <p class="lead">きっかけと、することを、1つずつ選ぶ。</p>
+  <h2>You choose the combination</h2>
+  <p class="lead">Pick one thing that happens and one thing to do.</p>
   <div class="mixer">
-    <fieldset><legend>こうなったら</legend><div class="chips" id="whens"></div></fieldset>
+    <fieldset><legend>When</legend><div class="chips" id="whens"></div></fieldset>
     <div class="out"><div class="link"><svg id="wi" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-soil"/></svg><i></i><svg class="mark" viewBox="0 0 64 64" role="img" aria-label="HubShip"><use href="#logo"/></svg><i></i><svg id="di" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-valve"/></svg></div>
-      <p class="sentence" id="sentence" role="status">土が乾いたら、水を出す。</p><dl><dt>測る側</dt><dd id="wp">土の水分センサー</dd><dt>動く側</dt><dd id="dp">水の弁かポンプ</dd></dl>
-      <button class="btn two" id="dice" type="button">おまかせで選ぶ</button></div>
-    <fieldset><legend>こうする</legend><div class="chips" id="dos"></div></fieldset>
+      <p class="sentence" id="sentence" role="status">When the soil dries out, turn the water on.</p><dl><dt>To sense</dt><dd id="wp">Soil moisture sensor</dd><dt>To act</dt><dd id="dp">Water valve or pump</dd></dl>
+      <button class="btn two" id="dice" type="button">Surprise me</button></div>
+    <fieldset><legend>Do</legend><div class="chips" id="dos"></div></fieldset>
   </div>
-  <p class="note">測る側と動く側には、それぞれ小さなコンピューター（ESP32 など）を1つずつ付けます。</p>
+  <p class="note">Each side has one small computer, such as an ESP32.</p>
 </div></section>
 
 <section class="band" id="places"><div class="in">
-  <h2>家から、山の中まで</h2>
-  <p class="lead">場所ごとに、何ができて、どんなセンサーを置くかを集めました。</p>
+  <h2>From the house to the hills</h2>
+  <p class="lead">What you can do in each place, and which sensors it takes.</p>
   <div class="places">
-    <a class="pl wide" href="uses.html#home"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f7b267" d="M0 0h640v300H0z"/><path fill="#7c4a2d" d="M0 240h640v60H0z"/><path fill="#fff" d="M60 40h150v120H60z"/><path fill="#29335f" d="M70 50h62v100H70zM139 50h61v100h-61z"/><circle cx="172" cy="78" r="13" fill="#ffd23f"/><path fill="#ffe27a" opacity=".6" d="M480 96h70l70 150H410z"/><path fill="#20242c" d="M512 0h6v50h-6z"/><path fill="#f04e2e" d="M515 46q46 4 48 50h-96q2-46 48-50z"/><path fill="#2f8fbd" d="M250 170q0-24 24-24h140q24 0 24 24v24H250z"/><path fill="#277aa3" d="M230 180q22 0 22 24h184q0-24 22-24t22 24v44H208v-44q0-24 22-24z"/><path fill="#20242c" d="M228 248h14v14h-14zM446 248h14v14h-14z"/><path fill="#fff" d="M300 196q0-34 30-34 8-20 14 0 24 4 24 34z"/><path fill="#fff" d="M330 160l4-18 10 12 12-10 2 20z"/><circle cx="339" cy="162" r="2.500" fill="#20242c"/><circle cx="350" cy="162" r="2.500" fill="#20242c"/><rect x="258" y="60" width="96" height="44" rx="8" fill="#20242c"/><text x="306" y="92" font-size="26" font-weight="800" text-anchor="middle" fill="#fff">24.5°</text></svg><h3>家</h3><p>暑さ、開けっぱなし、照明、水もれ、水槽</p></a>
-    <a class="pl" href="uses.html#farm"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#a9def2" d="M0 0h400v300H0z"/><circle cx="330" cy="62" r="30" fill="#ffd23f"/><path fill="#6da78f" d="M0 150q110-60 220-14t180-16v180H0z"/><path fill="#4f9f52" d="M0 190q200-30 400 0v110H0z"/><g stroke="#7a4a2c" stroke-width="13"><path d="M200 196L-40 300M210 196L110 300M222 196l50 104M234 196l200 104"/></g><path fill="#fff" d="M66 212q-8-48 36-50h66q34 0 34 32v18z"/><path fill="#20242c" d="M118 162h30q6 24-16 26t-14-26zM74 212h12v36H74zM102 212h12v36h-12zM162 212h12v36h-12zM186 212h12v36h-12z"/><path fill="#fff" d="M56 160q-26 0-24 26 2 18 24 16 22 0 22-22t-22-20z"/><ellipse cx="40" cy="194" rx="14" ry="10" fill="#f7a9a0"/><circle cx="52" cy="174" r="3.500" fill="#20242c"/><path fill="#ffd23f" d="M66 200h18v12H66z"/></svg><h3>畑、牧場</h3><p>ハウス、霜、土の乾き、わな、いけす</p></a>
-    <a class="pl" href="uses.html#shop"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#ffd23f" d="M0 0h400v300H0z"/><path fill="#e5b31c" d="M0 246h400v54H0z"/><path fill="#20242c" d="M36 70h150v182H36z"/><path fill="#d8f1fa" d="M46 80h130v160H46z"/><path stroke="#20242c" stroke-width="5" d="M46 132h130M46 186h130M111 80v160"/><g fill="#f04e2e"><path d="M56 100h16v30H56zM80 100h16v30H80zM120 154h16v30h-16zM146 154h16v30h-16z"/></g><g fill="#46a85f"><path d="M122 100h16v30h-16zM148 100h16v30h-16zM58 208h40v30H58z"/></g><g fill="#fff"><path d="M56 156h40v28H56zM120 210h42v28h-42z"/></g><rect x="224" y="66" width="146" height="96" rx="8" fill="#20242c"/><path fill="#f04e2e" d="M238 82h118v18H238z"/><path fill="#ffd23f" d="M238 108h84v16h-84z"/><path fill="#9ed8ee" d="M238 132h52v16h-52z"/><path fill="#fff" d="M212 208h170v50H212z"/><path fill="#d9dde2" d="M212 208h170v12H212z"/></svg><h3>店、宿</h3><p>冷蔵庫、来店の数、掲示の画面</p></a>
-    <a class="pl" href="uses.html#factory"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#8e98a3" d="M0 0h400v300H0z"/><path fill="#d8f1fa" d="M20 24h100v60H20zM150 24h100v60H150zM280 24h100v60H280z"/><path fill="#20242c" d="M0 236h400v64H0z"/><path fill="#5a6572" d="M20 206h360v32H20z"/><g fill="#d9dde2"><circle cx="50" cy="222" r="10"/><circle cx="110" cy="222" r="10"/><circle cx="170" cy="222" r="10"/><circle cx="230" cy="222" r="10"/><circle cx="290" cy="222" r="10"/><circle cx="350" cy="222" r="10"/></g><g fill="#f7b267"><path d="M40 166h44v40H40zM128 166h44v40h-44zM318 166h44v40h-44z"/></g><g fill="#c98a45"><path d="M66 166h18v40H66zM154 166h18v40h-18zM344 166h18v40h-18z"/></g><path fill="#ffd23f" d="M220 60h36v40l44 34-12 22-54-34-14-20zM206 100h30v106h-30z"/><path fill="#20242c" d="M276 146l26-8 4 30h-12l-4-14-14 4z"/><path fill="#f04e2e" d="M346 90h20v18h-20z"/><path fill="#46a85f" d="M346 108h20v18h-20z"/><path fill="#20242c" d="M353 126h6v40h-6z"/></svg><h3>工場、倉庫</h3><p>動いている機械、作った数、呼び出し</p></a>
-    <a class="pl" href="uses.html#wild"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#d8f1fa" d="M0 0h400v300H0z"/><path fill="#7fb0cc" d="M0 190L90 70l60 70L250 30l150 160v60H0z"/><path fill="#fff" d="M250 30l-42 46 24-4 18 18 20-16 28 6zM90 70L62 107l18-2 14 12 24-10z"/><path fill="#3d7d58" d="M0 190q90-40 180-6t220-20v136H0z"/><path fill="#4fb4dc" d="M190 180q50 20 0 46t60 74h110q-110-50-50-82t-90-40z"/><g fill="#2c6246"><path d="M40 220l24-80 24 80zM84 236l20-68 20 68zM340 210l22-74 22 74z"/></g><path fill="#fff" stroke="#20242c" stroke-width="3" d="M262 150h14v96h-14z"/><path fill="#f04e2e" d="M262 160h14v12h-14zM262 184h14v12h-14zM262 208h14v12h-14z"/><path fill="#20242c" d="M250 132h38v20h-38z"/></svg><h3>山、川、学校、趣味</h3><p>水位、雨量、教室の空気、発酵、気象台</p></a>
+    <a class="pl wide" href="uses.html#home"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f7b267" d="M0 0h640v300H0z"/><path fill="#7c4a2d" d="M0 240h640v60H0z"/><path fill="#fff" d="M60 40h150v120H60z"/><path fill="#29335f" d="M70 50h62v100H70zM139 50h61v100h-61z"/><circle cx="172" cy="78" r="13" fill="#ffd23f"/><path fill="#ffe27a" opacity=".6" d="M480 96h70l70 150H410z"/><path fill="#20242c" d="M512 0h6v50h-6z"/><path fill="#f04e2e" d="M515 46q46 4 48 50h-96q2-46 48-50z"/><path fill="#2f8fbd" d="M250 170q0-24 24-24h140q24 0 24 24v24H250z"/><path fill="#277aa3" d="M230 180q22 0 22 24h184q0-24 22-24t22 24v44H208v-44q0-24 22-24z"/><path fill="#20242c" d="M228 248h14v14h-14zM446 248h14v14h-14z"/><path fill="#fff" d="M300 196q0-34 30-34 8-20 14 0 24 4 24 34z"/><path fill="#fff" d="M330 160l4-18 10 12 12-10 2 20z"/><circle cx="339" cy="162" r="2.500" fill="#20242c"/><circle cx="350" cy="162" r="2.500" fill="#20242c"/><rect x="258" y="60" width="96" height="44" rx="8" fill="#20242c"/><text x="306" y="92" font-size="26" font-weight="800" text-anchor="middle" fill="#fff">24.5°</text></svg><h3>Home</h3><p>Heat, open doors, lights, leaks, aquariums</p></a>
+    <a class="pl" href="uses.html#farm"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#a9def2" d="M0 0h400v300H0z"/><circle cx="330" cy="62" r="30" fill="#ffd23f"/><path fill="#6da78f" d="M0 150q110-60 220-14t180-16v180H0z"/><path fill="#4f9f52" d="M0 190q200-30 400 0v110H0z"/><g stroke="#7a4a2c" stroke-width="13"><path d="M200 196L-40 300M210 196L110 300M222 196l50 104M234 196l200 104"/></g><path fill="#fff" d="M66 212q-8-48 36-50h66q34 0 34 32v18z"/><path fill="#20242c" d="M118 162h30q6 24-16 26t-14-26zM74 212h12v36H74zM102 212h12v36h-12zM162 212h12v36h-12zM186 212h12v36h-12z"/><path fill="#fff" d="M56 160q-26 0-24 26 2 18 24 16 22 0 22-22t-22-20z"/><ellipse cx="40" cy="194" rx="14" ry="10" fill="#f7a9a0"/><circle cx="52" cy="174" r="3.500" fill="#20242c"/><path fill="#ffd23f" d="M66 200h18v12H66z"/></svg><h3>Farm</h3><p>Greenhouses, frost, dry soil, traps, fish pens</p></a>
+    <a class="pl" href="uses.html#shop"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#ffd23f" d="M0 0h400v300H0z"/><path fill="#e5b31c" d="M0 246h400v54H0z"/><path fill="#20242c" d="M36 70h150v182H36z"/><path fill="#d8f1fa" d="M46 80h130v160H46z"/><path stroke="#20242c" stroke-width="5" d="M46 132h130M46 186h130M111 80v160"/><g fill="#f04e2e"><path d="M56 100h16v30H56zM80 100h16v30H80zM120 154h16v30h-16zM146 154h16v30h-16z"/></g><g fill="#46a85f"><path d="M122 100h16v30h-16zM148 100h16v30h-16zM58 208h40v30H58z"/></g><g fill="#fff"><path d="M56 156h40v28H56zM120 210h42v28h-42z"/></g><rect x="224" y="66" width="146" height="96" rx="8" fill="#20242c"/><path fill="#f04e2e" d="M238 82h118v18H238z"/><path fill="#ffd23f" d="M238 108h84v16h-84z"/><path fill="#9ed8ee" d="M238 132h52v16h-52z"/><path fill="#fff" d="M212 208h170v50H212z"/><path fill="#d9dde2" d="M212 208h170v12H212z"/></svg><h3>Shop, inn</h3><p>Fridges, visitor counts, signs</p></a>
+    <a class="pl" href="uses.html#factory"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#8e98a3" d="M0 0h400v300H0z"/><path fill="#d8f1fa" d="M20 24h100v60H20zM150 24h100v60H150zM280 24h100v60H280z"/><path fill="#20242c" d="M0 236h400v64H0z"/><path fill="#5a6572" d="M20 206h360v32H20z"/><g fill="#d9dde2"><circle cx="50" cy="222" r="10"/><circle cx="110" cy="222" r="10"/><circle cx="170" cy="222" r="10"/><circle cx="230" cy="222" r="10"/><circle cx="290" cy="222" r="10"/><circle cx="350" cy="222" r="10"/></g><g fill="#f7b267"><path d="M40 166h44v40H40zM128 166h44v40h-44zM318 166h44v40h-44z"/></g><g fill="#c98a45"><path d="M66 166h18v40H66zM154 166h18v40h-18zM344 166h18v40h-18z"/></g><path fill="#ffd23f" d="M220 60h36v40l44 34-12 22-54-34-14-20zM206 100h30v106h-30z"/><path fill="#20242c" d="M276 146l26-8 4 30h-12l-4-14-14 4z"/><path fill="#f04e2e" d="M346 90h20v18h-20z"/><path fill="#46a85f" d="M346 108h20v18h-20z"/><path fill="#20242c" d="M353 126h6v40h-6z"/></svg><h3>Factory, warehouse</h3><p>Running machines, output, call buttons</p></a>
+    <a class="pl" href="uses.html#wild"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#d8f1fa" d="M0 0h400v300H0z"/><path fill="#7fb0cc" d="M0 190L90 70l60 70L250 30l150 160v60H0z"/><path fill="#fff" d="M250 30l-42 46 24-4 18 18 20-16 28 6zM90 70L62 107l18-2 14 12 24-10z"/><path fill="#3d7d58" d="M0 190q90-40 180-6t220-20v136H0z"/><path fill="#4fb4dc" d="M190 180q50 20 0 46t60 74h110q-110-50-50-82t-90-40z"/><g fill="#2c6246"><path d="M40 220l24-80 24 80zM84 236l20-68 20 68zM340 210l22-74 22 74z"/></g><path fill="#fff" stroke="#20242c" stroke-width="3" d="M262 150h14v96h-14z"/><path fill="#f04e2e" d="M262 160h14v12h-14zM262 184h14v12h-14zM262 208h14v12h-14z"/><path fill="#20242c" d="M250 132h38v20h-38z"/></svg><h3>Hills, rivers, schools, hobbies</h3><p>Water level, rain, classroom air, brewing, weather</p></a>
   </div>
 </div></section>
 
 <section class="band real"><div class="in">
-  <h2>できあがりを、先に見る</h2>
-  <p class="lead">ここからは絵ではなく、いま動いている試しの作りの画面です。データは見本。</p>
-  <figure class="main"><img src="img/view.png" alt="2つのハウスの、きのうの温度のグラフ" loading="lazy"><figcaption>きのうの夜、何度まで下がったか。2つのハウスを並べて見る。</figcaption></figure>
-  <div class="two"><figure><img src="img/told.png" alt="来た知らせの一覧" loading="lazy"><figcaption>来た知らせ。暑い、治まりました、開いたまま。</figcaption></figure>
-  <figure><img src="img/devices.png" alt="つないだものの一覧" loading="lazy"><figcaption>どれが動いていて、どれが止まっているか。</figcaption></figure></div>
+  <h2>See it before it is finished</h2>
+  <p class="lead">Not drawings from here on: these are screens of the trial build, showing sample data.</p>
+  <figure class="main"><img src="img/view.png" alt="Graph of yesterday in two greenhouses" loading="lazy"><figcaption>How cold did it get last night? Two greenhouses side by side.</figcaption></figure>
+  <div class="two"><figure><img src="img/told.png" alt="List of notices" loading="lazy"><figcaption>Notices: hot, back to normal, left open.</figcaption></figure>
+  <figure><img src="img/devices.png" alt="List of connected things" loading="lazy"><figcaption>What is running, and what has stopped.</figcaption></figure></div>
 </div></section>
 
 <section class="band own"><div class="in">
-  <h2>これは、あなたのもの</h2>
+  <h2>It belongs to you</h2>
   <div class="ownrow">
-    <svg viewBox="0 0 560 440" role="img" aria-label="自分の家の中に、記録と決まりが置いてある絵"><path fill="#c6340f" d="M40 400h500l-30 24H70z"/><path fill="#fff" d="M80 400V190L280 40l200 150v210z"/><path fill="#e8dfd0" d="M280 40l200 150v210H280z" opacity=".55"/><path fill="#20242c" d="M280 14L40 196l20 28L280 62l220 162 20-28z"/><path fill="#9ed8ee" d="M120 226h140v96H120z"/><path fill="none" stroke="#f04e2e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M134 296l26-20 22 12 24-44 22 24 18-8"/><path fill="#ffd23f" d="M300 226h140v96H300z"/><g fill="#20242c"><path d="M316 244h62v11h-62zM316 268h108v11H316zM316 292h84v11h-84z"/></g><path fill="#7c4a2d" d="M242 338h76v62h-76z"/><circle cx="304" cy="370" r="5" fill="#ffd23f"/></svg>
-    <ul><li><b>0円で続けられる見こみ</b>家や1つの店のふだんの使い方なら、Cloudflare の無料の枠に収まる計算です。つなぐ機器の代金は、別にかかります。</li><li><b>記録は、自分のアカウントの中</b>HubShip を作った側には、届きません。</li><li><b>いつでも持ち出せて、やめられる</b>記録も決まりも、書き出して持っていけます。</li><li><b>理由が読める</b>なぜ動いたか、なぜ動かなかったかが、あとからわかります。</li></ul>
+    <svg viewBox="0 0 560 440" role="img" aria-label="Records and rules kept inside your own house"><path fill="#c6340f" d="M40 400h500l-30 24H70z"/><path fill="#fff" d="M80 400V190L280 40l200 150v210z"/><path fill="#e8dfd0" d="M280 40l200 150v210H280z" opacity=".55"/><path fill="#20242c" d="M280 14L40 196l20 28L280 62l220 162 20-28z"/><path fill="#9ed8ee" d="M120 226h140v96H120z"/><path fill="none" stroke="#f04e2e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M134 296l26-20 22 12 24-44 22 24 18-8"/><path fill="#ffd23f" d="M300 226h140v96H300z"/><g fill="#20242c"><path d="M316 244h62v11h-62zM316 268h108v11H316zM316 292h84v11h-84z"/></g><path fill="#7c4a2d" d="M242 338h76v62h-76z"/><circle cx="304" cy="370" r="5" fill="#ffd23f"/></svg>
+    <ul><li><b>Expected to cost nothing to run</b>By our estimate, everyday use in a home or one shop fits within the free tier of Cloudflare. The devices you connect cost extra.</li><li><b>Records stay in your account</b>Nothing is sent to the makers of HubShip.</li><li><b>Take it out, or stop, at any time</b>Export your records and your rules and take them with you.</li><li><b>You can read why</b>Afterwards you can see why something ran, or why it did not.</li></ul>
   </div>
 </div></section>
 
 <section class="band"><div class="in">
-  <h2>向かないことも、先に</h2>
-  <div class="cant"><div><b>命や財産の、ただ1つの守り</b><p>火災、医療、防犯。回線が切れると止まるので、気づくための助けとして使います。</p></div><div><b>買ってきた家電を、どれでも</b><p>つながらないものが多く、自分で作った小さな機器をつなぐのが基本です。</p></div><div><b>映像の録画、機械の細かい制御</b><p>絶え間なく送りつづけるものは、対象の外です。</p></div><div><b>何千台もの機器</b><p>家から、中小の規模のためのものです。</p></div></div>
+  <h2>What it is not for</h2>
+  <div class="cant"><div><b>The only guard of life or property</b><p>Fire, medical care, security. It stops when the line is cut, so use it as a help in noticing.</p></div><div><b>Any appliance off the shelf</b><p>Many will not connect. It is mainly for small devices you build yourself.</p></div><div><b>Video recording, fine machine control</b><p>Anything that streams without a pause is out of scope.</p></div><div><b>Thousands of devices</b><p>It is made for homes up to small and medium sites.</p></div></div>
 </div></section>
 
 <section class="band last"><div class="in">
-  <h2>いま、ここまで来ています</h2>
-  <p class="lead">HubShip は、作っている途中で、まだ配っていません。このページに書いたのは、できあがったときの姿です。配りはじめる時期は、決まっていません。</p>
-  <p class="go"><a class="btn" href="guide/try.html">自分のパソコンで試す</a><a class="btn two" href="https://github.com/hubship/hubship">GitHub で見る</a></p>
-  <p class="note">試しの作りは、アカウントも機器もなしで、パソコンの中だけで動きます。コマンドを2つ打てる人向けです。</p>
+  <h2>Where it stands today</h2>
+  <p class="lead">HubShip is still being made and is not yet released. This page describes it as it will be when finished. There is no release date yet.</p>
+  <p class="go"><a class="btn" href="guide/try.html">Try it on your computer</a><a class="btn two" href="https://github.com/hubship/hubship">See it on GitHub</a></p>
+  <p class="note">The trial build runs inside your computer, with no account and no device. You will need to type two commands.</p>
 </div></section>
 </main>
 <!--foot-->

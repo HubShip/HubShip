@@ -1,8 +1,8 @@
 # HubShip
 
-[![HubShip。山のふもとの、ビニールハウスと家と店の絵](site/img/banner.png)](https://hubship.github.io/hubship/)
+[![HubShip。山のふもとの、ビニールハウスと家と店の絵](site/img/banner.ja.png)](https://hubship.github.io/hubship/ja/)
 
-はじめての人は、**[HubShip の紹介ページ](https://hubship.github.io/hubship/)** へ。
+はじめての人は、**[HubShip の紹介ページ](https://hubship.github.io/hubship/ja/)** へ。
 
 [English](README.md)
 

@@ -103,6 +103,20 @@ step('one device, a group and all are told in the same way; whether they are so 
   assert.deepEqual((await post(fan, {})).desired, { fan: 'off' });
 });
 
+step('what is chosen or typed stays, when someone new speaks up while the network is slow', async () => {
+  await tab('動かす');
+  const ns = await page.evaluate(async () => (await (await fetch('api/state')).json()).namespaces[0].id), whom = page.getByRole('combobox', { name: '相手', exact: true }), what = box('こうなっていてほしい').getByLabel('何を', { exact: true });
+  const ask = (path, body) => page.evaluate(async ([p, b]) => (await fetch(p, { method: 'POST', body: JSON.stringify(b) })).json(), [`api/namespaces/${ns}/devices${path}`, body]);
+  for (const [field, put, value] of [[whom, () => whom.selectOption('device'), 'device'], [what, () => what.fill('led'), 'led']]) {
+    let begun; const drawing = new Promise((r, no) => { begun = r; setTimeout(() => no(new Error('the page was not drawn anew')), 10_000).unref(); });
+    await page.route('**/api/state', async (route) => { begun(); await new Promise((r) => setTimeout(r, 1000)); await route.continue(); });
+    const made = await ask('', { name: '新入り', tags: [] }); await post(made.key, { state: { fw: '1' } });
+    await drawing; await put(); await page.waitForTimeout(2000); // the page is fetched anew, unasked, and nobody waits for it
+    assert.equal(await field.inputValue(), value);
+    await page.unroute('**/api/state'); await ask(`/${made.id}/remove`, {}); await page.reload(); await what.waitFor(); // as it was before
+  }
+});
+
 step('a Workflow is made from each common shape, without writing JSON', async () => {
   await tab('Workflow');
   const make = box('よくある形から作る'), draft = page.locator('details textarea');

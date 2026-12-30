@@ -1,6 +1,6 @@
 // Takes the pictures of the guide (docs/guide/img/): the product on this machine, with a made-up day of values.
-//   node tools/shots.mjs       the three of the guide and the one of the shop
-//   node tools/shots.mjs en    the same in English, for the English page of the site (site/img/en-*.png)
+//   node tools/shots.mjs       in English: view.png, told.png, devices.png, shop.png
+//   node tools/shots.mjs ja    in Japanese: view.ja.png and the others
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,10 +9,10 @@ import { Device } from '../clients/js/device.js';
 import { VIEW, WORDS } from '../core/src/screen/words.js';
 import { CODE, DOOR, install, sleep, stopAll } from '../test/local.mjs';
 
-const en = process.argv[2] === 'en', t = WORDS[en ? 'en' : 'ja'], locale = en ? 'en-GB' : 'ja-JP';
+const en = process.argv[2] !== 'ja', t = WORDS[en ? 'en' : 'ja'], locale = en ? 'en-GB' : 'ja-JP';
 /** What the user of the pictures wrote: Japanese, or its English. */
 const w = (ja, english) => en ? english : ja;
-const out = join(dirname(fileURLToPath(import.meta.url)), en ? '../site/img' : '../docs/guide/img'), file = (name) => join(out, `${en ? 'en-' : ''}${name}.png`), PORT = 8941, base = `http://localhost:${PORT}/${DOOR}/`;
+const out = join(dirname(fileURLToPath(import.meta.url)), '../docs/guide/img'), file = (name) => join(out, `${name}${en ? '' : '.ja'}.png`), PORT = 8941, base = `http://localhost:${PORT}/${DOOR}/`;
 mkdirSync(out, { recursive: true });
 let browser, back; const lines = [];
 try {
@@ -41,14 +41,12 @@ try {
   await page.goto(`${base}view/`); await page.locator('svg.graph').first().waitFor(); await page.getByRole('button', { name: VIEW[en ? 'en' : 'ja'].yesterday, exact: true }).click(); await sleep(2000);
   await page.screenshot({ path: file('view'), fullPage: true });
   await page.goto(base); await page.getByRole('navigation').waitFor();
-  if (!en) {
   // The screen in a shop: a browser that is a device (<key>/screen).
-  const shop = await api(`${ns}/devices`, { name: '店の画面', tags: ['店の画面'] });
-  for (const [name, guests] of [['駅前店', 128], ['本店', 96], ['港店', 74]]) { const { key } = await api(`${ns}/devices`, { name, tags: ['店'] }); await post(key, { now: { guests } }); }
-  await api(`${ns}/boards`, { name: 'きょうの来店', point: 'guests', of: ['店'], to: ['店の画面'], order: 'high' });
+  const shop = await api(`${ns}/devices`, { name: w('店の画面', 'Shop screen'), tags: [w('店の画面', 'shop screens')] }), first = w('駅前店', 'Station');
+  for (const [name, guests] of [[first, 128], [w('本店', 'Main Street'), 96], [w('港店', 'Harbour'), 74]]) { const { key } = await api(`${ns}/devices`, { name, tags: [w('店', 'shops')] }); await post(key, { now: { guests } }); }
+  await api(`${ns}/boards`, { name: w('きょうの来店', 'Visitors today'), point: 'guests', of: [w('店', 'shops')], to: [w('店の画面', 'shop screens')], order: 'high' });
   const wall = await (await browser.newContext({ locale, timezoneId: 'Asia/Tokyo', viewport: { width: 1000, height: 560 } })).newPage();
-  await wall.goto(`http://localhost:${PORT}/${shop.key}/screen`); await wall.getByText('駅前店').waitFor(); await sleep(1500); await wall.screenshot({ path: file('shop') });
-  }
+  await wall.goto(`http://localhost:${PORT}/${shop.key}/screen`); await wall.getByText(first).waitFor(); await sleep(1500); await wall.screenshot({ path: file('shop') });
   // What is told: two Workflows, one that began and one that is over.
   const hot = await api(`${ns}/devices`, { name: w('育苗ハウス', 'Seedling house'), tags: [w('育苗', 'seedlings')] });
   await api(`${ns}/flows`, { name: w('暑い', 'Hot'), when: { of: hot.id, point: 'temp', above: 32, calm: '1s' }, steps: [{ notify: { text: w('{{device}}が暑い: {{value}} 度', '{{device}} is hot: {{value}}°C') } }], after: [{ notify: { text: w('{{dataset}}は、治まりました', '{{dataset}} is back to normal') } }] });

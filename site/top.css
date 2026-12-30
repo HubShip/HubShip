@@ -1,4 +1,4 @@
-/* はじめのページだけの見た目 */
+/* The landing page only */
 .hero{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;height:calc(100svh - 64px);min-height:660px;max-height:940px;--k1:#6cc3ea;--k2:#dff4fb;--t:#20242c;--n:0}
 .hero[data-sky=night]{--k1:#26346f;--k2:#5a6bb0;--t:#fff;--n:.56}
 .hero[data-sky=dawn]{--k1:#a9b9ea;--k2:#ffd9b0;--n:.14}
@@ -109,5 +109,5 @@ fieldset{border:0;margin:0;padding:0}legend{font:900 24px/1.2 var(--head);paddin
 @media(max-width:900px){.hero{height:auto;max-height:none;min-height:0;grid-template-rows:auto 330px auto}.stage svg{height:760px;width:1351px;bottom:128px}.day{grid-row:3}.phone{width:auto;left:18px;right:18px;top:auto;bottom:146px;background:none;padding:0}.glass{background:none;height:auto;padding:0;overflow:visible}.clock{display:none}#told li+li{display:none}#told li{max-width:330px;box-shadow:0 6px 0 rgba(32,36,44,.22)}
 .say{padding-bottom:20px}.toy.big,.toy.flip{grid-template-columns:1fr}.toy.flip .txt{order:2}.places{grid-template-columns:1fr 1fr}.pl{grid-column:span 1}.pl.wide{grid-column:1/-1}.ownrow{grid-template-columns:1fr}.ownrow svg{max-width:420px}}
 @media(max-width:620px){.pair,.real .two,.cant{grid-template-columns:1fr}.cant{gap:20px}.link svg{width:80px;height:80px;flex-basis:80px}.link .mark{width:52px;height:52px;flex-basis:52px}.link i{min-width:22px}.out{padding:20px 16px}.places{gap:22px 14px}.pl p{font-size:14px}.pl svg{height:150px}.pl.wide svg{height:190px}#clock{font-size:34px}#ticks i{width:6px;height:6px;margin-left:-3px}.say h1{font-size:clamp(33px,9.300vw,44px)}#rank li{grid-template-columns:64px minmax(0,1fr)}}
-/* 英語版。丸い書体の「°」は幅が広いので、数の欄だけ本文の書体にする */
+/* Outside Japanese: the "°" of the round typeface is wide, so numbers use the typeface of the text */
 [lang=en] .toy label b{font-family:var(--body);font-weight:700}

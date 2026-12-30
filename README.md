@@ -1,8 +1,8 @@
 # HubShip
 
-[![HubShip: a greenhouse, a house and a shop at the foot of the mountains](site/img/banner.png)](https://hubship.github.io/hubship/en/)
+[![HubShip: a greenhouse, a house and a shop at the foot of the mountains](site/img/banner.png)](https://hubship.github.io/hubship/)
 
-New here? See the **[HubShip site](https://hubship.github.io/hubship/en/)**.
+New here? See the **[HubShip site](https://hubship.github.io/hubship/)**.
 
 [日本語](README.ja.md)
 
@@ -13,7 +13,7 @@ HubShip is two things: a finished product that you put on your own Cloudflare ac
 
 The name is hub + the -ship of ownership. It will be distributed through GitHub Pages.
 
-> The documents are in Japanese for now. The screen of the product is in English and Japanese, and the comments in the source are in English.
+> The [guides](docs/guide/README.md) for newcomers are in English. The remaining guides and the design documents are in Japanese for now. The screen of the product is in English and Japanese, and the comments in the source are in English.
 
 ## Where it stands
 
@@ -56,18 +56,20 @@ node tools/device.mjs http://localhost:8787/<the key you were shown>   # a devic
 | `samples/` | Sample programs for the user's side. `called/` is a program that a Workflow calls |
 | `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stage.mjs` starts the product for the tests of the client libraries |
 | `tools/` | The demo, and the program that stands in for a device |
-| `docs/` | The documents, in Japanese. The [Japanese README](README.ja.md) lists all of them |
+| `docs/` | The documents. `x.md` is English, `x.ja.md` Japanese. The [Japanese README](README.ja.md) lists all of them |
+| `site/` | The [public site](site/README.md): English at `/`, Japanese at `/ja/` |
 | `experiments/` | The early checks, one folder each. Their results are in `docs/research/` |
 
 ## Documents to start with
 
 | Document | What it says |
 |---|---|
-| [Concept](docs/concept.ja.md) | The ideas everything else follows |
-| [Use cases](docs/use-cases.ja.md) | What it is for, and what it is not for |
-| [Specification (draft)](docs/spec.ja.md) | Devices, moving things, Workflows, people and keys, the API, and how it is protected |
-| [What you can do with it](docs/guide/before.ja.md), [uses and the sensor nodes they need](docs/guide/uses.ja.md), [what it takes](docs/guide/needs.ja.md), [try it on your own machine](docs/guide/try.ja.md) | What it can do, what each use needs, and a hands-on tour without an account or a device |
-| [Installing](docs/guide/install.ja.md), [phones as a trigger](docs/guide/phone.ja.md) | Drafts of the guides for users |
+| [What you can do with it](docs/guide/before.md), [uses and the sensor nodes they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) | What it can do, and what each use needs |
+| [Try it on your own machine](docs/guide/try.md) | A hands-on tour without an account or a device |
+| [All guides](docs/guide/README.md) | Building something with an ESP32, installing, connecting |
+| [Concept](docs/concept.ja.md) (Japanese) | The ideas everything else follows |
+| [Use cases](docs/use-cases.ja.md) (Japanese) | What it is for, and what it is not for |
+| [Specification (draft)](docs/spec.ja.md) (Japanese) | Devices, moving things, Workflows, people and keys, the API, and how it is protected |
 
 ## License
 

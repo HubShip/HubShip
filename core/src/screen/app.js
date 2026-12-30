@@ -27,7 +27,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   const row = (...kids) => el('div', { className: 'row' }, kids);
   const field = (label, control) => el('label', { className: 'field' }, label, control);
   const input = (props) => el('input', { type: 'text', autocomplete: 'off', ...props });
-  const select = (options, value, props) => { const s = el('select', props, options.map(([v, label]) => el('option', { value: v, textContent: label }))); if (value !== undefined) s.value = value; return s; };
+  const select = (options, value, props) => { const s = el('select', props, options.map(([v, label]) => el('option', { value: v, textContent: label }))); if (value !== undefined) s.value = value; s.dataset.was = s.value; return s; };
   const tick = (label, props) => { const box = el('input', { type: 'checkbox', ...props }); return [el('label', { className: 'tick' }, box, label), box]; };
   const link = (label, ...to) => el('a', { href: hash(...to), textContent: label });
   const table = (rows, empty = t.none) => (rows.length ? el('div', { className: 'scroll' }, el('table', null, rows.map((cells) => el('tr', null, cells.map((c) => (c instanceof Node && c.tagName === 'TD' ? c : el('td', null, c))))))) : note(empty));
@@ -116,13 +116,13 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     const old = ear; ear = null; old?.close();
     earFor = at.ns;
     const mine = ear = new WebSocket(base.replace(/^http/, 'ws') + 'api/namespaces/' + at.ns + '/live');
-    mine.onopen = () => { if (falls) { falls = 0; if (!typing()) draw(); } }; // something may have happened meanwhile
+    mine.onopen = () => { if (falls) { falls = 0; renew(); } }; // something may have happened meanwhile
     mine.onmessage = ({ data }) => { if (data === 'pong') return; const m = JSON.parse(data); if (m.bye) draw(); else heard(m); };
     mine.onclose = () => { if (ear !== mine) return; ear = null; setTimeout(() => { if (!ear) listen(); }, Math.min(60_000, 1000 * 2 ** falls++)); };
   }
   setInterval(() => { if (ear?.readyState === 1 && !document.hidden) ear.send('ping'); }, 50_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !ear) { falls ||= 1; listen(); } });
-  const typing = () => [...root.querySelectorAll('main input, main textarea')].some((e) => (e.type === 'checkbox' ? e.checked !== e.defaultChecked : e.value !== (e.dataset.was ?? '') && e.value !== e.defaultValue)) || Boolean(document.activeElement?.matches('input, textarea, select'));
+  const typing = () => [...root.querySelectorAll('main input, main textarea, main select')].some((e) => (e.matches('select') ? e.value !== (e.dataset.was ?? e.value) : e.type === 'checkbox' ? e.checked !== e.defaultChecked : e.value !== (e.dataset.was ?? '') && e.value !== e.defaultValue)) || Boolean(document.activeElement?.matches('input, textarea, select'));
   function heard(m) {
     const d = model.devices?.find((x) => x.id === m.device);
     if (d) { if (m.online !== undefined) d.online = m.online; if (m.state) d.state = m.state; if (m.online !== false) d.seen = now(); }
@@ -134,8 +134,11 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     if (m.asked && model.asked) model.asked = m.asked;
     if (m.rollouts && model.rollouts) model.rollouts = m.rollouts;
     if (m.show) for (const b of model.boards ?? []) if (m.show[b.board.name]) b.rows = m.show[b.board.name];
-    if (((m.device && model.devices && !d) || (m.dataset && model.datasets && !s)) && !typing()) draw(); else later(); // someone new
+    if (((m.device && model.devices && !d) || (m.dataset && model.datasets && !s)) && !typing()) renew(); else later(); // someone new
   }
+  /** Draws anew without being asked: never over a page that was asked for, nor over what is being typed. */
+  let asked = false;
+  const renew = () => { if (asked) setTimeout(renew, 300); else if (!typing()) draw(true); };
 
   // ---- who is meant ----
   const tagsHere = () => [...new Set(model.devices.flatMap((d) => d.tags))].sort((a, b) => a.localeCompare(b, lang));
@@ -577,7 +580,8 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     return { ns: here.id, name: here.name, can: here.can, tab: ns === 'all' ? 'all' : here.id === ns ? tab : '', rest: here.id === ns ? rest : [] };
   }
   const main = el('main'); let head = null;
-  async function draw() {
+  async function draw(unasked = false) {
+    if (!unasked) asked = true;
     const turn = ++turns, old = at.ns, page = [at.ns, at.tab, ...(at.rest ?? [])].join('/');
     try {
       const got = await api('state'); if (turn !== turns) return;
@@ -585,6 +589,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       if (!me.signedIn) { at = {}; listen(); parts = []; head = null; root.replaceChildren(el('main', { className: 'door' }, el('h1', { textContent: t.title }), section(null, outside())), saying); return; }
       at = where(); if (at.ns !== old) model = {};
       const build = await (TABS[at.tab || 'home'] ?? TABS.home)(...at.rest); if (turn !== turns) return;
+      if (unasked && typing()) return later(); // they began to type while it was fetched
       const pick = me.namespaces.length > 1 && select(me.namespaces.map((n) => [n.id, n.name]), at.ns, { ariaLabel: t.spaces, onchange: (e) => { go(e.currentTarget.value); draw(); } });
       const nav = el('nav', { ariaLabel: t.menu }, at.ns && NAV.filter(([, , level]) => !level || can(level)).map(([tab, word]) => el('a', { href: hash(at.ns, ...(tab ? [tab] : [])), textContent: t[word], className: at.tab === tab ? 'here' : '' })), el('a', { href: hash('all'), textContent: t.tabAll, className: at.tab === 'all' ? 'here' : '' }));
       const left = head?.querySelector('nav')?.scrollLeft ?? 0; // the row of tabs stays where it was moved to
@@ -601,7 +606,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       if (!root.contains(main)) root.replaceChildren(main, saying);
       tell(false, t.failed + e.message);
       return false;
-    }
+    } finally { if (turn === turns) asked = false; }
   }
   addEventListener('hashchange', () => { shown = null; draw(); });
   draw();

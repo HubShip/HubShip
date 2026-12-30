@@ -1,8 +1,10 @@
-// ガイドの図を作る。node site/figures.mjs → docs/guide/img/fig-*.svg
+// ガイドの図を作る。node site/figures.mjs → docs/guide/img/fig-*.svg（英語）と fig-*.ja.svg（日本語）
+// 文は日本語で書き、英語は lang/figures.mjs の対応表から。図の中の言葉が全部そろったものだけ、英語でも作る
 // 絵柄は icons.svg と同じ。GitHub の上でも見えるように、1枚ずつの SVG にする。スマホで読めるよう、幅 600 に大きめの字
 import { readFileSync as read, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import EN from './lang/figures.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), out = process.env.FIG_OUT || join(here, '../docs/guide/img');
 const symbols = Object.fromEntries([...read(join(here, 'icons.svg'), 'utf8').matchAll(/<symbol id="i-(\w+)"[\s\S]*?<\/symbol>/g)].map(m => [m[1], m[0]]));
 const own = (id, body) => { symbols[id] = `<symbol id="i-${id}" viewBox="0 0 64 64">${body}</symbol>`; };
@@ -17,9 +19,12 @@ own('files', '<path fill="#8a5a36" d="M4 6h56v5H4zM4 32h56v5H4zM4 57h56v5H4zM4 6
 const INK = '#20242c', SUB = '#4a515c', SKY = '#d8f1fa', RED = '#c6340f', BLUE = '#1b7199', SUN = '#ffd23f', LINE = '#b9c0c8';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const W = 600;
-let body, used, H;
+let body, used, H, en = false, lack;
+const usedWords = new Set();
+/** 図の言葉。英語のときは、対応表から */
+const say = s => { s = String(s); if (!en || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(s)) return s; if (!Object.hasOwn(EN, s)) { lack.push(s); return s; } usedWords.add(s); return EN[s]; };
 const add = s => { body += s; };
-const text = (x, y, s, { size = 19, w = 400, a = 'start', c = INK } = {}) => String(s).split('\n').forEach((l, i) => add(`<text x="${x}" y="${y + i * size * 1.4}" font-size="${size}"${w > 400 ? ' font-weight="700"' : ''}${a === 'start' ? '' : ` text-anchor="${a}"`} fill="${c}">${esc(l)}</text>`));
+const text = (x, y, s, { size = 19, w = 400, a = 'start', c = INK } = {}) => say(s).split('\n').forEach((l, i) => add(`<text x="${x}" y="${y + i * size * 1.4}" font-size="${size}"${w > 400 ? ' font-weight="700"' : ''}${a === 'start' ? '' : ` text-anchor="${a}"`} fill="${c}">${esc(l)}</text>`));
 const mid = (x, y, s, o = {}) => text(x, y, s, { a: 'middle', ...o });
 const icon = (n, x, y, s = 64) => { if (!symbols[n]) throw new Error('絵がない: ' + n); used.add(n); add(`<use href="#i-${n}" x="${x}" y="${y}" width="${s}" height="${s}"/>`); };
 const box = (x, y, w, h, c = '#fff', r = 14) => add(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`);
@@ -30,10 +35,14 @@ function arrow(x1, y1, x2, y2, c = INK, w = 4) {
 }
 const names = new Set();
 function fig(name, h, alt, draw, bg = SKY) {
-  body = ''; used = new Set(); H = h; draw();
-  const defs = [...used].map(n => symbols[n]).join('');
-  writeFileSync(join(out, `fig-${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" font-family="'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic',Meiryo,sans-serif"><title>${esc(alt)}</title>${defs ? `<defs>${defs}</defs>` : ''}<rect width="${W}" height="${H}" rx="20" fill="${bg}"/>${body}</svg>\n`);
-  names.add(`fig-${name}.svg`);
+  for (const e of [false, true]) {
+    en = e; lack = []; body = ''; used = new Set(); H = h; const title = say(alt); draw();
+    if (lack.length) { if (Object.hasOwn(EN, alt)) throw new Error(`fig-${name}: lang/figures.mjs にない言葉: ${lack.join(' | ')}`); continue; }
+    const file = `fig-${name}${e ? '' : '.ja'}.svg`;
+    const defs = [...used].map(n => symbols[n]).join('');
+    writeFileSync(join(out, file), `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" font-family="'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic',Meiryo,sans-serif"><title>${esc(title)}</title>${defs ? `<defs>${defs}</defs>` : ''}<rect width="${W}" height="${H}" rx="20" fill="${bg}"/>${body}</svg>\n`);
+    names.add(file);
+  }
 }
 // やりとりの図。who: [絵, 名前][]、rows: {from,to,t,sub} 矢印 / {at,t} その場ですること / {gap} 時間がたつ / {sleep}/{wake} 眠る、起きる
 function talk(name, alt, who, rows) {
@@ -242,5 +251,6 @@ fig('library', 372, '自分のプログラムは、測る、動かす、状態�
   [['測る（センサーを読む）', 'ためる、番号を付ける、\n何秒前かを数える', 1], ['動かす（リレー、LED）', 'つなぐ、送る、受け取る、\nつなぎ直す', 0], ['いまの状態を、言う', '変わった分だけ、送る', 1], ['Command を、する', '1回だけ呼ぶ。結果を、\n届くまで持つ', 0]].forEach(([a, b, to], i) => { const y = 58 + i * 76; box(14, y, 244, 66); text(28, y + 40, a, { size: 17 }); box(316, y, 270, 66, SUN); text(332, y + (b.includes('\n') ? 28 : 40), b, { size: 17 }); to ? arrow(264, y + 33, 310, y + 33, BLUE) : arrow(310, y + 33, 264, y + 33, RED); });
 });
 
+const idle = Object.keys(EN).filter(w => !usedWords.has(w)); if (idle.length) throw new Error('lang/figures.mjs の、使われていない言葉: ' + idle.join(' | '));
 for (const f of readdirSync(out)) if (/^fig-.*\.svg$/.test(f) && !names.has(f)) rmSync(join(out, f));
 console.log(`図 ${names.size} 枚 → ${out}`);

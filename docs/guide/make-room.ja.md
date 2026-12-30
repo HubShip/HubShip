@@ -20,7 +20,7 @@
 
 ## 1. できあがり
 
-![温度センサーの値を ESP32 が HubShip に送る。28度を5分こえたら、スマホに知らせ、ESP32 につないだ fan を on にする。治まったら off にする](img/fig-make-room.svg)
+![温度センサーの値を ESP32 が HubShip に送る。28度を5分こえたら、スマホに知らせ、ESP32 につないだ fan を on にする。治まったら off にする](img/fig-make-room.ja.svg)
 
 ## 2. 要るもの
 

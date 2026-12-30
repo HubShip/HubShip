@@ -1,11 +1,11 @@
-/* 使い道のページ。型の選び方と、しぼりこみ */
+/* The page of uses: choosing a type of node, and narrowing the list */
 {
 const $ = id => document.getElementById(id);
 const TYPE = {
-  11: ['電源と Wi-Fi でつなぐ', 'つないだままなので、すぐ動きます。物を動かすノードは、ほぼこれです。'],
-  '01': ['電池と Wi-Fi でつなぐ', 'ふだんは眠り、ときどき起きて送ります。計算では、2,000 mAh の電池で、1時間ごとに送ると約200日です。'],
-  '00': ['電池と、遠くまで届く無線でつなぐ', '畑の奥や山に。Wi-Fi のある所に、受けとる中継を1台置きます。無線は、技適の印のあるものを選びます。'],
-  10: ['電源と、遠くまで届く無線でつなぐ', 'Wi-Fi のある所に、受けとる中継を1台置きます。無線は、技適の印のあるものを選びます。'],
+  11: ['Power and Wi-Fi', 'It stays connected, so it acts at once. Almost every node that moves something is of this type.'],
+  '01': ['Battery and Wi-Fi', 'It sleeps, wakes now and then, and sends. By calculation, a 2,000 mAh battery lasts about 200 days when it sends every hour.'],
+  '00': ['Battery and a long-range radio', 'For the far end of a field, or a hill. One relay goes where there is Wi-Fi. Choose a radio that is certified for your country.'],
+  10: ['Power and a long-range radio', 'One relay goes where there is Wi-Fi. Choose a radio that is certified for your country.'],
 };
 let p = 1, w = 1;
 const node = () => {
@@ -23,6 +23,6 @@ $('chips').onclick = e => {
   for (const c of $('chips').children) c.setAttribute('aria-pressed', c.dataset.kind === kind);
   for (const li of all) li.hidden = !!kind && li.dataset.kind !== kind;
   for (const s of document.querySelectorAll('.place')) s.hidden = !s.querySelector('.uses li:not([hidden])');
-  $('hit').textContent = kind ? `${b.textContent}: ${all.filter(li => !li.hidden).length}の使い道。もう一度押すと、全部に戻ります。` : '';
+  $('hit').textContent = kind ? `${b.textContent}: ${all.filter(li => !li.hidden).length} uses. Press again to show all.` : '';
 };
 }

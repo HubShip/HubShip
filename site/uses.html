@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使い道 — HubShip</title>
-<meta name="description" content="家、畑、店、工場、山。何ができて、どんなセンサーを、いくつ置くか。">
+<title>Uses — HubShip</title>
+<meta name="description" content="Home, farm, shop, factory, hills. What you can do, which sensors to place, and how many.">
 <!--head-->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="uses.css">
 </head>
 <body>
-<a class="skip" href="#main">本文へ</a>
+<a class="skip" href="#main">Skip to content</a>
 <!--icons-->
 <!--nav:uses-->
 <main id="main">
 <section class="band node"><div class="in">
-  <div><h1><!--count-->の使い道と、置くもの</h1><p class="lead">置く場所に1つずつ、小さな機器を置きます。測る部品と、小さなコンピューターと、電源。これを「センサーノード」と呼びます。</p>
-  <div class="ask"><fieldset><legend>置く所に、コンセントは</legend><button type="button" id="p1" aria-pressed="true">ある</button><button type="button" id="p0" aria-pressed="false">ない</button></fieldset><fieldset><legend>Wi-Fi は</legend><button type="button" id="w1" aria-pressed="true">届く</button><button type="button" id="w0" aria-pressed="false">届かない</button></fieldset></div>
-  <p class="ans" role="status"><b id="ans">電源と Wi-Fi でつなぐ</b><span id="why">つないだままなので、すぐ動きます。物を動かすノードは、ほぼこれです。</span></p></div>
-  <svg id="nodepic" viewBox="0 0 640 520" role="img" aria-label="センサーノードの中身。測る部品、小さなコンピューター、電源、つながり方" data-p="1" data-w="1">
+  <div><h1>{{count}} uses, and what to place</h1><p class="lead">You place one small device at each spot: a part that measures, a small computer, and power. It is called a sensor node.</p>
+  <div class="ask"><fieldset><legend>Is there a socket?</legend><button type="button" id="p1" aria-pressed="true">Yes</button><button type="button" id="p0" aria-pressed="false">No</button></fieldset><fieldset><legend>Does Wi-Fi reach it?</legend><button type="button" id="w1" aria-pressed="true">It does</button><button type="button" id="w0" aria-pressed="false">It does not</button></fieldset></div>
+  <p class="ans" role="status"><b id="ans">Power and Wi-Fi</b><span id="why">It stays connected, so it acts at once. Almost every node that moves something is of this type.</span></p></div>
+  <svg id="nodepic" viewBox="0 0 640 520" role="img" aria-label="Inside a sensor node: a part that measures, a small computer, power, and a way to connect" data-p="1" data-w="1">
     <path fill="#e5b31c" d="M70 450h500l-40 36H110z"/>
     <path fill="#c4cad1" d="M430 190l50-34v254l-50 40z"/><path fill="#fff" d="M130 190h300v260H130z"/><path fill="#eceff2" d="M130 190l50-34h300l-50 34z"/>
     <path fill="#20242c" d="M156 214h248v212H156z"/>
@@ -29,12 +29,12 @@
     <g class="batt"><path fill="none" stroke="#20242c" stroke-width="10" d="M430 400q50 0 50-24t50-24"/><rect x="524" y="318" width="92" height="62" rx="10" fill="#4fb4dc"/><path fill="#2f8fbd" d="M584 318h22a10 10 0 0 1 10 10v42a10 10 0 0 1-10 10h-22z"/><path fill="#20242c" d="M616 338h9v22h-9z"/><path stroke="#fff" stroke-width="6" d="M542 349h20M552 339v20"/></g>
     <g class="wifi" fill="none" stroke="#20242c" stroke-width="13" stroke-linecap="round"><path d="M330 128a34 34 0 0 1 48 0M308 102a66 66 0 0 1 92 0M286 76a98 98 0 0 1 136 0"/></g><circle class="wifi" cx="354" cy="148" r="9" fill="#20242c"/>
     <g class="lora"><path fill="#20242c" d="M348 50h12v126h-12z"/><circle cx="354" cy="48" r="12" fill="#f04e2e"/><g fill="none" stroke="#20242c" stroke-width="9" stroke-linecap="round"><path d="M384 26a34 34 0 0 1 0 44M324 26a34 34 0 0 0 0 44M410 10a60 60 0 0 1 0 76M298 10a60 60 0 0 0 0 76"/></g></g>
-    <g class="lab" font-size="22" font-weight="800" fill="#20242c"><text x="58" y="84">測る部品</text><text x="246" y="250" fill="#fff" font-size="19">小さな</text><text x="246" y="276" fill="#fff" font-size="19">コンピューター</text><text class="plug" x="520" y="300">電源</text><text class="batt" x="546" y="304">電池</text><text class="wifi" x="436" y="110">Wi-Fi</text><text class="lora" x="436" y="60">遠くまで届く無線</text></g>
+    <g class="lab" font-size="22" font-weight="800" fill="#20242c"><text x="58" y="84">sensor</text><text x="246" y="250" fill="#fff" font-size="19">small</text><text x="246" y="276" fill="#fff" font-size="19">computer</text><text class="plug" x="520" y="300">power</text><text class="batt" x="546" y="304">battery</text><text class="wifi" x="436" y="110">Wi-Fi</text><text class="lora" x="436" y="60">long-range radio</text></g>
   </svg>
 </div></section>
-<div class="band pick"><div class="in"><h2>気になるものから、しぼる</h2><div class="chips" id="chips"><!--chips--></div><p id="hit" role="status"></p></div></div>
+<div class="band pick"><div class="in"><h2>Pick what you want to know about</h2><div class="chips" id="chips"><!--chips--></div><p id="hit" role="status"></p></div></div>
 <!--places-->
-<section class="band more"><div class="in"><h2>部品から、くわしく</h2><p class="lead">部品の名前、選び方、確かめた範囲は、ガイドにあります。センサーの部品は、本物ではまだ動かしていません。数字は、作った会社などの資料からです。</p><p class="go"><a class="btn" href="guide/uses.html#7-部品から引く">部品の一覧</a><a class="btn two" href="guide/sensors.html">つなぎ方と、読むプログラム</a></p></div></section>
+<section class="band more"><div class="in"><h2>More, part by part</h2><p class="lead">The names of the parts, how to choose, and what has been checked are in the guides. The sensor parts have not been run on real hardware yet. The numbers come from the makers and similar sources.</p><p class="go"><a class="btn" href="guide/uses.html#7-look-up-by-part">List of parts</a><a class="btn two" href="guide/sensors.html">Wiring, and programs to read them</a></p></div></section>
 </main>
 <!--foot-->
 <script src="uses.js"></script>

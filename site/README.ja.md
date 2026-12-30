@@ -2,19 +2,30 @@
 
 利用者に見せるページ。GitHub Pages に置く。文書（`docs/`）とは分けてあり、公開されるのは、組み立てたものだけ。
 
+[English](README.md)
+
 ```sh
 npm run site                    # 組み立てる → build/site/。index.html をブラウザーで開けば、見られる
 node --test test/site.test.mjs  # 組み立てて、本物の Chrome で開いて、触って確かめる
 ```
 
+英語が `/`、日本語が `/ja/`。
+
 | もと | できるページ |
 |---|---|
 | `index.html`、`top.css`、`top.js` | はじめのページ。動く絵 |
-| `en.mjs` | はじめのページの英語版（`en/`）の言葉。`index.html` と `top.js` の文を置きかえる。**日本語を直したら、ここも直す**（足りなければ、組み立てが止まる） |
-| `uses.html` と、[使い道ごとに](../docs/guide/uses.ja.md)の表 | 使い道。**表を直せば、ページも変わる** |
+| `uses.html`、`uses.js` と、[使い道ごとに](../docs/guide/uses.ja.md)の表 | 使い道。**表を直せば、ページも変わる** |
 | `guide.html`、`guide-index.html` と、[ガイド](../docs/guide/README.ja.md) | ガイド。**文は、`docs/guide/` で直す**。並びと説明は、ガイドの入口の表から取る |
-| `figures.mjs` | ガイドの図。絵は `icons.svg` のものを使う |
+| `lang/en.mjs`、`lang/ja.mjs` | 上と下の帯など、組み立てで足す言葉。`ja.mjs` には、ページの英語から日本語への対応表もある |
+| `figures.mjs`、`lang/figures.mjs` | ガイドの図。絵は `icons.svg` のものを使う |
 | `logo.svg` | ロゴ。ファビコンと、バナーのもと |
+
+## 言葉
+
+- ページは、英語で書く。ほかの言葉は対応表だけで、ページの写しは作らない。**英語を直したら、`lang/ja.mjs` も直す。** もう使われていない行や、訳のない文があれば、組み立てが止まる。
+- ガイドは、`x.md` が英語、`x.ja.md` が日本語。それぞれに書く。使い道のページの表は、2つの言葉で、行の数と並びをそろえる（違えば、組み立てが止まる）。
+- まだ英語のないガイドは、英語の入口にも載せて、日本語のページへ案内する。英語にするときは、`x.md` を書き、`docs/guide/README.md` の行を移し、`x.ja.md` へのリンクを直す。
+- 言葉 `xx` を足すときは、`lang/xx.mjs` を書いて、`build.mjs` の `LANGS` に足す。ガイドは、少なくとも `README.xx.md` と `uses.xx.md` が要る。その言葉の絵は、`名前.xx.png` と名付ける。
 
 ## 公開
 
@@ -30,19 +41,20 @@ node --test test/site.test.mjs  # 組み立てて、本物の Chrome で開い�
 node site/build.mjs && node site/images.mjs && node site/build.mjs
 ```
 
-`favicon.ico`、`apple-touch-icon.png`、`img/og.png`（リンクを貼ったときに出る絵）、`img/banner.png`（README の上の絵）ができる。
+`favicon.ico`、`apple-touch-icon.png`、`img/og.png`（リンクを貼ったときに出る絵）、`img/banner.png`（README の上の絵）ができる。日本語のものは、`og.ja.png` と `banner.ja.png`。
 
-ガイドの図と、画面の写真は、`docs/guide/img/` にある。
+ガイドの図と、画面の写真は、`docs/guide/img/` にある。そのままの名前が英語、`.ja` の付いたものが日本語。
 
 ```sh
-node site/figures.mjs    # 図（fig-*.svg）を、全部作り直す。文を変えたら、図の中の字も見る
+node site/figures.mjs       # 図を、全部作り直す。言葉が lang/figures.mjs に全部そろった図だけ、英語でもできる
 SHOTS=docs/guide/img node --test --test-concurrency=1 test/tutorials.test.mjs   # 手順の画面（try-*.png）。手順を最後までたどりながら写す
-node tools/shots.mjs     # はじめのページにも使う、画面の写真。後ろに en と付けると、英語版のもの（site/img/en-*.png）
+node tools/shots.mjs        # view、told、devices、shop
+# 日本語のものは、2つめの前に TUTORIAL=ja を、3つめの後ろに ja を付ける
 ```
 
 ## 書体
 
-見出しは、[Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) の Black（[SIL Open Font License](font/OFL.txt)）。使う字だけに絞って、`font/` に入れてある。見出しに新しい字を使うと、組み立てのときに「書体にない字」と出る。その字だけ別の書体で出るので、作り直す。
+見出しは、[Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic) の Black（[SIL Open Font License](font/OFL.txt)）。使う字だけに絞って、`font/` に入れてある。見出しに新しい字を使うと、組み立てのときに「not in the typeface」と出る。その字だけ別の書体で出るので、作り直す。
 
 ```sh
 CHARS=site/font/chars.txt node site/build.mjs

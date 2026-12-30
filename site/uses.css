@@ -1,4 +1,4 @@
-/* 使い道のページ */
+/* The page of uses */
 .node{background:var(--sun);padding-block:clamp(36px,4vw,64px)}.node .in{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,60px);align-items:center}
 .node h1{font-size:clamp(34px,4.800vw,62px);line-height:1.15}#nodepic{width:100%}
 .ask{display:flex;flex-wrap:wrap;gap:16px 36px;margin-top:26px}fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0;margin-bottom:8px}
