@@ -96,10 +96,10 @@
 
 | まとまり | 決まっていないこと | 出てくるページ |
 |---|---|---|
-| **置き方**（持ち主が「今後の課題」とした） | 置き方。版の上げ方。消し方 | [置く](../guide/install.ja.md)、[運用する](../guide/operate.ja.md)、[持ち出す、やめる、移る](../guide/leaving.ja.md) |
+| **置き方**（持ち主が「今後の課題」とした。材料は、[入れ方、更新の仕方、配り方](install-update.ja.md)） | 置き方。版の上げ方。消し方 | [置く](../guide/install.ja.md)、[運用する](../guide/operate.ja.md)、[持ち出す、やめる、移る](../guide/leaving.ja.md) |
 | | 画面のアドレスの変え方 | [守る](../guide/security.ja.md) |
 | | 引っこしのとき、端末に、新しいアドレスと鍵を配る手だて | [持ち出す、やめる、移る](../guide/leaving.ja.md)6章 |
-| **ライブラリ** | 配り方（Arduino の一覧、npm、PyPI） | [実機をつなぐ](../guide/board.ja.md)、[ライブラリ](../guide/library.ja.md) |
+| **ライブラリ** | 配り方（Arduino の一覧、npm、PyPI。材料は、[同じメモ](install-update.ja.md)の 5.4） | [実機をつなぐ](../guide/board.ja.md)、[ライブラリ](../guide/library.ja.md) |
 | | 配る端末に、Wi-Fi をどう教えるか（ライブラリが受け持つか） | [端末を増やす](../guide/fleet.ja.md) |
 | **人** | 持ち主を、2人にする形があるか | [運用する](../guide/operate.ja.md)8章 |
 | **値を見る画面** | 開き方と入り方。何を並べるかの決め方 | [はじめから終わりまで](../guide/tour.ja.md)。材料は、[値を見る画面](view-page.ja.md) |
