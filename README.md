@@ -62,7 +62,7 @@ node tools/device.mjs http://localhost:8787/<the key you were shown>   # a devic
 | [Concept](docs/concept.ja.md) | The ideas everything else follows |
 | [Use cases](docs/use-cases.ja.md) | What it is for, and what it is not for |
 | [Specification (draft)](docs/spec.ja.md) | Devices, moving things, Workflows, people and keys, the API, and how it is protected |
-| [What HubShip is](docs/guide/before.ja.md), [what each use needs](docs/guide/needs.ja.md), [try it on your own machine](docs/guide/try.ja.md) | What it can do, what each use needs, and a hands-on tour without an account or a device |
+| [What you can do with it](docs/guide/before.ja.md), [what each use needs](docs/guide/needs.ja.md), [try it on your own machine](docs/guide/try.ja.md) | What it can do, what each use needs, and a hands-on tour without an account or a device |
 | [Installing](docs/guide/install.ja.md), [phones as a trigger](docs/guide/phone.ja.md) | Drafts of the guides for users |
 
 ## License

@@ -402,7 +402,7 @@ HubShip に当てはめて、分かること。
 
 ## 14. 使う前のページと、チュートリアルを書いて、分かったこと
 
-2026年12月30日。[HubShip とは](../guide/before.ja.md)、[したいことから、要るものを引く](../guide/needs.ja.md)、[手元で、全部を触ってみる](../guide/try.ja.md)、作ってみる3ページ（[暑さ](../guide/make-room.ja.md)、[ボタンと扉](../guide/make-button.ja.md)、[店の画面](../guide/make-screen.ja.md)）を足した。手順は、本物のブラウザーと端末の役でたどり、テストに残した。
+2026年12月30日。[HubShip で、できること](../guide/before.ja.md)、[したいことから、要るものを引く](../guide/needs.ja.md)、[手元で、全部を触ってみる](../guide/try.ja.md)、作ってみる3ページ（[暑さ](../guide/make-room.ja.md)、[ボタンと扉](../guide/make-button.ja.md)、[店の画面](../guide/make-screen.ja.md)）を足した。手順は、本物のブラウザーと端末の役でたどり、テストに残した。
 
 仮の本体を、はじめての人の手順でたどって、足りないと分かったもの。本体は、直していない。
 
