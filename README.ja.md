@@ -57,7 +57,8 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | 読む人 | 入口 |
 |---|---|
 | 全部の入口 | [ガイドの入口](docs/guide/README.ja.md) |
-| 使う人 | [はじめから終わりまで](docs/guide/tour.ja.md)、[はじめての HubShip](docs/guide/start.ja.md)、[運用する](docs/guide/operate.ja.md) |
+| 使う前の人 | [HubShip とは](docs/guide/before.ja.md)、[したいことから、要るものを引く](docs/guide/needs.ja.md)、[手元で、全部を触ってみる](docs/guide/try.ja.md) |
+| 使う人 | [作ってみる](docs/guide/README.ja.md#作ってみる目的ごとのチュートリアル)、[はじめから終わりまで](docs/guide/tour.ja.md)、[はじめての HubShip](docs/guide/start.ja.md)、[運用する](docs/guide/operate.ja.md) |
 | 招かれた人 | [招かれた人へ](docs/guide/invited.ja.md) |
 | クライアントを作る人 | [端末の側](docs/guide/client-device.ja.md)、[アプリの側](docs/guide/client-app.ja.md) |
 | しくみを知りたい人 | [裏側は、どう動いているのか](docs/guide/how-it-works.ja.md) |

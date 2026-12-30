@@ -1,0 +1,182 @@
+# 作ってみる: 店の画面に、数を並べて出す（下書き）
+
+2つの店で数えた来場の数を、大きい順に並べて、店の画面に出す。画面は、**ブラウザーのページ1枚**。古いタブレットでも、パソコンでもよい。
+
+- **使う人向けのチュートリアル。** 数える端末は、なくてもたどれる（**「端末の代わりに送る」** を使う）。[手元のデモ](try.ja.md)でもできる。
+- 5章のページは、書いてあるとおりに、本物のブラウザーで動かして確かめてある（[テスト](../../test/tutorials.test.mjs)）。6章のスケッチは、組み立てられることだけを確かめた。
+
+このページの内容
+
+- [1. できあがり](#1-できあがり)
+- [2. 要るもの](#2-要るもの)
+- [3. 端末を3つ足す](#3-端末を3つ足す)
+- [4. 並べ方を決める](#4-並べ方を決める)
+- [5. 画面になるページを作る](#5-画面になるページを作る)
+- [6. ボタンで数える](#6-ボタンで数える)
+- [7. うまくいかないとき](#7-うまくいかないとき)
+- [8. 自分の使い道に変える](#8-自分の使い道に変える)
+
+## 1. できあがり
+
+```text
+ 1号店 ── guests: 12 ─▶ ┌─────────┐      ┌────────────┐
+                        │ HubShip │ ───▶ │ 2号店   20 │  店の画面（何台でも）
+ 2号店 ── guests: 20 ─▶ └─────────┘      │ 1号店   12 │
+                                         └────────────┘
+```
+
+## 2. 要るもの
+
+| もの | 数 | 気をつけること |
+|---|---|---|
+| ブラウザーが動く画面 | 1〜 | HubShip につながること |
+| パソコン | 1 | ページを置いて、配る役。Python か Node.js が動くもの |
+| 数える端末 | 0〜 | なければ、手で送って試す。作るなら6章 |
+
+## 3. 端末を3つ足す
+
+**「端末」** のタブで。画面も、端末の1つ。
+
+| 名前 | まとまり |
+|---|---|
+| `1号店` | `受付` |
+| `2号店` | `受付` |
+| `店の画面` | `画面` |
+
+`店の画面` のアドレスの、上のほうを写しておく。
+
+`1号店` のページの **「端末の代わりに送る」** で `{"now": {"guests": 12}}`、`2号店` で `{"now": {"guests": 20}}` を送る。
+
+## 4. 並べ方を決める
+
+**「見せる」** のタブの **「値を、端末の画面に出す」** を埋めて、**「出す」** を押す。
+
+| 欄 | 入れるもの |
+|---|---|
+| **「名前」** | `来場` |
+| **「値の名前」** | `guests` |
+| **「並べ方」** | **「大きい順」** |
+| **「どの端末」** | **「まとまり」** の `受付` |
+| **「出す相手」** | **「まとまり」** の `画面` |
+
+同じタブに、いま並んでいる数が出る。画面がまだなくても、ここで見える。
+
+## 5. 画面になるページを作る
+
+フォルダを1つ作り、HubShip のソースの `clients/js/device.js` を写して入れる。同じフォルダに、次の内容で `screen.html` を作る。
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>店の画面</title>
+<style>
+  body { font: 6vw/1.5 system-ui, sans-serif; margin: 4vw; background: #111; color: #fff; }
+  table { width: 100%; } td:last-child { text-align: right; } #line { font-size: 2vw; color: #999; }
+</style>
+<h1 id="title">来場</h1>
+<table id="rows"></table>
+<p id="line">つないでいます</p>
+<script type="module">
+  import { Device } from './device.js';
+  const ADDRESS = 'wss://<自分のアドレス>/<店の画面の鍵>';
+
+  const device = new Device(ADDRESS);
+  device.onShow((boards) => {
+    const rows = boards['来場'] ?? [];
+    document.getElementById('rows').replaceChildren(...rows.map(([name, value]) => {
+      const tr = document.createElement('tr');
+      for (const text of [name, value ?? '—']) tr.insertCell().textContent = text;
+      return tr;
+    }));
+    document.getElementById('line').textContent = '最後に変わった: ' + new Date().toLocaleTimeString();
+  });
+  device.start();
+</script>
+```
+
+そのフォルダで、配る役を動かす。
+
+```sh
+python3 -m http.server 8000
+```
+
+ブラウザーで `http://localhost:8000/screen.html` を開くと、数が大きい順に並ぶ。`1号店` から `{"now": {"guests": 25}}` を送ると、数秒で、順番が入れかわる。
+
+- **ファイルを、直接開かない**（`file://`）。ブラウザーが、となりの `device.js` を読ませないため。
+- ほかの画面に出すには、そのパソコンのアドレスで開く（`http://<パソコンの IP>:8000/screen.html`）。
+- 画面を何台も並べるなら、**1台ごとに端末を足し、鍵を分ける。** 同じ鍵を2台で使うと、たがいに切りあう。まとまりを `画面` にしておけば、4章の決まりは1つで足りる。
+
+> **鍵は、ページを開いた人に見える**
+> この鍵でできるのは、`店の画面` のふりをすることだけ。ほかの端末は、見えも、動かせもしない。それでも、ページをインターネットに公開しない。漏れたら、端末のページで **「新しい鍵を出す」**。
+
+## 6. ボタンで数える
+
+受付の人が、来るたびに1回押す。スイッチのつなぎ方は、[ボタンと扉](make-button.ja.md)の3章のボタンと同じ。
+
+```cpp
+#include <WiFi.h>
+#include <NetworkClientSecure.h>
+#include <Preferences.h>
+#include <HubShip.h>
+
+const char *WIFI_NAME = "Wi-Fi の名前";
+const char *WIFI_PASSWORD = "Wi-Fi のパスワード";
+const char *ADDRESS = "wss://<自分のアドレス>/<端末の鍵>";
+const int BUTTON_PIN = 25;
+
+NetworkClientSecure net;
+HubShipDevice device(net);
+Preferences store;                                   // 電源が切れても、消えない所
+uint32_t guests = 0;
+
+void tell() {
+  store.putUInt("guests", guests);
+  device.measured("guests", guests);
+  device.flush();
+}
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  store.begin("counter");
+  guests = store.getUInt("guests", 0);
+  WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
+  while (WiFi.status() != WL_CONNECTED) delay(200);
+  net.useBuiltinCACertBundle();
+  device.onCommand("reset", [](const char *) -> const char * { guests = 0; tell(); return "0"; });
+  device.begin(ADDRESS);
+}
+
+void loop() {
+  device.loop();
+  static bool was = false;
+  static uint32_t last = 0;
+  bool pressed = digitalRead(BUTTON_PIN) == LOW;
+  if (pressed != was && millis() - last > 50) {      // 細かい揺れは、数えない
+    was = pressed; last = millis();
+    if (pressed) { guests++; tell(); }
+  }
+}
+```
+
+毎朝 0 に戻すのは、決まりに任せる。**「形」** を **「決まった時刻に、指示を送る」** にして、**「時刻」** を `05:00`、**「変える相手」** を **「まとまり」** の `受付`、**「指示の名前」** を `reset` にする。
+
+## 7. うまくいかないとき
+
+| こう見える | 見る所 |
+|---|---|
+| 「つないでいます」のまま | `ADDRESS` が `wss://` で始まっているか（デモなら `ws://`）。鍵は `店の画面` のものか |
+| 何も出ない | `file://` で開いていないか。`device.js` が、同じフォルダにあるか |
+| つながるが、行が出ない | 4章の **「名前」** と、ページの `boards['来場']` が、同じ文字か |
+| 1つの店だけ出ない | その端末が、まだ `guests` を送っていない（`—` と出る） |
+| 2台の画面が、かわるがわる切れる | 同じ鍵を使っている |
+
+## 8. 自分の使い道に変える
+
+| 使い道 | 変える所 |
+|---|---|
+| 工場で、作った数の合計を出す | **「並べ方」** を **「合計だけ」** |
+| ハウスごとの温度 | **「値の名前」** を `temp`、相手をハウスのまとまりに |
+| 絵や案内を出す | 並べるのではなく、ファイルを配る（[動かし方の使い分け](control.ja.md)） |
+| マイコンの小さな画面に出す | ライブラリの `onShow` を使う（[ライブラリ](library.ja.md)の3章） |
+
+次へ: [端末を増やす](fleet.ja.md)
