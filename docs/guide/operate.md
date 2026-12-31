@@ -101,7 +101,7 @@ There are also **things you keep on your side.**
 | The devices that use the most, in "Settings" | Is one of them far above the others? |
 | "Overview" of the Workspace | Devices still offline. Devices not in sync |
 | The list of notifications | Any that failed to arrive? |
-| "Events" of the Workspace | Any of these four: "same key twice", "values dropped", "too old to start", "clock failed". None of them becomes a notification; they are only here (chapter 3 of [Reading runs and Events](trace.md)) |
+| "Events" of the Workspace | Any of these four: "the same Device URL keeps reconnecting", "values dropped", "the value was too old to trigger an Automation", "clock failed". None of them becomes a notification; they are only here (chapter 3 of [Reading runs and Events](trace.md)) |
 
 ### Once a month (15 minutes)
 
