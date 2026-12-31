@@ -27,7 +27,11 @@
 - 更新: 署名つきの版の一覧、更新の処理、「ここまで上げてよい」、守りの修正を自動で入れる、おかしければ自動で前の版に戻す。→ Sync fork、または `git pull` して `npx wrangler deploy`。戻すのは Cloudflare の画面か Git。
 - 入り方: 持ち主のパスキーと、場所ごとに招いた人。パスキーをなくしたら新しいリンクを作る。→ アドレスは1つ、はじめはログインなし、管理人とビュアー、戻すときは `RESET` の Secret。
 
-当たる所の多いガイド（日本語の側で、上の言葉が出てくる行の数）: operate（18）、security（14）、invited（13）、build-your-own（13）、install（11）、words・pitfalls・cloudflare-parts（各5）、try・tour・how-it-works（各4）。ほかに11本で、1〜2か所。
+直したもの: install（置く。2026-12-31 に、2つの置き方、管理画面の URL、認証のオン、更新、`RESET` で書き直した）。
+
+まだ当たる所の多いガイド（日本語の側で、上の言葉が出てくる行の数。直す前に数えたもの）: operate（18）、security（14）、invited（13）、build-your-own（13）、words・pitfalls・cloudflare-parts（各5）、try・tour・how-it-works（各4）。ほかに11本で、1〜2か所。
+
+画面の言葉（管理人、ビュアー、「全体」）は、文書の言葉（管理者、閲覧者）と、まだ合っていない。用語の見直しのときに、そろえる。
 
 決まっていないので、いまは直せない所:
 
