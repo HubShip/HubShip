@@ -380,7 +380,20 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     async all() {
       const tell_ = await pushing(), mine = () => section(t.keys, table(me.passkeys.map((k) => [t.made + ' ' + whenMs(k.created), cell('soft', t.used + ' ' + whenMs(k.used)), cell('end', me.passkeys.length > 1 && danger(t.remove, t.sureOne, () => api('passkey/remove', { id: k.id }), { className: 'small' }))])), me.passkeys.length < 2 && note(t.oneKey), row(button(t.addKey, () => addPasskey()), button(t.out, () => api('signout', {}))));
       if (me.guest) return () => [section(t.notices, tell_()), mine()];
-      const [people, kept, up, b] = await Promise.all([api('people'), api('secrets'), api('updates').catch((e) => ({ known: false, why: e.message })), api('budget')]);
+      const [people, kept, up, b, way] = await Promise.all([api('people'), api('secrets'), api('updates').catch((e) => ({ known: false, why: e.message })), api('budget'), me.made ? api('accounts') : null]);
+      // A trial (made.js): the way in, where the product made its own keys. One address for everyone; signing in for nobody or for everyone; managers and viewers.
+      const wayIn = () => {
+        const who = input({ maxLength: 60 }), role = select([['manager', t.manager], ['viewer', t.viewer]]), mineName = input({ maxLength: 60 }), sent = (r) => once(t.inviteOnce, [base + '#invite=' + r.code]);
+        return section(t.wayIn, way.open
+          ? [note(t.wayOpen), row(field(t.yourName, mineName), button(t.wayOn, () => addPasskey(undefined, need(mineName, t.yourName))))]
+          : [note(t.wayOnNote), table([
+            ...way.managers.map((k) => [k.name ?? '\u2014', cell('soft', t.manager), cell('soft', t.lastIn + ' ' + whenMs(k.used)), cell('end', way.managers.length > 1 && danger(t.remove, t.sureOne, () => api('passkey/remove', { id: k.id }), { className: 'small' }))]),
+            ...way.waiting.map((w) => [w.name, cell('soft', t.manager), cell('soft', t.notYet), cell('end')]),
+            ...way.viewers.map((v) => [v.name, cell('soft', t.viewer), cell('soft', v.passkeys ? t.lastIn + ' ' + whenMs(v.used) : t.notYet), cell('end', button(t.reinvite, async () => sent(await api('accounts/invite', { id: v.id })), { className: 'small' }), danger(t.remove, t.sureOne, () => api('accounts/remove', { id: v.id }), { className: 'small' }))])]),
+          row(field(t.name, who), field(t.role, role), button(t.add, async () => sent(await api('accounts', { name: need(who, t.name), role: role.value })))),
+          row(button(t.out, () => api('signout', {})), danger(t.wayOff, t.sureWayOff, () => api('auth/off', {})))],
+        note(t.newDoorNote), row(danger(t.newDoor, t.sureNewDoor, async () => { const r = await api('door', {}); location.replace(new URL('../' + r.door + '/', base).href + '#/all'); })), note(t.lostMade));
+      };
       return () => {
         const places = me.namespaces, space = input({ maxLength: 60 }), person = input({ maxLength: 60 }), which = input({ maxLength: 40, value: sideBySide?.name ?? '' }), near = select(t.nearList.split('|').map((x) => x.split('='))), LEVELS = [['', t.noReach], ['see', t.see], ['use', t.use], ['edit', t.edit]];
         const reach = places.map((n) => select(LEVELS, n.id === places[0].id ? 'use' : '')), invited = (r) => once(t.inviteOnce, [base + '#invite=' + r.code]);
@@ -391,7 +404,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
           section(t.spaces, table(places.map((n) => [link(n.name, n.id), cell('end', link(t.settings, n.id, 'place'))])), row(field(t.name, space), field(t.near, near), button(t.addSpace, async () => { const made = await api('namespaces', { name: need(space, t.name), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(near.value === 'eu-only' ? { within: 'eu' } : near.value ? { near: near.value } : {}) }); go(made.id); }))),
           places.length > 1 && section(t.across, note(t.acrossNote), row(field(t.bPoint, which), button(t.acrossGo, async () => { const name = need(which, t.bPoint); sideBySide = { name, places: (await api('across?name=' + encodeURIComponent(name) + '&hours=24')).places }; })),
             sideBySide && table([t.acrossHead.split('|').map((h) => el('b', { textContent: h })), ...sideBySide.places.map((x) => [link(x.name, x.id), ...(x.n ? [x.sum, x.mean, x.lo, x.hi, x.n].map((v) => cell('end', number(v))) : [cell('soft', x.error ?? t.acrossNone)])])])),
-          section(t.people, note(t.peopleNote), people.people.length ? people.people.map((p) => el('div', { className: 'person' }, row(el('strong', { textContent: p.name }), el('span', { className: 'soft', textContent: p.passkeys ? t.keys + ' ' + p.passkeys : t.notYet })),
+          me.made ? wayIn() : section(t.people, note(t.peopleNote), people.people.length ? people.people.map((p) => el('div', { className: 'person' }, row(el('strong', { textContent: p.name }), el('span', { className: 'soft', textContent: p.passkeys ? t.keys + ' ' + p.passkeys : t.notYet })),
             row(places.map((n) => field(n.name, select(LEVELS, p.reach[n.id] ?? '', { ariaLabel: p.name + ' \u00b7 ' + n.name, onchange: (e) => { const { [n.id]: _, ...rest } = p.reach, v = e.currentTarget.value; act(() => api('people/' + p.id, { reach: v ? { ...rest, [n.id]: v } : rest }))(e); } })))),
             (() => { const day = input({ type: 'date', value: p.until ? new Date(p.until * 1000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '' }); return row(field(t.untilDay, day), button(t.save, () => api('people/' + p.id, { until: day.value ? Math.floor(new Date(day.value + 'T23:59:59').getTime() / 1000) : null }), { className: 'small' }), p.ended && chip(t.ended)); })(), // a trial: let in until a day
             row(button(t.reinvite, async () => invited(await api(`people/${p.id}/invite`, {})), { className: 'small' }), danger(t.remove, t.sureOne, () => api(`people/${p.id}/remove`, {}), { className: 'small' })))) : note(t.noPeople),
@@ -404,7 +417,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
           section(t.budget, table([['', ...[t.usedToday, t.usedYesterday, t.estimate].map((w) => cell('end soft', w))], ...['workerRequests', 'objectRequests', 'rowsWritten', 'rowsRead'].map((k) => [k, b.free[k] ?? b.freeRead]).map(([k, free]) => [el('td', null, t[k], el('div', { className: 'soft', textContent: '/ ' + free.toLocaleString(lang) })), ...[b.used.today, b.used.yesterday, b.total].map((u) => (u && u[k] !== undefined ? cell('end', Math.round(u[k] / free * 1000) / 10 + '%', el('div', { className: 'soft', textContent: u[k].toLocaleString(lang) })) : cell('end soft', '–')))])]),
             note(t.tightest.replace('{n}', t[b.tightest]) + ' ' + t.budgetNote), b.used.most.length ? note(t.usedMost.replace('{n}', b.used.most.map((m) => m.name + ' ' + m.percent + '%').join(', '))) : null),
           section(t.data, row(el('a', { className: 'button', href: 'api/export', textContent: t.exportAll })), note(t.exportNote), row(el('button', { type: 'button', textContent: t.import, onclick: () => file.click() }), file), note(t.importNote)),
-          mine(),
+          !me.made && mine(),
           section(null, fold(t.log, table(me.log.map((l) => [cell('soft', whenMs(l.at)), l.what, cell('long', l.detail ?? '')])))),
         ];
       };
@@ -548,12 +561,12 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   }
 
   // ---- getting in ----
-  async function addPasskey(code) {
-    const o = await api('passkey/start', { code });
+  async function addPasskey(code, name) {
+    const o = await api('passkey/start', { code, name });
     o.challenge = unb64(o.challenge); o.user.id = unb64(o.user.id);
     o.excludeCredentials = o.excludeCredentials.map((c) => ({ ...c, id: unb64(c.id) }));
     const { response: r } = await navigator.credentials.create({ publicKey: o });
-    await api('passkey/finish', { code, clientDataJSON: b64(r.clientDataJSON), authenticatorData: b64(r.getAuthenticatorData()), publicKey: b64(r.getPublicKey()) });
+    await api('passkey/finish', { code, name, clientDataJSON: b64(r.clientDataJSON), authenticatorData: b64(r.getAuthenticatorData()), publicKey: b64(r.getPublicKey()) });
   }
   async function signIn() {
     const o = await api('signin/start', {}); o.challenge = unb64(o.challenge);
@@ -564,7 +577,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     const said = new URLSearchParams(location.hash.slice(1)), invited = said.get('invite'), code = said.get('setup') || invited;
     if (!window.PublicKeyCredential) return text(t.unsupported, 'bad');
     if (code) return [note(invited ? t.inviteNote : t.firstNote), button(invited ? t.invite : t.first, async () => { await addPasskey(code); history.replaceState(null, '', location.pathname); await signIn(); }, { className: 'main' })];
-    return me.hasPasskey ? [button(t.enter, signIn, { className: 'main' }), note(t.lost)] : text(t.noKey);
+    return me.hasPasskey ? [button(t.enter, signIn, { className: 'main' }), note(me.made ? t.lostMade : t.lost)] : text(t.noKey);
   }
 
   // ---- where you are ----
@@ -586,6 +599,8 @@ export function app(T, SAYS, EVENTS, GRAPH) {
     try {
       const got = await api('state'); if (turn !== turns) return;
       me = got;
+      if (me.viewer) { location.replace(new URL('view/', base).href); return; } // a trial (made.js): a viewer gets the page for looking at values, and not this one
+      if (me.first) once(t.keepUrl, [base]);
       if (!me.signedIn) { at = {}; listen(); parts = []; head = null; root.replaceChildren(el('main', { className: 'door' }, el('h1', { textContent: t.title }), section(null, outside())), saying); return; }
       at = where(); if (at.ns !== old) model = {};
       const build = await (TABS[at.tab || 'home'] ?? TABS.home)(...at.rest); if (turn !== turns) return;

@@ -13,7 +13,7 @@ import { placeOf, readKey } from './place/keys.js';
 import { isQuota, untilReset } from './budget.js';
 import { same, sha256hex } from './bytes.js';
 import { Home } from './home.js';
-import { whole } from './made.js';
+import { again, forget, frontDoor, whole } from './made.js';
 import { LARGEST } from './place/files.js';
 import { Place } from './place/place.js';
 import { program, road } from './place/road.js';
@@ -58,11 +58,12 @@ async function answer(request, env, pathname, head) {
       // Plain HTTP reaches a Worker as it is; whatever was in it has already crossed the network in the clear.
       // LOCAL is for working on the product on one's own machine, and is never set by an install.
       if (url.protocol !== 'https:' && env.LOCAL !== '1') return nothing();
-      // A trial (made.js): deployed straight from a repository, it makes its doors and keys itself, and "/" leads to its door.
-      env = await whole(env, pathname === '/');
+      // A trial (made.js): deployed straight from a repository, it makes its doors and keys itself, and "/" leads to its door until the screen has been opened.
+      const given = env;
+      env = await whole(given);
       // Installed without doors of its own: closed to everyone.
       if (!isHash(env.DOOR_HASH) || !isHash(env.UPDATER_HASH)) return nothing();
-      if (env.door && pathname === '/' && request.method === 'GET') return new Response(null, { status: 302, headers: { Location: `${head}/${env.door}/${env.setup ? `#setup=${env.setup}` : ''}`, ...GUARD } });
+      if (env.made && pathname === '/' && request.method === 'GET') { const door = await frontDoor(given); return door ? new Response(null, { status: 302, headers: { Location: `${head}/${door}/`, ...GUARD } }) : nothing(); }
 
       const [, first, ...rest] = pathname.split('/');
       // A trial: a device that is a page of a browser (screen/board.js). Only the mark in the key is looked at here, and nothing is woken; the line it then opens is checked like any other.
@@ -77,7 +78,8 @@ async function answer(request, env, pathname, head) {
         if (request.method !== 'GET' || rest.length) return nothing();
         return Response.json(await home().status(), { headers: { 'Cache-Control': 'no-store' } });
       }
-      if (!same(hash, env.DOOR_HASH)) return nothing();
+      if (!same(hash, env.DOOR_HASH)) { const now = await again(given); if (!now || !same(hash, now.DOOR_HASH)) return nothing(); env = now; }
+      const door = env.made ? first : undefined; // Home looks at it once more: it knows the door of this moment
 
       const path = rest.join('/');
       if (request.method === 'GET') {
@@ -96,7 +98,7 @@ async function answer(request, env, pathname, head) {
       // A page that stays open hears at once what happens in a place.
       const live = /^api\/namespaces\/([\w-]+)\/live$/.exec(path);
       if (live) {
-        const who = request.headers.get('Upgrade') === 'websocket' && await home().live({ cookie: request.headers.get('Cookie'), origin: url.origin, requestOrigin: request.headers.get('Origin'), ns: live[1] });
+        const who = request.headers.get('Upgrade') === 'websocket' && await home().live({ cookie: request.headers.get('Cookie'), origin: url.origin, requestOrigin: request.headers.get('Origin'), ns: live[1], door });
         return who ? placeOf(env, live[1]).fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-Screen': who } })) : nothing();
       }
 
@@ -120,7 +122,9 @@ async function answer(request, env, pathname, head) {
         origin: url.origin,
         host: url.hostname,
         requestOrigin: request.headers.get('Origin'),
+        door,
       });
+      if (out.anew) forget();
       const headers = new Headers(GUARD);
       if (out.cookie) headers.set('Set-Cookie', out.cookie);
       if (out.download !== undefined) {

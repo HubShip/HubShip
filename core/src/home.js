@@ -87,29 +87,62 @@ export class Home extends DurableObject {
   #one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
   #all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
   #place(ns) { return placeOf(this.env, ns); }
-  // ---- a trial (made.js): the Secrets of an installation that nobody installed ----
+  // ---- a trial (made.js): an installation that nobody installed. It makes its own keys, and has its own way in ----
   #mine = null;
+  #keepMade(m) { this.sql.exec("INSERT INTO kept (key, value) VALUES ('made', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", JSON.stringify(m)); this.#mine = null; }
   async #made() {
     if (this.#mine) return this.#mine;
     if (!this.#one("SELECT 1 FROM kept WHERE key = 'made'")) {
       this.sql.exec("INSERT INTO kept (key, value) VALUES ('made', ?) ON CONFLICT (key) DO NOTHING", JSON.stringify(newlyMade()));
       this.#log('made its own keys');
     }
-    const m = JSON.parse(this.#one("SELECT value FROM kept WHERE key = 'made'").value);
-    return (this.#mine = { ...m, doorHash: await sha256hex(m.door), updaterHash: await sha256hex(m.updater), setupHash: await sha256hex(m.setup) });
+    // RESET, a Secret that only the Cloudflare account can set: back to how it was when first deployed, but for what is in the places.
+    const flag = typeof this.env.RESET === 'string' && this.env.RESET ? await sha256hex(this.env.RESET) : null;
+    let m = JSON.parse(this.#one("SELECT value FROM kept WHERE key = 'made'").value); // read after the last await: nothing comes between this and the writing
+    if (flag && m.reset !== flag) {
+      this.#forgetPeople();
+      m = { ...m, door: random(), shown: false, reset: flag };
+      this.#keepMade(m);
+      this.#log('reset from the Cloudflare account');
+    }
+    return (this.#mine = { ...m, doorHash: await sha256hex(m.door), updaterHash: await sha256hex(m.updater) });
   }
-  /** What the entrance and the places need of it. setup: the code for the first passkey, until the owner has one. */
+  /** Every passkey, session and account. What is in the places stays. */
+  #forgetPeople() {
+    for (const table of ['passkeys', 'sessions', 'challenges', 'used_codes', 'invites', 'subscriptions', 'members', 'people']) this.sql.exec(`DELETE FROM ${table}`);
+    this.sql.exec("DELETE FROM kept WHERE key = 'accounts'");
+  }
+  /** Who is who, where the tables do not say it: the name of each manager (by passkey), and which people are viewers. */
+  #accounts(now) {
+    if (now) this.sql.exec("INSERT INTO kept (key, value) VALUES ('accounts', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", JSON.stringify(now));
+    return JSON.parse(this.#one("SELECT value FROM kept WHERE key = 'accounts'")?.value ?? '{"managers":{},"viewers":[]}');
+  }
+  /** What the entrance and the places need of it. */
   async made() {
     if (!selfMade(this.env)) return null;
     const m = await this.#made();
-    const first = !this.#one('SELECT 1 FROM passkeys WHERE person IS NULL LIMIT 1') && !this.#one('SELECT 1 FROM used_codes WHERE hash = ?', m.setupHash);
-    return { DOOR_HASH: m.doorHash, UPDATER_HASH: m.updaterHash, MINT_KEY: m.mint, door: m.door, setup: first ? m.setup : null };
+    return { DOOR_HASH: m.doorHash, UPDATER_HASH: m.updaterHash, MINT_KEY: m.mint, made: '1' };
+  }
+  /** For "/": the door, until the screen has been opened once. */
+  async front() {
+    if (!selfMade(this.env)) return null;
+    const m = await this.#made();
+    return m.shown ? null : m.door;
   }
   /** Where Home reads its own two: from the settings of the Worker, or from what it made. */
   async #secrets() {
     if (!selfMade(this.env)) return this.env;
-    const m = await this.#made();
-    return { SEAL_KEY: m.seal, SETUP_HASH: m.setupHash };
+    return { SEAL_KEY: (await this.#made()).seal };
+  }
+  /**
+   * Who asks, through which door. Elsewhere: the session, or nobody. In an installation that made its own keys: the door
+   * has to be the one of this moment (wrong: true), and as long as no manager has a passkey, whoever has it is the owner (free).
+   */
+  async #who(cookie, door) {
+    const mine = selfMade(this.env) ? await this.#made() : null;
+    if (mine && !same(door ?? '', mine.door)) return { wrong: true };
+    const free = Boolean(mine) && !this.#one('SELECT 1 FROM passkeys WHERE person IS NULL LIMIT 1');
+    return { mine, free, who: (await this.#session(cookie)) ?? (free ? { hash: 'open', person: null } : null) };
   }
   /** A trial: the names of moments a place may be put back to, kept here (a place that goes back forgets what it was told). The last ten that people kept, and the last five kept by itself (auto). */
   #moments(ns, more) {
@@ -308,6 +341,7 @@ export class Home extends DurableObject {
   /** The places someone may reach, and how far. The owner reaches all. */
   #reach(person) {
     if (person === null) return new Map(this.#all('SELECT id FROM namespaces').map((n) => [n.id, 'owner']));
+    if (this.#accounts().viewers.includes(person)) return new Map(this.#all('SELECT id FROM namespaces').map((n) => [n.id, 'see'])); // a trial (made.js): a viewer looks at every place
     // A trial: someone let in until a day is, after it, as someone let into nothing. What they were let into is kept,
     // so that a later day brings all of it back.
     const until = this.#one('SELECT until FROM people WHERE id = ?', person)?.until;
@@ -321,31 +355,35 @@ export class Home extends DurableObject {
   #names(reach) { return this.#all('SELECT id, name, created FROM namespaces ORDER BY created, name').filter((n) => reach.has(n.id)).map((n) => ({ ...n, can: reach.get(n.id) })); }
 
   /** A page wants to hear at once what happens in a place. Returns who it is, or null. */
-  async live({ cookie, origin, requestOrigin, ns }) {
+  async live({ cookie, origin, requestOrigin, ns, door }) {
     if (requestOrigin !== origin) return null;
-    const who = await this.#session(cookie);
+    const { who } = await this.#who(cookie, door);
     return who && this.#reach(who.person).has(ns) ? who.person ?? 'owner' : null;
   }
 
   // ---- the screen's requests ----
 
   /** One request from the owner's screen. Returns { status, body, cookie?, download? }. */
-  async screen({ method, path, body, query, cookie, origin, host, requestOrigin }) {
+  async screen({ method, path, body, query, cookie, origin, host, requestOrigin, door }) {
     try {
       // A page on another site must not be able to make the owner's browser act here.
       if (method !== 'GET' && requestOrigin !== origin) return no(403, 'from another site');
       // Who asks: nobody (session null), the owner (person null), or someone the owner invited. An invited person
       // reaches the places they were invited to, and nothing else.
-      const who = await this.#session(cookie);
+      const { wrong, mine, free, who } = await this.#who(cookie, door);
+      if (wrong) return no(404, 'no such thing');
       const session = who?.hash ?? null, person = who?.person ?? null;
       const route = `${method} ${path}`;
       const where = { origin, host };
 
       if (route === 'GET state') {
-        const base = { version: VERSION, signedIn: Boolean(session), hasPasskey: Boolean(this.#one('SELECT 1 FROM passkeys LIMIT 1')) };
+        const first = Boolean(mine) && !mine.shown; // the screen is opened for the first time: from now on "/" is not there
+        if (first) this.#keepMade({ ...mine, doorHash: undefined, updaterHash: undefined, shown: true });
+        const base = { version: VERSION, signedIn: Boolean(session), hasPasskey: Boolean(this.#one('SELECT 1 FROM passkeys LIMIT 1')), ...(mine ? { made: true, open: free, ...(first ? { first } : {}) } : {}) };
         if (!session) return answer(200, base);
-        const namespaces = this.#names(this.#reach(person)), passkeys = this.#all('SELECT id, created, used FROM passkeys WHERE person IS ? ORDER BY created', person);
-        if (person) return answer(200, { ...base, guest: true, ...this.#one('SELECT name, until FROM people WHERE id = ?', person), namespaces, passkeys });
+        const names = this.#accounts();
+        const namespaces = this.#names(this.#reach(person)), passkeys = this.#all('SELECT id, created, used FROM passkeys WHERE person IS ? ORDER BY created', person).map((k) => (mine && !person ? { ...k, name: names.managers[k.id] ?? null } : k));
+        if (person) return answer(200, { ...base, guest: true, ...(names.viewers.includes(person) ? { viewer: true } : {}), ...this.#one('SELECT name, until FROM people WHERE id = ?', person), namespaces, passkeys });
         return answer(200, { ...base, schema: schemaOf(this.sql), settings: { approved: null, autoSecurity: 'on', ...this.#settings(), address: undefined }, namespaces, passkeys, log: this.#all('SELECT at, what, detail FROM log ORDER BY id DESC LIMIT 30') });
       }
 
@@ -370,7 +408,10 @@ export class Home extends DurableObject {
         const code = session ? null : await this.#codeOpens(body?.code);
         const invite = session || code ? null : await this.#inviteOpens(body?.code);
         if (!session && !code && !invite) return no(401, 'not let in');
-        const whose = session ? person : invite ? invite.person : null; // the new passkey is this person's (null: the owner's)
+        const asManager = invite?.person.startsWith('@') ? invite.person.slice(1) : null; // a trial (made.js): invited as a manager, under this name
+        const whose = session ? person : invite && !asManager ? invite.person : null; // the new passkey is this person's (null: the owner's)
+        const called = mine && whose === null ? asManager ?? (LABEL.test(body?.name ?? '') ? body.name : null) : null;
+        if (mine && whose === null && route === 'POST passkey/finish' && !called) return no(400, 'a manager needs a name');
         if (route === 'POST passkey/start') {
           const have = this.sql.exec('SELECT id FROM passkeys WHERE person IS ?', whose).toArray().map((r) => r.id);
           return answer(200, createOptions(host, await this.#challenge('create'), have));
@@ -383,8 +424,15 @@ export class Home extends DurableObject {
           this.sql.exec('INSERT INTO passkeys (id, spki, count, created, person) VALUES (?, ?, 0, ?, ?)', made.id, made.spki, Date.now(), whose);
           if (code) this.sql.exec('INSERT INTO used_codes (hash, at) VALUES (?, ?)', code, Date.now());
           if (invite) this.sql.exec('DELETE FROM invites WHERE hash = ?', invite.hash);
-          this.#log('passkey added', { by: code ? 'set-up code' : invite ? 'invitation' : whose ? 'invited person' : 'owner', ...(whose ? { person: whose } : {}) });
+          if (called) { const a = this.#accounts(); this.#accounts({ ...a, managers: { ...a.managers, [made.id]: called } }); }
+          this.#log('passkey added', { by: code ? 'set-up code' : invite ? 'invitation' : whose ? 'invited person' : 'owner', ...(whose ? { person: whose } : {}), ...(called ? { name: called } : {}) });
         });
+        if (free) { // the first manager: from this moment everyone signs in, and this browser is in already
+          const token = random(32), now = Date.now();
+          this.sql.exec('INSERT INTO sessions (hash, created, expires, person) VALUES (?, ?, ?, NULL)', await sha256hex(token), now, now + SESSION_DAYS * DAY);
+          this.sql.exec('UPDATE passkeys SET used = ? WHERE id = ?', now, made.id);
+          return answer(200, { ok: true }, { cookie: `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_DAYS * 86400}; Secure; HttpOnly; SameSite=Strict` });
+        }
         return answer(200, { ok: true });
       }
 
@@ -399,6 +447,7 @@ export class Home extends DurableObject {
         const gone = this.#one('DELETE FROM passkeys WHERE id = ? AND person IS ? RETURNING id', String(body?.id ?? ''), person);
         if (!gone) return no(404, 'no such passkey');
         this.sql.exec('DELETE FROM sessions WHERE hash != ? AND person IS ?', session, person); // whoever held that key is out
+        if (mine && !person) { const a = this.#accounts(), { [gone.id]: _, ...rest } = a.managers; this.#accounts({ ...a, managers: rest }); }
         this.#log('passkey removed');
         return answer(200, { ok: true });
       }
@@ -416,6 +465,7 @@ export class Home extends DurableObject {
         // there: they cannot see that there is more.
         if (top !== 'push') return no(404, 'no such thing');
       }
+      if (mine && (path === 'accounts' || path.startsWith('accounts/') || path === 'door' || path === 'auth/off')) return await this.#way(route, body, free);
       if (route === 'POST namespaces') {
         if (!LABEL.test(body?.name ?? '')) return no(400, 'a Namespace needs a name');
         if (this.#one('SELECT count(*) AS n FROM namespaces').n >= 50) return no(409, 'too many Namespaces');
@@ -632,6 +682,50 @@ export class Home extends DurableObject {
   }
   async #isNew() { return !this.#one("SELECT 1 FROM settings WHERE key != 'address' LIMIT 1") && this.#one('SELECT count(*) AS n FROM namespaces').n === 1 && !this.#one('SELECT 1 FROM people LIMIT 1') && (await this.#place('main').isEmpty()); }
 
+  // ---- a trial (made.js): the way in, where the product made its own keys. Managers and viewers, the door, and going back to no signing in ----
+
+  async #way(route, body, free) {
+    const acc = this.#accounts(), lastOf = (person) => this.#one('SELECT max(used) AS used, count(*) AS n FROM passkeys WHERE person = ?', person);
+    if (route === 'GET accounts') {
+      return answer(200, { open: free,
+        managers: this.#all('SELECT id, created, used FROM passkeys WHERE person IS NULL ORDER BY created').map((k) => ({ ...k, name: acc.managers[k.id] ?? null })),
+        waiting: this.#all("SELECT person, expires FROM invites WHERE person LIKE '@%' AND expires > ? ORDER BY expires", Date.now()).map((i) => ({ name: i.person.slice(1), expires: i.expires })),
+        viewers: this.#all('SELECT id, name, created FROM people ORDER BY created').filter((p) => acc.viewers.includes(p.id)).map((p) => ({ ...p, used: lastOf(p.id).used, passkeys: lastOf(p.id).n, invited: Boolean(this.#one('SELECT 1 FROM invites WHERE person = ? AND expires > ?', p.id, Date.now())) })) });
+    }
+    if (route === 'POST accounts') {
+      if (free) return no(409, 'make your own passkey first: then people can be added');
+      if (!LABEL.test(body?.name ?? '') || !['manager', 'viewer'].includes(body.role)) return no(400, 'a person needs a name, and a role: manager, viewer');
+      if (this.#one('SELECT count(*) AS n FROM people').n + this.#one("SELECT count(*) AS n FROM invites WHERE person LIKE '@%'").n >= 50) return no(409, 'too many people');
+      if (body.role === 'manager') { this.#log('manager invited', { name: body.name }); return answer(200, { code: await this.#invite('@' + body.name) }); }
+      const made = newId('p');
+      this.sql.exec('INSERT INTO people (id, name, created, until) VALUES (?, ?, ?, NULL)', made, body.name, Date.now());
+      this.#accounts({ ...acc, viewers: [...acc.viewers, made] });
+      this.#log('viewer invited', { id: made });
+      return answer(200, { id: made, code: await this.#invite(made) });
+    }
+    if (route === 'POST accounts/invite' || route === 'POST accounts/remove') {
+      const id = String(body?.id ?? '');
+      if (!acc.viewers.includes(id)) return no(404, 'no such viewer'); // a manager is a passkey: passkey/remove
+      if (route === 'POST accounts/invite') return answer(200, { id, code: await this.#invite(id) });
+      const out = await this.#people('POST', [id, 'remove'], {});
+      this.#accounts({ ...acc, viewers: acc.viewers.filter((v) => v !== id) });
+      return out;
+    }
+    if (route === 'POST door') { // a new address for the screen: the old one is not there any more
+      const m = await this.#made(), door = random();
+      this.#keepMade({ ...m, doorHash: undefined, updaterHash: undefined, door });
+      this.#log('the address of the screen was made anew');
+      return answer(200, { door }, { anew: true });
+    }
+    if (route === 'POST auth/off') { // back to no signing in: whoever has the address is the owner again
+      if (free) return no(409, 'nobody signs in here as it is');
+      this.#forgetPeople();
+      this.#log('signing in was turned off');
+      return answer(200, { ok: true }, { cookie: `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict` });
+    }
+    return no(404, 'no such thing');
+  }
+
   // ---- the people the owner lets in ----
 
   async #people(method, [id, what], body) {
@@ -646,6 +740,7 @@ export class Home extends DurableObject {
         passkeys: this.#one('SELECT count(*) AS n FROM passkeys WHERE person = ?', p.id).n, invited: Boolean(this.#one('SELECT 1 FROM invites WHERE person = ? AND expires > ?', p.id, Date.now())) })) });
     }
     if (route === 'POST ') {
+      if (selfMade(this.env) && !this.#one('SELECT 1 FROM passkeys WHERE person IS NULL LIMIT 1')) return no(409, 'make your own passkey first: then people can be added');
       if (!LABEL.test(body?.name ?? '') || !reachOk(body.reach)) return no(400, `a person needs a name, and which Namespaces they reach: ${LEVELS.join(', ')}`);
       if (!untilOk(body.until)) return no(400, 'until: a time still to come, in seconds');
       if (this.#one('SELECT count(*) AS n FROM people').n >= 50) return no(409, 'too many people');
