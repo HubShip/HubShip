@@ -23,6 +23,12 @@ export class Place extends Real {
   run(q, ...a) { const before = this.written, rows = super.run(q, ...a), more = this.written - before; if (more) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + more); return rows; }
   async after() { const was = this.alarmAt; await super.after(); if (this.alarmAt !== was) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + 1); } // setting the clock is billed as a row, too
   rows() { return this.ctx.storage.kv.get('rows') ?? 0; }
+  /** What has been used so far (a trial: test/flood.test.mjs): calls that reached this Object by a road for devices, rows read, rows written. */
+  counts() { return { calls: this.ctx.storage.kv.get('calls') ?? 0, read: this.read, written: this.written }; }
+  #called() { this.ctx.storage.kv.put('calls', (this.ctx.storage.kv.get('calls') ?? 0) + 1); }
+  async post(...a) { this.#called(); return super.post(...a); }
+  async postNamed(...a) { this.#called(); return super.postNamed(...a); }
+  async join(...a) { this.#called(); return super.join(...a); }
   raw(q, ...a) { return this.run(q, ...a); }
   async out() { return (await new Response(this.exportStream()).text()).trim().split('\n').map((l) => JSON.parse(l)); }
   async into(lines) { await this.importBegin(lines[0].schema); this.importPage(lines.slice(1, -1)); await this.importEnd(); }

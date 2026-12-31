@@ -136,6 +136,11 @@ async function route(p, who, method, [top, id, what], b, q) {
   if (at === 'POST rollouts/stop') { if (!p.rollouts.cancel(id)) no(404, 'no such thing under way'); return; }
   if (at === 'POST desired/.' && id === 'unsay') { const to = target(b.to); if (app && p.members(to).some((d) => p.guards.has(d, b.key))) no(403, 'only a person may do this'); p.said.unsay(to, String(b.key ?? '')); for (const d of p.members(to)) p.send(d.id, p.wanted(d)); return; }
   if (at === 'GET controls') return { controls: p.controls.list };
+  if (at === 'GET controls/.' && id === 'of') { // a trial: what every one of those who are meant can be operated with, in the same way
+    let to = null; try { to = target(JSON.parse(q.to ?? '')); } catch (e) { if (e instanceof No) throw e; no(400, 'to: whoever is meant, as JSON'); }
+    const all = p.members(to), lists = all.map((d) => new Map(p.controls.of(d).map(({ from, ...c }) => [JSON.stringify(c), { ...c, from }])));
+    return { of: all.length, controls: lists.length ? [...lists[0]].filter(([k]) => lists.every((l) => l.has(k))).map(([k, c]) => ({ ...c, from: lists.every((l) => l.get(k).from === c.from) ? c.from : 'both' })) : [] };
+  }
   if (at === 'POST controls') { const defs = controlsOk(b.controls); if (!defs) no(400, 'controls: a list of what can be operated (see controls.js)'); p.controls.set(target(b.to), defs); p.event(null, 'controls changed', { to: b.to, names: defs.map((c) => c.name) }, { by }); return { controls: defs }; }
   if (at === 'POST commands') { const bad = commandOk(b); if (bad) no(400, bad); return p.command({ to: mayProgram(target(b.to), [b.name]), name: b.name, args: b.args ?? null, ttl: b.ttl }, by); }
   if (at === 'GET guards') return { guards: p.guards.list };

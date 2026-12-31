@@ -307,9 +307,12 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       return () => {
         const key = input(), value = input(), [keepBox, keep] = tick(t.keep), name = input(), args = input();
         key.setAttribute('list', 'keys');
-        let to = ''; const sync = part(() => progress(to || 'all')), who = whom(t.who, '', (v) => { to = v; sync.again(); });
+        let to = '', shared = null; const both = part(() => (shared && to.length ? operate({ id: to, controls: shared, desired: {} }) : null));
+        const common = async () => { if (!to.length) { shared = null; both.again(); return; } const asked = to; const r = await inPlace('controls/of?to=' + encodeURIComponent(JSON.stringify(to))); if (asked === to) { shared = r.controls; both.again(); } };
+        const sync = part(() => progress(to || 'all')), who = whom(t.who, '', (v) => { to = v; sync.again(); common(); }); common();
         return [
           section(t.tabAct, who.box, sync),
+          both, // a trial: what all of them can be operated with
           can('use') && section(t.lasting, note(t.lastingNote), row(field(t.key, key), field(t.value, value)), row(keepBox), note(t.keepNote), row(button(t.set, async () => told(await desire(who.value(), { [need(key, t.key)]: read(need(value, t.value)) }, keep.checked ? { keep: true } : {})), { className: 'main' }))),
           can('use') && section(t.oneTime, note(t.oneTimeNote), row(field(t.cname, name), field(t.args, args)), row(button(t.send, async () => told(await command(who.value(), need(name, t.cname), args.value)), { className: 'main' })),
             table(commands.slice(0, 10).map((c) => [c.name + (c.args === null ? '' : ' ' + show(c.args)), called(c.to), cell('soft', `${c.done} ${t.of} ${c.of} ${t.cdone}`), cell('end soft', time(c.created))]))),
@@ -444,7 +447,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
 
   /** A trial (place/controls.js): buttons and switches drawn from what the device says it can do, or from what people
    *  wrote for it. This screen knows nothing about the device. Whatever text comes from outside is shown as text. */
-  function operate(d, here) {
+  function operate(d, here = {}) { // d: one device, or (a trial) { id: whoever is meant, controls: what all of them have, desired: {} }
     if (!d.controls?.length || !can('use')) return null;
     const out = el('p', { className: 'soft', id: 'operated' }), parts = [...new Set(d.controls.map((c) => c.part ?? ''))];
     const made = (c, value) => (c.type === 'switch' ? el('input', { type: 'checkbox', checked: value === true }) : c.type === 'select' ? select(c.options.map((o) => [String(o), String(o)]), value === undefined ? undefined : String(value)) : input(c.type === 'number' ? { type: 'number', ...(c.min === undefined ? {} : { min: c.min }), ...(c.max === undefined ? {} : { max: c.max }), ...(c.step === undefined ? {} : { step: c.step }), value: value ?? '' } : { value: value ?? '' }));
@@ -460,8 +463,9 @@ export function app(T, SAYS, EVENTS, GRAPH) {
         out.textContent = `${label}: ${t.cwait}`;
         for (let i = 0; i < 40; i++) { // the answer is waited for: at once from a device that is connected, at its next visit from one that is not
           await new Promise((r) => setTimeout(r, 500));
-          const done = (await inPlace('devices/' + d.id)).commands.find((x) => x.id === sent.id);
-          if (done?.done) { out.textContent = `${label}: ${t.cdone}${done.result && done.result !== 'null' ? ' ' + done.result : ''}`; return; }
+          const all = (await inPlace('commands/' + sent.id)).devices, done = all.filter((x) => x.done); // one line for each device that was meant
+          out.textContent = `${label}: ${done.length} ${t.of} ${all.length} ${t.cdone}` + done.map((x) => ` \u00b7 ${x.name}${x.result === null ? '' : ': ' + show(x.result)}`).join('');
+          if (done.length === all.length) return;
         }
       }, { className: 'main' }), mark);
     };

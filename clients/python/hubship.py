@@ -63,6 +63,7 @@ class _Side:
         self._state, self._told, self._sent, self._hub = {}, {}, None, None
         self._measure, self._handlers, self._on_desired, self._on_show = None, {}, None, None
         self._on_file, self._failed = {}, {}
+        self._can, self._can_told = None, None
 
     # ---- what the program says ----
     def on_measure(self, fn):
@@ -92,6 +93,10 @@ class _Side:
     def state(self, parts):
         self._state.update(parts)
 
+    def can(self, controls):
+        """A trial: what can be operated on this device, now. Say it again whenever it has changed."""
+        self._can = controls
+
     def measured(self, values):
         self._n += 1
         self._rows.append([self._n, time.monotonic(), dict(values)])
@@ -118,7 +123,7 @@ class _Side:
 
     def _again(self):
         """A new line, or a hub that may have forgotten: say all of the State once more."""
-        self._told = {}
+        self._told, self._can_told = {}, None
 
     def _message(self, msg):
         t, m = time.monotonic(), {"msg": msg}
@@ -135,7 +140,10 @@ class _Side:
             m["boot"], m["events"] = self.boot, [{**e, "ago": round(t - at, 1)} for at, e in self._events[:20]]
         if self._done:
             m["done"] = self._done[:20]
-        self._sent = (msg, {k: _plain(v) for k, v in state.items()}, len(m.get("events", ())), len(m.get("done", ())))
+        said = None
+        if self._can is not None and json.dumps(self._can, sort_keys=True) != self._can_told:
+            m["can"], said = self._can, json.dumps(self._can, sort_keys=True)
+        self._sent = (msg, {k: _plain(v) for k, v in state.items()}, len(m.get("events", ())), len(m.get("done", ())), said)
         return m
 
     def _take(self, m):
@@ -144,8 +152,10 @@ class _Side:
             return False
         more = False
         if self._sent and m.get("msg") == self._sent[0]:
-            _, state, events, done = self._sent
+            _, state, events, done, said = self._sent
             self._told.update(state)
+            if said is not None:
+                self._can_told = said
             del self._events[:events], self._done[:done]
             self._sent, more = None, bool(self._events or self._done)
         if isinstance(m.get("ack"), int):  # the hub's word counts, also when it goes back: then it has forgotten what it only heard

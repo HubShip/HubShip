@@ -296,3 +296,22 @@ def test_a_program_that_listens(stage, add):
     late = Listener(f"{stage.ws}/{app['key']}")  # the key was changed while no line was open
     spin(late, 10, lambda: late.ended)
     assert late.ended
+
+
+@pytest.mark.parametrize("road", ["ws", "http"])
+def test_it_says_what_can_be_operated_and_says_it_again_when_that_changes(stage, add, road):
+    """A trial (core/src/place/controls.js)."""
+    id, key = add("says what it can do " + road)
+    stage.call(NS + "desired", {"to": id, "set": {"every": 1}})
+    device = Device(f"{stage.ws if road == 'ws' else stage.http}/{key}")
+    both = [{"name": "pull", "kind": "command"}, {"name": "commit", "kind": "command", "args": [{"name": "message", "type": "text"}]}]
+    device.can(both)
+    listed = lambda: sorted(c["name"] + " " + c["from"] for c in stage.call(NS + "devices/" + id)["controls"])
+    tell = (lambda n: spin(device, 10, lambda: len(listed()) == n)) if road == "ws" else (lambda n: device.visit())
+    tell(2)
+    assert listed() == ["commit device", "pull device"]
+    device.can(both[:1])
+    tell(1)
+    assert listed() == ["pull device"]
+    if road == "ws":
+        device.close()
