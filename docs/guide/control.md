@@ -131,11 +131,11 @@ For 15 minutes after a person moved something by hand, Workflows give way (chapt
 
 ## 9. Only by hand
 
-The owner marks **what must not move by itself,** such as a door lock, a heater or a valve. A mark has a target and the name of a Command, or of a part of the State.
+An admin marks **what must not move by itself,** such as a door lock, a heater or a valve. A mark has a target and the name of a Command, or of a part of the State.
 
 | Who | Something with the mark |
 |---|---|
-| A person (the owner, or an invited person from the level "use") | Can do it. The screen asks once more first |
+| A person (someone who can operate from the console) | Can do it. The screen asks once more first |
 | A Workflow | Cannot. The run says so |
 | Your own program (key of an app), an AI | Cannot. With an AI, it becomes a request to a person |
 

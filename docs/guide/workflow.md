@@ -118,12 +118,12 @@ HubShip can start a Workflow when **a device has gone silent.**
 
 | Step | Suits | Take care |
 |---|---|---|
-| Tell (`notify`) | Telling people | It stays in the place and reaches every open screen and every browser that allowed notices: those of the owner and of people invited to the place |
+| Tell (`notify`) | Telling people | It stays in the place and reaches every open screen and every browser that allowed notices, of the people who use the console |
 | Desired state (`desired`) | Lights, fans, displays | The result is the same however often it is said. A sleeping device gets it when it wakes |
 | Command (`command`) | A buzzer, opening a valve for 5 minutes | A device that does not come in time does not do it. If a late one would be a nuisance, keep the time limit short |
 | Wait (`wait`) | "After 5 minutes", "until the window is closed" | It always needs a time limit (up to 7 days) |
 | Check (`check`), branch (`branch`) | "Only at night", "if the window is open" | If it is not so, it stops. The run says why |
-| Call another service (`call`) | Sending to Slack, asking for the weather, asking your own program or an AI to judge | Only hosts the owner allowed. Only the owner can make it |
+| Call another service (`call`) | Sending to Slack, asking for the weather, asking your own program or an AI to judge | Only hosts an admin allowed. Only an admin can make it |
 
 What stays on is a desired state. What happens once is a Command. If in doubt, see [Four ways to move things](control.md).
 
@@ -162,7 +162,7 @@ It was hot, so the Workflow ran the fan. It was noisy, so a person stopped it on
 | Rule | What it does |
 |---|---|
 | **After a person moved something, the automation gives way** | For 15 minutes after a person moved it, Workflows do not change that part of that device. The run says that it gave way |
-| **Only by hand** | The owner marks what must not move by itself, such as a door lock, a heater or a valve. A Workflow cannot move it. The run says: only by hand, so it was not done |
+| **Only by hand** | An admin marks what must not move by itself, such as a door lock, a heater or a valve. A Workflow cannot move it. The run says: only by hand, so it was not done |
 
 A Workflow that moves only things with that mark cannot be saved, because it would do nothing.
 

@@ -107,4 +107,5 @@ The owner of the Cloudflare account does this.
 
 - A was installed on a real account with nothing changed. "Sync fork" deployed it again ([check 38](../research/check-38-fork.ja.md), Japanese).
 - The same way of installing as B (`wrangler deploy` from this repository) is run on a real account (`node test/stage.mjs account`).
-- Turning authentication on, adding people, making the URL anew and `RESET` were checked on our own computer ([test/self-made.test.mjs](../../test/self-made.test.mjs)). `RESET` has not been run on a real account yet.
+- Turning authentication on, adding people and making the URL anew were checked on our own computer ([test/self-made.test.mjs](../../test/self-made.test.mjs)).
+- `RESET` was run on a real account as well (from the state with no authentication). A new console URL was shown, the old URL stopped working, the devices and settings stayed, and the device URLs went on working. Putting in the same value once more did nothing.

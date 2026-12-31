@@ -49,7 +49,7 @@ There are three kinds of Events, by who said them.
 |---|---|---|
 | **A device said it** | `press`, `boot`, `program-failed` | What the program of the device sent |
 | **The place noticed it** | Silent, back, cut off for talking too much, values that did not go in, "it wants to come back", values that are too old | What HubShip noticed while watching |
-| **A person did it** | Changed a key, moved something, changed a Workflow, invited someone | Who it was stays, too (the owner, an invited person, an app, a Workflow) |
+| **A person did it** | Changed a key, moved something, changed a Workflow, added a person | Who it was stays, too (a person, an app, a Workflow) |
 
 You will often see these:
 

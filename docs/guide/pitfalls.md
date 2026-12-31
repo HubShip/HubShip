@@ -182,13 +182,13 @@ On the side of the device, print the last trouble (`problem()`) of the library a
 
 ### You cannot get in
 
-- **Why:** You lost the device with the passkey. You lost the address of the screen.
-- **How to prevent it:** Make passkeys on two or more devices. Bookmark the address. If all are lost, make a new set-up link with the Cloudflare account.
+- **Why:** You lost the console URL. Authentication is on and you lost the device with the passkey. The name of the Worker was changed (a passkey is tied to the address).
+- **How to prevent it:** Bookmark the console URL. If you turn authentication on, have two or more admins. If nobody can get in any more, the owner of the Cloudflare account takes it back to the first state ([Installing](install.md)).
 
-### An invited person says they cannot see it
+### A person you added says they cannot get in
 
-- **Why:** They were not invited to that place. The invitation link is more than a week old, or was already used once.
-- **How to prevent it:** Make a new invitation.
+- **Why:** The registration URL was already used once, or its time is up. The console URL was made anew.
+- **How to prevent it:** Make a new registration URL. Give them the console URL of today.
 
 ### You put a backup back, and the devices do not connect
 

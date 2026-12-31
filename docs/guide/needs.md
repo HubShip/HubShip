@@ -48,7 +48,7 @@ On this page
 | You want | At the device | In HubShip | Try it |
 |---|---|---|---|
 | The numbers of every shop on a screen | A screen with a browser; an old tablet will do | Standard | [Numbers on a screen in the shop](make-screen.md) |
-| Your family or a manager to look and to use it | Nothing | Standard. Invite them and choose what they may do | [More devices](fleet.md), chapter 8 |
+| Your family or a manager to look and to use it | Nothing | Standard. Turn authentication on, add them and choose a role | [Installing](install.md), chapter 4 |
 | To use it from an app you wrote | Nothing | Standard. A key for apps | [From your own programs](app.md) |
 | Notices in Slack or another service | Nothing | **Extra:** an account there | [Workflow recipes](recipes.md), chapters 18 to 21 |
 | Notices by email | Nothing | **Extra:** a domain of your own, or a service that sends mail | — |
@@ -84,7 +84,7 @@ On this page
 
 | You want | You need to know |
 |---|---|
-| To look, to make rules, to invite | Nothing. You fill in blanks |
+| To look, to make rules, to add people | Nothing. You fill in blanks |
 | To load a sample program | How to upload with the Arduino IDE ([Connecting a real board](board.md) has the steps) |
 | To change a sensor or do the wiring | The first steps of electronics |
 | A rule that the blanks do not cover | How to read and write JSON. You can copy from the [recipes](recipes.md) |

@@ -93,7 +93,7 @@ Add other tools when you want them. Some bring more registering and more effort 
 1. When a temperature arrives, the room compares it with the rules ("above 32°C for 15 minutes").
 2. If it is above, the room sets its alarm clock 15 minutes ahead and sleeps.
 3. After 15 minutes the alarm wakes it. If it is still above, it sends "run" to the fan, which is connected to the same room.
-4. It sends a notice to the owner's browser.
+4. It sends a notice to the browsers of the people who use the console.
 
 **While waiting, the room does not run.** It has set its alarm clock and sleeps. However many hours it waits, it costs nothing.
 

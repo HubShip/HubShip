@@ -96,7 +96,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [the bui
 
 - **What it is:** a database of SQLite. A Worker reads and writes it with SQL. From outside (by command, by an HTTP API) it can be looked at with the same SQL.
 - **Money and effort (kind 1):** free, 5 million rows read a day, 100,000 rows written, 5 GB in total (500 MB each, up to 10). Paid, 25 billion rows read a month (0.001 dollars per million), 50 million rows written (1.00 dollar per million), 5 GB (0.75 dollars per GB a month). You can go back 7 days on the free plan and 30 on the paid one. [Prices](https://developers.cloudflare.com/d1/platform/pricing/)
-- **What it makes possible:** **adding up across Objects.** Questions such as finding a device of any place in one table, or the total of each month. The owner can also look at the content and export it with a command on their computer. Copies for reading (read replicas) cost nothing extra.
+- **What it makes possible:** **adding up across Objects.** Questions such as finding a device of any place in one table, or the total of each month. The owner of the Cloudflare account can also look at the content and export it with a command on their computer. Copies for reading (read replicas) cost nothing extra.
 - **How it differs from Durable Objects:** the database is somewhere other than the processing. Each question goes there and back. It can hold neither lines nor a clock. Writes to one database happen in order, so you do not get writing divided by group. Rows are counted in the same way as those of Durable Objects; the allowance is listed separately.
 - **When to choose it:** tables that are mostly read and span groups (lists, registers, summaries). Do not put it where something is written each time a value arrives (there and back each time, and the order leaves the Object).
 - **Together:** write values into the Object, and once a day copy only a summary to D1. For totals and reports, ask D1.
@@ -160,7 +160,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [the bui
 
 - **What it is:** a Worker calls another Worker of the same account like a function.
 - **Money and effort (kind 0):** **calling costs nothing more** (it does not count as another request). Up to 32 Workers can run within one request. [Explanation](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/)
-- **What it makes possible:** a Worker for each job. Updating, used only by the owner; an extension, installed only by those who want it; sending to the outside. It is **a form in which you can add without changing the core.**
+- **What it makes possible:** a Worker for each job. A job used only by admins; an extension, installed only by those who want it; sending to the outside. It is **a form in which you can add without changing the core.**
 - **How it differs from putting everything into one:** there is more to install, and more effort to keep the versions together. With one, installing and updating are once each.
 - **When to choose it:** when you want to keep things that "only those who want them add" apart from the core. If everyone uses it, put it into the one.
 
@@ -290,7 +290,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 
 - **What it is:** receives e-mail and forwards it or hands it to a Worker (Routing). Sends e-mail from a Worker (Sending; beta).
 - **Money and effort (kind 2):** the domain of the sender has to be registered (**you need a domain of your own**). On the free plan you can send **only to addresses that were confirmed** (free). Sending to others needs the paid plan. Up to 50 recipients and 25 MiB for one e-mail. [Explanation](https://developers.cloudflare.com/email-service/)
-- **What it makes possible:** sending notices by e-mail. If the recipients are known, such as the owner and invited people, the free plan is enough. Starting something with an e-mail that arrived.
+- **What it makes possible:** sending notices by e-mail. If the recipients are known, such as the people who use the console, the free plan is enough. Starting something with an e-mail that arrived.
 - **How it differs from notices in the browser:** those need neither registration nor a domain. E-mail also reaches people who never opened the page, and it stays.
 - **When to choose it:** as an extension for people who already have a domain. It cannot be part of the standard.
 

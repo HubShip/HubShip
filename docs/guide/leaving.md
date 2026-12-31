@@ -44,7 +44,7 @@ An export is one file. Each line holds one JSON object. People can read it.
 
 ## 3. Making a backup
 
-- "Take everything out" in "Everything" on the screen. For one place only, export it in "This place". Only the owner can do it.
+- "Take everything out" in "Everything" on the screen. For one place only, export it in "This place". When authentication is on, only an admin can do it.
 - When: before a large change (removing many devices, removing a place, moving to a new version). Besides that, regularly, for example once a month.
 - Keep the backup outside Cloudflare, in case you can no longer get into the account.
 
@@ -81,16 +81,16 @@ When you notice a mistake, **first export how it is now,** then go back. You may
 | One by one | Make a new key for each on the screen and put it into the device |
 | With a joining key | Make a new joining key and put it into the devices (or hand it out). Each device **returns to its own entry by itself** (name, tags and records go on) |
 
-Invite people again. Enter Secrets again. Allow notices again.
+Add people again. Enter Secrets again. Allow notices again.
 
 ## 6. Moving to another account
 
 The address changes. **The devices do not know the new address.** That is the most work.
 
-1. Install HubShip in the new account. Sign in with the set-up link.
+1. Install HubShip in the new account and open the console ([Installing](install.md)).
 2. Export everything from the old HubShip.
 3. Put it back into the new one.
-4. Enter the Secrets again. Invite people again.
+4. Enter the Secrets again. Add people again.
 5. Put the new address and new keys into the devices. **Do not remove the old HubShip yet.**
    - For devices far away, hand out a program with the new address from the old HubShip ([Updating the programs of devices](updating-devices.md)). Spread it little by little.
 6. When all devices talk with the new one, remove the old one.

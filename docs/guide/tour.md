@@ -18,16 +18,16 @@ No other sign-up is needed, and it costs nothing (chapter 4 of [What it should b
 
 ## 1. Install it
 
-Place one HubShip Worker on your own Cloudflare account. 【Undecided: how. Only that it should be light】
+Place one HubShip Worker on your own Cloudflare account. There are two ways ([Installing](install.md)).
 
-- You get an address of your own. Its name is random and cannot be guessed.
-- At the end you are shown one set-up link.
+- Fork it on GitHub and connect Cloudflare. No commands.
+- Clone it and run `npx wrangler deploy`.
 
 ## 2. Sign in for the first time
 
-1. Open the set-up link and make a passkey. There is no password. The link works only once.
-2. Bookmark the page that opens. Nothing else leads to this address.
-3. Make a passkey on a second device as well.
+1. As soon as it is installed, open the top of the address. You are sent to the console.
+2. Bookmark the page that opens. This is the console URL. Nothing else leads to it.
+3. At first there is no authentication: whoever knows the URL can do everything. When you want to tell people apart, turn on authentication with passkeys.
 
 This is the **control screen**. Devices, settings and actions are handled here.
 

@@ -18,7 +18,7 @@ The name is hub + the -ship of ownership. It will be distributed through GitHub 
 ## Where it stands
 
 - **The concept, the range of uses, and the basic shape (one Object for one place) are settled.** **The project is at the stage of defining requirements.** The [draft specification](docs/spec.md) is one shape that looks buildable, written down. Nothing has been released yet.
-- The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, moving many devices at once, Workflows, showing things on a device's screen, notifications, invited people, export and restore, signed updates, and a screen in English and Japanese.
+- The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, moving many devices at once, Workflows, showing things on a device's screen, notifications, the people who use the console (no authentication, or passkeys and roles), export and restore, telling that a newer version is out, and a screen in English and Japanese.
 - There are three client libraries for devices: JavaScript, Arduino and Python. None of them needs another library.
 - All of it is tested with five typical uses: a home, a farm, a mountain, shops, and a factory. Why it has this shape is in the [design options](docs/design-options.ja.md).
 - The results of checks 01 to 38 are [listed here](docs/research/README.ja.md); what is missing and what has not been looked at yet is in the [list of gaps](docs/research/gaps.ja.md).

@@ -97,7 +97,7 @@ One value a minute from 30 devices takes about 95 MB of storage a year (an estim
 
 ## 6. Looking at it on the screen
 
-"Everything" on the screen (only for the owner) shows three things.
+"Everything" in the console (only for admins, when authentication is on) shows three things.
 
 | What | Meaning |
 |---|---|
@@ -105,7 +105,7 @@ One value a minute from 30 devices takes about 95 MB of storage a year (an estim
 | **Used today and yesterday** | What HubShip counted itself, for each place |
 | **The devices that use the most** | Finds a device that talks too much |
 
-Notices come as well (only to the owner, each said once).
+Notices come as well (only to admins, each said once).
 
 - The estimate went above 80%.
 - One place alone has already used 80% of today's allowance.
@@ -126,7 +126,7 @@ What HubShip counts does not match Cloudflare's numbers exactly (other things in
 
 - When refused, a device waits and tries again. **The device holds on to its values.** When the allowance is back, what is still in its store fills the gap. What did not fit into the store is lost.
 - Workflows do not run in that time. **No notices come either.** Do not leave what is dangerous unless it stops to a Workflow alone.
-- When it is used up, Cloudflare sends an e-mail to the owner of the account.
+- When it is used up, Cloudflare sends an e-mail to the owner of the Cloudflare account.
 - Other Workers in the same account use the same allowance.
 
 ## 8. What to cut first

@@ -38,7 +38,7 @@ If you are about to write a program that reads every 10 seconds and acts when so
 
 ## 3. Making a key for an app
 
-In "This place" on the screen, make a key for your own program (only the owner can). You decide two things.
+In "This place" on the screen, make a key for your own program (only an admin can). You decide two things.
 
 | What | How to choose |
 |---|---|
@@ -163,7 +163,7 @@ Here the direction is reversed: HubShip calls your program.
 { "notify": { "text": "{{answer.why}}" } }
 ```
 
-- It can call only hosts the owner allowed, and only over https. Only the owner can make such a Workflow.
+- It can call only hosts an admin allowed, and only over https. Only an admin can make such a Workflow.
 - A stored Secret (`{{secret.…}}`) is put in just before sending. It appears neither in the settings of the Workflow nor in its runs.
 - **What comes next depends on your answer.** In the 200s: done. In the 500s, or 429: it tries again 3 times, with time in between. Anything else: it ends there.
 - **The same call may arrive twice** (when the answer was lost on the way). A repeated call has the same mark (`Idempotency-Key`). Let your program handle each mark only once.

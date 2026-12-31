@@ -373,7 +373,7 @@ The Worker keeps to the same (it skips parts it does not know). It does no harm 
 
 ### Set up something to talk to on your computer
 
-The repository of HubShip has a stage for testing clients. It runs HubShip on your computer, signs in as the owner, and does what you ask with one line of JSON.
+The repository of HubShip has a stage for testing clients. It runs HubShip on your computer, signs in as an admin, and does what you ask with one line of JSON.
 
 ```sh
 node test/stage.mjs local     # Only inside this computer

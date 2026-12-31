@@ -314,7 +314,7 @@ HubShip calls your service, with the Step `call` of a Workflow.
 
 | Part | |
 |---|---|
-| Host | Only those the owner allowed on the screen. Only `https` |
+| Host | Only those an admin allowed on the screen. Only `https` |
 | Method | `POST` (or `GET`, `PUT`, `DELETE`, `PATCH` if so written) |
 | Headers | Those written in the Workflow (up to 10). `Content-Type: application/json`. **`Idempotency-Key`** |
 | Body | The JSON written in the Workflow. Up to 4,000 characters. `{{value}}` and so on have been filled in |
@@ -405,7 +405,7 @@ node test/stage.mjs local
 # → {"ready":true,"http":"http://127.0.0.1:8895","ws":"ws://127.0.0.1:8895"}
 ```
 
-It is signed in as the owner. Give it one JSON object for each line, and it does what the owner can do on the screen.
+It is signed in as an admin. Give it one JSON object for each line, and it does what can be done in the console.
 
 ```text
 ← {"path":"namespaces","body":{"name":"Home"}}                         Make a place → {"id":"n…"}

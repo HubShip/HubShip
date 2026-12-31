@@ -54,8 +54,8 @@ On this page
 | The sum of a time span, how much it rose, how far it moved | 9, 10, 11 | Yes |
 | A person starts it | 14 | Yes |
 | Started from outside | 15 | Yes (the sending side has to be set up) |
-| Calling something outside | 16, 17 | The owner allows the host. You need the other service |
-| Telling people other than by the browser | 18, 19, 20, 21 | The owner allows the host. You have to register with the other service (**on trial:** 18 to 20 put a Secret into the address, and whether that goes in is not decided) |
+| Calling something outside | 16, 17 | An admin allows the host. You need the other service |
+| Telling people other than by the browser | 18, 19, 20, 21 | An admin allows the host. You have to register with the other service (**on trial:** 18 to 20 put a Secret into the address, and whether that goes in is not decided) |
 
 ## 1. Tell me when it stays hot
 
@@ -278,7 +278,7 @@ On this page
     { "keep": { "as": "<ID of the device>", "values": { "out_temp": "answer.temp", "out_rain": "answer.rain" } } } ] }
 ```
 
-- First allow the host (`api.open-meteo.com`) under "Other services" in "Everything". It does not call hosts that are not allowed. Only the owner can make such a Workflow.
+- First allow the host (`api.open-meteo.com`) under "Other services" in "Everything". It does not call hosts that are not allowed. Only an admin can make such a Workflow.
 - `as` in `keep` is the device that holds the values. Add **a device for the weather whose key you give to nobody,** and you can use it in graphs and to start Workflows like any other device.
 - Once an hour is 24 a day. That is well within the number of outside calls at Cloudflare (free: up to 50 each time it runs).
 - Check the rules of the other service yourself (how often, for what use). It is here as an example of the form because it needs no key.
@@ -315,7 +315,7 @@ On this page
 - With an "Incoming Webhook" of Slack, **the address itself is the key.** Whoever knows it can write into that channel. So store the part that is the key (`T…/B…/…` after `/services/`) as a Secret, and write only its name into the settings. No key gets out when you show or export the settings.
 - To prepare: allow the host `hooks.slack.com` under "Other services" in "Everything". Put what follows `/services/` into the Secret `slack_hook`.
 - If it works, 200 and the text `ok` come back. If not, something in the 400s and a reason (such as `no_text`), which stays in the runs. You cannot change the channel or the name from here (they are fixed when the address is made). [Slack's documents](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
-- **A Secret can stand only after the host.** The host itself cannot be a Secret. Where something is sent is always visible in the settings, and only what the owner allowed.
+- **A Secret can stand only after the host.** The host itself cannot be a Secret. Where something is sent is always visible in the settings, and only what an admin allowed.
 - 【On trial: a Secret inside the address was built in a small form and run. Whether it goes in is not decided. If not, you will have to write the whole address into the settings (and the key can be seen there)】
 
 ## 19. Tell Discord

@@ -240,7 +240,7 @@ Not every refusal a device meets comes from your own program.
 - **Have a second one made right away.** With only one, they cannot get in when they lose that device.
 - **The mark after signing in (cookie)** is sent only over encrypted connections, cannot be read by programs, and is not sent from other sites. Limit its path to your own door, too.
 - **Refuse actions from other sites.** Look at where they come from (Origin).
-- **If people can be invited, use a link that works once and has a time limit.** The invited person makes a passkey of their own.
+- **If people can be added, use a URL that works once and has a time limit.** The person who was added makes a passkey of their own.
 
 ## 12. The screen
 
@@ -253,7 +253,7 @@ Not every refusal a device meets comes from your own program.
 
 ## 13. Calling the outside, being called from outside
 
-- **The owner first allows whom it may call.** Someone who can change settings must not be able to send entrusted secrets elsewhere.
+- **An admin first allows whom it may call.** Someone who can change settings must not be able to send entrusted secrets elsewhere.
 - **Put secrets in just before sending.** If text sent by a device contains the way of writing that brings out a secret, treat it as plain text.
 - **Add a mark that shows a repeat.** Then the other side can count it once even if it gets it twice.
 - **Send outside after you have answered.** Do not let a device wait for a slow outside service.
@@ -351,7 +351,7 @@ With [the paid plan](https://developers.cloudflare.com/workers/platform/pricing/
 | Address | workers.dev with a random name | You want to stop requests earlier, or use e-mail → a domain of your own |
 | Screen | Static assets and a line | — |
 | Large files | Divided into rows of the Object (small ones) | Large, or many → R2, or a store the user already has |
-| Telling people | Notices in the browser | You want to tell the outside → call hosts the owner allowed |
+| Telling people | Notices in the browser | You want to tell the outside → call hosts an admin allowed |
 | Installing | Light the first time, safe afterwards | — |
 | Cost | Calculated back from the free allowance. Tell at 80% | It does not fit → the same thing, on the paid plan |
 

@@ -107,4 +107,5 @@ Cloudflare アカウントの所有者が、する。
 
 - A は、実際のアカウントで、何も変えずに置けた。「Sync fork」で、置き直された（[確かめ 38](../research/check-38-fork.ja.md)）。
 - B と同じ置き方（このリポジトリから `wrangler deploy`）を、実際のアカウントで流している（`node test/stage.mjs account`）。
-- 認証のオン、人を足す、URL の作り直し、`RESET` は、手元のパソコンの上で確かめた（[test/self-made.test.mjs](../../test/self-made.test.mjs)）。`RESET` は、実際のアカウントでは、まだ流していない。
+- 認証のオン、人を足す、URL の作り直しは、手元のパソコンの上で確かめた（[test/self-made.test.mjs](../../test/self-made.test.mjs)）。
+- `RESET` は、実際のアカウントでも流した（認証なしの状態から）。新しい管理画面の URL が出て、前の URL は使えなくなり、端末と設定は残り、端末用の URL はそのまま使えた。同じ値をもう一度入れても、何も起きなかった。

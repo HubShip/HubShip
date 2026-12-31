@@ -314,7 +314,7 @@ HubShip が、自分のサービスを呼ぶ。Workflow の Step の `call`。
 
 | 部分 | 中身 |
 |---|---|
-| あて先 | 持ち主が、画面で認めたものだけ。`https` だけ |
+| あて先 | 管理者が、画面で認めたものだけ。`https` だけ |
 | メソッド | `POST`（決めれば、`GET`、`PUT`、`DELETE`、`PATCH`） |
 | ヘッダー | Workflow に書いたもの（10個まで）。`Content-Type: application/json`。**`Idempotency-Key`** |
 | 本文 | Workflow に書いた JSON。4,000文字まで。`{{value}}` などは、入れかわっている |
@@ -405,7 +405,7 @@ node test/stage.mjs local
 # → {"ready":true,"http":"http://127.0.0.1:8895","ws":"ws://127.0.0.1:8895"}
 ```
 
-持ち主として入った状態で、立つ。続けて、1行に1つ、JSON を渡すと、持ち主の画面と同じことができる。
+管理者として入った状態で、立つ。続けて、1行に1つ、JSON を渡すと、管理画面と同じことができる。
 
 ```text
 ← {"path":"namespaces","body":{"name":"Home"}}                         場所を作る → {"id":"n…"}

@@ -133,7 +133,7 @@ Only the owner can do these: Workflows that call other services, the mark "Only 
 | Visits, every 10 minutes | About 200 (144 of each a day for one device) |
 | Visits, every minute | About 20 (1,440 of each a day for one device. Not recommended) |
 
-"Everything" on the screen shows an estimate for the present settings, how much was used today, and **the devices that use the most.** Look here before you add more. When the estimate goes above 80%, the owner gets a notice ([Money and the free allowance](costs.md)).
+"Everything" on the screen shows an estimate for the present settings, how much was used today, and **the devices that use the most.** Look here before you add more. When the estimate goes above 80%, admins get a notice ([Money and the free allowance](costs.md)).
 
 ## 10. When it does not work
 

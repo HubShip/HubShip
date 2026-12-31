@@ -86,7 +86,7 @@ On this page
 | Runs of a Workflow | The last 50 | — |
 | Commands and results | 30 days after the time limit | — |
 | Going back to an earlier moment | Up to 30 days | — |
-| An invitation link | A week, once | Make a new one |
+| A registration URL (when a person is added) | Once, with a time limit | Make a new one |
 
 ## 4. Cloudflare's free allowance
 
@@ -124,7 +124,7 @@ It comes back at 00:00 UTC. More in [Money and the free allowance](costs.md).
 | **Waiting without a time limit** | Runs that wait for what never comes would pile up |
 | **Commands without a time limit** | Days later, a valve would suddenly open |
 | **A new key for a device that already has one (with a joining key)** | Saying a name would be enough to become that device |
-| **A Worker that rewrites itself** | If someone took it over, they could rewrite everything. The owner puts in new versions |
+| **A Worker that rewrites itself** | If someone took it over, they could rewrite everything. Whoever installed it puts in new versions |
 | **Pages that load files from elsewhere** | If that other place is broken into, the screen can be changed |
 | **An operated service** | It should not be possible that everybody stops because one party does |
 
@@ -139,7 +139,7 @@ It comes back at 00:00 UTC. More in [Money and the free allowance](costs.md).
 | You cannot save on the screen | The number of Steps, a `wait` without a time limit, a Workflow that moves only what has the mark |
 | Values do not go in | The rules for names, something that is not a number, the 17th name and later |
 | Old graphs are coarse | The days for single values are over. Only the summary is left |
-| The owner gets a notice | The estimate, one place, or the storage is at 80% |
+| Admins get a notice | The estimate, one place, or the storage is at 80% |
 
 ## 8. What it suits, and what it does not
 
