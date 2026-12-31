@@ -8,6 +8,7 @@ import { brief, clock, commandOk, KEY, kindOf, namesIn, plain, reachesOut, setOk
 import { newId } from './keys.js';
 import { wouldHave } from './past.js';
 import { TAG, toOk, toOf } from './said.js';
+import { controlsOk } from './controls.js';
 import { clean, DAY, NAME } from './values.js';
 
 const LABEL = /^[^\u0000-\u001f]{1,60}$/;
@@ -84,7 +85,7 @@ async function route(p, who, method, [top, id, what], b, q) {
     }
     const d = here(p.devices, 'device');
     if (at === 'GET devices/.') {
-      return { ...summary(p, d), commands: p.run('SELECT * FROM command ORDER BY id DESC LIMIT 200').filter((c) => JSON.parse(c.for_).includes(d.id)).slice(0, 20).map((c) => about({ id: c.id, name: c.name, args: JSON.parse(c.args), created: c.created, expires: c.expires, by: c.by, ...(p.run('SELECT at AS done, result FROM did WHERE command = ? AND device = ?', c.id, d.id)[0] ?? {}) })),
+      return { ...summary(p, d), controls: p.controls.of(d), commands: p.run('SELECT * FROM command ORDER BY id DESC LIMIT 200').filter((c) => JSON.parse(c.for_).includes(d.id)).slice(0, 20).map((c) => about({ id: c.id, name: c.name, args: JSON.parse(c.args), created: c.created, expires: c.expires, by: c.by, ...(p.run('SELECT at AS done, result FROM did WHERE command = ? AND device = ?', c.id, d.id)[0] ?? {}) })),
         ...(blind ? {} : { events: p.run('SELECT * FROM event WHERE device = ? ORDER BY id DESC LIMIT 50', d.id).map((e) => event(p, e)) }), said: p.said.list.filter((s) => p.members(s.to).includes(d)).map(({ scope, ...s }) => about(s)) };
     }
     if (method !== 'POST') no(404, 'no such thing');
@@ -134,6 +135,8 @@ async function route(p, who, method, [top, id, what], b, q) {
   if (at === 'GET rollouts') return { rollouts: p.rollouts.all.map((r) => about({ ...p.rollouts.view(r), by: r.by })) };
   if (at === 'POST rollouts/stop') { if (!p.rollouts.cancel(id)) no(404, 'no such thing under way'); return; }
   if (at === 'POST desired/.' && id === 'unsay') { const to = target(b.to); if (app && p.members(to).some((d) => p.guards.has(d, b.key))) no(403, 'only a person may do this'); p.said.unsay(to, String(b.key ?? '')); for (const d of p.members(to)) p.send(d.id, p.wanted(d)); return; }
+  if (at === 'GET controls') return { controls: p.controls.list };
+  if (at === 'POST controls') { const defs = controlsOk(b.controls); if (!defs) no(400, 'controls: a list of what can be operated (see controls.js)'); p.controls.set(target(b.to), defs); p.event(null, 'controls changed', { to: b.to, names: defs.map((c) => c.name) }, { by }); return { controls: defs }; }
   if (at === 'POST commands') { const bad = commandOk(b); if (bad) no(400, bad); return p.command({ to: mayProgram(target(b.to), [b.name]), name: b.name, args: b.args ?? null, ttl: b.ttl }, by); }
   if (at === 'GET guards') return { guards: p.guards.list };
   if (at === 'POST guards' || (at === 'POST guards/.' && id === 'remove')) {

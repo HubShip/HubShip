@@ -31,7 +31,7 @@ class Side {
   boot = Math.floor(Math.random() * 1e9); every = 60; desired = {}; boards = {};
   #rows = []; #n = 0; #heard = 0; #events = []; #e = 0; #done = []; #state = {}; #told = {}; #seen = new Set(); #ahead = 0;
   #files = new Map(); #failed = new Map(); #getting = false;
-  #measure = null; #handlers = new Map(); #onDesired = () => {}; #onShow = () => {};
+  #measure = null; #handlers = new Map(); #onDesired = () => {}; #onShow = () => {}; #can = null; #canTold = null;
   constructor(log = () => {}) { this.log = log; }
 
   onMeasure(fn) { this.#measure = fn; return this; }
@@ -40,6 +40,8 @@ class Side {
   onShow(fn) { this.#onShow = fn; return this; }
   onFile(key, fn) { this.#files.set(key, fn); return this; }
   state(parts) { Object.assign(this.#state, parts); return this; }
+  /** A trial: what can be operated on this device, now. Say it again whenever it has changed. */
+  can(list) { this.#can = list; return this; }
   measured(values) { this.#rows.push({ n: ++this.#n, t: now(), values }); if (this.#rows.length > MOST) this.#rows.shift(); return this; }
   event(type, data) { this.#events.push({ type, id: ++this.#e, t: now(), ...(data === undefined ? {} : { data }) }); if (this.#events.length > 100) this.#events.shift(); return this; }
 
@@ -58,7 +60,7 @@ class Side {
     this.#getting = false; return got;
   }
   /** A new line, or a hub that may have forgotten: say all of the State once more, and what was never answered. */
-  again() { this.#told = {}; }
+  again() { this.#told = {}; this.#canTold = null; }
   /** What goes out next. sent: what may be let go of when this message is answered. */
   message(msg) {
     const t = now(), m = { msg }, ago = (x) => Math.round((t - x) * 10) / 10;
@@ -72,13 +74,14 @@ class Side {
     if (Object.keys(state).length) m.state = state;
     if (this.#events.length) { m.boot = this.boot; m.events = this.#events.slice(0, 20).map(({ t: at, ...e }) => ({ ...e, ago: ago(at) })); }
     if (this.#done.length) m.done = this.#done.slice(0, 20);
-    this.sent = { msg, state: structuredClone(state), events: m.events?.length ?? 0, done: m.done?.length ?? 0 };
+    if (this.#can && JSON.stringify(this.#can) !== this.#canTold) m.can = this.#can;
+    this.sent = { msg, state: structuredClone(state), events: m.events?.length ?? 0, done: m.done?.length ?? 0, can: m.can ? JSON.stringify(m.can) : null };
     return m;
   }
   /** What came back. Returns true if something should be sent at once. */
   async take(m) {
     let more = false;
-    if (this.sent && m.msg === this.sent.msg) { Object.assign(this.#told, this.sent.state); this.#events.splice(0, this.sent.events); this.#done.splice(0, this.sent.done); this.sent = null; more = this.#events.length > 0 || this.#done.length > 0; }
+    if (this.sent && m.msg === this.sent.msg) { Object.assign(this.#told, this.sent.state); if (this.sent.can) this.#canTold = this.sent.can; this.#events.splice(0, this.sent.events); this.#done.splice(0, this.sent.done); this.sent = null; more = this.#events.length > 0 || this.#done.length > 0; }
     if (typeof m.ack === 'number') { // the hub's word counts, also when it goes back: then it has forgotten what it only heard
       const back = m.ack < this.#heard; this.#heard = m.ack;
       if (typeof m.kept === 'number') this.#rows = this.#rows.filter((r) => r.n > m.kept);

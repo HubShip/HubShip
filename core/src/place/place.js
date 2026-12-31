@@ -24,6 +24,7 @@ import { whole } from '../made.js';
 import { mcp } from './agent.js';
 import { api, asked, atLeast, levelOf } from './api.js';
 import { Rollouts } from './rollouts.js';
+import { Controls, controlsOk } from './controls.js';
 import { byPerson, HANDS_OFF, meant, Said, same } from './said.js';
 import { Usage } from './usage.js';
 import { DAY, HOUR, NAME, Values } from './values.js';
@@ -73,8 +74,12 @@ const STEPS = [
     sql.exec('ALTER TABLE joining ADD COLUMN again INTEGER'); // 1: a device that is listed already is given a new URL by itself
     sql.exec('ALTER TABLE device ADD COLUMN entry TEXT'); // the shared URL it speaks through, if it has none of its own. "chip" is then the name it says
   },
+  (sql) => { // a trial: what can be operated, in one form (controls.js)
+    sql.exec('ALTER TABLE device ADD COLUMN can TEXT'); // what the device itself says it can do, as it said last
+    sql.exec('CREATE TABLE control (scope TEXT PRIMARY KEY, defs TEXT)'); // what people wrote, for one device, a group or all
+  },
 ];
-const EXPORTED = ['about', 'device', 'guard', 'said', 'command', 'did', 'dataset', 'hours', 'flow', 'judge', 'run', 'trace', 'board', 'event', 'notice', 'app', 'file', 'part'], HERE = ['id', 'tidy', 'used', 'used told']; // about this very Object
+const EXPORTED = ['about', 'device', 'guard', 'control', 'said', 'command', 'did', 'dataset', 'hours', 'flow', 'judge', 'run', 'trace', 'board', 'event', 'notice', 'app', 'file', 'part'], HERE = ['id', 'tidy', 'used', 'used told']; // about this very Object
 const TIED = { device: ['key', 'used', 'entry'], flow: ['hook'], app: ['key'] }; // keys belong to the old address and stay behind
 const MAX_MESSAGE = 16_000, HOLD_MAX = 240, MESSAGES = 100, SPAN = 10; // so many messages in so many seconds, and a device is cut off
 const SWAPS = 3, SWAP_SPAN = 1800; // taken over so often in so many seconds: two devices have the same key
@@ -87,7 +92,7 @@ export class Place extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql; this.written = 0; this.read = 0;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking the Object
-    this.values = new Values(this); this.said = new Said(this); this.guards = new Guards(this); this.flows = new Flows(this); this.boards = new Boards(this); this.files = new Files(this); this.rollouts = new Rollouts(this); this.usage = new Usage(this);
+    this.values = new Values(this); this.said = new Said(this); this.guards = new Guards(this); this.flows = new Flows(this); this.boards = new Boards(this); this.files = new Files(this); this.rollouts = new Rollouts(this); this.usage = new Usage(this); this.controls = new Controls(this);
     ctx.blockConcurrencyWhile(async () => { await shape(ctx, STEPS); this.alarmAt = await ctx.storage.getAlarm(); this.wake(); });
   }
   get id() { return this.about('id'); }
@@ -103,10 +108,10 @@ export class Place extends DurableObject {
     this.settings = new Map(this.run('SELECT * FROM about').map((r) => [r.key, r.value]));
     if (this.ctx.id.name && this.about('id') !== this.ctx.id.name) this.about('id', this.ctx.id.name); // an alarm wakes it without its name
     this.calls = new Map();
-    this.devices = new Map(this.run('SELECT * FROM device').map((d) => [d.id, { ...d, tags: JSON.parse(d.tags), routes: JSON.parse(d.routes), got: JSON.parse(d.got), state: JSON.parse(d.state), used: JSON.parse(d.used) }]));
+    this.devices = new Map(this.run('SELECT * FROM device').map((d) => [d.id, { ...d, tags: JSON.parse(d.tags), routes: JSON.parse(d.routes), got: JSON.parse(d.got), state: JSON.parse(d.state), used: JSON.parse(d.used), can: JSON.parse(d.can ?? 'null') }]));
     this.apps = new Map(this.run('SELECT * FROM app').map((a) => [a.id, a]));
     this.links = new Map();
-    this.values.load(); this.guards.load(); this.said.load(); this.flows.load(); this.boards.load(); this.files.load(); this.rollouts.load(); this.usage.load();
+    this.values.load(); this.guards.load(); this.said.load(); this.flows.load(); this.boards.load(); this.files.load(); this.rollouts.load(); this.usage.load(); this.controls.load();
     for (const ws of this.ctx.getWebSockets('device')) {
       const a = ws.deserializeAttachment();
       if (!a || a.old || !this.devices.has(a.id)) continue;
@@ -404,6 +409,7 @@ export class Place extends DurableObject {
       const was = d.state ?? {}, is = Object.fromEntries(Object.entries({ ...was, ...m.state }).filter(([, v]) => v !== null));
       if (!same(was, is) && JSON.stringify(is).length <= 4000) { this.set(d, { state: is }); this.event(d, 'state', m.state, { at: now }); this.toScreens({ device: d.id, state: is }); this.flows.state(d, was, now); }
     }
+    if (Array.isArray(m.can)) { const can = controlsOk(m.can); if (can && !same(d.can, can)) { this.set(d, { can }); this.toScreens({ device: d.id, can }); } } // a trial (controls.js): what it can do now
     for (const c of (Array.isArray(m.done) ? m.done : []).slice(0, 20)) {
       const id = plain(c) ? c.id : c;
       if (Number.isInteger(id) && this.run('SELECT 1 FROM command WHERE id = ?', id).length) this.run('INSERT OR IGNORE INTO did (command, device, at, result) VALUES (?, ?, ?, ?)', id, d.id, now, plain(c) && c.result !== undefined ? JSON.stringify(c.result).slice(0, 1000) : null);
@@ -499,7 +505,7 @@ export class Place extends DurableObject {
     if (this.devices.size >= 500) throw new Error('too many devices');
     // Every new device gets a Dataset of its own; whoever wants several in one says so.
     if (!dataset) { dataset = newId('s'); this.addSet(dataset, name); }
-    const d = { id, name, key, chip, tags, dataset, routes: {}, via, silence, created: this.now(), waiting, online: null, seen: null, got: null, state: null, used: null, entry };
+    const d = { id, name, key, chip, tags, dataset, routes: {}, via, silence, created: this.now(), waiting, online: null, seen: null, got: null, state: null, used: null, entry, can: null };
     this.run('INSERT INTO device (id, name, key, chip, tags, dataset, routes, via, silence, created, waiting, got, state, entry) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, name, key, chip, JSON.stringify(tags), dataset, '{}', via, silence, d.created, waiting, 'null', 'null', entry);
     this.devices.set(id, d); this.boards.changed();
     return d;
@@ -511,7 +517,7 @@ export class Place extends DurableObject {
   async mint(id) { return mint(await whole(this.env), this.id, id); } // whole: a trial (made.js)
   cut(d, code, why) { const l = this.links.get(d.id); if (l) { this.flush(l.a); this.set(d, { seen: l.a.seen, used: this.usage.of(d, {}, true) }); l.a.old = true; l.ws.serializeAttachment(l.a); this.links.delete(d.id); l.ws.close(code, why); } }
   removeDevice(d, code = 4002, why = 'removed') {
-    this.cut(d, code, why); this.flows.forgetDevice(d.id); this.said.forget(d.id); this.guards.forget(d.id); this.devices.delete(d.id);
+    this.cut(d, code, why); this.flows.forgetDevice(d.id); this.said.forget(d.id); this.guards.forget(d.id); this.controls.forget(d.id); this.devices.delete(d.id);
     this.run('DELETE FROM device WHERE id = ?', d.id); // its Dataset stays: the record is not the device's. An empty one goes
     if (![...this.devices.values()].some((x) => x.dataset === d.dataset) && !this.run('SELECT 1 FROM hours WHERE dataset = ? LIMIT 1', d.dataset).length) this.dropSet(d.dataset);
     this.boards.changed();

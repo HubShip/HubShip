@@ -10,7 +10,7 @@ const WebSocket = createRequire(import.meta.url)('ws');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const mf = new Miniflare(convertV4MiniflareOptions({ host: '127.0.0.1', port: 0, name: 'hub', modulesRoot: root, compatibilityDate: '2026-12-01',
-  modules: ['test/place-hub.js', ...['place', 'road', 'api', 'agent', 'past', 'boards', 'files', 'rollouts', 'flowdef', 'flows', 'guards', 'judge', 'keys', 'said', 'signed', 'sum', 'usage', 'values'].map((f) => `core/src/place/${f}.js`), ...['budget', 'bytes', 'made', 'shape', 'phone'].map((f) => `core/src/${f}.js`)].map((f) => ({ type: 'ESModule', path: join(root, f) })),
+  modules: ['test/place-hub.js', ...['place', 'road', 'api', 'agent', 'past', 'boards', 'controls', 'files', 'rollouts', 'flowdef', 'flows', 'guards', 'judge', 'keys', 'said', 'signed', 'sum', 'usage', 'values'].map((f) => `core/src/place/${f}.js`), ...['budget', 'bytes', 'made', 'shape', 'phone'].map((f) => `core/src/${f}.js`)].map((f) => ({ type: 'ESModule', path: join(root, f) })),
   bindings: { MINT_KEY: randomBytes(32).toString('hex') }, durableObjects: { PLACE: { className: 'Place', useSQLite: true }, HOME: { className: 'Home', useSQLite: true } } }));
 export const base = String(await mf.ready).replace(/\/$/, '');
 

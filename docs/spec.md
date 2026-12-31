@@ -841,13 +841,14 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 |---|---|
 | 2 | Looking at places side by side. Choosing the region (nearby, only within the EU) |
 | 3.1, 4.7 | Devices that only say a name (shared URL). A provisioning URL with no expiry. A device that is listed already comes back by itself |
+| 6, 12 | Definitions of what can be operated (written by people at the Worker, or said by the device itself) and the operating screen drawn from them. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 4.8 | A device sends a small file |
 | 5 | Numbers of up to 12 digits. Names and units to show for values |
 | 6.3, 7.1 | Events a person caused, such as a button, do not give way (`person`) |
 | 7.1 | Starts: values of a time span, days of the month, sunrise and sunset, by hand |
 | 7.2 | Steps: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside an address |
 | 8 | The page that makes a browser the screen of a device |
-| 10.2 | Writing the number of uses together. Listening to changes while staying connected |
+| 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an app URL and kept apart |
 | 10.1 | The way in (one console URL, no authentication at first, admin and viewer, back with `RESET`) |
 | 11 | Removing, putting right and writing down values. Returning a Workflow to the settings before. A time limit for invited people |
 | 13 | Counting rows read and the size of the storage |

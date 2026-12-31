@@ -47,6 +47,15 @@ export async function program(request, env, key, path, query, nothing) {
     return answer ? said(answer, answer.error === 'too many' ? 429 : answer.error ? 409 : 200) : nothing();
   }
   if (k?.id[0] !== 'a') return nothing();
+  // A trial (docs/research/methods-by-function.ja.md, chapter 18): a page the people brought themselves, shown with what
+  // this app URL may do and nothing more: /<app URL>/page/<file>. The browser is told to keep it apart from every
+  // other page of this address (sandbox, without "allow-same-origin"): no cookies, no storage, an origin of its own.
+  if (request.method === 'GET' && /^page\/x[0-9a-f]{32}$/.test(path)) {
+    const place = placeOf(env, k.place), ok = await place.app(k.id, k.hash, 'GET', '', null, {}), f = ok?.status === 200 && await place.file(null, null, path.slice(5), 0);
+    if (!f || f.size > 300_000) return nothing();
+    return new Response(f.body.pipeThrough(new FixedLengthStream(f.size)), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+  }
   if (path === 'live') { const r = request.headers.get('Upgrade') === 'websocket' && await placeOf(env, k.place).fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-App': k.id, 'X-Hash': k.hash } })); return r?.status === 101 ? r : nothing(); } // a trial
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...OPEN, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name', 'Access-Control-Max-Age': '86400' } });
   const ai = path === 'mcp', h = (n) => request.headers.get(n);

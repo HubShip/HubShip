@@ -126,6 +126,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
   function heard(m) {
     const d = model.devices?.find((x) => x.id === m.device);
     if (d) { if (m.online !== undefined) d.online = m.online; if (m.state) d.state = m.state; if (m.online !== false) d.seen = now(); }
+    if (m.can && at.tab === 'devices' && at.rest?.[0] === m.device && !typing()) return void draw(true); // a trial: what it can do has changed while its page is open
     const s = model.datasets?.find((x) => x.id === m.dataset);
     if (s && !(s.names[m.name]?.t > m.t)) s.names[m.name] = { device: m.device, t: m.t, v: m.v };
     for (const g of model.graphs ?? []) if (g.points && g.name === m.name) { const k = m.dataset + ' ' + m.device; if (g.names?.has(k)) g.points.push([m.t, m.v, k]); else if (g.set === m.dataset) g.points.push([m.t, m.v, m.device]); }
@@ -441,6 +442,32 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       row(button(t.joinMake, async () => { const named = mode.value === 'name', made = await inPlace('joining', { many: Number(many.value), hours: noEnd.checked ? null : Number(hours.value), ask: ask.checked, tags: tagsOf(tags.value), mode: mode.value, again: again.checked }); once(named ? t.joinNameOnce : t.joinOnce, [front + '/' + made.key + (named ? '/' + t.joinNameHere : '')]); }))];
   }
 
+  /** A trial (place/controls.js): buttons and switches drawn from what the device says it can do, or from what people
+   *  wrote for it. This screen knows nothing about the device. Whatever text comes from outside is shown as text. */
+  function operate(d, here) {
+    if (!d.controls?.length || !can('use')) return null;
+    const out = el('p', { className: 'soft', id: 'operated' }), parts = [...new Set(d.controls.map((c) => c.part ?? ''))];
+    const made = (c, value) => (c.type === 'switch' ? el('input', { type: 'checkbox', checked: value === true }) : c.type === 'select' ? select(c.options.map((o) => [String(o), String(o)]), value === undefined ? undefined : String(value)) : input(c.type === 'number' ? { type: 'number', ...(c.min === undefined ? {} : { min: c.min }), ...(c.max === undefined ? {} : { max: c.max }), ...(c.step === undefined ? {} : { step: c.step }), value: value ?? '' } : { value: value ?? '' }));
+    const read1 = (c, control) => (c.type === 'switch' ? control.checked : c.type === 'number' ? Number(control.value) : c.type === 'select' ? c.options.find((o) => String(o) === control.value) : control.value);
+    const sure1 = (c) => !c.confirm || confirm(t.opSure.replace('{n}', c.label ?? c.name));
+    const one = (c) => {
+      const label = c.label ?? c.name, mark = c.from === 'device' ? chip(t.opSaid) : null;
+      if (c.kind === 'state') { const control = made(c, d.desired[c.name] ?? here.state?.[c.name]); return row(field(label, control), button(t.set, async () => { if (sure1(c)) out.textContent = told(await desire(d.id, { [c.name]: read1(c, control) })); }, { className: 'small' }), mark); }
+      const inputs = (c.args ?? []).map((a) => [a, made(a)]);
+      return row(inputs.map(([a, control]) => field(a.label ?? a.name, control)), button(label, async () => {
+        if (!sure1(c)) return;
+        const sent = await inPlace('commands', { to: d.id, name: c.name, args: inputs.length ? Object.fromEntries(inputs.map(([a, control]) => [a.name, read1(a, control)])) : null });
+        out.textContent = `${label}: ${t.cwait}`;
+        for (let i = 0; i < 40; i++) { // the answer is waited for: at once from a device that is connected, at its next visit from one that is not
+          await new Promise((r) => setTimeout(r, 500));
+          const done = (await inPlace('devices/' + d.id)).commands.find((x) => x.id === sent.id);
+          if (done?.done) { out.textContent = `${label}: ${t.cdone}${done.result && done.result !== 'null' ? ' ' + done.result : ''}`; return; }
+        }
+      }, { className: 'main' }), mark);
+    };
+    return section(t.operate, parts.map((p) => [p && el('h3', { textContent: p }), d.controls.filter((c) => (c.part ?? '') === p).map(one)]), out);
+  }
+
   /** Files for devices: put here, and then said to someone as something they should have. */
   function filing(who) {
     const pick = select(model.files.map((f) => [f.id, f.name])), as = input(), [littleBox, little] = tick(t.little), guess = () => { const program = /\.bin$/i.test(model.files.find((f) => f.id === pick.value)?.name); as.defaultValue = as.value = program ? 'program' : 'image'; little.defaultChecked = little.checked = program; };
@@ -467,6 +494,7 @@ export function app(T, SAYS, EVENTS, GRAPH) {
       return [
         row(link('\u2190 ' + t.tabDevices, at.ns, 'devices')), el('h1', null, dot(here), d.name, ' ', d.tags.map(chip)),
         section(t.state, part(() => { const keys = [...new Set([...Object.keys(here.state ?? {}), ...Object.keys(d.desired)])]; return [note(`${stateOf(here)[1]} \u00b7 ${ago(here.seen)}${d.via ? ' \u00b7 ' + t.via + ' ' + nameOf(d.via) : ''}${d.entry ? ' \u00b7 ' + t.joinNamed : ''}`), table(keys.map((k) => { const want = d.desired[k], so = JSON.stringify(want) === JSON.stringify(here.state?.[k]); return [[k, model.guards.some((g) => g.name === k && members(g.to).includes(here)) && [' ', chip(t.guard)]], el('strong', { textContent: show(here.state?.[k]) }), cell(so ? 'good' : 'soft', want === undefined ? '' : so ? '\u2713 ' + t.same : t.want + ': ' + show(want)), cell('end', can('use') && mine(k) && button(t.unsay, () => { sure(id, [k]); return inPlace('desired/unsay', { to: id, key: k }); }, { className: 'small' }))]; }))]; })),
+        operate(d, here),
         can('use') && section(t.want, note(t.wantNote), row(field(t.key, key), field(t.value, value), button(t.set, async () => told(await desire(id, { [need(key, t.key)]: read(need(value, t.value)) })), { className: 'main' })), row(field(t.every, every), button(t.set, () => inPlace('desired', { to: id, set: { every: Number(every.value) } })))),
         section(t.commands, can('use') && [note(t.oneTimeNote), row(field(t.cname, cname), field(t.args, args), button(t.send, () => command(id, need(cname, t.cname), args.value), { className: 'main' }))],
           table(d.commands.map((c) => [c.name + (c.args === null ? '' : ' ' + show(c.args)), cell('soft', c.done ? t.cdone + (c.result && c.result !== 'null' ? ' ' + c.result : '') : c.expires > now() ? t.cwait : t.cover), cell('end soft', time(c.created))]))),
