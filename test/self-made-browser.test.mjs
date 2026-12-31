@@ -101,7 +101,17 @@ test('the viewer gets the page for looking at values; the second manager gets th
   await ben.getByRole('navigation').waitFor({ timeout: 8000 }).catch(async (e) => { throw new Error(`the second manager did not get in. The page says: ${(await ben.locator('body').innerText()).slice(0, 400)} | errors: ${errors.join(' ; ')}`, { cause: e }); });
   await all(ben);
   assert.match(await box('入り方', ben).innerText(), /勉[\s\S]*管理者[\s\S]*最後に入った/);
-  await cho.context().close(); await ben.context().close();
+  // A trial: a third role, added at the API only. What does an operator get when they open the console?
+  const made = await page.evaluate(async () => (await fetch('api/accounts', { method: 'POST', body: JSON.stringify({ name: '大', role: 'operator' }) })).json());
+  const dai = await person();
+  await dai.goto(page.url().replace(/#.*$/, '') + '#invite=' + made.code);
+  await press(dai, '自分のパスキーを作る');
+  await dai.getByRole('navigation').waitFor({ timeout: 8000 });
+  const nav = await dai.getByRole('navigation').innerText();
+  assert.match(nav, /動かす/, 'an operator gets the console, with the tab for operating: ' + nav);
+  await all(dai);
+  assert.equal(await box('入り方', dai).count(), 0, 'and no list of people');
+  await cho.context().close(); await ben.context().close(); await dai.context().close();
 });
 
 test('a new address: the page moves to it, and the old one is gone', { skip }, async () => {

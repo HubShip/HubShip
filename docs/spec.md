@@ -853,6 +853,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 10.1 | The way in (one console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |
 | 11 | Removing, putting right and writing down values. Returning a Workflow to the settings before. A time limit for invited people |
 | 13 | Counting rows read and the size of the storage |
+| 16 | A daily cap for each device (what is over it is refused without a row being written). What one request uses up when many are sent was counted. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 14 | Going back to an earlier moment |
 
 What else is missing, seen from the uses, is in chapters 5 and 6 of [Widening the use cases](research/use-case-catalog.ja.md) (Japanese). Everything that is missing is in the [list of gaps](research/gaps.ja.md) (Japanese). Material for adding parts of Cloudflare that are not used is in the second table of chapter 17.
