@@ -6,6 +6,7 @@ The specification of the product itself, brought down from the [concept](concept
 - What has no mark runs in the provisional body. **(on trial)** marks what turned out to be missing when the uses and the guides were widened, and was built in a small form and run. **(not yet)** marks what has not been built. Chapter 18 lists both.
 - When and how something was checked is not written here. It is in the [list of research notes and checks](research/README.ja.md) (Japanese).
 - The words are those of chapter 7 of [Ideas for how to make it](vision-options.ja.md) (Japanese). "Where values are stored" is provisionally called **Dataset.**
+- **What concerns the ways in and registration (the figure of chapter 1, 3.1, 3.2, 4.7, 10.1, part of chapter 16) was rewritten along the line of 2026-12-31** (the material is [The ways in and registration](research/entry-variations.ja.md), Japanese). Only there, the text says "URL" and not "key". The other chapters keep the earlier wording. The terms will be brought into line together, after the documents above are put right. In the rewritten parts, **what the specification holds** and **the shape in the provisional body** (numbers, the form of the JSON, the layout of a URL; not the specification, and free to change later) are written apart.
 - What the owner is asked to decide is in chapter 19.
 
 ## How it corresponds to the documents above
@@ -28,7 +29,7 @@ Which chapter of this document each word of the documents above was brought down
 | | The screen for looking at values is separate from the one for managing | 12 |
 | | Runs with the standard alone | 17 (only standard parts were chosen) |
 | Use cases and range, ch. 4 | Values belong to where they are stored | 5 |
-| | The owner, and invited people with levels | 10.1 |
+| The vision, chapter 3 | Who uses it (the owner of the Cloudflare account, people who use the console, devices) | 3, 10.1 |
 | What it should be, ch. 2 | One Object for one place | 1, 2, 13 |
 
 **What has no source in the documents above.** These are ideas added here, not brought down from above. To include them, write them into the documents above first.
@@ -43,11 +44,12 @@ Which chapter of this document each word of the documents above was brought down
 ## 1. The whole
 
 ```text
- screen of the owner and invited people ─▶ /<door of the screen>/…  ─▶ Home ─▶ Place (one for each place)
- device                                 ─▶ /<key of the device>     ─▶ Place
- device that wants to join              ─▶ /<joining key>           ─▶ Place
- outside service, phone                 ─▶ /<key of the Workflow>   ─▶ Place
- your own program                       ─▶ /<key of the app>/…      ─▶ Place
+ people who use the console      ─▶ /<console URL>/…                ─▶ Home ─▶ Place (one for each place)
+ device                          ─▶ /<device URL>                   ─▶ Place
+ device that registers itself    ─▶ /<provisioning URL>             ─▶ Place
+ device that only says its name  ─▶ /<shared URL>/<name>            ─▶ Place   (on trial)
+ outside service, phone          ─▶ /<webhook URL of the Workflow>  ─▶ Place
+ your own program                ─▶ /<app URL>/…                    ─▶ Place
  anything else, HTTP without encryption                             ─▶ always the same "not there" (404)
 ```
 
@@ -92,26 +94,55 @@ With several shops, there are two ways to divide them.
 
 ## 3. Devices
 
-### 3.1 Adding
+### 3.1 How devices come in
 
-| How to add | When it suits | What to do |
+There are four ways for a device to get into the list. The people who use it choose which. **Which entrances are open is decided by the URLs that were issued.** An entrance for which nothing was issued is not there. Closing one stops that entrance.
+
+| Way in | When it suits | What to do |
 |---|---|---|
-| **One by one** | A few devices | Name it and add it on the screen. The key is shown once |
-| **Joining key** | Many devices. One kind of program is enough | Decide how many, the time limit (up to 30 days) and the tags to give, and make one key. Each device gets a key of its own by itself. It can also be made to wait for a person's approval |
-| **Behind a relay** | Devices that cannot connect to the internet directly | When the relay delivers something for a name it does not know, it appears in the list. No values go in until a person approves it |
+| **Registered one by one** | A few devices. Each should be stoppable by itself | Name it and add it in the console. The URL for that device is shown once |
+| **The device registers itself** (provisioning) | Many devices. One kind of program is enough | Issue one provisioning URL. A device sends the ID of its chip there and receives a URL of its own (4.7) |
+| **Only saying a name** (on trial) | No setting for each device is wanted. No registration beforehand is wanted | Issue one shared URL. A device sends to it with its own name after it. A name that is new gets into the list just by sending (4.7) |
+| **Behind a gateway** | Devices that cannot connect to the internet directly | When the device that is the gateway delivers something for a name it does not know, it appears in the list. No values go in until a person approves it |
+
+What is decided when a provisioning URL or a shared URL is issued.
+
+| What is decided | What it is | Value in the provisional body |
+|---|---|---|
+| Room | How many devices can come in by that URL | 1 to 500 (default 20) |
+| Expiry | With a time limit, or with none | In hours (default 24, up to a year). None is (on trial) |
+| Tags to give, how long a device may be silent | Given as they are to the devices that come in | |
+| Approval for each | With it, a device that came in waits, and no values go in until a person approves it | Off by default |
+| Whether a device that is listed already may come back by itself (provisioning URLs only) | With it, what comes saying it is the same device is given a new device URL (4.7) | (on trial) Off by default |
 
 - A device has a **name, tags** (up to 20), **a Dataset** and how long it may be silent.
 - Adding it makes one Dataset by itself. Change where values go only when you want to bring many devices into one. It can also be changed for each value name.
+- **How strict the defaults are, and the upper limits, are not decided.** They are adjusted later. The right column holds provisional values.
+- Ways in that were not built: pairing (the device shows a code and a person types it into the console). A device that does not say who it is (it only sends values) comes to the same, by POST, as several devices using one device URL.
+- What is not held (the reasons are in chapter 3 of [The ways in and registration](research/entry-variations.ja.md), Japanese): taking in devices of an unspecified many. Signing in for the people on the far side of a device. Client certificates (they need a domain of one's own). Taking MQTT, CoAP, TCP or UDP as they are.
 
-### 3.2 Keys
+### 3.2 URLs
+
+What the specification holds.
+
+- **Every entrance is a URL that was issued.** For a device, for provisioning, shared, a webhook, for an app. The secret part is in the path of the URL. It is random text too long to guess (chapter 5 of the vision).
+- **A URL that is not known always gets the same "not there".** If made-up URLs are sent in masses, no Object is woken. Only requests at the entrance are used up.
+- **URLs can be stopped one by one.** The others go on working.
+- How far one leaked URL reaches is decided by the kind of URL (chapter 16). A device URL: one device. A shared URL: every device that came in by it.
+
+What is not decided.
+
+- Whether a URL that was issued can be shown again.
+- Which is the main form: a URL for each device, or a shared URL and a name. That both can be held was checked (the trials of 3.1).
+
+The shape in the provisional body (not the specification).
 
 ```text
-<place>.<ID>.<random text>.<mark>
+https://<address of the Worker>/<place>.<ID>.<random text>.<mark>
 ```
 
-- A device uses its key as the path of the address. The first letter of the ID is the kind of key (`d` device, `j` joining, `f` Workflow, `a` app).
-- The mark is made from a secret only the installer has. A key whose mark does not match is refused **without waking the Object.** If random keys are sent in masses, only requests at the entrance are used up.
-- The mark alone does not let anyone in. The place holds the hash of the present key and lets only what matches it pass.
+- The first letter of the ID is the kind (`d` for a device, `j` for provisioning and shared, `f` webhook of a Workflow, `a` for an app). A device that only says its name puts `/<name>` after it (up to 60 characters).
+- The mark is made from a secret only that Worker has. A URL whose mark does not match is refused at the entrance. The mark alone does not let anyone in. The place holds the hash of the present URL and lets only what matches it pass. The URL itself is not stored; it is shown once, when it is issued.
 
 ### 3.3 Replacing, removing
 
@@ -241,12 +272,29 @@ The libraries tell them apart by the number of the answer alone (they do not rea
 | Error 1027 (an answer that is not JSON) | The free allowance of the day at the entrance is used up. **The real one has not been seen yet** (it did not appear even on the day twice the allowance was sent, [check 35](research/check-35-headed-on-account.ja.md), Japanese) | Wait for long, until the allowance comes back (00:00 UTC). Do not try more often than once an hour |
 | Error 1010 (403; the body is `error code: 1010`. The real one was seen) | The check for looking like a browser that is always on for the free address (workers.dev) | The device gives a name of its own (`User-Agent: HubShip-<kind>/<version>`. Inside a browser it cannot be changed). It does not send the bare name of a tool. If refused, it leaves an hour |
 
-### 4.7 Joining
+### 4.7 Registering itself, only saying a name
 
-POST `{"chip": "<something only this device has>", "name": "…"}` to the address of a joining key, and the answer holds the key of that device.
+The form of the JSON and the numbers below are those of the provisional body. What the specification holds is the behaviour in bold.
 
-- If a device with the same `chip` already has a key, **no key is given,** because otherwise just claiming to be it would be enough to take its place. "It asks to come back" stays among the Events, and a person makes a new key.
-- In the form that waits for approval, a key is given, but it gets 404 until a person approves.
+**Registering itself.** A device sends **something only that device has** (the ID of its chip, for example) to the provisioning URL, and **receives a URL of its own and stores it.** In the provisional body, POST `{"chip": "…", "name": "…"}` and it comes in `key` of the answer.
+
+- If a device with the same `chip` is listed already and has a URL, by default **none is given,** because otherwise just claiming to be it would be enough to take its place. "It asks to come back" stays among the Events, and a person issues a new URL.
+- A provisioning URL with "may come back by itself" gives one (on trial). A device that was flashed anew comes back without a person. Its earlier URL stops at once. It stays the same row in the list and takes no room. "Came back by itself" stays among the Events, once a day. It also means that whoever knows the provisioning URL and the ID of a chip can replace the URL of that device.
+- In the form that waits for approval, a URL is given, but it gets 404 until a person approves.
+
+**Only saying a name** (on trial). The shared URL with a name after it is used like a device URL, by POST or by staying connected. What is sent and what is received (4.2, 4.3) is the same.
+
+```text
+https://<address of the Worker>/<shared URL>/<name>
+wss://<address of the Worker>/<shared URL>/<name>
+```
+
+- A name that is new gets into the list as a device of that name. When there is no room left, a new name gets 404. The names that are in go on.
+- In the form that waits for approval, a new name gets into the list waiting, and the answer is `{"wait": 60}`. No values go in until it is approved.
+- Whoever has the shared URL can send as any name. What a leak reaches is every device that came in by that shared URL.
+- A device in the list can be given a URL of its own. Then it is the same as a device registered one by one.
+- Closing the shared URL means nobody can send by it any more. The values collected and the rows in the list stay.
+- Receiving files (4.8) and sending a small file do not work. A device removed from the list gets in again the next time it sends.
 
 ### 4.8 Receiving files
 
@@ -505,24 +553,33 @@ Puts several values in order and hands them to the screens of devices.
 
 ### 10.1 People
 
+The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.ja.md), Japanese). The scene in mind: the owner of the Cloudflare account and the people who look after it daily are different people; a few people manage, and a dozen or more only look, at a shop or a small factory.
+
 | Who | How they get in | What they can do |
 |---|---|---|
-| **Owner** | Passkey. The first one is made with a link that works once, given when installing | Everything |
-| **Invited person** | Makes a passkey of their own with an invitation link (once, a week) | Only the places they were invited to. For each place, one of the three levels below |
+| **Owner of the Cloudflare account** | Signing in at Cloudflare | Install, update, return to the first state. Not a role inside the console |
+| **People who use the console** (no authentication) | The console URL | Everything. All the same |
+| **Admin** (with authentication) | The console URL and a passkey | Everything. Add and remove people |
+| **Viewer** (with authentication) | The same | Not decided (on trial: only the page that shows values) |
 
-| Level | What they can do |
-|---|---|
-| **Look** (see) | Look. Receive notices |
-| **Use** (use) | Also desired states and Commands |
-| **Change** (edit) | Also add, change and remove devices, Datasets, Workflows and Boards |
+- **There is one console URL.** It holds long random text. Everyone uses the same one. There are no URLs for each person. It can be made anew from the console (the earlier URL stops).
+- **Opening it for the first time:** opening `/` of the Worker's address sends you to the console URL. Once the console has been opened, `/` is 404.
+- **At first there is no authentication.** Whoever knows the console URL can do everything. People cannot be added.
+- **Turning authentication on:** the first admin registers a passkey. From then on, everyone authenticates. With and without authentication are not mixed.
+- **Adding a person:** choose a role, and a registration URL that works once is shown. The person opens it and registers a passkey of their own.
+- The list of people shows name, role and when they last signed in. The last admin cannot be removed.
+- **Back to no authentication:** an admin does it, in the console. All passkeys and the list of people are removed.
+- **Nobody can get in, the URL was lost, the address of the Worker changed:** the owner of the Cloudflare account adds a Secret named `RESET` to the Worker and opens `/` once. A new console URL is shown, and all passkeys and the list of people are removed. Devices, values, settings and device URLs stay. The same value of the Secret never does it a second time.
+- A passkey is bound to the address of the Worker. If the Worker is renamed, the earlier passkeys do not work. Nothing special is built for that; the way back above is what the guide tells.
+- For a team, it is covered by practice: the owner of the Cloudflare account is registered as an admin, too.
+- Authentication is passkeys only for now. Passwords are not decided. There are no e-mails.
+- After signing in, that browser stays signed in for 30 days.
 
-- **The way in is being redone** (2026-12-31: one address, no signing in at first, the roles manager and viewer. Chapter 5 of [check 38](research/check-38-fork.ja.md), Japanese). This section still describes the form before that.
-- Only the owner can invite. It goes on in this form (settled 2026-12-25). If something does not fit or it has to be widened, it will be looked at again.
-- Places a person was not invited to give the same answer as "not there".
-- Only for the owner: Workflows that call other services, Workflows that use Secrets, the mark "only by hand", keys of apps, the name, export and removal of a place, settings, Secrets, people.
-- After signing in, that browser stays signed in for 30 days. When a passkey is removed, other browsers are signed out at once.
-- There are neither passwords nor e-mails. If all passkeys are lost, a new link is made with the Cloudflare account. There is no other way back.
-- The screen urges people with only one passkey to make another (it appears under the list of passkeys as long as there is only one, for the owner and for invited people).
+Not decided.
+
+- **Which roles.** There may be more than two. Which ones is not decided. What a viewer is shown is not decided either.
+- **Levels for each place** (look, use, change). In the earlier form they were given to invited people place by place. They are still in the provisional body, and app URLs (10.2) and the AI (10.4) use them now. How they go together with roles is not decided.
+- What the earlier form kept "only for the owner" (Workflows that call other services, Secrets, the mark "only by hand", app URLs, the name, export and removal of a place, settings, people) is the admin's now. It will be divided again when roles are added.
 
 ### 10.2 Keys of apps
 
@@ -716,15 +773,17 @@ Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fo
 | What the attacker has | What they could do | Protection |
 |---|---|---|
 | Nothing | Send masses to guessed names and use up the requests at the entrance | Names are random. Every unknown path is the same "not there". The Object is not woken. **If the URL is known, sending masses itself cannot be stopped** |
-| The door of the screen (URL) | See the screen for signing in. Have questions for signing in made again and again | A passkey is needed to get in. Only the 15 newest questions are remembered |
+| The console URL (while there is no authentication) | Everything | The URL is long random text. If it leaks, make it anew from the console. With authentication on, the URL alone does not let anyone in. **Going without authentication is the choice of the people who use it** |
+| The console URL (with authentication) | See the screen for signing in. Have questions for signing in made again and again | A passkey is needed to get in. Only the 15 newest questions are remembered |
 | The key of one device | Pretend to be that device and send false values. Read what that device is told and the files handed to it | Other devices can be neither seen nor changed. Only files whose name is known can be had. The screen for that device (chapter 8) can be opened. Sending too much is cut off. Replacing the key ends it at once |
-| A joining key | Add false devices, up to the number | A number and a time limit. It can be made to wait for approval. It cannot take the place of a device that is there already |
+| A provisioning URL | Add false devices, as far as there is room. With "may come back by itself", replace the URL of a device whose chip ID is known | Room and expiry. Approval for each can be asked. By default it cannot take the place of a device that is there already. No expiry and "may come back by itself" are the choice of the people who use it |
+| A shared URL (only saying a name; on trial) | Pretend to be any device that came in by that URL. Add new names, as far as there is room | Only the devices that came in by that shared URL. Room. Approval for each can be asked. Closing it ends it at once. **It is not "one leak does not spread". The choice is with the people who use it** |
 | The key of a relay | Pretend to be the children behind it | Only children behind that relay. Unknown children wait for approval |
 | The key of a Workflow | Start that Workflow falsely | That is all it can do. Up to 500 a day. With `signed`, the key alone cannot start it. Make what matters "only by hand" |
 | The key of an app | Look at that place, move things | It can be made a key for looking only. A number a day. It cannot add, remove, or do anything with Workflows (look, start). Nor can it move what is "only by hand", or take that back |
 | Text the AI is given to read (States of devices, Events) | Trick the AI into moving things | With a key for "look", everything becomes a request. What is "only by hand", and changes of the mechanism, always wait for a person's yes. With a key for "look and move", moving what has no mark **cannot be prevented** |
-| An invitation link | Use it first and become that person | Once, a week. If it was used, the real person cannot get in and notices |
-| The passkey of an invited person | What that person can do. With "use", hand out files that are there. With "change", replace programs of devices, too | Only the places they were invited to, at the level chosen. Taking them out ends open screens at once, too |
+| The registration URL for adding a person | Use it first and become that person | Once, a week. If it was used, the real person cannot get in and notices |
+| The passkey of an admin or a viewer | What that role can do. An admin: everything | Only what the role covers. When the person is removed, screens that are open end at once, too |
 | A page on another site | Make the owner's browser do things for it | Operations from another site are refused. The cookie is not sent from other sites |
 | Text a device sends | Run it as a program on the screen. Turn a CSV into formulas of a spreadsheet. Draw out a Secret | The screen shows it as text. The only program that can be loaded is its own. In a CSV it is put into a form that does not become a formula. The way of writing a Secret is broken up |
 | Someone who can put files in | Put in a page with a program inside and have the owner open it | Every file is returned in the form that is saved, not opened. It does not run as a page of this address |
@@ -781,6 +840,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | Chapter | What |
 |---|---|
 | 2 | Looking at places side by side. Choosing the region (nearby, only within the EU) |
+| 3.1, 4.7 | Devices that only say a name (shared URL). A provisioning URL with no expiry. A device that is listed already comes back by itself |
 | 4.8 | A device sends a small file |
 | 5 | Numbers of up to 12 digits. Names and units to show for values |
 | 6.3, 7.1 | Events a person caused, such as a button, do not give way (`person`) |
@@ -788,6 +848,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 7.2 | Steps: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside an address |
 | 8 | The page that makes a browser the screen of a device |
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected |
+| 10.1 | The way in (one console URL, no authentication at first, admin and viewer, back with `RESET`) |
 | 11 | Removing, putting right and writing down values. Returning a Workflow to the settings before. A time limit for invited people |
 | 13 | Counting rows read and the size of the storage |
 | 14 | Going back to an earlier moment |
@@ -804,6 +865,10 @@ There is no hurry. All of it runs in "the present form" for now.
 | How many days single values are kept if nothing is set | 90 days. Summaries for ever | 1 year (comparing finely across seasons). 30 days (saving space) |
 | How long automation gives way after something was moved by hand | 15 minutes. One for everything | Choosing it for each place or each Workflow |
 | How far "Show" goes | Only putting values in order and handing them out. The device draws | The screen's side also makes the page that is shown |
+| Which roles, and what a viewer is shown | Admin and viewer. A viewer: only the page that shows values | More roles (one that may only operate, for example). Dividing by place |
+| How strict the entrances are by default | A provisioning URL: 24 hours, 20 devices, no approval. The console: no authentication | Approval by default. No expiry by default, and so on |
+| Whether an issued URL can be shown again | It cannot (shown once; only the hash is stored) | Store it encrypted and show it to admins |
+| Whether to hold pairing and devices that do not say who they are | Not held | 3.1 |
 
 ## 20. The five typical uses, written in these words
 

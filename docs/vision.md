@@ -27,9 +27,11 @@ The concept that meets the eye is kept small. On top of it there is learning mat
 
 | Who | What they are |
 |---|---|
-| Owner | The person who has the Cloudflare account and can decide everything |
-| Invited people | People the owner invited. For each place, a level is chosen: look, use, change. Only the owner can invite |
+| Owner of the Cloudflare account | The person who installs and updates HubShip. Does only the work at Cloudflare. Can return it to the first state when nobody can get into the console any more |
+| People who use the console | People who were given the console URL. While there is no authentication, all of them can do everything. Once authentication is on, each of them has a role (admin, viewer and so on; which roles there are is not decided yet) |
 | Devices | What the people who use it provide. Any kind |
+
+The owner of the Cloudflare account and the people who use the console may be the same person or different people.
 
 The people on the far side of a device (customers of a shop, people looking at a screen, people playing) are not in this table. HubShip neither tells them apart nor manages them ("Managing people" of the concept).
 
