@@ -2,7 +2,7 @@
 
 This page is for people who were invited to someone's HubShip. **You need not deploy anything, and you need no Cloudflare account.** Open the invite link, look, and move things. It takes 5 minutes to read.
 
-- **For invited people.** Whoever invites (the admin) reads chapter 8 of [Operating it](operate.md) and chapter 6 of [Keeping it safe](security.md).
+- **For invited people.** Whoever invites (the admin) reads chapter 8 of [Operating it](operate.md) and chapter 5 of [Handling URLs and keys](security.md).
 - The admin may want to send the URL of this page together with the invite link.
 
 On this page

@@ -219,4 +219,4 @@ curl -X POST "https://<Worker のホスト名>/<デバイス用の URL のパス
 - [ ] 何台も作るなら、デバイスごとの URL ではなく、プロビジョニング用 URL にした（[デバイスを増やす](fleet.ja.md)）
 - [ ] 遠くに置くなら、プログラムを遠くから替えられるようにした（[デバイスのプログラムを配る](updating-devices.ja.md)）
 
-次へ: [守る](security.ja.md)。先に、何か作ってみるなら、[部屋の温度を、集める](make-room.ja.md)
+次へ: [URL とキーを扱う](security.ja.md)。先に、何か作ってみるなら、[部屋の温度を、集める](make-room.ja.md)

@@ -147,7 +147,7 @@ It makes more sense once you have tried things. The pages go with the steps of [
 | 4. Look at the values | [Designing values](data.md) |
 | 5. Be notified, 6. Let it move by itself | [Building Automations](workflow.md) |
 | 7. Move things by hand, 8. Show things on a screen | [Four ways to move things](control.md), [How connections work](connection.md) |
-| 9. Add more, look after them | [More devices](fleet.md), [Keeping it safe](security.md) |
+| 9. Add more, look after them | [More devices](fleet.md), [Handling URLs and keys](security.md) |
 | 10. What to do with the records | [Money and the free allowance](costs.md) |
 | 11. Take it out, stop | [Taking it out, stopping, moving](leaving.md) |
 

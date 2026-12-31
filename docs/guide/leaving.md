@@ -139,7 +139,7 @@ The order of switching is the same as in chapter 6. **Keep the old one, and move
 There is no operated service behind HubShip. Even if its makers stop:
 
 - **What you deployed keeps running.** What runs it is Cloudflare, in your own account.
-- No new versions come any more, and no security fixes.
+- No new versions come any more.
 - You can export at any time.
 - The program is public. You can also repair it yourself.
 

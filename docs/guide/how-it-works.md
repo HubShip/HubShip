@@ -173,10 +173,15 @@ Thermometers that send two values over a line once a minute:
 | Stored Secrets | Encrypted in the notebook. The encryption key that decrypts them is kept elsewhere |
 | Data | All of it is in your own account. Nothing goes to a server of the makers |
 
-**Some things it cannot protect against.**
+**"Refused at the reception desk" and "does not reach the room" are different things.**
 
-- Someone knowing the URL of the Worker and flooding it. The free allowance is used up. Rules that stop requests earlier need a domain of your own.
-- Someone getting into the Cloudflare account itself. That is why you turn on two-factor authentication.
+- What comes with a wrong URL is refused by the reception desk. The desk looks only at the URL and does not read what was sent. **It does not reach the room,** so no value or setting inside is read or written.
+- Still, it came as far as the desk. It is counted among the requests to the desk (chapter 7). When someone floods it, the free allowance of the desk goes down. Rules that stop requests before the desk need a domain of your own.
+- Even with a right URL, the room refuses some things, such as too many requests. These did reach the room, so they are counted among the requests to the room, too.
+
+**What lies outside HubShip.**
+
+- The Cloudflare account. Whoever can get into it can change everything. That is why you turn on two-factor authentication.
 
 ## 9. What it cannot do
 

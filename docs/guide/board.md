@@ -217,4 +217,4 @@ curl -X POST "https://<Worker hostname>/<Device URL path>" -d '{"now": {"temp": 
 - [ ] If you build many, they use a Provisioning URL and not a Device URL for each ([More devices](fleet.md))
 - [ ] If it goes far away, you can replace its program from afar ([Updating the programs of devices](updating-devices.md))
 
-Next: [Keeping it safe](security.md). To build something first: [Collect the temperature of a room](make-room.md)
+Next: [Handling URLs and keys](security.md). To build something first: [Collect the temperature of a room](make-room.md)

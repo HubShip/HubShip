@@ -3,7 +3,7 @@
 With one device you need not think about anything. With ten, how you name them, group them and hand out Device URLs changes how much work comes later. This page is about what to decide before you have ten.
 
 - **For people who use it.** The steps are in chapter 9 "Add more, and look after them" of [From beginning to end](tour.md).
-- The page before: [Keeping it safe](security.md)
+- The page before: [Handling URLs and keys](security.md)
 
 On this page
 

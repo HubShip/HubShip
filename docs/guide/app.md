@@ -3,7 +3,7 @@
 Your own page or program can read values and move devices. This page explains the API key you need for that: how to make one, where to keep it, what it can and cannot do. It also shows how an Automation calls your program, and how to let an AI use HubShip.
 
 - **For people who use it.** Open it when you need it. For those who write programs.
-- See also: [Four ways to move things](control.md), [Keeping it safe](security.md)
+- See also: [Four ways to move things](control.md), [Handling URLs and keys](security.md)
 - All paths you can call are in chapter 11 of the [draft of the specification](../spec.md).
 
 On this page

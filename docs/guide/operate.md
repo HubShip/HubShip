@@ -3,7 +3,7 @@
 This page is about what you do to keep it running after you have deployed it. There is no company that operates HubShip. **Watching it, making backups and moving to new versions are up to whoever deployed it.** Still, there is nothing to do every day. Set it up so that you act when a notification comes, and look at a few things each week and each month. This page says what, and what to do in trouble.
 
 - **For those who operate it** (the Cloudflare account owner and the admins of the Console; whoever took on looking after it at home or in a shop). For how to use it, see the [guides for people who use it](README.md).
-- See also: [Money and the free allowance](costs.md), [Keeping it safe](security.md), [Taking it out, stopping, moving](leaving.md), [When things go wrong](pitfalls.md)
+- See also: [Money and the free allowance](costs.md), [Handling URLs and keys](security.md), [Taking it out, stopping, moving](leaving.md), [When things go wrong](pitfalls.md)
 - How to deploy it and how to move to a new version is in [Deploying](install.md). HubShip is still being made, and the steps may change.
 
 On this page
@@ -28,7 +28,7 @@ On this page
 | Watching that it runs | The company | **You** (set it up so that notifications come) |
 | The free allowance, money | Included in the monthly price | **You** (look at the estimate) |
 | Backups | The company | **You** |
-| Putting in security fixes | The company, without your noticing | **You** (when a new version is out, you move to it by your own hand) |
+| Moving to a new version | The company, without your noticing | **You** (when you want to. It keeps running even if you do not) |
 | Deciding who gets in | You | You |
 | When Cloudflare is down | — | Wait. There is nothing you can do |
 
@@ -108,7 +108,6 @@ There are also **things you keep on your side.**
 | What | Why |
 |---|---|
 | Export everything and keep it outside Cloudflare | Chapter 7 |
-| See whether a new version is out. Put in security fixes | Chapter 6 |
 | On Cloudflare's pages, look at the usage and (if you pay) the bill | The numbers of HubShip are only a guide |
 | Look at the size of the storage | Is it getting close to 5 GB? |
 | Look at the voltage graphs of devices on batteries | Replace them before they run out |
@@ -119,7 +118,7 @@ There are also **things you keep on your side.**
 | What | Why |
 |---|---|
 | Go through the list of people and their roles (when authentication is on) | People who left, or whose job changed |
-| Remove API keys, Webhook URLs and Provisioning URLs you do not use | You do not notice when a forgotten URL or key leaks |
+| Remove API keys, Webhook URLs and Provisioning URLs you do not use | Do not keep what you do not use |
 | Renew Secrets at their services and enter them again | Chapter 9 |
 | Go through the passkeys (remove those of phones and computers you lost or gave away) | — |
 | **Practise restoring a backup** | Chapter 7 |
@@ -128,7 +127,7 @@ There are also **things you keep on your side.**
 
 ## 6. Moving to a new version
 
-**It keeps running even if you do not.** The version you deployed stays as it is. Move when a security fix is out, or when you want a new feature.
+**It keeps running even if you do not.** The version you deployed stays as it is. Move when there is a feature or a fix you want. If you do not want it to behave differently, you need not move.
 
 Steps:
 
@@ -137,16 +136,16 @@ Steps:
 3. Move. If you deployed by forking, "Sync fork" on GitHub. If you deployed by cloning, `git pull`, then `npx wrangler deploy` ([Deploying](install.md)).
 4. See whether devices stay connected and values keep coming.
 
-How it is protected:
+The rules:
 
-- **HubShip does not rewrite itself.** All it can do is say that a new version is out. Moving to it is always done by a person's hand (someone who can get into GitHub or Cloudflare). Even if someone takes over the Console, they cannot replace what is inside.
+- **HubShip does not rewrite itself.** All it can do is say that a new version is out. Moving to it is always done by a person's hand (someone who can get into GitHub or Cloudflare). How it behaves never changes without your knowing.
 - What is handed out is what is on the main branch of the repository. There is no signature for each version. It comes down to trusting the repository on GitHub.
 - If the new version does not work, roll back to the version before from the history under "Deployments" in the Cloudflare dashboard. **It does not roll back by itself.**
 - Moving to a new version does not cut off connected devices. The Console URL does not change either.
 - The form of the data is only added to, never removed. Rolling back to the version before works.
 
-> **There is no hurry. But do not leave it for too long**
-> From outside, only URLs with a random part can be reached, and requests with a wrong URL or key are refused at the entrance. Cloudflare repairs what it runs on. So not moving does not become dangerous at once. Still, a security fix comes out for a reason. Look once a month.
+> **You can stay on the same version for a long time**
+> The only way in from outside is a URL with a random part, and requests with a wrong URL or key are refused at the entrance and do not reach a Workspace. Cloudflare repairs what it runs on. You do not have to keep moving HubShip to new versions to look after it. The Console shows when a new version is out.
 
 ## 7. Backups, and practising to restore them
 
@@ -182,7 +181,7 @@ Write down how long it took. If you had 50 devices, how many hours would it be? 
 
 ## 9. Changing URLs and keys
 
-Change them now and then even if nothing leaked, so that you know how.
+Change them when one may have got out, and when people or devices change.
 
 | URL or key | How to change it | What happens |
 |---|---|---|
@@ -194,7 +193,7 @@ Change them now and then even if nothing leaked, so that you know how.
 | Passkey | Make one on the new phone or computer and remove that of the old one | — |
 | The Console URL | Regenerate it in the Console | The old URL stops at once. Give the new URL to everyone |
 
-It is hard to change the Device URL of a device far away (you have to go there). **If it leaked, regenerate it at once. If it did not, do not force it.**
+It is hard to change the Device URL of a device far away (you have to go there). **If it got out, regenerate it at once. If it did not, you need not change it.**
 
 ## 10. What to do in trouble
 
@@ -241,7 +240,7 @@ It is hard to change the Device URL of a device far away (you have to go there).
 
 ### A URL or key has leaked
 
-Chapter 8 of [Keeping it safe](security.md).
+Chapter 4 of [Handling URLs and keys](security.md).
 
 ## 11. Handing it over, being away for long
 
@@ -273,7 +272,7 @@ Do not forget where the Secrets come from (the accounts at outside services).
 - [ ] The Automation that notifies you when a device goes offline watches all devices
 - [ ] E-mails from Cloudflare go to an e-mail address you read
 - [ ] You chose a day of the week to look at "Settings"
-- [ ] Once a month you export, and look for a new version
+- [ ] Once a month you export
 - [ ] You practised restoring it once
 - [ ] You have the steps for trouble on paper or somewhere else (when the Console does not open, this page may not open either)
 - [ ] You decided who takes over, and with what, if you are no longer there

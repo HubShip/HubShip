@@ -124,8 +124,8 @@ It comes back at 00:00 UTC. More in [Money and the free allowance](costs.md).
 | **Waiting without a time limit** | Runs that wait for what never comes would pile up |
 | **Commands without an expiry** | Days later, a valve would suddenly open |
 | **A new Device URL for a device that already has one (with a Provisioning URL)** | Saying a name would be enough to become that device |
-| **A Worker that rewrites itself** | If someone took it over, they could rewrite everything. Whoever deployed it puts in new versions |
-| **Pages that load files from elsewhere** | If that other place is broken into, the Console can be changed |
+| **A Worker that rewrites itself** | So that how it behaves never changes without your knowing. Whoever deployed it puts in new versions |
+| **Pages that load files from elsewhere** | What the Console shows is not left to another place |
 | **An operated service** | It should not be possible that everybody stops because one party does |
 
 ## 7. How you notice a limit

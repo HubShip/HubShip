@@ -769,9 +769,31 @@ Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fo
 - The form of the data is only added to. What the version before reads is neither removed nor renamed. Rolling back works.
 - An update does not cut off connected devices.
 
-## 16. How it can be attacked, and how it is protected
+## 16. How it is made safe, and how far each kind of URL reaches
 
-| What the attacker has | What they could do | Protection |
+Safety comes from how it is built.
+
+- **What it runs on belongs to Cloudflare.** Cloudflare repairs the runtime, the encryption of the connection and the storage. HubShip is responsible only for the program inside the Worker. No outside libraries are taken in.
+- **The only way in is a URL with a random part.** There is no fixed path. Every unknown path is the same "not there".
+- **For each kind of URL and key, how far it reaches is set** (the second table below). When it is regenerated, the old one stops at once.
+- **The Console and the page for looking at values are under the same URL, and authentication with passkeys can be added.** The screen of a device (chapter 8) and a page opened with an API key (a trial) open with the URL alone.
+- **The body does not rewrite itself.** The version that was deployed keeps running as it is (chapter 15).
+
+**"Refused" and "does not reach" are different things.** A request ends at one of three stages.
+
+| Stage | What is refused | How far it has come | What is counted |
+|---|---|---|---|
+| 1. Before Cloudflare lets it in | After the free allowance is used up. What the protection of Cloudflare stopped | The Worker does not run | — |
+| 2. The entrance (the Worker) | Not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach the Object of a Workspace** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
+| 3. The Object of the Workspace | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as the Object of the Workspace | One request to the Worker, one request to the Object, the rows read |
+
+- Stages 2 and 3 were counted on a local machine ([test/flood.test.mjs](../test/flood.test.mjs)). A made-up URL 200 times: 0 requests to the Object, 0 rows written. A Provisioning URL whose number of devices is full, 200 times: one request to the Object each, 0 rows written. A Device URL past its number for a day: 0 rows written, too.
+- **What is refused at the entrance is still counted as a request to the Worker.** How it is built protects what is inside and the allowance of the Workspaces. It does not protect the allowance at the entrance (the first row of the table below).
+- When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, `/` wakes it, too. The Object of a Workspace is woken in none of these cases.
+
+How far each kind of URL reaches:
+
+| What someone has | What they can do | The range, and how to stop it |
 |---|---|---|
 | Nothing | Send masses to guessed names and use up the requests at the entrance | Names are random. Every unknown path is the same "not there". The Object is not woken. **If the URL is known, sending masses itself cannot be stopped** |
 | The Console URL (while there is no authentication) | Everything | The URL is long random text. If it leaks, regenerate it from the Console. With authentication on, the URL alone does not let anyone in. **Going without authentication is the choice of the people who use it** |

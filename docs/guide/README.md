@@ -60,7 +60,7 @@ With "Simulate the device" in the Console you send values, store them, look at t
 | 4 | [Four ways to move things](control.md) | Desired state, reported state, Command, Event, and what happens if you mix them up | Chapters 7 and 8 |
 | 5 | [How connections work](connection.md) | Staying connected and visiting. "Acknowledged" and "persisted". When you are cut off |  |
 | 6 | [Connecting a real board](board.md) | Send one value from an ESP32 and turn on its LED from the Console. When it does not connect | Chapter 3 |
-| 7 | [Keeping it safe](security.md) | Kinds of secrets and where they are, how they get out, what to do then | Chapters 2 and 9 |
+| 7 | [Handling URLs and keys](security.md) | The kinds of URLs and keys, how to handle them, what to do when one gets out, when to turn authentication on | Chapters 2 and 4 |
 | 8 | [More devices](fleet.md) | Workspaces and tags, Provisioning URLs, replacing and moving, inviting people | Chapter 9 |
 | 9 | [Updating the programs of devices](updating-devices.md) | Updates that can be rolled back, staged rollout | Chapter 9 |
 | 10 | [Making it hard to break](reliable.md) | Cut off, no answer, a wrong clock, a restart, refused. Breaking it on purpose |  |
