@@ -13,6 +13,7 @@ import { taken } from './place/flowdef.js';
 import { newId, placeOf } from './place/keys.js';
 import { compare, fetchNews } from './releases.js';
 import { open, seal } from './seal.js';
+import { newlyMade, selfMade } from './made.js';
 import { schemaOf, shape } from './shape.js';
 import { newSenderKeys, send } from './webpush.js';
 import { VERSION } from './version.js';
@@ -86,6 +87,30 @@ export class Home extends DurableObject {
   #one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
   #all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
   #place(ns) { return placeOf(this.env, ns); }
+  // ---- a trial (made.js): the Secrets of an installation that nobody installed ----
+  #mine = null;
+  async #made() {
+    if (this.#mine) return this.#mine;
+    if (!this.#one("SELECT 1 FROM kept WHERE key = 'made'")) {
+      this.sql.exec("INSERT INTO kept (key, value) VALUES ('made', ?) ON CONFLICT (key) DO NOTHING", JSON.stringify(newlyMade()));
+      this.#log('made its own keys');
+    }
+    const m = JSON.parse(this.#one("SELECT value FROM kept WHERE key = 'made'").value);
+    return (this.#mine = { ...m, doorHash: await sha256hex(m.door), updaterHash: await sha256hex(m.updater), setupHash: await sha256hex(m.setup) });
+  }
+  /** What the entrance and the places need of it. setup: the code for the first passkey, until the owner has one. */
+  async made() {
+    if (!selfMade(this.env)) return null;
+    const m = await this.#made();
+    const first = !this.#one('SELECT 1 FROM passkeys WHERE person IS NULL LIMIT 1') && !this.#one('SELECT 1 FROM used_codes WHERE hash = ?', m.setupHash);
+    return { DOOR_HASH: m.doorHash, UPDATER_HASH: m.updaterHash, MINT_KEY: m.mint, door: m.door, setup: first ? m.setup : null };
+  }
+  /** Where Home reads its own two: from the settings of the Worker, or from what it made. */
+  async #secrets() {
+    if (!selfMade(this.env)) return this.env;
+    const m = await this.#made();
+    return { SEAL_KEY: m.seal, SETUP_HASH: m.setupHash };
+  }
   /** A trial: the names of moments a place may be put back to, kept here (a place that goes back forgets what it was told). The last ten that people kept, and the last five kept by itself (auto). */
   #moments(ns, more) {
     const key = `moments ${ns}`, l = JSON.parse(this.#one('SELECT value FROM settings WHERE key = ?', key)?.value ?? '[]').filter((m) => m.time > Date.now() / 1000 - 30 * 86400);
@@ -155,7 +180,7 @@ export class Home extends DurableObject {
       let out = text;
       for (const m of text.matchAll(/\{\{\s*secret\.([A-Za-z0-9_-]{1,40})\s*\}\}/g)) {
         const row = this.#one('SELECT sealed FROM secrets WHERE name = ?', m[1]);
-        const value = row ? await open(this.env, row.sealed, m[1]) : null;
+        const value = row ? await open(await this.#secrets(), row.sealed, m[1]) : null;
         if (value === null) missing.push(m[1]); else out = out.replaceAll(m[0], () => as(value)); // a function: "$&" in a Secret means nothing
       }
       return out;
@@ -185,7 +210,7 @@ export class Home extends DurableObject {
   /** Was this really sent by the service that knows the Secret? said: what it put into its header; more than one while
    *  it changes its Secret. whsec: the Secret is written as whsec_<base64>, and the key is the bytes in it. */
   async signed({ secret, text, said, prefix = '', as = 'hex', whsec }) {
-    const row = this.#one('SELECT sealed FROM secrets WHERE name = ?', secret), key = row && await open(this.env, row.sealed, secret);
+    const row = this.#one('SELECT sealed FROM secrets WHERE name = ?', secret), key = row && await open(await this.#secrets(), row.sealed, secret);
     if (!key) return false;
     let bytes = utf8(key);
     if (whsec) try { bytes = Uint8Array.from(atob(key.replace(/^whsec_/, '')), (c) => c.charCodeAt(0)); } catch { return false; }
@@ -259,7 +284,7 @@ export class Home extends DurableObject {
    * a new one: that is the only way back in when every passkey is lost.
    */
   async #codeOpens(code) {
-    const want = this.env.SETUP_HASH;
+    const want = (await this.#secrets()).SETUP_HASH;
     if (!want || typeof code !== 'string' || code.length < 20) return null;
     const hash = await sha256hex(code);
     if (!same(hash, want)) return null;
@@ -426,7 +451,7 @@ export class Home extends DurableObject {
       if (route === 'GET secrets') return answer(200, { secrets: this.sql.exec('SELECT name, created FROM secrets ORDER BY name').toArray(), hosts: this.sql.exec('SELECT host, created FROM hosts ORDER BY host').toArray() });
       if (route === 'POST secrets') {
         if (!/^[A-Za-z0-9_-]{1,40}$/.test(body?.name ?? '') || typeof body.value !== 'string' || !body.value || body.value.length > 2000) return no(400, 'a Secret has a short name and a value');
-        const sealed = await seal(this.env, body.value, body.name);
+        const sealed = await seal(await this.#secrets(), body.value, body.name);
         if (!sealed) return no(500, 'this place cannot keep Secrets');
         this.sql.exec('INSERT INTO secrets (name, sealed, created) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET sealed = excluded.sealed, created = excluded.created', body.name, sealed, Date.now());
         this.#log('secret kept', { name: body.name });

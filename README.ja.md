@@ -19,7 +19,7 @@
 - いまある本体は、この形で作れそうかを確かめるためのもの。製品の実装でも、試作でもない。何を入れるかは、まだ決めていない。仕様の案のとおりに動く: 端末との通、値の記録、まとめて動かす、Workflow、端末の画面に見せる、知らせ、招いた人、書き出しと戻し、署名つきの更新、画面（日本語と英語）。
 - 端末の側のライブラリが3つある（JavaScript、Arduino、Python。どれも、ほかのライブラリを使わない）。
 - どれも、代表の使い道5つ（ホーム、農業、山、店舗、工場）で確かめている。どうしてこの形にしたかは、[本設計の材料](docs/design-options.ja.md)。
-- 確かめ 01〜37 の結果は[一覧](docs/research/README.ja.md)に、足りないものと、まだ見ていないことは[ギャップの整理](docs/research/gaps.ja.md)にある。
+- 確かめ 01〜38 の結果は[一覧](docs/research/README.ja.md)に、足りないものと、まだ見ていないことは[ギャップの整理](docs/research/gaps.ja.md)にある。
 
 ## 手元で触ってみる
 
@@ -54,7 +54,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 | 3. 作り（決まったこと） | [あるべき姿](docs/vision.ja.md) | 形、使う相手、費用、守ること、言葉、進め方。決めていないこと |
 | 4. 案 | [仕様の案](docs/spec.ja.md) | 端末との通、動かす、Workflow、人と鍵、API、守り。はじめに、上の文書との対応表。決めてほしいことは、19章 |
 | 材料 | [ユースケースの材料](docs/use-case-options.ja.md)、[作り方の案](docs/vision-options.ja.md)、[本設計の材料](docs/design-options.ja.md) | 2、3、4段めを決めるときの材料。まだ決めていない案と、試した作り方の比べ |
-| 記録 | [調査メモと確かめの一覧](docs/research/README.ja.md) | 調べたこと、動かして見たこと（確かめ 01〜37）。足りないものは、[ギャップの整理](docs/research/gaps.ja.md) |
+| 記録 | [調査メモと確かめの一覧](docs/research/README.ja.md) | 調べたこと、動かして見たこと（確かめ 01〜38）。足りないものは、[ギャップの整理](docs/research/gaps.ja.md) |
 
 見せるページ（紹介、使い道、ガイドの読みやすい形）は、[site/](site/README.ja.md) で組み立てて、GitHub Pages に置く。
 

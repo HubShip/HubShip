@@ -1,0 +1,17 @@
+{
+  // A trial: deploying straight from this repository, with what Cloudflare's screen suggests and nothing typed in.
+  // Fork the repository, then in the Cloudflare dashboard: Workers & Pages > Create application > Import a repository,
+  // choose the fork, and press Deploy. After that, "Sync fork" on GitHub brings a new version, and Cloudflare deploys it.
+  // The name is the repository's, as the screen suggests it; a name typed there instead wins over this one.
+  // SELF_MADE: nobody ran an installer, so the product makes its own keys at its first request (core/src/made.js).
+  // The Objects and their migrations are those of core/wrangler.jsonc, which is for working on the product.
+  "name": "hubship",
+  "main": "core/src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "SELF_MADE": "1" },
+  "durable_objects": { "bindings": [{ "name": "HOME", "class_name": "Home" }, { "name": "PLACE", "class_name": "Place" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }]
+}

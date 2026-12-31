@@ -20,6 +20,7 @@ import { FRESH, Flows } from './flows.js';
 import { brief, nextTime, plain, taken, WORD } from './flowdef.js';
 import { Guards } from './guards.js';
 import { mint, newId, placeOf } from './keys.js';
+import { whole } from '../made.js';
 import { mcp } from './agent.js';
 import { api, asked, atLeast, levelOf } from './api.js';
 import { Rollouts } from './rollouts.js';
@@ -472,7 +473,7 @@ export class Place extends DurableObject {
   addSet(id, name) { const s = { id, name, created: this.now(), days: 90 }; this.values.sets.set(id, s); this.run('INSERT INTO dataset (id, name, created, days) VALUES (?, ?, ?, ?)', id, name, s.created, s.days); }
   /** One behind a relay has no key. "chip" is then what the relay calls it, whatever people call it later. */
   async add(a) { const id = newId('d'), key = a.via ? null : await this.mint(id); this.#insert({ ...(a.via ? { chip: a.name } : {}), ...a, id, key: key?.hash ?? null }); return { id, ...(key ? { key: key.key } : {}) }; }
-  mint(id) { return mint(this.env, this.id, id); }
+  async mint(id) { return mint(await whole(this.env), this.id, id); } // whole: a trial (made.js)
   cut(d, code, why) { const l = this.links.get(d.id); if (l) { this.flush(l.a); this.set(d, { seen: l.a.seen, used: this.usage.of(d, {}, true) }); l.a.old = true; l.ws.serializeAttachment(l.a); this.links.delete(d.id); l.ws.close(code, why); } }
   removeDevice(d, code = 4002, why = 'removed') {
     this.cut(d, code, why); this.flows.forgetDevice(d.id); this.said.forget(d.id); this.guards.forget(d.id); this.devices.delete(d.id);

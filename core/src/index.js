@@ -13,6 +13,7 @@ import { placeOf, readKey } from './place/keys.js';
 import { isQuota, untilReset } from './budget.js';
 import { same, sha256hex } from './bytes.js';
 import { Home } from './home.js';
+import { whole } from './made.js';
 import { LARGEST } from './place/files.js';
 import { Place } from './place/place.js';
 import { program, road } from './place/road.js';
@@ -57,8 +58,11 @@ async function answer(request, env, pathname, head) {
       // Plain HTTP reaches a Worker as it is; whatever was in it has already crossed the network in the clear.
       // LOCAL is for working on the product on one's own machine, and is never set by an install.
       if (url.protocol !== 'https:' && env.LOCAL !== '1') return nothing();
+      // A trial (made.js): deployed straight from a repository, it makes its doors and keys itself, and "/" leads to its door.
+      env = await whole(env, pathname === '/');
       // Installed without doors of its own: closed to everyone.
       if (!isHash(env.DOOR_HASH) || !isHash(env.UPDATER_HASH)) return nothing();
+      if (env.door && pathname === '/' && request.method === 'GET') return new Response(null, { status: 302, headers: { Location: `${head}/${env.door}/${env.setup ? `#setup=${env.setup}` : ''}`, ...GUARD } });
 
       const [, first, ...rest] = pathname.split('/');
       // A trial: a device that is a page of a browser (screen/board.js). Only the mark in the key is looked at here, and nothing is woken; the line it then opens is checked like any other.
