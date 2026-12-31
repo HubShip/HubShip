@@ -20,11 +20,11 @@ export class Place extends Real {
     to(end); return { rows, rang, wrote: this.written - all };
   }
   time() { return this.now(); }
-  run(q, ...a) { const before = this.written, rows = super.run(q, ...a), more = this.written - before; if (more) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + more); return rows; }
+  run(q, ...a) { const before = this.written, was = this.read, rows = super.run(q, ...a), more = this.written - before, looked = this.read - was; if (more) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + more); if (looked) this.looked = (this.looked ?? this.ctx.storage.kv.get('reads') ?? 0) + looked; return rows; }
   async after() { const was = this.alarmAt; await super.after(); if (this.alarmAt !== was) this.ctx.storage.kv.put('rows', (this.ctx.storage.kv.get('rows') ?? 0) + 1); } // setting the clock is billed as a row, too
   rows() { return this.ctx.storage.kv.get('rows') ?? 0; }
   /** What has been used so far (a trial: test/flood.test.mjs): calls that reached this Object by a road for devices, rows read, rows written. */
-  counts() { return { calls: this.ctx.storage.kv.get('calls') ?? 0, read: this.read, written: this.written }; }
+  counts() { if (this.looked !== undefined) this.ctx.storage.kv.put('reads', this.looked); return { calls: this.ctx.storage.kv.get('calls') ?? 0, read: this.ctx.storage.kv.get('reads') ?? 0, written: this.rows() }; } // kept in storage: the Object may sleep between two questions. Rows read are put there only here, so they are right as long as it did not sleep in between
   #called() { this.ctx.storage.kv.put('calls', (this.ctx.storage.kv.get('calls') ?? 0) + 1); }
   async post(...a) { this.#called(); return super.post(...a); }
   async postNamed(...a) { this.#called(); return super.postNamed(...a); }

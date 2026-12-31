@@ -224,6 +224,7 @@ export class Place extends DurableObject {
     const entry = request.headers.get('X-Entry'), d = entry ? this.#named(entry, request.headers.get('X-Hash'), decodeURIComponent(request.headers.get('X-Name') ?? '')) : this.devices.get(request.headers.get('X-Id')), gone = d || entry ? null : this.movedTo(request.headers.get('X-Id'), request.headers.get('X-Hash'));
     if (gone) return new Response(null, { status: 404, headers: { 'X-Moved': JSON.stringify(gone) } }); // the entrance goes on there
     if (entry ? !d || d.waiting : !this.#is(d, request.headers.get('X-Hash'))) { if (entry) await this.after(); return new Response('not found\n', { status: 404 }); }
+    if (this.#over(d)) { await this.after(); return new Response('not found\n', { status: 404 }); } // a trial: its day is used up, and connecting again would write a row each time
     const old = this.links.get(d.id); // one connection for a device: the newest. What the old one still held is written now
     if (old) { this.flush(old.a); old.a.old = true; old.ws.serializeAttachment(old.a); old.ws.close(4000, 'connected again'); }
     const now = this.now(), a = { id: d.id, seen: now, buf: {}, last: {}, held: 0, got: d.got, n: 0, since: now, ...(old ? { swaps: this.#swapped(d, old.a.swaps) } : {}) };
@@ -266,6 +267,7 @@ export class Place extends DurableObject {
     a.n += plain(message?.want) ? 0.1 : 1; // a file is many questions, one right after the other
     if (a.n > MESSAGES) { this.event(d, 'cut off', undefined, { key: `${d.id} cut off ${Math.floor(now / HOUR)}` }); this.cut(d, 4008, 'too many'); return; } // told once an hour: it may come back and go on
     if (message === null) { ws.send('{"error":"not JSON"}'); return; }
+    if (this.#over(d, a.used)) { this.cut(d, 4008, 'day used up'); await this.after(); return; } // a trial
     const answer = this.#take(d, message, a, now);
     a.used = this.usage.of(d, { m: 1 });
     if (this.links.get(id)?.ws === ws) ws.serializeAttachment(a);
@@ -301,7 +303,7 @@ export class Place extends DurableObject {
     if (moved) return { moved };
     if (!this.#is(d, hash)) return null;
     if (!this.#calm(id)) return { error: 'too many', retry: 60 };
-    const answer = this.visit(d, message);
+    const answer = this.#over(d) ?? this.visit(d, message);
     await this.after();
     return answer;
   }
@@ -324,7 +326,7 @@ export class Place extends DurableObject {
   async postNamed(entry, hash, name, message) {
     const d = this.#named(entry, hash, name);
     if (!d) return null;
-    const answer = d.waiting ? { wait: 60 } : this.#calm(d.id) ? this.visit(d, message) : { error: 'too many', retry: 60 };
+    const answer = d.waiting ? { wait: 60 } : this.#calm(d.id) ? this.#over(d) ?? this.visit(d, message) : { error: 'too many', retry: 60 };
     await this.after();
     return answer;
   }
@@ -333,6 +335,15 @@ export class Place extends DurableObject {
     const l = this.links.get(d.id), out = this.#take(d, l && plain(message) ? { ...message, full: true } : message, l?.a ?? null, this.now());
     if (l) { this.flush(l.a); l.ws.serializeAttachment(l.a); }
     return { ...out, ...this.waiting(d) };
+  }
+  /** A trial (docs/research/methods-by-function.ja.md, chapter 18): not more than so many messages a day from one
+   *  device, if the people set such a number for this place. Whoever holds a URL that leaked could otherwise write
+   *  away the rows of the day, for every place of the account. Turned away without a row; the people are told once. */
+  #over(d, used = d.used) {
+    const most = Number(this.about('cap') ?? 0), day = this.usage.today;
+    if (!most || used?.day !== day || (used.w ?? 0) + (used.m ?? 0) < most) return null;
+    this.event(d, 'day used up', { most }, { key: `${d.id} day ${day}` });
+    return { error: 'too many', retry: Math.ceil((day + 1) * DAY - this.now()) };
   }
   /** Not more than so many in so many seconds, whoever it is. Kept in memory: whoever calls that often keeps it awake. */
   #calm(id) { const now = this.now(), c = this.calls.get(id) ?? { since: now, n: 0 }; if (now - c.since > SPAN) { c.since = now; c.n = 0; } c.n++; this.calls.set(id, c); return c.n <= MESSAGES; }
