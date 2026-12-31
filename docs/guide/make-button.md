@@ -1,6 +1,6 @@
 # A button and a door (draft)
 
-A button that turns a light far away on and off, with every press. A door that tells you when it has been open for 10 minutes. For both, **you connect one switch to a device.**
+A button that turns a light far away on and off, with every press. A door that notifies you when it has been open for 10 minutes. For both, **you connect one switch to a device.**
 
 - **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "Turn on the LED from the screen".
 - Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md) (`p` is the button, `o` the door).
@@ -13,14 +13,14 @@ On this page
 - [3. Wire it](#3-wire-it)
 - [4. Upload the program](#4-upload-the-program)
 - [5. Turn the light on and off with the button](#5-turn-the-light-on-and-off-with-the-button)
-- [6. Tell me when the door stays open](#6-tell-me-when-the-door-stays-open)
-- [7. Why the button and the door speak differently](#7-why-the-button-and-the-door-speak-differently)
+- [6. Notify me when the door stays open](#6-notify-me-when-the-door-stays-open)
+- [7. Why the button and the door report different things](#7-why-the-button-and-the-door-report-different-things)
 - [8. When it does not work](#8-when-it-does-not-work)
 - [9. Change it for your own use](#9-change-it-for-your-own-use)
 
 ## 1. What you will have
 
-![When the button is pressed, the ESP32 at the entrance sends an Event, and HubShip turns the led of the light over. When the door stays open for 10 minutes, HubShip tells your phone](img/fig-make-button.svg)
+![When the button is pressed, the ESP32 at the entrance sends an Event and HubShip switches the led of the light. When the door stays open for 10 minutes, your phone is notified](img/fig-make-button.svg)
 
 ## 2. What you need
 
@@ -31,7 +31,7 @@ On this page
 | Magnetic switch (reed switch, door sensor) | 1 | With two wires and no battery, **closed while the magnet is near** |
 | Jumper wires | 4 | |
 
-For the light, use the device you made in chapter 5 of [Connecting a real board](board.md) as it is. Give it the group `light`.
+For the light, use the device you made in chapter 5 of [Connecting a real board](board.md) as it is. Give it the tag `light`.
 
 ## 3. Wire it
 
@@ -46,7 +46,7 @@ You need no resistors. `INPUT_PULLUP` uses the one inside the ESP32. Put the swi
 
 ## 4. Upload the program
 
-Add a device on the screen, with the name `entrance` and the group `entrance`.
+Add a device in the Console, with the name `entrance` and the tag `entrance`.
 
 ```cpp
 #include <WiFi.h>
@@ -55,7 +55,7 @@ Add a device on the screen, with the name `entrance` and the group `entrance`.
 
 const char *WIFI_NAME = "name of your Wi-Fi";
 const char *WIFI_PASSWORD = "its password";
-const char *ADDRESS = "wss://<your address>/<key of the device>";
+const char *ADDRESS = "wss://<Worker hostname>/<Device URL path>";
 const int BUTTON_PIN = 25, DOOR_PIN = 26;
 
 NetworkClientSecure net;
@@ -87,7 +87,7 @@ void setup() {
 
 void loop() {
   device.loop();
-  if (button.changed() && button.closed) {           // pressed; nothing is said on release
+  if (button.changed() && button.closed) {           // pressed; nothing is sent on release
     device.event("press");
     device.flush();                                  // send now, without waiting for our turn
   }
@@ -98,7 +98,7 @@ void loop() {
 }
 ```
 
-**What you see now:** press the button, and `press` is added under **"Events"** on the page of the device. Open the door, and `door` in its State changes to `open`.
+**What you see now:** press the button, and `press` is added under **"Events"** on the page of the device. Open the door, and `door` in its reported state changes to `open`.
 
 ## 5. Turn the light on and off with the button
 
@@ -116,13 +116,13 @@ On the **"Automations"** tab, under **"Make one from a common shape"**, set **"S
 
 Press **"Make it"**, then press the button. The light comes on. Press again, and it goes off.
 
-- It looks at **what the light is like now**, as the device said it. If you turned it off on the screen and then press, it comes on.
+- It looks at **what the light is like now** (its reported state). If you turned it off in the Console and then press, it comes on.
 - It works for one device. To turn off many lights at once, the shape in chapter 6 of [the demo](try.md) is enough.
 
-> **The button works right after you used the screen, too**
-> Ordinary rules leave alone for 15 minutes what a person set on the screen. This shape is made with a mark that says a person pressed (`person`), so it does not give way (on trial). Do not add the mark to rules that follow a temperature or the clock.
+> **The button works right after you used the Console, too**
+> Ordinary Automations leave alone for 15 minutes what a person set in the Console (manual override). This shape is made with a mark that says a person pressed (`person`), so the manual override does not apply to it (on trial). Do not add the mark to Automations that follow a temperature or the clock.
 
-## 6. Tell me when the door stays open
+## 6. Notify me when the door stays open
 
 Under **"Make one from a common shape"**, set **"Shape"** to **"Notify me when something stays that way too long"**.
 
@@ -134,18 +134,18 @@ Under **"Make one from a common shape"**, set **"Shape"** to **"Notify me when s
 | **"For how many minutes"** | `10` |
 | **"Notification text"** | `The door at {{device}} is still open` |
 
-To try it, use `1` in place of `10`, open the door and wait a minute. When you close it, you are told that it is no longer so.
+To try it, use `1` in place of `10`, open the door and wait a minute. When you close it, you are notified that it is no longer so.
 
 > **Do not make it your only protection against burglars**
-> In a power cut, or when Wi-Fi is down, no notice comes. Use it as a help in noticing.
+> In a power cut, or when Wi-Fi is down, no notification comes. Use it as a help in noticing.
 
-## 7. Why the button and the door speak differently
+## 7. Why the button and the door report different things
 
-The switches are the same, but what they say is not.
+The switches are the same, but what they report is not.
 
 | | Button | Door |
 |---|---|---|
-| What it says | An Event (it was pressed) | A State (it is open, it is closed) |
+| What it reports | An Event (it was pressed) | A reported state (it is open, it is closed) |
 | What you want to know | That it happened, each time | What it is like now, and for how long |
 | If the connection was down | It arrives later. **If it is older than 15 minutes, it is only kept and moves nothing** | What it is like when it connects again arrives |
 
@@ -158,14 +158,14 @@ If a door sent an Event "opened", you could not count 10 minutes, and if one wen
 | One press switches twice | The switch bounces. Change `30` to `50` |
 | `door` is always `open` | The magnet is too far away. The switch is not connected to GND |
 | `door` becomes `closed` when you open it | A kind that opens when the magnet is near. Swap `closed` and `open` |
-| You press and the light does not change | Look at **"Runs"** of the Workflow. If it is empty, `press` did not arrive |
-| Every press turns it on, never off | The device with the light does not say the State `led` (`device.state` in chapter 5 of [Connecting a real board](board.md)) |
+| You press and the light does not change | Look at **"Runs"** of the Automation. If it is empty, `press` did not arrive |
+| Every press turns it on, never off | The device with the light does not report the state `led` (`device.state` in chapter 5 of [Connecting a real board](board.md)) |
 
 ## 9. Change it for your own use
 
 | Use | What to change |
 |---|---|
-| A bell for visitors | Tell on `press`. See the [recipes](recipes.md) |
+| A bell for visitors | Notify with `press` as the trigger. See the [Automation recipes](recipes.md) |
 | A fridge left open | Set the time in chapter 6 to `2` |
 | Whether a room is free | Look at `door` in the list of devices |
 | One button that turns everything off | Use the shape in chapter 6 of [the demo](try.md), with the **"tag"** `light` and **"To what"** `off` |

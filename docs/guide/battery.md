@@ -1,6 +1,6 @@
 # Running on a battery (draft)
 
-What uses up the battery? This page shows how to estimate how many days it lasts from how often the device wakes, and how to get instructions to a device that sleeps.
+What uses up the battery? This page shows how to estimate how many days it lasts from how often the device wakes, and how to get a desired state or a Command to a device that sleeps.
 
 - **For people who use it.** Open it when you need it. For those who write the program of a device.
 - See also: [How connections work](connection.md), [Making it hard to break](reliable.md)
@@ -12,8 +12,8 @@ On this page
 - [3. Separate measuring from sending](#3-separate-measuring-from-sending)
 - [4. The shape of the program](#4-the-shape-of-the-program)
 - [5. What to cut first](#5-what-to-cut-first)
-- [6. Getting instructions to a sleeping device](#6-getting-instructions-to-a-sleeping-device)
-- [7. Telling an empty battery from silence](#7-telling-an-empty-battery-from-silence)
+- [6. Getting desired state and Commands to a sleeping device](#6-getting-desired-state-and-commands-to-a-sleeping-device)
+- [7. Telling an empty battery from other reasons for being offline](#7-telling-an-empty-battery-from-other-reasons-for-being-offline)
 - [8. In the free allowance](#8-in-the-free-allowance)
 - [9. When it is empty sooner than you thought](#9-when-it-is-empty-sooner-than-you-thought)
 
@@ -29,7 +29,7 @@ Rough numbers for an ESP32 (boards differ greatly. Measure your own).
 
 What decides is almost only **how long the Wi-Fi is on in total,** not how much it sends.
 
-- Connecting (finding the access point, getting an address): 1–3 seconds
+- Connecting (finding the access point, getting an IP address): 1–3 seconds
 - Agreeing on encryption (TLS): 1–2 seconds
 - Sending and getting the answer: 0.1–0.3 seconds
 
@@ -72,10 +72,10 @@ Send 10 times less often, and it lasts almost 10 times longer. At once an hour, 
 - You need not set the clock of the device. The Worker corrects the drift of the clock during sleep (up to about 20%).
 - Keep the measured values where sleep does not erase them.
 
-**Send only what is urgent at once.** Normally every 30 minutes; only when the line is crossed, switch on the Wi-Fi and send right away. The device watches the line itself.
+**Send only what is urgent at once.** Normally every 30 minutes; only when the threshold is crossed, switch on the Wi-Fi and send right away. The device watches the threshold itself.
 
-> **Values you store up may not start a Workflow**
-> Values older than 15 minutes are only kept and start no Workflow. If you store up 30 minutes, the first 15 minutes start nothing. Send what you want to be told about as soon as it crosses the line.
+> **Values you store up may not start an Automation**
+> Values older than 15 minutes are only kept and start no Automation. If you store up 30 minutes, the first 15 minutes trigger nothing. Send what you want to be notified about as soon as it crosses the threshold.
 
 ## 4. The shape of the program
 
@@ -94,9 +94,9 @@ void setup() {
   // … wait up to 10 seconds for the connection …
   uint32_t away = 600;
   if (WiFi.status() == WL_CONNECTED) {
-    device.begin("https://<address>/<key>");   // https, not wss
-    device.visit();                           // Send and get the answer. Instructions arrive here, too
-    away = device.wait();                     // The pace the Worker decided
+    device.begin("https://<Worker hostname>/<Device URL path>");   // https, not wss
+    device.visit();                           // Send and get the answer. The desired state and Commands arrive here, too
+    away = device.wait();                     // The reporting interval the Worker decided
   }
   left = away / 60 - 1;
   sleepFor(60);
@@ -104,7 +104,7 @@ void setup() {
 ```
 
 - If it did not connect, give up and sleep. **Do not wait until it connects.** The values are still in the store and go out next time.
-- How often it sends follows the pace of the Worker. You can change it on the screen without rewriting the program.
+- How often it sends is decided by the Worker (the reporting interval). You can change it in the Console without rewriting the program.
 - The whole program is the sample "sleeping device" of the library.
 
 ## 5. What to cut first
@@ -113,36 +113,36 @@ What helps most comes first.
 
 1. **Send less often.** Send together.
 2. **Cut the current asleep.** Choose the board (many development boards draw several mA even asleep). Remove the LED. Power the sensor only while awake.
-3. **Shorten connecting.** Give up after 10 seconds. Move it closer to the access point. Use a fixed address.
+3. **Shorten connecting.** Give up after 10 seconds. Move it closer to the access point. Use a fixed IP address.
 4. **Shorten measuring.** Look again at how long you wait for the sensor to settle.
-5. If that is still not enough, use a larger battery, add a solar cell, or change the radio (put it behind a relay: [Relays](relay.md)).
+5. If that is still not enough, use a larger battery, add a solar cell, or change the radio (put it behind a gateway: [Gateways](relay.md)).
 
-## 6. Getting instructions to a sleeping device
+## 6. Getting desired state and Commands to a sleeping device
 
-Nothing outside can wake the device. **Instructions arrive when it next comes to send.**
+Nothing outside can wake the device. **A desired state or a Command arrives when it next comes to send.**
 
-| What to say | With | For a sleeping device |
+| What to pass on | With | For a sleeping device |
 |---|---|---|
-| A setting (how often to measure, a line) | Desired state | When it next comes, it gets all that holds now. If you changed it three times in between, only the last one arrives |
-| Something once (restart, send a log) | Command | **Make the time limit longer than the time between two visits.** With the first 60 seconds, it will hardly ever arrive |
+| A setting (how often to measure, a threshold) | Desired state | When it next comes, it gets all that holds now. If you changed it three times in between, only the last one arrives |
+| Something once (restart, send a log) | Command | **Make the expiry longer than the time between two visits.** With the first 60 seconds, it will hardly ever arrive |
 | A new program | Desired state (a file) | It receives it when it comes. That time, it is awake for long |
 
-- The result (State) appears on the screen one visit later. If you are in a hurry, send once more after moving something.
-- A device that needs "right now" does not suit a battery. Use mains power, or leave it to a device nearby that has it (a relay).
-- With a faster pace, instructions arrive sooner and the battery is empty sooner. Change it on the screen, for example to every minute just while you work on it.
+- The result (the reported state) appears in the Console one visit later. If you are in a hurry, send once more after moving something.
+- A device that needs "right now" does not suit a battery. Use mains power, or leave it to a device nearby that has it (a gateway).
+- With a shorter reporting interval, a desired state or a Command arrives sooner and the battery is empty sooner. Change it in the Console, for example to every minute just while you work on it.
 
-## 7. Telling an empty battery from silence
+## 7. Telling an empty battery from other reasons for being offline
 
-On the screen, both look "silent".
+In the Console, both look "offline".
 
 - **Send the voltage of the battery as a value** (`battery`). If the graph goes down and then breaks off, it was the battery.
-- Make a Workflow for "the voltage is below the line". It tells you before the battery is empty.
-- **Match the time it may be silent to how often it sends.** Every 30 minutes: 2 hours. Once a day: 2 days.
+- Make an Automation for "the voltage is below the threshold". It notifies you before the battery is empty.
+- **Match the offline timeout to how often it sends.** Every 30 minutes: 2 hours. Once a day: 2 days.
 - Send the signal strength (`rssi`), too. If it breaks off with battery left, it was the signal.
 
 ## 8. In the free allowance
 
-A device that sleeps visits. **Each message counts 1 at the entrance and 1 at the place** ([Money and the free allowance](costs.md)).
+A device that sleeps reports periodically. **Each message counts 1 at the entrance and 1 at the Workspace** ([Money and the free allowance](costs.md)).
 
 | How often it sends | One device, a day | 100 devices |
 |---|---|---|
@@ -161,4 +161,4 @@ What is good for the battery is good for the allowance.
 | It fetches a program each time | `program-failed` keeps coming among the Events | Are you still handing out a program that does not work? |
 | It wakes more often than you thought | The number of `boot` Events | What wakes it (a pin, a timer) |
 | It is cold | In winter, the time suddenly gets short | The kind of battery. Allow for more capacity |
-| You meant once an hour, and it sends every minute | The devices that use the most, in "Everything" on the screen | The pace. Where the program counts the times to send |
+| You meant once an hour, and it sends every minute | The devices that use the most, under "Settings" in the Console | The reporting interval. Where the program counts the times to send |

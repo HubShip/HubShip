@@ -23,7 +23,7 @@ On this page
 A device that reports periodically sends one request.
 
 ```text
-request    POST https://<Worker URL>/<device URL path>
+request    POST https://<Worker hostname>/<Device URL path>
            {"msg": 12, "boot": 834112, "n": 41, "rows": {"ago": [300, 0], "temp": [21.5, 21.7]}, "state": {"fan": "off"}}
 
 response   200
@@ -33,8 +33,8 @@ response   200
 | Part | How to read it |
 |---|---|
 | `POST` | An HTTP request that sends data |
-| `https://<Worker URL>` | Your own HubShip, over HTTPS |
-| `/<device URL path>` | Which device it is. This random path is what makes the Device URL secret |
+| `https://<Worker hostname>` | Your own HubShip, over HTTPS |
+| `/<Device URL path>` | Which device it is. This random path is what makes the Device URL secret |
 | `msg: 12` | The number of this message. The response repeats it |
 | `boot`, `n: 41` | The boot ID, and the sequence number of the first value (41) |
 | `rows` | A table of values: "5 minutes ago 21.5, now 21.7" |

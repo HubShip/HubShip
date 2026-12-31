@@ -163,7 +163,7 @@ step('make-screen: the page as written shows the numbers, the largest first, and
   await instead(w('1号店', 'shop 1'), '{"now": {"guests": 21}}'); await large([w('1号店 21', 'shop 1 21'), w('2号店 20', 'shop 2 20')]); if (process.env.SHOT) await wall.screenshot({ path: process.env.SHOT }); await wall.close();
   await instead(w('1号店', 'shop 1'), '{"now": {"guests": 12}}');
   copyFileSync(join(root, 'clients/js/device.js'), join(dir, 'device.js'));
-  writeFileSync(join(dir, 'screen.html'), put(blocks(`make-screen${md}`, 'html')[0], [[w('wss://<自分のアドレス>/<店の画面の鍵>', 'wss://<your address>/<key of the shop screen>'), address]]));
+  writeFileSync(join(dir, 'screen.html'), put(blocks(`make-screen${md}`, 'html')[0], [[w('wss://<Worker のホスト名>/<店の画面の、デバイス用の URL のパス>', 'wss://<Worker hostname>/<Device URL path of the shop screen>'), address]]));
   const host = createServer((q, r) => { try { const body = readFileSync(join(dir, q.url.slice(1))); r.setHeader('Content-Type', q.url.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(body); } catch { r.writeHead(404).end(); } });
   await new Promise((r) => host.listen(0, '127.0.0.1', r)); stops.push(() => { host.closeAllConnections(); host.close(); });
   const shown = await browser.newPage(); shown.on('pageerror', (e) => errors.push(e.message)); await shown.goto(`http://localhost:${host.address().port}/screen.html`);
