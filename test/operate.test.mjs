@@ -94,3 +94,19 @@ test('devices that only say a name: operated in the same way; what whoever holds
   const untouched = await get(`devices/${other.id}`); assert.deepEqual([untouched.commands, untouched.desired, await controls(other.id)], [[], {}, ['pull place']]);
   for (const path of ['commands', 'desired', 'devices', 'controls']) assert.equal((await fetch(`${shared}/${path}`)).status, 404, path);
 });
+
+test('a name-only device as the start of a Workflow: whoever holds the shared URL moves another device through it', async () => {
+  const bell = await put('devices', { name: 'bell' }), rang = [], device = new Device(`${a.ws}/${bell.key}`).onCommand('ring', () => { rang.push(1); return 'rang'; }).start();
+  const j = await put('joining', { many: 1, hours: null, mode: 'name' }), shared = `${a.base}/${j.key}`;
+  assert.equal((await say(`${shared}/button`, { state: { fw: '1' } })).status, 200);
+  const [button] = await listed('button');
+  await put('flows', { name: 'ring on press', when: { of: button.id, event: 'press' }, steps: [{ command: { to: bell.id, name: 'ring' } }] });
+  await sleep(500); assert.equal(rang.length, 0);
+  assert.equal((await say(`${shared}/button`, { events: [{ type: 'press', id: 1 }] })).status, 200); // not the button: anyone with the shared URL
+  assert.ok(await until(() => rang.length === 1), 'the bell rang'); device.stop();
+  // A mark "only by hand" on the bell's Command keeps a Workflow from it, whoever started the Workflow.
+  await put('guards', { to: bell.id, name: 'ring', on: true });
+  const again = new Device(`${a.ws}/${bell.key}`).onCommand('ring', () => { rang.push(2); return 'rang'; }).start();
+  await say(`${shared}/button`, { events: [{ type: 'press', id: 2 }] }); await sleep(2500); again.stop();
+  assert.equal(rang.length, 1, 'not rung again');
+});
