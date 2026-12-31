@@ -25,7 +25,7 @@ Which chapter of this document each word of the documents above was brought down
 | | 1. It is yours | 10.1, 14 |
 | | 2. You can go on using it | 4.4, 4.6, 13, 15 |
 | | 3. You can see inside | 7.4, 9 |
-| Use cases and range, ch. 2 | One device, a group and all in the same form | 6.1 |
+| Use cases and range, ch. 2 | One device, a tag and all in the same form | 6.1 |
 | | The screen for looking at values is separate from the one for managing | 12 |
 | | Runs with the standard alone | 17 (only standard parts were chosen) |
 | Use cases and range, ch. 4 | Values belong to "where they are stored" (the Dataset) | 5 |
