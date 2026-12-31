@@ -61,7 +61,7 @@ Only the words of the concept, said in a form that can be checked.
 
 | What it protects | The condition to check |
 |---|---|
-| Before everything: it is safe | Whoever has no key gets no answer but "not there". If one key leaks, it does not spread to others |
+| Before everything: it is safe | Whoever does not have a right URL gets no answer but "not there". How far one leaked URL reaches is set by the kind of URL, and it goes no further (a device URL: that one device. The console URL: everything, while there is no authentication). A leaked URL can be made anew, which stops it |
 | 1. It is yours | It runs only inside the account of whoever uses it. Neither values nor operations pass through a server of the people who hand it out. Everything can be written out, and removed without leaving anything |
 | 2. You can go on using it | Connected devices are not cut off by an update. Nothing breaks when a device is not connected, and it can go on when it next comes |
 | 3. You can see inside | What moved stays on record, and so does why something did not |
