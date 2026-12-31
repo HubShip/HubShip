@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -15,12 +16,17 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8951, origin = `http://127.0.0.1:${PORT}`, host = '127.0.0.1';
 const store = mkdtempSync(join(tmpdir(), 'self-made-'));
 let child = null;
+// Stands in for the repository's main branch: the product reads the newest version number from there.
+const HERE = JSON.parse(readFileSync(join(root, 'version.json'), 'utf8')).version;
+let latest = JSON.stringify({ version: HERE });
+const shelf = createServer((req, res) => { res.setHeader('Connection', 'close'); res.end(latest); });
+await new Promise((done) => shelf.listen(0, '127.0.0.1', done));
 
 /** Starts it as Cloudflare's build would deploy it: the settings file at the top of the repository, nothing more. LOCAL: plain HTTP, on this machine only. */
 async function start(vars = {}) {
   let log = '';
   child = spawn(process.execPath, [join(root, 'node_modules/.bin/wrangler'), 'dev', '--config', join(root, 'wrangler.jsonc'), '--port', String(PORT), '--inspector-port', String(PORT + 1000), '--persist-to', store,
-    ...Object.entries({ LOCAL: '1', ...vars }).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
+    ...Object.entries({ LOCAL: '1', LATEST: `http://127.0.0.1:${shelf.address().port}/version.json`, ...vars }).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
   { cwd: root, env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   child.stdout.on('data', (d) => { log += d; }); child.stderr.on('data', (d) => { log += d; });
   for (let i = 0; ; i++) {
@@ -35,7 +41,7 @@ async function stop() {
   try { process.kill(-c.pid, 'SIGTERM'); } catch { /* gone */ }
   if (c.exitCode === null && c.signalCode === null) await new Promise((r) => c.on('exit', r));
 }
-after(async () => { await stop(); rmSync(store, { recursive: true, force: true }); });
+after(async () => { shelf.close(); await stop(); rmSync(store, { recursive: true, force: true }); });
 
 const front = async () => { const r = await fetch(`${origin}/`, { redirect: 'manual' }); return { status: r.status, to: r.headers.get('Location') }; };
 /** A browser, as far as the product can tell: it keeps the cookie and says where it is. */
@@ -53,7 +59,7 @@ test('the two settings files describe the same Objects', () => {
   const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n'));
   const top = read('wrangler.jsonc'), dev = read('core/wrangler.jsonc');
   for (const part of ['compatibility_date', 'durable_objects', 'migrations', 'workers_dev', 'preview_urls']) assert.deepEqual(top[part], dev[part], part);
-  assert.deepEqual([top.main, top.vars], ['core/src/index.js', { SELF_MADE: '1' }]);
+  assert.deepEqual([top.main, top.vars], ['core/src/index.js', { SELF_MADE: '1', LATEST: 'https://raw.githubusercontent.com/hubship/hubship/main/version.json' }]);
   assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.build.includes('--dry-run'), true, 'what the screen suggests as the build command must do no harm');
 });
 
@@ -71,7 +77,7 @@ test('deployed with nothing put in: "/" leads to the screen until it has been op
   assert.equal((await fetch(`${origin}/${door}/`)).status, 200);
 
   const me = browser(door);
-  assert.deepEqual(await stateOf(me), { version: '0.0.0-dev', signedIn: true, hasPasskey: false, made: true, open: true, first: true, schema: 2, settings: { approved: null, autoSecurity: 'on' }, namespaces: [{ id: 'main', name: 'Main', created: 0, can: 'owner' }], passkeys: [], log: (await stateOf(me)).log });
+  assert.deepEqual(await stateOf(me), { version: HERE, signedIn: true, hasPasskey: false, made: true, open: true, first: true, schema: 2, settings: { approved: null, autoSecurity: 'on' }, namespaces: [{ id: 'main', name: 'Main', created: 0, can: 'owner' }], passkeys: [], log: (await stateOf(me)).log });
   assert.equal((await stateOf(me)).first, undefined, 'said once');
   assert.deepEqual(await front(), { status: 404, to: null }, 'the screen has been opened: "/" is not there any more');
 
@@ -84,6 +90,20 @@ test('deployed with nothing put in: "/" leads to the screen until it has been op
   // But nobody can be added: there is no telling people apart yet.
   assert.deepEqual([(await me('accounts', { name: 'Ben', role: 'manager' })).status, (await me('people', { name: 'Ben', reach: { main: 'see' } })).status], [409, 409]);
   assert.deepEqual((await me('accounts')).data, { open: true, managers: [], waiting: [], viewers: [] });
+});
+
+test('the version is the number in the repository, and a newer one on the main branch is told', async () => {
+  const me = browser(door);
+  assert.match(HERE, /^\d+\.\d+\.\d+$/);
+  assert.deepEqual((await me('updates')).data, { known: true, fixes: [], waiting: [] }, 'the same number: nothing newer');
+  const [a, b, c] = HERE.split('.').map(Number);
+  latest = JSON.stringify({ version: `${a}.${b + 1}.0` });
+  assert.deepEqual((await me('updates')).data, { known: true, fixes: [], waiting: [{ version: `${a}.${b + 1}.0`, kind: 'feature' }] });
+  latest = JSON.stringify({ version: `${a}.${b}.${Math.max(c - 1, 0)}` });
+  assert.deepEqual((await me('updates')).data.waiting, [], 'an older or equal number is not news');
+  latest = 'not a version file';
+  assert.equal((await me('updates')).data.known, false);
+  latest = JSON.stringify({ version: HERE });
 });
 
 test('a manager makes a passkey: from then on everyone signs in, and people can be added as manager or viewer, each by a link that works once', async () => {

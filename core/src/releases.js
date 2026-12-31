@@ -31,7 +31,22 @@ export function news(list, current) {
   return { fixes: newer.filter(sameLine), waiting: newer.filter((r) => !sameLine(r)) };
 }
 
+/** Deployed straight from the repository: the newest version is the number in the same file on the main branch there.
+ *  Nothing is signed: this only tells, and what gets installed is whatever the owner's fork or clone holds. */
+async function fromRepository(url, current) {
+  try {
+    const r = await fetch(url, { redirect: 'manual' });
+    if (!r.ok) throw new Error('the repository did not answer');
+    const text = await r.text();
+    if (text.length > 10_000) throw new Error('the version file is too large');
+    const { version } = JSON.parse(text);
+    if (!parse(version)) throw new Error('the version file holds no version');
+    return { known: true, fixes: [], waiting: parse(current) && compare(version, current) > 0 ? [{ version, kind: 'feature' }] : [] };
+  } catch (e) { return { known: false, why: e.message }; }
+}
+
 export async function fetchNews(env, current) {
+  if (env.LATEST && !env.RELEASES) return fromRepository(String(env.LATEST), current);
   const base = String(env.RELEASES ?? '').replace(/\/+$/, '');
   const keys = String(env.TRUSTED ?? '').split(',').filter(Boolean);
   if (!base || !keys.length) return { known: false, why: 'not told where releases come from' };

@@ -4,6 +4,7 @@
   // choose the fork, and press Deploy. After that, "Sync fork" on GitHub brings a new version, and Cloudflare deploys it.
   // The name is the repository's, as the screen suggests it; a name typed there instead wins over this one.
   // SELF_MADE: nobody ran an installer, so the product makes its own keys at its first request (core/src/made.js).
+  // The version is the number in version.json, raised by the change that comes to the main branch.
   // The Objects and their migrations are those of core/wrangler.jsonc, which is for working on the product.
   "name": "hubship",
   "main": "core/src/index.js",
@@ -11,7 +12,8 @@
   "send_metrics": false,
   "workers_dev": true,
   "preview_urls": false,
-  "vars": { "SELF_MADE": "1" },
+  // LATEST: where the newest version number is read from, to tell the owner that there is a newer one (version.json).
+  "vars": { "SELF_MADE": "1", "LATEST": "https://raw.githubusercontent.com/hubship/hubship/main/version.json" },
   "durable_objects": { "bindings": [{ "name": "HOME", "class_name": "Home" }, { "name": "PLACE", "class_name": "Place" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }]
 }

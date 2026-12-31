@@ -57,7 +57,7 @@ export async function install(port, vars = {}, { ip, version, store = mkdtempSyn
       assets: { directory: join(root, 'core/still'), binding: 'ASSETS', run_worker_first: [`/${head}/*`], not_found_handling: '404-page' } }));
     headed.push('--config', config, '--var', `HEAD:${head}`);
   }
-  const child = spawn(process.execPath, [join(root, 'node_modules/.bin/wrangler'), 'dev', ...headed, '--port', String(port), '--inspector-port', String(port + 1000), '--persist-to', store, ...(ip ? ['--ip', ip] : []), ...(version ? ['--define', `__VERSION__:${JSON.stringify(version)}`] : []),
+  const child = spawn(process.execPath, [join(root, 'node_modules/.bin/wrangler'), 'dev', ...headed, '--port', String(port), '--inspector-port', String(port + 1000), '--persist-to', store, ...(ip ? ['--ip', ip] : []), '--define', `__VERSION__:${JSON.stringify(version ?? '0.0.0-dev')}`,
     ...Object.entries(all).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
   { cwd: join(root, 'core'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = '';
