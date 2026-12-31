@@ -25,7 +25,7 @@ export function levelOf(method, path) {
   return ['desired', 'desired/unsay', 'commands'].includes(path) || /^rollouts\/[^/]+\/stop$/.test(path) || /^flows\/[^/]+\/(start|answer)$/.test(path) ? 'use' : 'edit';
 }
 
-const summary = (p, d) => ({ id: d.id, name: d.name, tags: d.tags, online: d.online === 1, waiting: d.waiting === 1, seen: p.seen(d), connected: p.links.has(d.id), via: d.via, dataset: d.dataset, routes: d.routes, state: d.state, ...p.wanted(d), silence: p.silence(d), created: d.created, hasKey: Boolean(d.key) });
+const summary = (p, d) => ({ id: d.id, name: d.name, tags: d.tags, online: d.online === 1, waiting: d.waiting === 1, seen: p.seen(d), connected: p.links.has(d.id), via: d.via, dataset: d.dataset, routes: d.routes, state: d.state, ...p.wanted(d), silence: p.silence(d), created: d.created, hasKey: Boolean(d.key), entry: d.entry ?? null });
 const event = (p, e) => ({ ...e, device: e.device, name: p.devices.get(e.device)?.name, data: e.data === null ? undefined : JSON.parse(e.data) });
 
 export async function api(p, who, method, path, body, query) {
@@ -102,19 +102,21 @@ async function route(p, who, method, [top, id, what], b, q) {
       if (more.tags || more.dataset || more.routes) p.boards.changed();
       return;
     }
-    if (what === 'key') { const k = await p.mint(d.id); p.cut(d, 4001, 'key changed'); p.set(d, { key: k.hash, chip: null, got: null, waiting: 0, via: null }); p.event(d, 'key changed', undefined, { by }); return { id: d.id, key: k.key }; }
+    if (what === 'key') { const k = await p.mint(d.id); p.cut(d, 4001, 'key changed'); p.set(d, { key: k.hash, chip: null, got: null, waiting: 0, via: null, entry: null }); p.event(d, 'key changed', undefined, { by }); return { id: d.id, key: k.key }; }
     if (what === 'approve') { p.set(d, { waiting: 0 }); p.event(d, 'approved', undefined, { by }); return; }
     if (what === 'try') return p.visit(d, { state: b.state, now: b.now, events: b.events });
     if (what === 'remove') { for (const c of p.devices.values()) if (c.via === d.id) p.set(c, { via: null }); p.event(d, 'removed', { name: d.name }, { by }); p.removeDevice(d); return; }
     no(404, 'no such thing');
   }
-  if (at === 'GET joining') return { keys: p.run('SELECT id, left, until, ask, tags, silence, created FROM joining WHERE until > ? ORDER BY created', p.now()).map((j) => ({ ...j, ask: j.ask === 1, tags: JSON.parse(j.tags) })) };
+  if (at === 'GET joining') return { keys: p.run('SELECT id, left, until, ask, tags, silence, created, mode, again FROM joining WHERE until IS NULL OR until > ? ORDER BY created', p.now()).map((j) => ({ ...j, ask: j.ask === 1, again: j.again === 1, mode: j.mode ?? 'own', tags: JSON.parse(j.tags) })) };
   if (at === 'POST joining') {
-    const { many = 20, hours = 24, ask = false, tags = [], silence } = b;
-    if (!(Number.isInteger(many) && many >= 1 && many <= 500) || !(hours > 0 && hours <= 24 * 30) || !tagsOk(tags) || !silenceOk(silence)) no(400, 'how many (up to 500), for how many hours (up to 30 days), and with which tags');
+    // A trial (docs/research/entry-variations.ja.md). hours null: it does not end. mode 'name': the devices say only a
+    // name and go on with this URL. again: a device that is listed already is given a new URL by itself.
+    const { many = 20, hours = 24, ask = false, tags = [], silence, mode = 'own', again = false } = b;
+    if (!(Number.isInteger(many) && many >= 1 && many <= 500) || !(hours === null || (hours > 0 && hours <= 24 * 365)) || !tagsOk(tags) || !silenceOk(silence) || !['own', 'name'].includes(mode) || typeof again !== 'boolean' || (again && mode === 'name')) no(400, 'how many (up to 500), for how many hours (up to a year, or null for no end), with which tags, and how the devices come in');
     const j = newId('j'), k = await p.mint(j);
-    p.run('INSERT INTO joining (id, key, left, until, ask, tags, silence, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', j, k.hash, many, p.now() + hours * 3600, ask ? 1 : 0, JSON.stringify(tags), silence ?? null, p.now());
-    p.event(null, 'joining allowed', { many, hours, tags }, { by });
+    p.run('INSERT INTO joining (id, key, left, until, ask, tags, silence, created, mode, again) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', j, k.hash, many, hours === null ? null : p.now() + hours * 3600, ask ? 1 : 0, JSON.stringify(tags), silence ?? null, p.now(), mode === 'name' ? 'name' : null, again ? 1 : 0);
+    p.event(null, 'joining allowed', { many, hours, tags, mode, again }, { by });
     return { id: j, key: k.key };
   }
   if (at === 'POST joining/remove') { p.run('DELETE FROM joining WHERE id = ?', id); return; }

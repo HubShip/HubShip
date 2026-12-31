@@ -36,6 +36,7 @@ export async function road(request, env, key, nothing) {
 const OPEN = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
 export async function program(request, env, key, path, query, nothing) {
   const k = await readKey(env, key);
+  if (k?.id[0] === 'j') return await named(request, env, k, path, nothing);
   if (k?.id[0] === 'd' && request.method === 'GET' && FILE.test(path)) return await file(request, env, k, path, nothing);
   if (k?.id[0] === 'd' && request.method === 'POST' && path === 'file') { // a device hands in a small file, as it is: /<key>/file?name=door
     const name = query.name ?? 'file';
@@ -60,6 +61,23 @@ export async function program(request, env, key, path, query, nothing) {
   const out = await placeOf(env, k.place).app(k.id, k.hash, request.method, path, body, query, ai ? { version: h('MCP-Protocol-Version'), method: h('Mcp-Method'), name: h('Mcp-Name') } : undefined);
   if (out?.body === null) return new Response(null, { status: out.status, headers: OPEN });
   return out ? Response.json(out.body, { status: out.status, headers: { ...OPEN, ...(out.body.retry ? { 'Retry-After': String(out.body.retry) } : {}) } }) : nothing();
+}
+
+/** A trial: a device that has no URL of its own. It says its name after a URL that many share: /<shared URL>/<name>,
+ *  by a visit now and then or by a connection that stays open. The place knows whether that URL takes names. */
+async function named(request, env, k, path, nothing) {
+  let name = null;
+  try { name = decodeURIComponent(path); } catch { return nothing(); }
+  if (!name.trim() || name.length > 60 || name.includes('/')) return nothing();
+  const place = placeOf(env, k.place);
+  if (request.headers.get('Upgrade') === 'websocket') { const r = await place.fetch(new Request('https://place/', { headers: { Upgrade: 'websocket', 'X-Entry': k.id, 'X-Name': encodeURIComponent(name), 'X-Hash': k.hash } })); return r?.status === 101 ? r : nothing(); }
+  if (request.method !== 'POST') return nothing();
+  const text = await request.text();
+  if (text.length > LARGEST.d) return nothing();
+  let body = null;
+  try { body = JSON.parse(text); } catch { return said({ error: 'not JSON' }, 400); }
+  const answer = await place.postNamed(k.id, k.hash, name, body);
+  return answer ? said(answer, answer.error === 'too many' ? 429 : 200) : nothing();
 }
 
 /** A file, for a device: /<key>/<file>, all of it or from a byte on (Range). A page that shows it may be anywhere; but

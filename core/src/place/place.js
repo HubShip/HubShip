@@ -68,9 +68,14 @@ const STEPS = [
     sql.exec('ALTER TABLE flow ADD COLUMN before TEXT'); // a Workflow's settings as they were before the last change (a trial: the same page)
     sql.exec('ALTER TABLE dataset ADD COLUMN shown TEXT'); // how its values are shown: a label and a unit for a name (a trial)
   },
+  (sql) => { // a trial: more ways in for devices (docs/research/entry-variations.ja.md)
+    sql.exec('ALTER TABLE joining ADD COLUMN mode TEXT'); // NULL: each device is given a URL of its own. 'name': a device says only a name, and goes on speaking through the shared URL
+    sql.exec('ALTER TABLE joining ADD COLUMN again INTEGER'); // 1: a device that is listed already is given a new URL by itself
+    sql.exec('ALTER TABLE device ADD COLUMN entry TEXT'); // the shared URL it speaks through, if it has none of its own. "chip" is then the name it says
+  },
 ];
 const EXPORTED = ['about', 'device', 'guard', 'said', 'command', 'did', 'dataset', 'hours', 'flow', 'judge', 'run', 'trace', 'board', 'event', 'notice', 'app', 'file', 'part'], HERE = ['id', 'tidy', 'used', 'used told']; // about this very Object
-const TIED = { device: ['key', 'used'], flow: ['hook'], app: ['key'] }; // keys belong to the old address and stay behind
+const TIED = { device: ['key', 'used', 'entry'], flow: ['hook'], app: ['key'] }; // keys belong to the old address and stay behind
 const MAX_MESSAGE = 16_000, HOLD_MAX = 240, MESSAGES = 100, SPAN = 10; // so many messages in so many seconds, and a device is cut off
 const SWAPS = 3, SWAP_SPAN = 1800; // taken over so often in so many seconds: two devices have the same key
 const EVENT_DAYS = 90, NOTICES = 200, HOOKS = 500; // so many calls a day for one Workflow
@@ -211,9 +216,9 @@ export class Place extends DurableObject {
       if (!a?.key || a.ai === 1 || !sameText(a.key, request.headers.get('X-Hash')) || this.ctx.getWebSockets('app').length >= 20) return new Response('not found\n', { status: 404 });
       this.usage.add({ w: 1, o: 1 }); this.ctx.acceptWebSocket(server, ['app', `app ${id}`]); return new Response(null, { status: 101, webSocket: client });
     }
-    const d = this.devices.get(request.headers.get('X-Id')), gone = d ? null : this.movedTo(request.headers.get('X-Id'), request.headers.get('X-Hash'));
+    const entry = request.headers.get('X-Entry'), d = entry ? this.#named(entry, request.headers.get('X-Hash'), decodeURIComponent(request.headers.get('X-Name') ?? '')) : this.devices.get(request.headers.get('X-Id')), gone = d || entry ? null : this.movedTo(request.headers.get('X-Id'), request.headers.get('X-Hash'));
     if (gone) return new Response(null, { status: 404, headers: { 'X-Moved': JSON.stringify(gone) } }); // the entrance goes on there
-    if (!this.#is(d, request.headers.get('X-Hash'))) return new Response('not found\n', { status: 404 });
+    if (entry ? !d || d.waiting : !this.#is(d, request.headers.get('X-Hash'))) { if (entry) await this.after(); return new Response('not found\n', { status: 404 }); }
     const old = this.links.get(d.id); // one connection for a device: the newest. What the old one still held is written now
     if (old) { this.flush(old.a); old.a.old = true; old.ws.serializeAttachment(old.a); old.ws.close(4000, 'connected again'); }
     const now = this.now(), a = { id: d.id, seen: now, buf: {}, last: {}, held: 0, got: d.got, n: 0, since: now, ...(old ? { swaps: this.#swapped(d, old.a.swaps) } : {}) };
@@ -295,6 +300,29 @@ export class Place extends DurableObject {
     await this.after();
     return answer;
   }
+  /** A trial: a device without a URL of its own. It speaks through one that many share, and says only a name:
+   *  /<shared URL>/<name>. A name that is new is listed by that alone, as long as the shared URL has room. Whoever holds
+   *  the shared URL can speak as any of its names: that is what the people chose with it. */
+  #named(id, hash, name) {
+    const j = this.run('SELECT * FROM joining WHERE id = ?', id)[0];
+    if (!j || j.mode !== 'name' || !sameText(j.key, hash) || (j.until !== null && j.until < this.now()) || !name.trim() || name.length > 60) return null;
+    const all = [...this.devices.values()], d = all.find((x) => x.entry === id && x.chip === name);
+    if (d) return d;
+    const old = all.find((x) => x.chip === name && !x.key && !x.via && !x.entry); // it came with the place from another address
+    if (old) { this.set(old, { entry: id }); this.event(old, 'joined again'); return old; }
+    if (j.left < 1 || this.devices.size >= 500) return null;
+    this.run('UPDATE joining SET left = left - 1 WHERE id = ?', id);
+    const made = this.#insert({ name, chip: name, tags: JSON.parse(j.tags), silence: j.silence, waiting: j.ask, entry: id });
+    this.event(made, 'joined');
+    return made;
+  }
+  async postNamed(entry, hash, name, message) {
+    const d = this.#named(entry, hash, name);
+    if (!d) return null;
+    const answer = d.waiting ? { wait: 60 } : this.#calm(d.id) ? this.visit(d, message) : { error: 'too many', retry: 60 };
+    await this.after();
+    return answer;
+  }
   /** One that is connected too goes on with the numbers its connection holds. Also what a person tries out on the screen. */
   visit(d, message) {
     const l = this.links.get(d.id), out = this.#take(d, l && plain(message) ? { ...message, full: true } : message, l?.a ?? null, this.now());
@@ -331,8 +359,15 @@ export class Place extends DurableObject {
    *  entry that is here already is never given away: the people are told, and give it a new key if it is right. */
   async join(id, hash, { chip, name }) {
     const j = this.run('SELECT * FROM joining WHERE id = ?', id)[0], now = this.now();
-    if (!j || !sameText(j.key, hash) || j.until < now || typeof chip !== 'string' || !chip || chip.length > 40) return null;
-    const known = [...this.devices.values()].find((d) => d.chip === chip);
+    if (!j || j.mode === 'name' || !sameText(j.key, hash) || (j.until !== null && j.until < now) || typeof chip !== 'string' || !chip || chip.length > 40) return null;
+    const known = [...this.devices.values()].find((d) => d.chip === chip && !d.entry);
+    if (known?.key && !known.via && j.again) { // a trial: the people chose that such a one comes back by itself. Its old URL ends; it stays the same entry, and takes no room
+      if (!this.#calm(`back ${known.id}`)) return { error: 'too many', retry: 60 };
+      const key = await this.mint(known.id);
+      this.cut(known, 4001, 'key changed'); this.set(known, { key: key.hash, got: null }); this.event(known, 'came back', undefined, { key: `${known.id} back ${Math.floor(now / DAY)}` });
+      await this.after();
+      return { key: key.key, ...(known.waiting ? { wait: 60 } : {}) };
+    }
     if (known && (known.key || known.via)) { this.event(known, 'asks to come back', undefined, { key: `${known.id} asks ${Math.floor(now / DAY)}` }); return { wait: 600 }; }
     if (j.left < 1) return null;
     this.run('UPDATE joining SET left = left - 1 WHERE id = ?', id);
@@ -460,12 +495,12 @@ export class Place extends DurableObject {
   async webSocketError(ws) { this.#gone(ws); await this.after(); }
 
   // ---- devices come and go ----
-  #insert({ name, key = null, chip = null, tags, dataset, via = null, silence = null, waiting = 0, id = newId('d') }) {
+  #insert({ name, key = null, chip = null, tags, dataset, via = null, silence = null, waiting = 0, entry = null, id = newId('d') }) {
     if (this.devices.size >= 500) throw new Error('too many devices');
     // Every new device gets a Dataset of its own; whoever wants several in one says so.
     if (!dataset) { dataset = newId('s'); this.addSet(dataset, name); }
-    const d = { id, name, key, chip, tags, dataset, routes: {}, via, silence, created: this.now(), waiting, online: null, seen: null, got: null, state: null, used: null };
-    this.run('INSERT INTO device (id, name, key, chip, tags, dataset, routes, via, silence, created, waiting, got, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, name, key, chip, JSON.stringify(tags), dataset, '{}', via, silence, d.created, waiting, 'null', 'null');
+    const d = { id, name, key, chip, tags, dataset, routes: {}, via, silence, created: this.now(), waiting, online: null, seen: null, got: null, state: null, used: null, entry };
+    this.run('INSERT INTO device (id, name, key, chip, tags, dataset, routes, via, silence, created, waiting, got, state, entry) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', id, name, key, chip, JSON.stringify(tags), dataset, '{}', via, silence, d.created, waiting, 'null', 'null', entry);
     this.devices.set(id, d); this.boards.changed();
     return d;
   }
@@ -488,7 +523,7 @@ export class Place extends DurableObject {
   /** Null if it cannot go: a relay and those behind it belong together. */
   packed(id) {
     const d = this.devices.get(id); if (!d) return null;
-    if (d.via || d.waiting || !d.key || [...this.devices.values()].some((x) => x.via === id)) return { stays: true };
+    if (d.via || d.waiting || !d.key || d.entry || [...this.devices.values()].some((x) => x.via === id)) return { stays: true };
     const l = this.links.get(id); if (l) { this.flush(l.a); l.ws.serializeAttachment(l.a); } // its values stay here, all of them
     const { name, key, chip, tags, silence, state, got } = d;
     // What was said to it alone goes along; what was said to a group counts for who is in that group, here. But what

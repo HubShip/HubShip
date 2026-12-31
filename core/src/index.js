@@ -65,7 +65,7 @@ async function answer(request, env, pathname, head) {
 
       const [, first, ...rest] = pathname.split('/');
       // A trial: a device that is a page of a browser (screen/board.js). Only the mark in the key is looked at here, and nothing is woken; the line it then opens is checked like any other.
-      if (request.method === 'GET' && rest.length === 1 && ['screen', 'screen.js', 'screen.css'].includes(rest[0])) return (await readKey(env, first))?.id[0] !== 'd' ? nothing() : rest[0] === 'screen' ? file(BOARD_PAGE, 'text/html; charset=utf-8') : rest[0] === 'screen.js' ? file(BOARD_JS, 'text/javascript; charset=utf-8') : file(APP_CSS, 'text/css; charset=utf-8');
+      if (request.method === 'GET' && request.headers.get('Upgrade') !== 'websocket' && rest.length === 1 && ['screen', 'screen.js', 'screen.css'].includes(rest[0])) return (await readKey(env, first))?.id[0] !== 'd' ? nothing() : rest[0] === 'screen' ? file(BOARD_PAGE, 'text/html; charset=utf-8') : rest[0] === 'screen.js' ? file(BOARD_JS, 'text/javascript; charset=utf-8') : file(APP_CSS, 'text/css; charset=utf-8');
       // An app's key with nothing after it means the place itself, like the same with a slash after it.
       if (first?.includes('.')) return rest.length || /^[^.]+\.a/.test(first) ? await program(request, env, first, rest.join('/'), Object.fromEntries(url.searchParams), nothing) : await road(request, env, first, nothing);
       if (!/^[A-Za-z0-9_-]{32,128}$/.test(first ?? '')) return nothing();
