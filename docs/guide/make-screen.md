@@ -2,7 +2,7 @@
 
 Put the visitors counted in two shops in order, largest first, and show them on a screen in the shop. For the screen, **you only open an address in a browser.** An old tablet will do, or a computer.
 
-- **A tutorial for people who use it.** You can follow it without a device that counts, using **"Send in its place"**. [The demo](try.md) works, too.
+- **A tutorial for people who use it.** You can follow it without a device that counts, using **"Simulate the device"**. [The demo](try.md) works, too.
 - The screen of chapter 5 and the page of chapter 6 are checked in a real browser, exactly as written here ([the test](../../test/tutorials.test.mjs)). The sketch of chapter 7 was run on a real ESP32, with presses imitated ([the check](../research/check-36-tutorial-sketches.ja.md), in Japanese).
 
 On this page
@@ -40,7 +40,7 @@ On the **"Devices"** tab. The screen is a device, too.
 
 For `shop screen` you get three addresses. Copy the bottom one, which ends with `/screen`.
 
-On the page of `shop 1`, under **"Send in its place"**, send `{"now": {"guests": 12}}`. For `shop 2`, send `{"now": {"guests": 20}}`.
+On the page of `shop 1`, under **"Simulate the device"**, send `{"now": {"guests": 12}}`. For `shop 2`, send `{"now": {"guests": 20}}`.
 
 ## 4. Decide the order
 
@@ -49,10 +49,10 @@ On the **"Show"** tab, fill in **"Show values on devices"** and press **"Show"**
 | Field | Enter |
 |---|---|
 | **"Name"** | `Visitors` |
-| **"Which value"** | `guests` |
+| **"Field"** | `guests` |
 | **"Order"** | **"highest first"** |
-| **"Which devices"** | **"group"**, `desk` |
-| **"On whom"** | **"group"**, `screen` |
+| **"Which devices"** | **"tag"**, `desk` |
+| **"Shown on"** | **"tag"**, `screen` |
 
 ![The form "Show values on devices", filled in as in the table above](img/try-board.png)
 
@@ -71,7 +71,7 @@ Send `{"now": {"guests": 25}}` from `shop 1`, and within seconds the order chang
 - For several screens, **add one device for each and give each its own address.** If the same address is open in two places, only the newer one works. If they are all in the group `screen`, the one setting of chapter 4 is enough.
 
 > **This address is like a key**
-> Whoever knows it can see the numbers on this screen. That, and speaking as `shop screen`, is all they can do. They cannot see or move any other device. If it gets out, use **"Give it a new key"** on the page of the device.
+> Whoever knows it can see the numbers on this screen. That, and speaking as `shop screen`, is all they can do. They cannot see or move any other device. If it gets out, use **"Regenerate its Device URL"** on the page of the device.
 
 ## 6. Make it look the way you like
 
@@ -171,13 +171,13 @@ void loop() {
 }
 ```
 
-Let a rule set it back to 0 every morning. Set **"Shape"** to **"At a time of day, send a Command"**, **"Time"** to `05:00`, **"Whom to set"** to the **"group"** `desk`, and **"Command"** to `reset`.
+Let a rule set it back to 0 every morning. Set **"Shape"** to **"At a time of day, send a Command"**, **"Time"** to `05:00`, **"Target to set"** to the **"tag"** `desk`, and **"Command"** to `reset`.
 
 ## 8. When it does not work
 
 | What you see | Where to look |
 |---|---|
-| The screen of chapter 5 has nothing to show | `shop screen` is not included in **"On whom"** of chapter 4 |
+| The screen of chapter 5 has nothing to show | `shop screen` is not included in **"Shown on"** of chapter 4 |
 | The screen says the address is open somewhere else | The same address is open in two places |
 | The page of chapter 6 keeps saying "Connecting" | Does `ADDRESS` begin with `wss://` (`ws://` in the demo)? Is it the key of `shop screen`? |
 | Nothing appears at all | Did you open it with `file://`? Is `device.js` in the same folder? |
@@ -190,7 +190,7 @@ Let a rule set it back to 0 every morning. Set **"Shape"** to **"At a time of da
 | Use | What to change |
 |---|---|
 | The total made in a factory | Set **"Order"** to **"only the total"** |
-| The temperature of each greenhouse | **"Which value"** `temp`, and the group of the greenhouses |
+| The temperature of each greenhouse | **"Field"** `temp`, and the group of the greenhouses |
 | Pictures or notices | Hand out a file instead of a list. See [Four ways to move things](control.md) |
 | The small screen of a microcontroller | Use `onShow` of the library. See [Libraries](library.md), chapter 3 |
 

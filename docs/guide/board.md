@@ -3,7 +3,7 @@
 From getting an ESP32 to sending one value and turning on its LED from the screen. Also how to find out why it does not connect.
 
 - **For people who use it.** This is step 3, "Make a place and connect a device", of [From beginning to end](tour.md).
-- You can try all of this without a board, with **"Send in its place"** on the screen. There is no hurry to get hardware.
+- You can try all of this without a board, with **"Simulate the device"** on the screen. There is no hurry to get hardware.
 - 【Undecided: how the library is distributed, and whether it will be in the Arduino library list. Here it is installed from a ZIP】
 
 On this page
@@ -44,7 +44,7 @@ You need no other library. WebSocket and reading JSON are inside the HubShip lib
 ## 3. Add the device on the screen
 
 1. Open the place and add a device. Name it "ESP32 on my desk".
-2. **Its addresses are shown once.** Copy the top one, which begins with `wss://`. After you close it, you cannot see it again. If you lose it, use **"Give it a new key"**.
+2. **Its addresses are shown once.** Copy the top one, which begins with `wss://`. After you close it, you cannot see it again. If you lose it, use **"Regenerate its Device URL"**.
 
 ```text
 wss://<your address>/<the key of the device>

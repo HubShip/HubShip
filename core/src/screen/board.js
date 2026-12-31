@@ -4,8 +4,8 @@
 // Like screen/app.js it is handed to the browser as text, so nothing outside this one function can be used in it.
 export function board() {
   const ja = (navigator.language || 'en').startsWith('ja'), root = document.getElementById('app'), PATIENCE = 20_000;
-  const say = ja ? { wait: 'つないでいます', none: 'まだ、出すものがありません。「見せる」で、この端末を相手にすると、ここに出ます。', gone: 'つながっていません。最後に変わったとき: ', since: '最後に変わったとき: ', twin: 'ほかの所で、同じアドレスが開かれています。画面ごとに、端末を足してください。', refused: '開けません。鍵が替わったか、端末が消されています。' }
-    : { wait: 'Connecting', none: 'Nothing to show yet. Name this device under "Show", and it appears here.', gone: 'Not connected. Last changed: ', since: 'Last changed: ', twin: 'The same address is open somewhere else. Add one device for each screen.', refused: 'This cannot be opened: the key was changed, or the device removed.' };
+  const say = ja ? { wait: 'つないでいます', none: 'まだ、出すものがありません。「見せる」で、このデバイスを対象にすると、ここに出ます。', gone: 'つながっていません。最後に変わったとき: ', since: '最後に変わったとき: ', twin: 'ほかの所で、同じ URL が開かれています。画面ごとに、デバイスを足してください。', refused: '開けません。デバイス用の URL が再生成されたか、デバイスが消されています。' }
+    : { wait: 'Connecting', none: 'Nothing to show yet. Name this device under "Show", and it appears here.', gone: 'Not connected. Last changed: ', since: 'Last changed: ', twin: 'The same URL is open somewhere else. Add one device for each screen.', refused: 'This cannot be opened: the Device URL was regenerated, or the device removed.' };
   document.documentElement.lang = ja ? 'ja' : 'en'; document.body.className = 'board'; document.title = 'HubShip';
   const boards = {}, main = document.createElement('main'), line = document.createElement('p'); line.textContent = say.wait; root.append(main, line);
   const number = (v) => (typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) : '\u2014');

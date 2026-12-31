@@ -224,7 +224,7 @@ It is hard to change the key of a device far away (you have to go there). **If i
 
 ### Notices no longer come
 
-1. On the screen, press **"Send a test notice"** under "Notices" (it goes only to the browser of whoever pressed it. Invited people can try it, too).
+1. On the screen, press **"Send a test notification"** under "Notices" (it goes only to the browser of whoever pressed it. Invited people can try it, too).
 2. If it does not arrive, look at the permission for notices in the browser. If you changed the device or installed the browser again, allow them again.
 3. If it does arrive, look at the runs of the Workflow (did it start?).
 

@@ -49,12 +49,12 @@ after(async () => {
 
 const box = (title, p = page) => p.locator('section').filter({ has: p.getByRole('heading', { name: title, exact: true }) });
 const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
-const all = async (p = page) => { const link = p.getByRole('navigation').getByRole('link', { name: '全体', exact: true }); await link.click(); await link.and(p.locator('.here')).waitFor(); };
+const all = async (p = page) => { const link = p.getByRole('navigation').getByRole('link', { name: '全体の設定', exact: true }); await link.click(); await link.and(p.locator('.here')).waitFor(); };
 /** Adds someone and returns the link that is shown once. */
 async function invite(name, role) {
-  const way = box('入り方');
+  const way = box('認証');
   await way.getByLabel('名前', { exact: true }).fill(name);
-  await way.getByRole('combobox', { name: '役', exact: true }).selectOption(role);
+  await way.getByRole('combobox', { name: 'ロール', exact: true }).selectOption(role);
   const shown = page.locator('section.once pre'), before = await shown.count() ? await shown.innerText() : '';
   await press(way, '足す');
   let link = before;
@@ -68,26 +68,26 @@ test('opened from "/": the screen, with its address shown as the key, and no sig
   await page.getByRole('navigation').waitFor();
   assert.match(page.url(), new RegExp(`^${origin}/[\\w-]{43}/$`));
   const once = page.locator('section.once');
-  assert.match(await once.innerText(), /このアドレスが、この画面の鍵です/);
+  assert.match(await once.innerText(), /この URL が、管理画面への入口です/);
   assert.equal(await once.locator('pre').innerText(), page.url());
   await all();
-  assert.match(await box('入り方').innerText(), /いまは、だれもログインしません/);
+  assert.match(await box('認証').innerText(), /いまは、認証がオフです/);
   assert.equal((await fetch(`${origin}/`, { redirect: 'manual' })).status, 404, '"/" is closed once the screen was opened');
 });
 
 let viewerLink, managerLink;
 test('a manager makes a passkey; then a viewer and a second manager are added, each with a link', { skip }, async () => {
-  const way = box('入り方');
+  const way = box('認証');
   await way.getByLabel('あなたの名前', { exact: true }).fill('葵');
-  await press(way, '自分のパスキーを作る（これからは全員がログイン）');
+  await press(way, '認証をオンにする（自分のパスキーを作る）');
   await way.getByRole('cell', { name: '葵', exact: true }).waitFor();
   assert.match(await way.innerText(), /全員が、自分のパスキーでログインします/);
   viewerLink = await invite('千代', 'viewer');
   managerLink = await invite('勉', 'manager');
   await page.reload(); await all();
-  const rows = await box('入り方').locator('tr').allInnerTexts();
+  const rows = await box('認証').locator('tr').allInnerTexts();
   assert.deepEqual(rows.map((r) => r.split(/\s+/).slice(0, 2).join(' ')), ['葵 管理者', '勉 管理者', '千代 閲覧者']);
-  assert.ok(rows[0].includes('最後に入った') && rows[1].includes('招待中') && rows[2].includes('招待中'), rows.join(' | '));
+  assert.ok(rows[0].includes('最終ログイン') && rows[1].includes('招待中') && rows[2].includes('招待中'), rows.join(' | '));
 });
 
 test('the viewer gets the page for looking at values; the second manager gets the screen', { skip }, async () => {
@@ -100,7 +100,7 @@ test('the viewer gets the page for looking at values; the second manager gets th
   await press(ben, '自分のパスキーを作る');
   await ben.getByRole('navigation').waitFor({ timeout: 8000 }).catch(async (e) => { throw new Error(`the second manager did not get in. The page says: ${(await ben.locator('body').innerText()).slice(0, 400)} | errors: ${errors.join(' ; ')}`, { cause: e }); });
   await all(ben);
-  assert.match(await box('入り方', ben).innerText(), /勉[\s\S]*管理者[\s\S]*最後に入った/);
+  assert.match(await box('認証', ben).innerText(), /勉[\s\S]*管理者[\s\S]*最終ログイン/);
   // A trial: a third role, added at the API only. What does an operator get when they open the console?
   const made = await page.evaluate(async () => (await fetch('api/accounts', { method: 'POST', body: JSON.stringify({ name: '大', role: 'operator' }) })).json());
   const dai = await person();
@@ -110,17 +110,17 @@ test('the viewer gets the page for looking at values; the second manager gets th
   const nav = await dai.getByRole('navigation').innerText();
   assert.match(nav, /動かす/, 'an operator gets the console, with the tab for operating: ' + nav);
   await all(dai);
-  assert.equal(await box('入り方', dai).count(), 0, 'and no list of people');
+  assert.equal(await box('認証', dai).count(), 0, 'and no list of people');
   await cho.context().close(); await ben.context().close(); await dai.context().close();
 });
 
 test('a new address: the page moves to it, and the old one is gone', { skip }, async () => {
   const old = page.url().replace(/#.*$/, '');
-  await press(box('入り方'), '新しいアドレスを作る');
+  await press(box('認証'), '管理画面の URL を再生成する');
   await page.waitForURL((u) => !u.href.startsWith(old));
   await page.getByRole('navigation').waitFor();
   assert.match(page.url(), new RegExp(`^${origin}/[\\w-]{43}/#/all$`));
   assert.equal((await fetch(old)).status, 404);
-  await box('入り方').getByRole('cell', { name: '葵', exact: true }).waitFor(); // still signed in: the passkey goes with the domain
+  await box('認証').getByRole('cell', { name: '葵', exact: true }).waitFor(); // still signed in: the passkey goes with the domain
   assert.deepEqual(errors, []);
 });

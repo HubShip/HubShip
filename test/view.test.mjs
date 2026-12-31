@@ -127,7 +127,7 @@ step('opened again, it shows the same, and asks for the page alone besides who a
   await page.reload(); await box('temp').getByText('1時間の平均').waitFor();
   assert.equal(await pressed(), '7日 | north · hum | north · temp | 値');
   assert.deepEqual([...net].sort(), ['api/state', 'view/', 'ws api/namespaces/main/live'], 'the script and the style sheet were kept by the browser');
-  await page.getByRole('link', { name: '端末と設定の画面へ' }).click(); await page.getByRole('navigation').waitFor(); // the owner's screen is one step away
+  await page.getByRole('link', { name: '管理画面へ' }).click(); await page.getByRole('navigation').waitFor(); // the owner's screen is one step away
 });
 step('they see only where they were let in, and without a passkey nothing', async () => {
   await page.goto(`${base}view/#/${shed}/today`); await lines('temp').first().waitFor({ state: 'attached' });

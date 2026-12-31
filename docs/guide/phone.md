@@ -6,7 +6,7 @@ The position itself (latitude and longitude) is not kept. What stays is only "ar
 
 ## iPhone (Shortcuts)
 
-1. On the screen, go to **"Workflows"** and **"Make one from a common shape"**, and choose **"When my phone arrives or leaves, set something"**. Fill in the name of the place (for example `home`), arrive or leave, whom to set and so on, and make it.
+1. On the screen, go to **"Automations"** and **"Make one from a common shape"**, and choose **"When my phone arrives or leaves, set something"**. Fill in the name of the place (for example `home`), arrive or leave, whom to set and so on, and make it.
 2. Open the new Workflow and give it an address of its own. It is shown only once.
 3. In "Shortcuts" on the iPhone, go to "Automation", make a new one, choose "Arrive" (or "Leave") and pick the place. Set it to run at once, without asking.
 4. Add the action "Get Contents of URL":

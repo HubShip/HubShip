@@ -92,10 +92,10 @@ test('a page of one\'s own under an app URL: it does what that URL may do, and r
 
 test('the same with authentication on: the page gets nothing from the cookie of the person who opened it', { skip }, async () => {
   await page.goto(`${origin}/${door}/`); await page.getByRole('navigation').waitFor();
-  const all = page.getByRole('navigation').getByRole('link', { name: '全体', exact: true }); await all.click(); await all.and(page.locator('.here')).waitFor();
-  const way = page.locator('section').filter({ has: page.getByRole('heading', { name: '入り方', exact: true }) });
+  const all = page.getByRole('navigation').getByRole('link', { name: '全体の設定', exact: true }); await all.click(); await all.and(page.locator('.here')).waitFor();
+  const way = page.locator('section').filter({ has: page.getByRole('heading', { name: '認証', exact: true }) });
   await way.getByLabel('あなたの名前', { exact: true }).fill('葵');
-  await way.getByRole('button', { name: '自分のパスキーを作る（これからは全員がログイン）', exact: true }).click();
+  await way.getByRole('button', { name: '認証をオンにする（自分のパスキーを作る）', exact: true }).click();
   await way.getByRole('cell', { name: '葵', exact: true }).waitFor();
   const inside = () => page.evaluate(async () => { const r = await fetch('api/namespaces/main/devices'); return r.ok ? (await r.json()).devices.map((d) => d.name) : r.status; });
   assert.deepEqual(await inside(), ['bell'], 'the person is signed in, and the console works with the cookie');

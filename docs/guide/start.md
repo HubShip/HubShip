@@ -62,7 +62,7 @@ What a device sends is very small: "`temp` (the temperature) is 21.5." That is a
 
 The answer holds the time, when to talk next, and what to do, such as "run the fan". **Sending and receiving are done in one round trip.**
 
-- Without a device, **"Send in its place"** on the screen does the same.
+- Without a device, **"Simulate the device"** on the screen does the same.
 - While the connection is down, the device keeps its values and sends them later. The sample programs do so from the start.
 - What the message itself looks like is in chapter 10 of [Connecting a real board](board.md).
 

@@ -59,9 +59,9 @@ If you need more, or less, tell the owner. The owner can change it later.
 
 Notices such as "it got hot" or "a device no longer comes" can go to your phone or computer.
 
-1. Under "Notices" on the screen, press **"Tell me on this device"**.
+1. Under "Notices" on the screen, press **"Notify this browser"**.
 2. The browser asks whether it may show notifications. Choose "Allow".
-3. See whether they arrive. Press **"Send a test notice"**, and a test goes **only to the browser of whoever pressed it.** The owner and the others do not get it.
+3. See whether they arrive. Press **"Send a test notification"**, and a test goes **only to the browser of whoever pressed it.** The owner and the others do not get it.
 
 - **On an iPhone or iPad, first add the page to the Home Screen** (the share button → "Add to Home Screen"). Open it from that icon and begin at step 1.
 - Notices are **for each device and each browser.** If you want them on your phone and your computer, allow both.

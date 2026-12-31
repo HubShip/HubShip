@@ -66,7 +66,7 @@ test('the page of a device: operated with what the device says it can do, and no
   await page.locator('#operated').filter({ hasText: 'up to date' }).waitFor();
   assert.deepEqual(asked, ['「Pull」を、ほんとうに実行しますか。'], 'asked once more, as the device wanted');
 
-  await box.getByRole('checkbox').check(); await box.getByRole('button', { name: '決める', exact: true }).click();
+  await box.getByRole('checkbox').check(); await box.getByRole('button', { name: '設定する', exact: true }).click();
   for (let i = 0; i < 100 && !set.some((w) => w.autofetch === true); i++) await sleep(100);
   device.stop();
   assert.ok(set.some((w) => w.autofetch === true), JSON.stringify(set)); assert.deepEqual(errors, []);
@@ -82,13 +82,13 @@ test('a group: what all of them can be operated with is drawn once, and one pres
   for (let i = 0; i < 100 && (await api('controls/of?to=' + encodeURIComponent('["light"]'))).controls.length < 2; i++) await sleep(100);
   assert.deepEqual((await api('controls/of?to=' + encodeURIComponent('["light"]'))).controls.map((c) => `${c.name} ${c.from}`).sort(), ['blink device', 'power place'], 'not what only one of them can do');
 
-  await page.goto(`${origin}/${door}/#/main/act`); await page.getByRole('combobox', { name: '相手', exact: true }).selectOption('group');
+  await page.goto(`${origin}/${door}/#/main/act`); await page.getByRole('combobox', { name: '対象', exact: true }).selectOption('group');
   await page.locator('.whom').getByRole('button', { name: 'light', exact: true }).click();
   const box = page.locator('section').filter({ has: page.getByRole('heading', { name: '操作', exact: true }) }); await box.waitFor();
   await box.getByLabel('回数', { exact: true }).fill('3'); await box.getByRole('button', { name: '点滅', exact: true }).click();
   await page.locator('#operated').filter({ hasText: '2 / 2' }).or(page.locator('#operated').filter({ hasText: 'lamp 2: lamp 2 blinked 3' })).first().waitFor();
   await page.locator('#operated').filter({ hasText: 'lamp 1: lamp 1 blinked 3' }).filter({ hasText: 'lamp 2: lamp 2 blinked 3' }).waitFor();
-  await box.getByRole('checkbox').check(); await box.getByRole('button', { name: '決める', exact: true }).click();
+  await box.getByRole('checkbox').check(); await box.getByRole('button', { name: '設定する', exact: true }).click();
   for (let i = 0; i < 100 && !(wanted['lamp 1']?.power === true && wanted['lamp 2']?.power === true); i++) await sleep(100);
   for (const l of lamps) l.stop();
   assert.deepEqual([wanted['lamp 1']?.power, wanted['lamp 2']?.power], [true, true]); assert.deepEqual(errors, []);

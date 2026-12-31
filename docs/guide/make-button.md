@@ -98,15 +98,15 @@ void loop() {
 }
 ```
 
-**What you see now:** press the button, and `press` is added under **"What happened"** on the page of the device. Open the door, and `door` in its State changes to `open`.
+**What you see now:** press the button, and `press` is added under **"Events"** on the page of the device. Open the door, and `door` in its State changes to `open`.
 
 ## 5. Turn the light on and off with the button
 
-On the **"Workflows"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"A button that turns something on and off"**.
+On the **"Automations"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"A button that turns something on and off"**.
 
 | Field | Enter |
 |---|---|
-| **"Which devices"** | Choose **"group"** and press `entrance` |
+| **"Which devices"** | Choose **"tag"** and press `entrance` |
 | **"Event"** | `press` (already there) |
 | **"Device to turn on and off"** | The device with the light |
 | **"What to set"** | `led` |
@@ -124,15 +124,15 @@ Press **"Make it"**, then press the button. The light comes on. Press again, and
 
 ## 6. Tell me when the door stays open
 
-Under **"Make one from a common shape"**, set **"Shape"** to **"Tell me when something stays that way too long"**.
+Under **"Make one from a common shape"**, set **"Shape"** to **"Notify me when something stays that way too long"**.
 
 | Field | Enter |
 |---|---|
-| **"Which devices"** | **"group"**, `entrance` |
-| **"Which part of its State"** | `door` |
+| **"Which devices"** | **"tag"**, `entrance` |
+| **"Which part of the reported state"** | `door` |
 | **"Is"** | `open` |
 | **"For how many minutes"** | `10` |
-| **"What to tell"** | `The door at {{device}} is still open` |
+| **"Notification text"** | `The door at {{device}} is still open` |
 
 To try it, use `1` in place of `10`, open the door and wait a minute. When you close it, you are told that it is no longer so.
 
@@ -168,6 +168,6 @@ If a door sent an Event "opened", you could not count 10 minutes, and if one wen
 | A bell for visitors | Tell on `press`. See the [recipes](recipes.md) |
 | A fridge left open | Set the time in chapter 6 to `2` |
 | Whether a room is free | Look at `door` in the list of devices |
-| One button that turns everything off | Use the shape in chapter 6 of [the demo](try.md), with the **"group"** `light` and **"To what"** `off` |
+| One button that turns everything off | Use the shape in chapter 6 of [the demo](try.md), with the **"tag"** `light` and **"To what"** `off` |
 
 Next: [Numbers on a screen in the shop](make-screen.md)

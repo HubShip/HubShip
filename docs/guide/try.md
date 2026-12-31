@@ -54,7 +54,7 @@ After a while, a link appears.
 ## 2. Add a device
 
 1. Open the **"Devices"** tab.
-2. Under **"Add a device"**, enter `thermometer` as **"Name"** and `room` as **"Groups (tags, separated by commas)"**, then press **"Add a device"**.
+2. Under **"Add a device"**, enter `thermometer` as **"Name"** and `room` as **"Tags (separated by commas)"**, then press **"Add a device"**.
 3. Three addresses appear. Copy the top one, which begins with `ws://`. **They are shown only now.**
 4. In the second terminal, start the program that plays the device.
 
@@ -71,7 +71,7 @@ A green dot appears to the left of `thermometer`. It means the device is connect
 ## 3. Look at its values
 
 1. Press `thermometer` to open the page of the device.
-2. Change **"Pace (seconds)"** to `10` and press **"Set"** next to it. The program of the device stays as it is.
+2. Change **"Reporting interval (seconds)"** to `10` and press **"Set"** next to it. The program of the device stays as it is.
 3. Open the **"Values"** tab and press `thermometer`. A new `temp` appears every 10 seconds.
 4. Open the screen that only shows values, too. Take the address you have open, remove `#` and everything after it, and add `view/`. You can choose **"Today"**, **"Yesterday"** or **"7 days"**.
 
@@ -81,9 +81,9 @@ A green dot appears to the left of `thermometer`. It means the device is connect
 
 ## 4. Set something from the screen
 
-1. On the **"Act"** tab, set **"To whom"** to **"device"** and choose `thermometer`.
-2. Under **"It should be so"**, enter `led` as **"What"** and `on` as **"Value"**, then press **"Set"**.
-3. The second terminal says `should be {"led":"on"}`, and on the screen **"As they should be"** becomes 1 of 1.
+1. On the **"Act"** tab, set **"Target"** to **"device"** and choose `thermometer`.
+2. Under **"Desired state"**, enter `led` as **"What"** and `on` as **"Value"**, then press **"Set"**.
+3. The second terminal says `should be {"led":"on"}`, and on the screen **"In sync"** becomes 1 of 1.
 
    ![As they should be: 1 of 1](img/try-set.png)
 
@@ -97,30 +97,30 @@ Next, **what if you change it while the device is stopped?**
 
 ## 5. Be told when it gets hot
 
-1. On the **"Workflows"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"Tell me when a value goes beyond a line"**.
-2. Enter `temp` as **"Which value"** and `30` as **"Line"**. Leave the rest as it is.
+1. On the **"Automations"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"Notify me when a value crosses a threshold"**.
+2. Enter `temp` as **"Field"** and `30` as **"Threshold"**. Leave the rest as it is.
 
    ![The shape "Tell me when a value goes beyond a line", with temp and 30 filled in](img/try-hot.png)
 3. Press **"Make it"**.
 
 The program only sends about 21°C, so send a hot value in its place.
 
-4. Open `thermometer` from the **"Devices"** tab, open **"Send in its place"**, change the contents to this and press **"Send"**.
+4. Open `thermometer` from the **"Devices"** tab, open **"Simulate the device"**, change the contents to this and press **"Send"**.
 
 ```json
 {"now": {"temp": 35}}
 ```
 
-5. On the **"Overview"** tab, **"Notices"** says `thermometer: 35`.
+5. On the **"Overview"** tab, **"Notifications"** says `thermometer: 35`.
 
    ![Notices, with the line thermometer: 35](img/try-told.png)
-6. On the **"Workflows"** tab, open the one you made. **"Runs"** keeps when it started and what it did, line by line.
+6. On the **"Automations"** tab, open the one you made. **"Runs"** keeps when it started and what it did, line by line.
 
    ![A run: when it started, and that it told you](img/try-trace.png)
 
 Wait about five minutes and you are also told that it is fine again, because the program keeps sending about 21°C.
 
-**What happened:** the rule runs inside HubShip. It runs even when this page is closed. To have notices on your phone, install HubShip and press **"Tell me on this device"** there.
+**What happened:** the rule runs inside HubShip. It runs even when this page is closed. To have notices on your phone, install HubShip and press **"Notify this browser"** there.
 
 ## 6. Turn on a light with a button
 
@@ -128,12 +128,12 @@ Connect one thing to another.
 
 1. On the **"Devices"** tab, add another device. Name it `light` and give it the group `light`.
 2. In the third terminal, start another program to play the device, with the address of `light`.
-3. On the **"Workflows"** tab, set **"Shape"** to **"When something happens, set others"** and fill it in like this.
+3. On the **"Automations"** tab, set **"Shape"** to **"When something happens, set others"** and fill it in like this.
 
 | Field | Enter |
 |---|---|
 | **"Event"** | `press` |
-| **"Whom to set"** | Choose **"group"** and press `light` |
+| **"Target to set"** | Choose **"tag"** and press `light` |
 | **"What to set"** | `led` |
 | **"To what"** | `on` |
 
@@ -147,10 +147,10 @@ Connect one thing to another.
 
 ## 7. Notice that something stopped
 
-1. On the page of `thermometer`, open **"Settings"**, enter `30` as **"Told as silent after (seconds; empty: by its pace)"** and press **"Save"**.
-2. On the **"Workflows"** tab, set **"Shape"** to **"Tell me when a device stops answering"** and press **"Make it"**.
+1. On the page of `thermometer`, open **"Settings"**, enter `30` as **"Offline timeout (seconds; empty: from the reporting interval)"** and press **"Save"**.
+2. On the **"Automations"** tab, set **"Shape"** to **"Notify me when a device goes offline"** and press **"Make it"**.
 3. Press Ctrl+C in the second terminal to stop the device.
-4. Wait about a minute. **"Overview"** shows `thermometer` under **"Not answering"**, and you are told.
+4. Wait about a minute. **"Overview"** shows `thermometer` under **"Offline"**, and you are told.
 
    ![Not answering: thermometer](img/try-silent.png)
 5. Start it again, and you are told that it is back.
@@ -159,7 +159,7 @@ Connect one thing to another.
 
 ## 8. Take everything out and clear up
 
-1. On the **"Everything"** tab, press **"Take everything out"**. Devices, values and rules go into one file.
+1. On the **"Settings"** tab, press **"Export everything"**. Devices, values and rules go into one file.
 2. Stop all three terminals with Ctrl+C.
 3. The data of the demo is in `.demo/`, inside the folder of the source. Delete the whole folder and nothing is left. Remove the passkey in the settings of your browser or password manager.
 
@@ -172,7 +172,7 @@ To go on where you were, run `npm run demo` again. To start afresh, run `npm run
 | `npm run demo` stops at once | Is another program using port 8787? You can change it, for example `DEMO_PORT=8790 npm run demo` (the addresses of devices change as well) |
 | No passkey can be made | Did you open it in a browser on another computer? Keep `localhost` in the address |
 | The program says `usage:` and ends | Did you copy the address from `ws://` to the very end? |
-| The dot does not turn green | Is the key at the end the one of that device? If you lost it, use **"Give it a new key"** under **"Settings"** on its page |
+| The dot does not turn green | Is the key at the end the one of that device? If you lost it, use **"Regenerate its Device URL"** under **"Settings"** on its page |
 | You set `led` but it does not become so | The name is `led`, in small letters. It is the only one this program knows |
 | You are not told a second time | While it lasts, you are told once. When it has been fine again (about five minutes) and goes over once more, you are told again |
 

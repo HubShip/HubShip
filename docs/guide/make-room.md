@@ -3,7 +3,7 @@
 Put a thermometer in a room, keep its values, and look back at yesterday or last month. **It is complete at chapter 5.** What follows is only if you want it: when it gets hot, tell your phone and light an LED that stands in for a fan. **One device does it all.**
 
 - **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "First, send one value".
-- Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md), and with **"Send in its place"**.
+- Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md), and with **"Simulate the device"**.
 - The sketch was run on a real ESP32, **but without a sensor: its answers were imitated** ([the check](../research/check-36-tutorial-sketches.ja.md), in Japanese).
 
 On this page
@@ -126,7 +126,7 @@ void loop() {
 
    ![The screen for values, opened on a phone, with a graph of yesterday's temperature in two places](img/view-phone.png)
 5. To measure one more place, add another device and upload the same sketch with its new address. Select both on this screen, and the two lines appear in one graph.
-6. To use the values in a spreadsheet, press the device on the **"Values"** tab, then **"As a table (CSV)"**.
+6. To use the values in a spreadsheet, press the device on the **"Values"** tab, then **"Export (CSV)"**.
 
 **It is complete.** For many uses, keeping values and looking back at them is enough. The values go on being kept, even if you never make a rule.
 
@@ -135,31 +135,31 @@ void loop() {
 
 ## 6. If you want: a rule that tells you
 
-1. Sign in on the phone that should receive notices, open the **"What happened"** tab and press **"Tell me on this device"**. Then press **"Send a test notice"** and see that it arrives. On an iPhone, add the page to the Home Screen first.
-2. On the **"Workflows"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"Tell me when a value goes beyond a line"**.
+1. Sign in on the phone that should receive notices, open the **"Events"** tab and press **"Notify this browser"**. Then press **"Send a test notification"** and see that it arrives. On an iPhone, add the page to the Home Screen first.
+2. On the **"Automations"** tab, under **"Make one from a common shape"**, set **"Shape"** to **"Notify me when a value crosses a threshold"**.
 
 | Field | Enter |
 |---|---|
-| **"Which devices"** | Choose **"group"** and press `room` |
-| **"Which value"** | `temp` |
+| **"Which devices"** | Choose **"tag"** and press `room` |
+| **"Field"** | `temp` |
 | **"When it goes"** | **"above"** |
-| **"Line"** | `28` |
+| **"Threshold"** | `28` |
 | **"For how many minutes"** | `5` |
-| **"What to tell"** | `The room is hot: {{value}}°C` |
+| **"Notification text"** | `The room is hot: {{value}}°C` |
 
-3. Press **"When would it have started?"** to see how often it would have told you with the values so far. If that is too often, raise the line or the minutes.
+3. Press **"Backtest"** to see how often it would have told you with the values so far. If that is too often, raise the line or the minutes.
 4. Press **"Make it"**.
 
 ## 7. If you want: a rule that moves the fan
 
-In the same place, set **"Shape"** to **"While a value is beyond a line, let something run"**.
+In the same place, set **"Shape"** to **"While a value is beyond a threshold, let something run"**.
 
 | Field | Enter |
 |---|---|
-| **"Which devices"** | **"group"**, `room` |
-| **"Which value"**, **"When it goes"**, **"Line"** | `temp`, **"above"**, `28` |
+| **"Which devices"** | **"tag"**, `room` |
+| **"Field"**, **"When it goes"**, **"Threshold"** | `temp`, **"above"**, `28` |
 | **"For how many minutes"** | `0` |
-| **"Whom to set"** | **"group"**, `room` |
+| **"Target to set"** | **"tag"**, `room` |
 | **"What to set"** | `fan` |
 | **"To what"** | `on` |
 | **"And afterwards to"** | `off` |
@@ -171,12 +171,12 @@ In the same place, set **"Shape"** to **"While a value is beyond a line, let som
 
 You can follow it without waiting for a hot day.
 
-1. On the page of the device, under **"Send in its place"**, send `{"now": {"temp": 31}}`.
+1. On the page of the device, under **"Simulate the device"**, send `{"now": {"temp": 31}}`.
 2. The LED lights up at once, because the rule of chapter 7 waits 0 minutes.
 3. When the next real value arrives and is below 28°C, the LED goes off after about 5 minutes.
 4. The notice of chapter 6 comes only after 5 minutes. To see one at once, make a rule with **"For how many minutes"** set to `0`, and remove it later.
 
-What happened is kept under **"Runs"** when you open each rule on the **"Workflows"** tab.
+What happened is kept under **"Runs"** when you open each rule on the **"Automations"** tab.
 
 ## 9. When it does not work
 
@@ -195,7 +195,7 @@ What happened is kept under **"Runs"** when you open each rule on the **"Workflo
 | Greenhouse | Line 32, group `greenhouse`. With several, just add a device for each. One rule stays enough |
 | Fridge, freezer | Line 8, for 15 minutes, so that opening the door does not set it off. Use a waterproof sensor |
 | Freezing | **"When it goes"** **"below"**, line 2 |
-| Server room | Line 30. It matters if this stops, so also make **"Tell me when a device stops answering"** |
+| Server room | Line 30. It matters if this stops, so also make **"Notify me when a device goes offline"** |
 | On a battery | The sketch takes another form. See [Running on a battery](battery.md) |
 
 For another sensor, see [Reading sensors, moving things](sensors.md).

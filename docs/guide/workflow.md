@@ -205,7 +205,7 @@ If it is already beyond the line when you make the Workflow, counting starts wit
 
 ## 12. Before you rely on it
 
-- [ ] You sent a value beyond the line with **"Send in its place"** on the screen and saw that it really starts
+- [ ] You sent a value beyond the line with **"Simulate the device"** on the screen and saw that it really starts
 - [ ] You set `for`, `back` and `calm`, tried it on the past and looked at how often
 - [ ] For what you watch by a value, you made a second Workflow for silence
 - [ ] Switching on and switching off are in one Workflow
