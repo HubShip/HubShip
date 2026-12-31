@@ -17,7 +17,7 @@ The concept that meets the eye is kept small. On top of it there is learning mat
 
 - **A finished product, used without changing the source.** What is changed is the connections and the settings (as in the concept). It is not made a base to modify and use. For people who want something different, there is the learning material.
 - **It runs only inside the Cloudflare account of whoever uses it.** What is placed is the Worker of HubShip. What can be used with only that placed in a free account is called "the standard" (chapter 2 of [Use cases and range](use-cases.md)).
-- **One Object for one place** (settled on December 24, 2026). A place is a home, a field, a shop and so on. One Durable Object holds all the devices, values, rules and records in it. The numbers that were compared are in the [Material for the design](design-options.ja.md) (Japanese).
+- **One Object for one workspace** (settled on December 24, 2026). A workspace is a unit such as a home, a field or a shop. One Durable Object holds all the devices, values, automations and records in it. The numbers that were compared are in the [Material for the design](design-options.ja.md) (Japanese).
 - **Values belong not to a device but to "where they are stored".** Even when a device is replaced, the record goes on. Many devices can send into one (4.1 of [Use cases and range](use-cases.md)).
 - **What is moved is not limited to one device.** One device, a group and all of them are pointed at in the same form.
 - **There are two screens:** the screen for managing (devices, settings, moving things) and the screen for looking at values (graphs). Both come from the Worker of HubShip.
@@ -76,13 +76,13 @@ How to run it is theirs. HubShip does not decide it.
 
 ## 7. Words
 
-- Terms are kept close to those of Cloudflare.
+- Terms follow the English wording that is widely used in IoT and cloud services. Japanese is its translation, or katakana. For things that belong to Cloudflare, the wording of Cloudflare is used (Worker, Durable Object, Secret, deploy).
+- The table of terms is [Terms](guide/words.md).
 - What is connected is called a **device.** The word "equipment" is used only for what a device moves (lights, valves, home appliances and so on).
-- **The people who use it** are everyone who places the Worker of HubShip and uses it. Among them, the one who has the Cloudflare account and can decide everything is called the **owner,** and those the owner invited are called **invited people.**
+- The unit that holds devices, data and automations together is called a **workspace.**
+- People are the **owner of the Cloudflare account** and the **people who use the console.** The roles given when authentication is on are **admin,** **viewer** and so on.
 - "Channel" is not used. At Cloudflare it means a way to reach people, such as chat and e-mail.
-- "Hub" is a word of the concept. Documents say concretely what they point at (HubShip, the Worker of HubShip, the Object).
-
-Ideas for the finer words are in chapter 7 of [Ideas for how to make it](vision-options.ja.md) (Japanese).
+- "Hub" is a word of the concept, and so is 「端末」 in the Japanese concept (a wider word than "device" in the other documents). Other documents say concretely what they point at (HubShip, the Worker of HubShip, a device).
 
 ## 8. The learning material
 

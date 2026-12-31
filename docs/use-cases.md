@@ -59,7 +59,7 @@ It is not one of the six ways. It is about how to use things after collecting th
 
 ### The standard, and extensions (settled 2026-12-25)
 
-- **The standard:** what can be used with only the Worker of HubShip placed in a free account at Cloudflare. No additional key, no additional step, no outside service and no registered way to pay is needed.
+- **The standard:** what can be used with only the Worker of HubShip placed in a free account at Cloudflare. No additional API key, no additional step, no outside service and no registered way to pay is needed.
 - **Extensions:** what the standard cannot do. The people who use it add it, at a cost.
 - First see how far the standard goes. Extensions come after that. All six ways take shape with the standard alone ([research note](research/standard-and-beyond.ja.md), Japanese).
 
@@ -135,7 +135,7 @@ All five ask for something different. If it can be used without strain in these 
 | A. To the device | Easy to understand. Enough with one device | When the device is replaced, the record breaks off. Values of many devices cannot be brought into one |
 | **B. To where they are stored (the form of Sandbox)** | Even when the device is replaced, "the temperature of greenhouse 3" goes on. Many devices can send into one. How long to keep, and whom to show, can be decided for each | One more thing to decide |
 
-Of the five typical cases, the farm, the shops and the factory ask for B. The effort at home does not grow if one place to store is made by itself when a device is added. What to call it is not settled yet. "Channel" is not used (chapter 7 of [What it should be](vision.md)).
+Of the five typical cases, the farm, the shops and the factory ask for B. The effort at home does not grow if one place to store is made by itself when a device is added. It is called a dataset ([Terms](guide/words.md)). "Channel" is not used (chapter 7 of [What it should be](vision.md)).
 
 ### 4.2 Who uses HubShip (settled 2026-12-31)
 
