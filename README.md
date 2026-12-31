@@ -50,8 +50,7 @@ node tools/device.mjs http://localhost:8787/<the key you were shown>   # a devic
 | Folder | What is in it |
 |---|---|
 | `core/` | The product: what goes onto Cloudflare. It contains no third-party library |
-| `owner/` | The owner's side: install, update, roll back, remove. The source of the product is not kept there |
-| `release/` | The distributor's tools: build a release, sign the list of releases |
+| `wrangler.jsonc`, `version.json` | The settings the product is deployed with, straight from this repository, and its version number |
 | `clients/` | Client libraries for devices: `js/` and `python/`. The Arduino library has its own repository, [hubship-arduino](https://github.com/hubship/hubship-arduino) |
 | `samples/` | Sample programs for the user's side. `called/` is a program that a Workflow calls |
 | `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stage.mjs` starts the product for the tests of the client libraries |

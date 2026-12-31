@@ -21,10 +21,10 @@ if (process.argv.includes('--new')) rmSync(dir, { recursive: true, force: true }
 const first = !existsSync(stateFile);
 if (first) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  writeFileSync(stateFile, JSON.stringify({ door: key(), updater: key(), code: key(), mint: key(), seal: key() }) + '\n', { mode: 0o600 });
+  writeFileSync(stateFile, JSON.stringify({ door: key(), code: key(), mint: key(), seal: key() }) + '\n', { mode: 0o600 });
 }
 const s = JSON.parse(readFileSync(stateFile, 'utf8'));
-const vars = { DOOR_HASH: hash(s.door), UPDATER_HASH: hash(s.updater), SETUP_HASH: hash(s.code), MINT_KEY: s.mint, SEAL_KEY: s.seal, LOCAL: '1' };
+const vars = { DOOR_HASH: hash(s.door), SETUP_HASH: hash(s.code), MINT_KEY: s.mint, SEAL_KEY: s.seal, LOCAL: '1' };
 const child = spawn(process.execPath, [join(root, 'node_modules/.bin/wrangler'), 'dev', '--port', String(PORT), '--persist-to', join(dir, 'store'),
   ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
 { cwd: join(root, 'core'), env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: ['ignore', 'ignore', 'inherit'] });

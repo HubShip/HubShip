@@ -78,8 +78,7 @@ node tools/device.mjs http://localhost:8787/<表示された鍵>   # ときど�
 |---|---|
 | `docs/` | 上の文書 |
 | `core/` | 本体。Cloudflare に置くもの。ほかの人のライブラリは、入っていない |
-| `owner/` | 持ち主の側に置くもの。置く、更新する、戻す、消す。本体のソースは、ここに置かない |
-| `release/` | 配る側の道具。版を組み立てる、一覧に署名する |
+| `wrangler.jsonc`、`version.json` | このリポジトリからそのまま置くときの設定と、版の番号 |
 | `clients/` | 端末の側のライブラリ。`js/`、`python/`。Arduino は、別のリポジトリ [hubship-arduino](https://github.com/hubship/hubship-arduino) |
 | `samples/` | 使う人の側のプログラムの見本。`called/` は、Workflow から呼ばれる側 |
 | `test/` | 手元で通す確かめ。`npm test`（Cloudflare のアカウントは使わない）。`test/stage.mjs` は、ライブラリの確かめが相手にする本体を起動する |

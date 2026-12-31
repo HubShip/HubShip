@@ -2,11 +2,8 @@
 // everything out and putting it back into a newly installed place.   npm test
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { newKeys } from '../release/sign.mjs';
-import { CODE, DOOR, UPDATER, b64u, distributor, install, passkey, shelf, shelve, stopAll } from './local.mjs';
+import { CODE, DOOR, b64u, install, passkey, stopAll, tellLatest } from './local.mjs';
 
 let a; // the first installation
 let key;
@@ -15,18 +12,12 @@ after(stopAll);
 
 test('everything without a door looks the same', async () => {
   const seen = new Set();
-  for (const path of ['/', '/api/state', '/favicon.ico', '/admin', `/${b64u(randomBytes(32))}`, `/${b64u(randomBytes(32))}/api/state`, `/${UPDATER}/more`, `/${DOOR}/nothing`]) {
+  for (const path of ['/', '/api/state', '/favicon.ico', '/admin', `/${b64u(randomBytes(32))}`, `/${b64u(randomBytes(32))}/api/state`, `/${DOOR}/nothing`]) {
     const r = await fetch(a.base + path);
     seen.add(`${r.status} ${await r.text()} ${[...r.headers.keys()].filter((h) => !['date', 'content-length'].includes(h)).sort().join(',')}`);
   }
   assert.equal(seen.size, 1, [...seen].join(' | '));
   assert.match([...seen][0], /^404 /);
-  assert.equal((await fetch(`${a.base}/${UPDATER}`, { method: 'POST' })).status, 404);
-});
-
-test('the updater key reads the version and nothing else', async () => {
-  const s = await (await fetch(`${a.base}/${UPDATER}`)).json();
-  assert.deepEqual(s, { version: '0.0.0-dev', schema: 2, ok: true, approved: null, autoSecurity: 'on' });
 });
 
 test('the door opens a page that may load only its own files', async () => {
@@ -40,7 +31,7 @@ test('the door opens a page that may load only its own files', async () => {
 
 test('nothing is given out before signing in', async () => {
   for (const path of ['export', 'updates']) assert.equal((await a.call(path)).status, 401);
-  for (const path of ['import', 'settings', 'signout', 'passkey/remove', 'passkey/start', 'passkey/finish']) assert.equal((await a.call(path, {})).status, 401, path);
+  for (const path of ['import', 'signout', 'passkey/remove', 'passkey/start', 'passkey/finish']) assert.equal((await a.call(path, {})).status, 401, path);
   assert.equal((await a.call('passkey/start', { code: b64u(randomBytes(32)) })).status, 401);
 });
 
@@ -91,9 +82,6 @@ test('the owner can add a second passkey, and the last one stays', async () => {
 });
 
 test('everything goes out, and back into a newly installed place', async () => {
-  assert.equal((await a.call('settings', { nonsense: 'x' })).status, 400);
-  assert.equal((await a.call('settings', { approved: '1.2' })).status, 400);
-  assert.equal((await a.call('settings', { approved: '1.2.0', autoSecurity: 'off' })).status, 200);
   const shop = (await a.call('namespaces', { name: 'Shop' })).data.id, gate = (await a.call(`namespaces/${shop}/devices`, { name: 'gate', tags: ['door'] })).data;
   await fetch(`${a.base}/${gate.key}`, { method: 'POST', body: JSON.stringify({ state: { open: false }, rows: { ago: Array.from({ length: 900 }, (_, i) => (900 - i) * 60), temp: Array.from({ length: 900 }, (_, i) => i / 10) } }) });
   await a.call('people', { name: 'Kai', reach: { [shop]: 'use' } });
@@ -115,16 +103,13 @@ test('everything goes out, and back into a newly installed place', async () => {
   assert.equal((await b.call('import', out.data.split('\n').filter((l) => !l.includes('"table":"device"')).join('\n'), { raw: true })).status, 400, 'a row is missing');
   assert.equal((await b.call('import', 'nonsense', { raw: true })).status, 400);
   assert.equal((await b.call('import', out.data.replace(/"schema":\d+/, '"schema":99'), { raw: true })).status, 409, 'from a newer version');
-  assert.equal((await b.call('import', out.data.replace('"table":"settings"', '"table":"passkeys"'), { raw: true })).status, 400);
-  assert.equal((await b.call('state')).data.settings.approved, null, 'nothing was written by the refused ones');
+  assert.equal((await b.call('import', out.data.replace('"table":"people"', '"table":"passkeys"'), { raw: true })).status, 400);
   assert.deepEqual((await b.call('namespaces')).data.namespaces.map((n) => [n.name, n.devices]), [['Main', 0]]);
   const back = await b.call('import', out.data, { raw: true });
   assert.deepEqual([back.status, back.data.ok], [200, true], JSON.stringify(back.data));
   const s = (await b.call('state')).data;
-  assert.deepEqual(s.settings, { approved: '1.2.0', autoSecurity: 'off' });
   assert.equal(s.log[0].what, 'import');
   assert.ok(s.log.some((l) => l.what === 'passkey added'), 'the history came along');
-  assert.equal((await (await fetch(`${b.base}/${UPDATER}`)).json()).approved, '1.2.0');
   const [d] = (await b.call(`namespaces/${shop}/devices`)).data.devices;
   assert.deepEqual([d.id, d.name, d.tags, d.state, d.hasKey], [gate.id, 'gate', ['door'], { open: false }, false]);
   assert.equal((await b.call(`namespaces/${shop}/datasets/${d.dataset}/points?name=temp`)).data.points.length, 900);
@@ -134,23 +119,25 @@ test('everything goes out, and back into a newly installed place', async () => {
   assert.equal((await fetch(`${b.base}/${fresh}`, { method: 'POST', body: '{}' })).status, 200);
 });
 
-test('the owner sees what is new, from a list that must be signed', async () => {
-  shelve([{ version: '0.0.0', kind: 'feature' }, { version: '0.0.1', kind: 'security' }, { version: '0.0.2', kind: 'security', withdrawn: true }, { version: '0.1.0', kind: 'feature' }]);
-  // The product under test calls itself 0.0.0-dev, which is not a release: it is told nothing is comparable.
-  const dev = (await a.call('updates')).data;
-  assert.equal(dev.why, undefined);
-  assert.deepEqual([dev.known, dev.fixes, dev.waiting], [true, [], []]);
-  const { news, readList } = await import('../core/src/releases.js');
-  const bytes = readFileSync(join(shelf, 'manifest.json')), sig = readFileSync(join(shelf, 'manifest.json.sig'), 'utf8');
-  const list = await readList(bytes, sig, [distributor.publicKey]);
-  assert.deepEqual(news(list, '0.0.0'), { fixes: [{ version: '0.0.1', kind: 'security' }], waiting: [{ version: '0.1.0', kind: 'feature' }] });
-  await assert.rejects(readList(bytes, sig, [newKeys().publicKey]), /not signed/);
-  await assert.rejects(readList(Buffer.from(bytes.toString().replace('0.1.0', '9.9.9')), sig, [distributor.publicKey]), /not signed/);
+test('the owner sees whether there is a newer version: the number on the main branch of the repository', async () => {
+  // The product under test calls itself 0.0.0-dev, which is not a version: nothing is comparable.
+  tellLatest('9.9.9');
+  assert.deepEqual((await a.call('updates')).data, { known: true, waiting: [] });
+  tellLatest('not a version file');
+  assert.equal((await a.call('updates')).data.known, false);
+  tellLatest('{"version":"1.2"}');
+  assert.deepEqual((await a.call('updates')).data, { known: false, why: 'the version file holds no version' });
 
-  shelve([{ version: '0.1.0', kind: 'feature' }], newKeys().privatePem);
-  assert.deepEqual((await a.call('updates')).data, { known: false, why: 'the list of releases is not signed by a trusted key' });
-  shelve([{ version: '0.1.0', kind: 'feature' }], distributor.privatePem, { now: Date.now() - 60 * 86_400_000 });
-  assert.deepEqual((await a.call('updates')).data, { known: false, why: 'the list of releases has expired' });
+  const b = await install(8813, {}, { version: '1.0.0' });
+  await b.owner();
+  for (const [latest, waiting] of [['1.0.0', []], ['0.9.9', []], ['1.0.1', [{ version: '1.0.1' }]], ['2.0.0', [{ version: '2.0.0' }]]]) {
+    tellLatest(latest);
+    assert.deepEqual((await b.call('updates')).data, { known: true, waiting }, latest);
+  }
+  const none = await install(8814, { LATEST: '' });
+  await none.owner();
+  assert.deepEqual((await none.call('updates')).data, { known: false, why: 'not told where the newest version is read from' });
+  await b.stop(); await none.stop();
 });
 
 test('a trial: a place is asked to live near a part of the world, once, when it is made', async () => {

@@ -1,9 +1,7 @@
 // The entrance. Everything from outside arrives here, and almost all of it gets the same answer: nothing here.
 //
-// There are two doors, each a long random first part of the path, made at install. The product keeps only
-// their hashes, so reading its settings does not give a door away.
-//   /<door>/...     the owner's screen. Getting in still needs a passkey.
-//   /<updater key>  for the owner's updater: which version answers, and what the owner allowed. Read only.
+// There is one door, a long random first part of the path. The entrance works with its hash.
+//   /<door>/...     the screen.
 // And one address for each device, each Workflow that listens to the outside, and each program of the owner's own:
 // /<key> (place/road.js). A key carries a mark that only this installation can make, so a made-up one is turned away
 // here, before any Object is woken for it.
@@ -62,7 +60,7 @@ async function answer(request, env, pathname, head) {
       const given = env;
       env = await whole(given);
       // Installed without doors of its own: closed to everyone.
-      if (!isHash(env.DOOR_HASH) || !isHash(env.UPDATER_HASH)) return nothing();
+      if (!isHash(env.DOOR_HASH)) return nothing();
       if (env.made && pathname === '/' && request.method === 'GET') { const door = await frontDoor(given); return door ? new Response(null, { status: 302, headers: { Location: `${head}/${door}/`, ...GUARD } }) : nothing(); }
 
       const [, first, ...rest] = pathname.split('/');
@@ -74,10 +72,6 @@ async function answer(request, env, pathname, head) {
       const hash = await sha256hex(first);
       const home = () => env.HOME.getByName('home');
 
-      if (same(hash, env.UPDATER_HASH)) {
-        if (request.method !== 'GET' || rest.length) return nothing();
-        return Response.json(await home().status(), { headers: { 'Cache-Control': 'no-store' } });
-      }
       if (!same(hash, env.DOOR_HASH)) { const now = await again(given); if (!now || !same(hash, now.DOOR_HASH)) return nothing(); env = now; }
       const door = env.made ? first : undefined; // Home looks at it once more: it knows the door of this moment
 

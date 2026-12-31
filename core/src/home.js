@@ -11,7 +11,7 @@ import { createOptions, getOptions, newChallenge, readNew, readSignIn } from './
 import { atLeast, levelOf } from './place/api.js';
 import { taken } from './place/flowdef.js';
 import { newId, placeOf } from './place/keys.js';
-import { compare, fetchNews } from './releases.js';
+import { compare, fetchNews } from './latest.js';
 import { open, seal } from './seal.js';
 import { newlyMade, selfMade } from './made.js';
 import { schemaOf, shape } from './shape.js';
@@ -61,7 +61,6 @@ const PUSH_SERVICES = [/^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com
 const NEAR = ['wnam', 'enam', 'sam', 'weur', 'eeur', 'apac', 'oc', 'afr', 'me']; // the parts of the world Cloudflare takes as a wish for where an Object lives
 const LABEL = /^[^\u0000-\u001f]{1,60}$/, PLACE = /^(main|[ne][\w-]{11})$/;
 const LEVELS = ['see', 'use', 'edit'];
-const SETTINGS = { approved: /^\d+\.\d+\.\d+$/, autoSecurity: /^(on|off)$/ };
 
 const answer = (status, body, extra = {}) => ({ status, body, ...extra });
 const no = (status, error) => answer(status, { error });
@@ -105,7 +104,7 @@ export class Home extends DurableObject {
       this.#keepMade(m);
       this.#log('reset from the Cloudflare account');
     }
-    return (this.#mine = { ...m, doorHash: await sha256hex(m.door), updaterHash: await sha256hex(m.updater) });
+    return (this.#mine = { ...m, doorHash: await sha256hex(m.door) });
   }
   /** Every passkey, session and account. What is in the places stays. */
   #forgetPeople() {
@@ -121,7 +120,7 @@ export class Home extends DurableObject {
   async made() {
     if (!selfMade(this.env)) return null;
     const m = await this.#made();
-    return { DOOR_HASH: m.doorHash, UPDATER_HASH: m.updaterHash, MINT_KEY: m.mint, made: '1' };
+    return { DOOR_HASH: m.doorHash, MINT_KEY: m.mint, made: '1' };
   }
   /** For "/": the door, until the screen has been opened once. */
   async front() {
@@ -157,12 +156,6 @@ export class Home extends DurableObject {
   }
   #settings() { return Object.fromEntries(this.#all("SELECT key, value FROM settings WHERE key NOT LIKE 'moments %'").map((r) => [r.key, r.value])); }
 
-  /** For the updater: which version answers, whether it is well, and what the owner allowed. Nothing else. */
-  status() {
-    const s = this.#settings(), schema = schemaOf(this.sql);
-    return { version: VERSION, schema, ok: schema >= STEPS.length, approved: s.approved ?? null, autoSecurity: s.autoSecurity ?? 'on' };
-  }
-
   // ---- looking after the installation itself, once a day ----
   #pause() { return this.env.LOCAL === '1' && this.env.LOOK_SECONDS ? this.env.LOOK_SECONDS * 1000 : DAY; } // a test does not wait a day
   /** What the owner has been told, so that each thing is told once. */
@@ -175,7 +168,7 @@ export class Home extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + this.#pause());
     try { await this.#ended(); await this.#look(); } catch (e) { console.error('look', e.message); }
   }
-  /** Did the version change, and did it go back? Is there a newer one that waits for a yes? Is the free allowance
+  /** Did the version change, and did it go back? Is there a newer one? Is the free allowance
    *  running out? (The numbers are the estimate that the screen shows too.) */
   async #look() {
     const had = this.#told() ?? {}, now = { ...had, version: VERSION }, say = [];
@@ -184,7 +177,7 @@ export class Home extends DurableObject {
       if ([had.version, VERSION].every((v) => /^\d+\.\d+\.\d+$/.test(v)) && compare(VERSION, had.version) < 0) say.push(['back', VERSION, had.version]);
     }
     const newer = (await fetchNews(this.env, VERSION)).waiting?.at(-1)?.version;
-    if (newer && newer !== had.newer) { now.newer = newer; if (newer !== this.#settings().approved) say.push(['newer', newer]); }
+    if (newer && newer !== had.newer) { now.newer = newer; say.push(['newer', newer]); }
     const b = await this.#budget(), most = b.percent[b.tightest];
     if (most >= TIGHT && !had.tight) say.push(['tight', Math.round(most)]);
     now.tight = most >= (had.tight ? TIGHT - 10 : TIGHT); // near the line, it is not told again and again
@@ -378,13 +371,13 @@ export class Home extends DurableObject {
 
       if (route === 'GET state') {
         const first = Boolean(mine) && !mine.shown; // the screen is opened for the first time: from now on "/" is not there
-        if (first) this.#keepMade({ ...mine, doorHash: undefined, updaterHash: undefined, shown: true });
+        if (first) this.#keepMade({ ...mine, doorHash: undefined, shown: true });
         const base = { version: VERSION, signedIn: Boolean(session), hasPasskey: Boolean(this.#one('SELECT 1 FROM passkeys LIMIT 1')), ...(mine ? { made: true, open: free, ...(first ? { first } : {}) } : {}) };
         if (!session) return answer(200, base);
         const names = this.#accounts();
         const namespaces = this.#names(this.#reach(person)), passkeys = this.#all('SELECT id, created, used FROM passkeys WHERE person IS ? ORDER BY created', person).map((k) => (mine && !person ? { ...k, name: names.managers[k.id] ?? null } : k));
         if (person) return answer(200, { ...base, guest: true, ...(names.viewers.includes(person) ? { viewer: true } : {}), ...this.#one('SELECT name, until FROM people WHERE id = ?', person), namespaces, passkeys });
-        return answer(200, { ...base, schema: schemaOf(this.sql), settings: { approved: null, autoSecurity: 'on', ...this.#settings(), address: undefined }, namespaces, passkeys, log: this.#all('SELECT at, what, detail FROM log ORDER BY id DESC LIMIT 30') });
+        return answer(200, { ...base, schema: schemaOf(this.sql), namespaces, passkeys, log: this.#all('SELECT at, what, detail FROM log ORDER BY id DESC LIMIT 30') });
       }
 
       if (route === 'POST signin/start') return answer(200, getOptions(host, await this.#challenge('get')));
@@ -484,16 +477,6 @@ export class Home extends DurableObject {
         return answer(200, { id });
       }
       if (path === 'people' || path.startsWith('people/')) return await this.#people(method, path.split('/').slice(1), body);
-      if (route === 'POST settings') {
-        for (const [key, value] of Object.entries(body ?? {})) {
-          if (!SETTINGS[key]) return no(400, `no such setting: ${key}`);
-          if (value === null) { this.sql.exec('DELETE FROM settings WHERE key = ?', key); continue; }
-          if (typeof value !== 'string' || !SETTINGS[key].test(value)) return no(400, `not a value for ${key}`);
-          this.sql.exec('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, value);
-        }
-        this.#log('settings', body);
-        return answer(200, { ok: true });
-      }
       if (route === 'GET updates') return answer(200, await fetchNews(this.env, VERSION));
       if (route === 'GET export') return answer(200, null, { download: this.#export() });
       if (route === 'POST import') return await this.#import(body);
@@ -713,7 +696,7 @@ export class Home extends DurableObject {
     }
     if (route === 'POST door') { // a new address for the screen: the old one is not there any more
       const m = await this.#made(), door = random();
-      this.#keepMade({ ...m, doorHash: undefined, updaterHash: undefined, door });
+      this.#keepMade({ ...m, doorHash: undefined, door });
       this.#log('the address of the screen was made anew');
       return answer(200, { door }, { anew: true });
     }

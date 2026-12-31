@@ -48,7 +48,6 @@ Which chapter of this document each word of the documents above was brought down
  device that wants to join              ─▶ /<joining key>           ─▶ Place
  outside service, phone                 ─▶ /<key of the Workflow>   ─▶ Place
  your own program                       ─▶ /<key of the app>/…      ─▶ Place
- the updating process                   ─▶ /<key for updating>      ─▶ Home (versions and the approved one only. Read only)
  anything else, HTTP without encryption                             ─▶ always the same "not there" (404)
 ```
 
@@ -517,6 +516,7 @@ Puts several values in order and hands them to the screens of devices.
 | **Use** (use) | Also desired states and Commands |
 | **Change** (edit) | Also add, change and remove devices, Datasets, Workflows and Boards |
 
+- **The way in is being redone** (2026-12-31: one address, no signing in at first, the roles manager and viewer. Chapter 5 of [check 38](research/check-38-fork.ja.md), Japanese). This section still describes the form before that.
 - Only the owner can invite. It goes on in this form (settled 2026-12-25). If something does not fit or it has to be widened, it will be looked at again.
 - Places a person was not invited to give the same answer as "not there".
 - Only for the owner: Workflows that call other services, Workflows that use Secrets, the mark "only by hand", keys of apps, the name, export and removal of a place, settings, Secrets, people.
@@ -700,13 +700,16 @@ When something was removed or broken by mistake, one place can be taken back to 
 
 ## 15. Updating
 
-- A version is one body and one set of its settings. Whoever hands it out signs a list. The process on the owner's side ([owner/](../owner/)) checks the signature and installs it as it is. If the answer is wrong, it goes back to the version before.
-- Which version is installed is read from Cloudflare's records. Making the set-up link anew (which changes a Secret) makes Cloudflare add a line without the tag of a version. It is then read as the version that ran before ([check 29](research/check-29-update-after-code.ja.md), Japanese).
-- **The body cannot rewrite itself.** All it can do is read the list and say "there is a new version", and keep the owner's "up to here is fine".
+Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fork.ja.md), Japanese).
+
+- **The main branch of the repository is the stable version.** Only what is fit to hand out goes into main. People are advised to stay at the newest main.
+- **It is deployed straight from the repository.** Fork it and connect the fork to Cloudflare (Workers Builds), or clone it and run `npx wrangler deploy`. What gets deployed is the same either way.
+- **Updating is the same operation as installing.** With a fork: "Sync fork" on GitHub, and Cloudflare deploys again. With a clone: `git pull`, then `npx wrangler deploy`.
+- The version number is a file in the repository ([version.json](../version.json)). The change that goes into main raises it.
+- **The body cannot rewrite itself.** All it can do is read the number on the main branch of the original repository and say "there is a new version".
+- There are no packaged releases and no signatures on them. Going back to the version before is done on Cloudflare's screen (the history of deployments), or by deploying an earlier commit with Git.
 - The form of the data is only added to. What the version before reads is neither removed nor renamed. Going back works.
 - An update does not cut off connected devices.
-
-The rules for choosing are in chapter 3 of [check 05](research/check-05-update.ja.md) (Japanese).
 
 ## 16. How it can be attacked, and how it is protected
 
@@ -727,7 +730,7 @@ The rules for choosing are in chapter 3 of [check 05](research/check-05-update.j
 | Someone who can put files in | Put in a page with a program inside and have the owner open it | Every file is returned in the form that is saved, not opened. It does not run as a page of this address |
 | Someone who can change Workflows | Send a Secret elsewhere | Only hosts the owner allowed can be called. Only the owner can make such Workflows |
 | Reading what is stored | Secrets, keys | Secrets are encrypted. Of keys there are only hashes |
-| Whoever hands it out | Hand a bad version to everyone | The signing key is kept at hand. The signature is checked on the side of the people who use it. **If the machine of whoever hands it out is broken into, it cannot be prevented** |
+| Whoever hands it out (whoever can write to the repository) | Hand a bad version to everyone | It is installed only when the owner brings it in (Sync fork, `git pull`). No signature is checked. **If the repository is broken into, it cannot be prevented** |
 | The Cloudflare account | Everything | The product cannot protect against it. When installing, people are asked to check that two-step sign-in is on |
 
 - **Install it with the setting that keeps no logs at Cloudflare (Workers Logs)** (not yet; not decided). The key is in the path of the address. If logs are kept, the address stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a key. What to look at in trouble should be covered by the Events and runs inside the place. If a form that keeps logs is chosen, a way to keep the path out of them is needed.

@@ -1,13 +1,12 @@
-// What the tests share: the product running on this machine (wrangler dev), a stand-in distributor, and a
+// What the tests share: the product running on this machine (wrangler dev), a stand-in for the repository's main branch, and a
 // stand-in passkey: a P-256 key that answers as a browser and an authenticator would. No Cloudflare account.
 import { spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { newKeys, signReleases } from '../release/sign.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const sha = (x) => createHash('sha256').update(x).digest();
@@ -19,25 +18,20 @@ export async function until(check, seconds = 30) {
   return false;
 }
 
-export const DOOR = b64u(randomBytes(32)), UPDATER = b64u(randomBytes(32)), CODE = b64u(randomBytes(32));
+export const DOOR = b64u(randomBytes(32)), CODE = b64u(randomBytes(32));
 const running = [];
 export const stopAll = () => { for (const stop of running.splice(0)) stop(); };
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => { stopAll(); process.exit(1); }); // a test that is cut short leaves nothing running
 
-// The distributor, standing in: a folder with a signed list, served on this machine.
-export const distributor = newKeys();
-export const shelf = mkdtempSync(join(tmpdir(), 'core-shelf-'));
-export const shelve = (list, privatePem = distributor.privatePem, options) => {
-  writeFileSync(join(shelf, 'releases.json'), JSON.stringify(list));
-  for (const r of list) { mkdirSync(join(shelf, r.version), { recursive: true }); writeFileSync(join(shelf, r.version, 'worker.mjs'), '//\n'); }
-  signReleases(shelf, privatePem, options);
-};
+// The repository's main branch, standing in: what its version.json says. tellLatest('1.2.0'), or any text.
+let latest = 'nothing yet';
+export const tellLatest = (version) => { latest = /^\d+\.\d+\.\d+$/.test(version) ? JSON.stringify({ version }) : version; };
 let shelfPort = null;
 async function shelfHost() {
   if (shelfPort) return shelfPort;
-  const host = createServer((req, res) => { res.setHeader('Connection', 'close'); try { res.end(readFileSync(join(shelf, req.url))); } catch { res.writeHead(404).end(); } });
+  const host = createServer((req, res) => { res.setHeader('Connection', 'close'); res.end(latest); });
   await new Promise((r) => host.listen(0, '127.0.0.1', r));
-  running.push(() => { host.close(); rmSync(shelf, { recursive: true, force: true }); });
+  running.push(() => host.close());
   return (shelfPort = host.address().port);
 }
 
@@ -45,8 +39,8 @@ async function shelfHost() {
  *  settings, as an install would give them. */
 export async function install(port, vars = {}, { ip, version, store = mkdtempSync(join(tmpdir(), 'core-test-')) } = {}) {
   if (await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)) throw new Error(`port ${port} is taken: something is running there already`);
-  const all = { DOOR_HASH: sha(DOOR).toString('hex'), UPDATER_HASH: sha(UPDATER).toString('hex'), SETUP_HASH: sha(CODE).toString('hex'), LOCAL: '1',
-    MINT_KEY: b64u(randomBytes(32)), SEAL_KEY: b64u(randomBytes(32)), RELEASES: `http://127.0.0.1:${await shelfHost()}`, TRUSTED: distributor.publicKey, ...vars };
+  const all = { DOOR_HASH: sha(DOOR).toString('hex'), SETUP_HASH: sha(CODE).toString('hex'), LOCAL: '1',
+    MINT_KEY: b64u(randomBytes(32)), SEAL_KEY: b64u(randomBytes(32)), LATEST: `http://127.0.0.1:${await shelfHost()}/version.json`, ...vars };
   // A trial (check 31): HUBSHIP_HEAD=<a word> starts the product with every path under /<word>/, and with still files in
   // front of it that answer whatever is not under that word. Every test then goes through the head without knowing.
   const head = process.env.HUBSHIP_HEAD ?? '', headed = [];
@@ -66,7 +60,7 @@ export async function install(port, vars = {}, { ip, version, store = mkdtempSyn
   running.push(() => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } rmSync(store, { recursive: true, force: true }); });
   const origin = `http://127.0.0.1:${port}`, base = origin + (head ? `/${head}` : '');
   for (let i = 0; ; i++) {
-    try { if ((await fetch(`${base}/${UPDATER}`)).ok) break; } catch { /* not up yet */ }
+    try { if ((await fetch(`${base}/${DOOR}/`)).ok) break; } catch { /* not up yet */ }
     if (i > 360) { stopAll(); throw new Error('the product did not start:\n' + log); } // three minutes: a busy machine is slow, not broken
     await sleep(500);
   }

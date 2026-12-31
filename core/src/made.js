@@ -19,10 +19,10 @@
 //     been opened, and a wrong door at most once in ten seconds.
 import { random } from './bytes.js';
 
-export const selfMade = (env) => env.SELF_MADE === '1' && !env.DOOR_HASH && !env.UPDATER_HASH && !env.SETUP_HASH && !env.MINT_KEY && !env.SEAL_KEY;
+export const selfMade = (env) => env.SELF_MADE === '1' && !env.DOOR_HASH && !env.SETUP_HASH && !env.MINT_KEY && !env.SEAL_KEY;
 
 /** For Home: what it keeps. Made in one go, with nothing awaited, so two first requests get the same. */
-export const newlyMade = () => ({ door: random(), updater: random(), mint: random(), seal: random(), shown: false });
+export const newlyMade = () => ({ door: random(), mint: random(), seal: random(), shown: false });
 
 // What Home made, kept while this isolate lives. The keys never change; the door does, when someone makes it anew.
 let known = null, asked = 0, opened = false;

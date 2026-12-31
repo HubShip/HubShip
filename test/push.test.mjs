@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { b64u, encrypt, messageKeys } from '../core/src/webpush.js';
-import { install, shelve, stopAll, until } from './local.mjs';
+import { install, stopAll, tellLatest, until } from './local.mjs';
 
 const curve = { name: 'ECDH', namedCurve: 'P-256' };
 const received = [];
@@ -94,7 +94,7 @@ test('a browser that no longer wants notices is forgotten; none of this is in an
 
 test('once a day the hub looks after itself: a newer version, an allowance that runs out, a version that went back; each told once', async () => {
   answerWith = 201; received.length = 0;
-  shelve([{ version: '1.0.0', kind: 'feature' }, { version: '1.1.0', kind: 'feature' }]);
+  tellLatest('1.1.0');
   let b = await install(8863, { LOOK_SECONDS: '2' }, { version: '1.0.0' }); await b.owner();
   const heard = () => Promise.all(received.map(async (r) => (await decrypt(r.body)).say));
   await b.call('push/subscribe', subscription);

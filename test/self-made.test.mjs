@@ -77,7 +77,7 @@ test('deployed with nothing put in: "/" leads to the screen until it has been op
   assert.equal((await fetch(`${origin}/${door}/`)).status, 200);
 
   const me = browser(door);
-  assert.deepEqual(await stateOf(me), { version: HERE, signedIn: true, hasPasskey: false, made: true, open: true, first: true, schema: 2, settings: { approved: null, autoSecurity: 'on' }, namespaces: [{ id: 'main', name: 'Main', created: 0, can: 'owner' }], passkeys: [], log: (await stateOf(me)).log });
+  assert.deepEqual(await stateOf(me), { version: HERE, signedIn: true, hasPasskey: false, made: true, open: true, first: true, schema: 2, namespaces: [{ id: 'main', name: 'Main', created: 0, can: 'owner' }], passkeys: [], log: (await stateOf(me)).log });
   assert.equal((await stateOf(me)).first, undefined, 'said once');
   assert.deepEqual(await front(), { status: 404, to: null }, 'the screen has been opened: "/" is not there any more');
 
@@ -95,10 +95,10 @@ test('deployed with nothing put in: "/" leads to the screen until it has been op
 test('the version is the number in the repository, and a newer one on the main branch is told', async () => {
   const me = browser(door);
   assert.match(HERE, /^\d+\.\d+\.\d+$/);
-  assert.deepEqual((await me('updates')).data, { known: true, fixes: [], waiting: [] }, 'the same number: nothing newer');
+  assert.deepEqual((await me('updates')).data, { known: true, waiting: [] }, 'the same number: nothing newer');
   const [a, b, c] = HERE.split('.').map(Number);
   latest = JSON.stringify({ version: `${a}.${b + 1}.0` });
-  assert.deepEqual((await me('updates')).data, { known: true, fixes: [], waiting: [{ version: `${a}.${b + 1}.0`, kind: 'feature' }] });
+  assert.deepEqual((await me('updates')).data, { known: true, waiting: [{ version: `${a}.${b + 1}.0` }] });
   latest = JSON.stringify({ version: `${a}.${b}.${Math.max(c - 1, 0)}` });
   assert.deepEqual((await me('updates')).data.waiting, [], 'an older or equal number is not news');
   latest = 'not a version file';
