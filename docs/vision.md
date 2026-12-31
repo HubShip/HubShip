@@ -22,6 +22,7 @@ The concept that meets the eye is kept small. On top of it there is learning mat
 - **What is moved is not limited to one device.** One device, a tag and all of them are pointed at in the same form.
 - **There are two screens:** the screen for managing (devices, settings, moving things) and the screen for looking at values (graphs). Both come from the Worker of HubShip.
 - **What is dangerous when it stops is protected on the side of the device** ("What it does not provide" of the concept).
+- **How it is installed and updated** (settled on December 31, 2026). It is deployed straight from the repository: fork it and connect it to Cloudflare, or clone it and deploy from the command line. Updating is the same operation as deploying. The main branch of the repository is always the stable version. HubShip does not rewrite itself. It only says that a newer version exists.
 
 ## 3. Who uses it
 
@@ -101,5 +102,5 @@ How to run it is theirs. HubShip does not decide it.
 
 ## 10. What is not settled
 
-- **How to install and how to update.** Left for later (2026-12-25): the "placed" in "a finished product you can use as soon as it is placed", and, of "no everyday care", security corrections going in by themselves. The material is in 3.9 of the [research note](research/standard-and-beyond.ja.md) and in checks 26 and 27 (Japanese).
 - **Everything about how to make it.** What is in [Ideas for how to make it](vision-options.ja.md) (Japanese) is all ideas. It will be settled along the concept when it is built.
+- **Which roles there are, and what a viewer is shown.** This is about when authentication is on (chapter 3).
