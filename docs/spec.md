@@ -680,7 +680,7 @@ For everything (invited people can use only signing in, notifications to themsel
 - **One device, a tag and all are chosen in the same field.**
 - **Graphs are looked at on the Dashboard** (below; settled in chapter 2 of [Use cases and range](use-cases.md)). The provisional body still has graphs under "Values" and "Devices" of the Console. That does not agree with the document above. To make it agree, they would be taken out of the Console.
 - A graph of values can lay several Datasets over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
-- What has the mark "manual only" (6.4) shows the sign of a key, and a window asks before it moves.
+- What has the mark "manual only" (6.4) brings up a window that asks before it moves.
 - Files are put in under "Act" and handed out by choosing the target in the same field. As a value they appear with their original file name.
 - An Automation can be made from common shapes by filling in fields (the shape that switches with each press was added on trial. Its target is one device). What comes out is exactly the settings of chapter 7. What does not fit a shape is written as JSON.
 - Even without a device, you can send from the Console what it would send ("Simulate the device").
