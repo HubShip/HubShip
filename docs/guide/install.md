@@ -65,7 +65,7 @@ To tell people apart, turn authentication on.
 - The console URL stays the same for everyone, with authentication on, too.
 - A list shows each name, role and time of last login. The last admin cannot be removed.
 - If the console URL may have leaked, it can be made anew from the console. The old URL stops at once.
-- On the screen of today, an admin is shown as "Manager" and a viewer as "Viewer". What a viewer is shown is not decided yet (today, only the page for looking at values).
+- What a viewer is shown is not decided yet (today, only the page for looking at values).
 
 ## Updating
 

@@ -86,7 +86,7 @@ test('a manager makes a passkey; then a viewer and a second manager are added, e
   managerLink = await invite('勉', 'manager');
   await page.reload(); await all();
   const rows = await box('入り方').locator('tr').allInnerTexts();
-  assert.deepEqual(rows.map((r) => r.split(/\s+/).slice(0, 2).join(' ')), ['葵 管理人', '勉 管理人', '千代 ビュアー']);
+  assert.deepEqual(rows.map((r) => r.split(/\s+/).slice(0, 2).join(' ')), ['葵 管理者', '勉 管理者', '千代 閲覧者']);
   assert.ok(rows[0].includes('最後に入った') && rows[1].includes('招待中') && rows[2].includes('招待中'), rows.join(' | '));
 });
 
@@ -100,7 +100,7 @@ test('the viewer gets the page for looking at values; the second manager gets th
   await press(ben, '自分のパスキーを作る');
   await ben.getByRole('navigation').waitFor({ timeout: 8000 }).catch(async (e) => { throw new Error(`the second manager did not get in. The page says: ${(await ben.locator('body').innerText()).slice(0, 400)} | errors: ${errors.join(' ; ')}`, { cause: e }); });
   await all(ben);
-  assert.match(await box('入り方', ben).innerText(), /勉[\s\S]*管理人[\s\S]*最後に入った/);
+  assert.match(await box('入り方', ben).innerText(), /勉[\s\S]*管理者[\s\S]*最後に入った/);
   await cho.context().close(); await ben.context().close();
 });
 
