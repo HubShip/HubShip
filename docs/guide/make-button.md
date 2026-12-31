@@ -2,7 +2,7 @@
 
 A button that turns a light far away on and off, with every press. A door that notifies you when it has been open for 10 minutes. For both, **you connect one switch to a device.**
 
-- **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "Turn on the LED from the screen".
+- **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "Turn on the LED from the Console".
 - Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md) (`p` is the button, `o` the door).
 - The sketch was run on a real ESP32, **but without switches: pressing them was imitated** ([the check](../research/check-36-tutorial-sketches.ja.md), in Japanese).
 

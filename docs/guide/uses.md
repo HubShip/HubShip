@@ -1,6 +1,6 @@
-# Uses, and the small devices they need (draft)
+# Uses, and the devices they need (draft)
 
-Home, farm, shop, factory. What you can do with each, and **which small devices to place, and how many**.
+Home, farm, shop, factory. What you can do with each, and **which devices (small computers with a sensor or the like joined to them) to place, and how many**.
 
 - **For people who have not started yet.** What HubShip is: [What you can do with HubShip](before.md).
 - This page does not say how to build them. For how to read each part, see [Reading sensors, moving things](sensors.md). To build one from start to finish, begin with the [tutorials](README.md#build-something).
@@ -8,7 +8,7 @@ Home, farm, shop, factory. What you can do with each, and **which small devices 
 
 On this page
 
-- [1. What a small device is](#1-what-a-small-device-is)
+- [1. What a device is](#1-what-a-device-is)
 - [2. Home](#2-home)
 - [3. Fields, greenhouses, barns](#3-fields-greenhouses-barns)
 - [4. Shops and inns](#4-shops-and-inns)
@@ -17,27 +17,27 @@ On this page
 - [7. Look up by part](#7-look-up-by-part)
 - [8. What has been checked](#8-what-has-been-checked)
 
-## 1. What a small device is
+## 1. What a device is
 
-A small device, one for each spot. It has four parts inside.
+A small computer with a sensor or the like joined to it, one for each spot. It has four parts inside.
 
-![A small device has a part that measures, a small computer, a way to connect, and power. It talks to HubShip](img/fig-node.svg)
+![Inside a device: a part that measures, a small computer, a way to connect, and power. It connects to HubShip](img/fig-node.svg)
 
 Put in a part that switches a light or a fan, and it becomes a **device that moves something**. One device can do both.
 
 The spot decides the type. "Type" in the tables below means this.
 
-![Where you place it decides how it connects. With a socket and Wi-Fi, type A. With Wi-Fi only, type B. With neither, type C, which needs one relay within reach of Wi-Fi](img/fig-node-types.svg)
+![Where you place it decides how it connects. With a socket and Wi-Fi, A. With Wi-Fi only, B. With neither, C, which needs one gateway where there is Wi-Fi](img/fig-node-types.svg)
 
 | Type | What is inside | Suits | Good to know |
 |---|---|---|---|
 | **A Power and Wi-Fi** | An ESP32 and power from USB or the like | Home, shop, factory. Almost everything that moves something | It stays connected, so it acts at once |
 | **B Battery and Wi-Fi** | An ESP32 and a battery. It sleeps, wakes now and then, and sends | No socket, but Wi-Fi reaches it | By [calculation](battery.md), a 2,000 mAh battery lasts about 52 days sending every 10 minutes, about 200 days sending every hour. It moves things only when it next wakes |
-| **C Battery and a long-range radio** | A small microcontroller with LoRa or the like, and **one relay where there is Wi-Fi** | The far end of a field, a hill, the corner of a warehouse | Up to 50 devices behind one relay. Choose a radio that is certified for your country |
-| **D Screen** | A tablet or computer with a browser | Where numbers or notices are shown | It needs no part that measures |
+| **C Battery and a long-range radio** | A small microcontroller with LoRa or the like, and **one gateway (a device that forwards what it receives by radio to HubShip) where there is Wi-Fi** | The far end of a field, a hill, the corner of a warehouse | Up to 50 devices behind one gateway. Choose a radio that is certified for your country |
+| **D Screen** | A tablet or computer with a browser | Where numbers or signs are shown | It needs no part that measures |
 | **E A computer you already have** | A small program on a computer or Raspberry Pi | Servers, 3D printers | Sometimes there is nothing to add |
 
-Where neither Wi-Fi, nor a mobile network, nor a relay reaches, the device keeps what it measured and sends it all when it is connected again.
+Where neither Wi-Fi, nor a mobile network, nor a gateway reaches, the device keeps what it measured and sends it all when it is connected again.
 
 ## 2. Home
 
@@ -63,7 +63,7 @@ Where neither Wi-Fi, nor a mobile network, nor a relay reaches, the device keeps
 | See the temperature and humidity of a greenhouse. Be told about heat and frost | Temperature and humidity sensor (such as SHT40) | A, B or C | 1 or 2 per greenhouse | Put it in a case that gives shade and lets air through. In direct sun it reads too high |
 | Run the fan when it is hot, stop it when it is cool | Temperature and humidity sensor, a part that switches the fan | B to measure, A to move | 1 for temperature, 1 per fan | Leave the wiring of the fan to an electrician. The device only gives the signal |
 | See how dry the soil is. Water it | Soil moisture sensor (capacitive), water valve or pump | A or C | 1 per row or pot | The numbers differ with the soil. Look at them dry and wet first. Give the device a time limit, so the water cannot run on |
-| Be told that a trap has closed | Magnetic switch, or a switch pulled by a string | C | 1 per trap | Let it report at least once a day. Do not take a silent device for "nothing happened" |
+| Be told that a trap has closed | Magnetic switch, or a switch pulled by a string | C | 1 per trap | Let it report at least once a day. Do not take an offline device for "nothing happened" |
 | Temperature, humidity and air in a barn | Temperature and humidity sensor, a part that switches the fan | A | 1 per section | Dust and ammonia wear it out. Expect to replace it |
 | Oxygen and temperature of a fish pen | Dissolved oxygen sensor, waterproof temperature sensor | A or C | 1 per pen | An oxygen sensor needs care and calibration (for one product, [care about once a month, and new membranes and solution](https://wiki.dfrobot.com/sen0237-a/)). **Have separate equipment that prevents suffocation** |
 | Keep a record of the weight of a beehive | Weight sensor (load cell and HX711) | B or C | 1 per hive | The number drifts with temperature. Measure that as well |
@@ -91,7 +91,7 @@ Where neither Wi-Fi, nor a mobile network, nor a relay reaches, the device keeps
 | Press a call button and light a lamp far away | Push button, low-voltage lamp | A | 1 where people call, 1 where they look | Not a replacement for an emergency stop |
 | Temperature and humidity of a warehouse | Temperature and humidity sensor | B or C | 2 or more, by size and shelf height | High and low spots differ |
 | Show the target and the number so far | None | D | 1 per work area | |
-| Heat and leaks in a machine or server room | Temperature and humidity sensor, leak sensor | A | 1 per room | If the power there fails, the device goes silent, too. Be told about the silence |
+| Heat and leaks in a machine or server room | Temperature and humidity sensor, leak sensor | A | 1 per room | If the power there fails, the device goes offline, too. Be told when it goes offline |
 | Know that a server or a scheduled job is running | None (a program reports once a day) | E | 1 | |
 | Ultra-low freezers (−80°C) | Platinum temperature sensor (such as Pt100) or thermocouple, and a part that reads it | A | 1 per freezer | A DS18B20 goes down to −55°C only and cannot be used |
 
@@ -145,7 +145,7 @@ Where neither Wi-Fi, nor a mobile network, nor a relay reaches, the device keeps
 1. **Does the device move something?** Yes → A.
 2. **Is there a socket?** Yes → A. It is the least trouble.
 3. **Does Wi-Fi reach it?** Yes → B.
-4. No → C and one relay. The ESP32 that acts as the relay goes where there is power and Wi-Fi.
+4. No → C and one gateway. The ESP32 that acts as the gateway goes where there is power and Wi-Fi.
 
 Outdoors, think of a waterproof case, sealing the holes for wires, and condensation, too. **Before you buy a radio part, check that it is certified for the country where you use it.** Using one that is not may break the law.
 

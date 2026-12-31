@@ -2,7 +2,7 @@
 
 For common parts: how to wire them, and a short program that reads them. Use these in place of the measuring part of the sketches in [Connecting a real board](board.md) and [Collect the temperature of a room](make-room.md).
 
-- **For people who use it.** A page to open when you need it. Which part to choose is in [Uses, and the small devices they need](uses.md).
+- **For people who use it.** A page to open when you need it. Which part to choose is in [Uses, and the devices they need](uses.md).
 - None of these needs another library. They were **checked to compile for the ESP32. They have not been run with the parts connected yet.**
 - Pin numbers are for common ESP32 development boards.
 
@@ -25,8 +25,8 @@ On this page
 Every part becomes a function that reads once and returns whether it worked. The rest is the same.
 
 ```text
- onMeasure (our turn to talk) ── read ──┬─ it worked   → measured("temp", value)
-                                        └─ it did not  → send no value, state("sensor", "no answer")
+ onMeasure (our turn to report) ── read ──┬─ it worked   → measured("temp", value)
+                                          └─ it did not  → send no value, state("sensor", "no answer")
 ```
 
 Copy the function from a chapter below and call it inside `onMeasure`.
@@ -201,9 +201,9 @@ Until you have set `ZERO` and `PER_KG`, the numbers mean nothing.
 
 ## 8. People moving, leaks, doors (yes or no)
 
-A part with only two signals speaks with a **State**, not a value. Send it at once, and only when it changes. To remove the bouncing, use `Switch` from chapter 4 of [A button and a door](make-button.md).
+A part with only two signals is sent as **reported state**, not as a value. Send it at once, and only when it changes. To remove the bouncing, use `Switch` from chapter 4 of [A button and a door](make-button.md).
 
-| Part | Wiring | What to say |
+| Part | Wiring | What to send |
 |---|---|---|
 | Magnetic switch | A pin and GND. `INPUT_PULLUP` | `state("door", "open")` |
 | Motion sensor (such as HC-SR501) | 5V, GND, signal → 27. The signal is 3.3 V | `state("motion", "yes")`. Unreliable for about a minute after power-on |
@@ -213,7 +213,7 @@ A motion sensor notices **movement.** Someone who sits still counts as not there
 
 ## 9. Rain, turns (counting)
 
-In a tipping-bucket rain gauge, a switch closes once for each fixed amount. Keep counting while you wait for your turn to talk.
+In a tipping-bucket rain gauge, a switch closes once for each fixed amount. Keep counting while you wait for your turn to report.
 
 ```cpp
 const int RAIN_PIN = 27;
@@ -224,7 +224,7 @@ void IRAM_ATTR onTip() { static uint32_t last = 0; uint32_t t = millis(); if (t 
 float rainSinceLast() { noInterrupts(); uint32_t n = tips; tips = 0; interrupts(); return n * MM_EACH; }
 ```
 
-Send it with `measured("rain", rainSinceLast())`. It is the amount since you last talked, so **"Sum"** on the screen for values gives the rain of a day. A wind gauge or a water meter is counted the same way.
+Send it with `measured("rain", rainSinceLast())`. It is the amount since you last reported, so **"Sum"** on the Dashboard gives the rain of a day. A wind gauge or a water meter is counted the same way.
 
 On a device that sleeps on a battery, this code misses what happens while it is asleep.
 
@@ -256,9 +256,9 @@ void servo(int degrees) {                            // 0 to 180 degrees, told b
 
 | What happens | How to tell, how to prevent it |
 |---|---|
-| A wire is off, yet 0 or −127 keeps coming | If you cannot read it, do not send it. Say so with State |
-| One impossible value | Read several times and take the middle one. In the Workflow, use **"For how many minutes"** |
-| The value never changes | The sensor is stuck. A rule can notice it: [recipes](recipes.md), chapter 10 |
+| A wire is off, yet 0 or −127 keeps coming | If you cannot read it, do not send it. Say so in the reported state |
+| One impossible value | Read several times and take the middle one. In the Automation, use **"For how many minutes"** |
+| The value never changes | The sensor is stuck. An Automation can notice it: [Automation recipes](recipes.md), chapter 10 |
 | Always a little high or low | Put another thermometer next to it for a day and compare. Add the difference in the program |
 
 Next: to let it sleep on a battery, see [Running on a battery](battery.md)
