@@ -44,7 +44,7 @@ shed.measured("temp", 5.2);         // Send a value received by radio as a value
 
 ## 3. A child device looks like any other
 
-- When the gateway brings something under an **unknown name,** it appears in the list. **No values go in until a person says yes.**
+- When the gateway brings something under an **unknown name,** it appears in the list. **No values go in until a person approves it.**
 - After that, it is like any other device: name, tags, Dataset, reported state, Events, the trigger of an Automation.
 - Values can say how many seconds ago they were measured. The child device needs no clock; the gateway counts the seconds since it received the value.
 - The gateway itself is a device, too. It can send its signal strength or how many devices are behind it as values of its own.
@@ -71,9 +71,9 @@ You can also set a desired state for a child device, and send Commands to it. Th
 
 | Worry | What protects you |
 |---|---|
-| The Device URL of the gateway leaked | It can only pretend to be the child devices behind that gateway. Unknown names wait for a person's yes. Regenerate the Device URL of the gateway |
+| The Device URL of the gateway leaked | It can only pretend to be the child devices behind that gateway. Unknown names wait for a person's approval. Regenerate the Device URL of the gateway |
 | Someone else sends on the same radio | **Check who it is in the gateway** (receive only from the radio addresses you chose. Add a mark made from a shared secret to the values). HubShip cannot protect you here |
-| It picked up the same kind of sensor from next door | It appears in the list as an unknown name. If you do not say yes, it does not go in |
+| It picked up the same kind of sensor from next door | It appears in the list as an unknown name. If you do not approve it, it does not go in |
 
 If you put something that must not move by itself (a door lock, a valve) behind a radio, give it the mark "Manual only" and protect the radio side, too.
 
@@ -92,7 +92,7 @@ If you put something that must not move by itself (a door lock, a valve) behind 
 | What you see | Common cause |
 |---|---|
 | The child device is not in the list | It does not reach the gateway. Look at the output of the gateway to see whether it receives it |
-| It is in the list, but no values go in | Nobody has said yes yet |
+| It is in the list, but no values go in | Nobody has approved it yet |
 | The child device goes offline now and then | The radio does not get through: distance, direction, what is in between. Let the gateway send the signal strength as a value |
 | A desired state or a Command does not arrive | It is sent while the child device does not receive. Let the gateway keep it and hand it over |
 | All went offline at once | The gateway stopped |

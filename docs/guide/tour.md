@@ -99,7 +99,7 @@ Open the **Dashboard**. It is separate from the Console. 【Undecided: how it is
   ![The list of connected things](img/devices.png)
 - When a device breaks, replace it and regenerate only its Device URL. Its name, its records and its Automations go on.
 - Settings can be changed for many at once. They also hold for devices added later.
-- You can invite people. For each Workspace, choose whether they may look, use, or change. Only an admin can invite.
+- You can invite people. For each Workspace, choose whether they may view, control, or control and change. Only an admin can invite.
 
 ## 10. What to do with the records
 
