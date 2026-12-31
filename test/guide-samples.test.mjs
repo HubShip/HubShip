@@ -26,8 +26,8 @@ after(async () => { for (const s of stops) await s(); stopAll(); rmSync(dir, { r
 
 /** The two languages of the guide: the end of the file names, and what the pages say in each. */
 const PAGES = [
-  { md: '.md', address: '<address>', app: '<key of the app>', device: '<key of the device>', trial: '<key of the device for trials>', id: '<ID of the device>', seconds: '<seconds>', number: '<number>', fan: 'fan', on: 'It is running', off: 'It has stopped' },
-  { md: '.ja.md', address: '<アドレス>', app: '<アプリの鍵>', device: '<端末の鍵>', trial: '<試し用の端末の鍵>', id: '<端末の ID>', seconds: '<秒>', number: '<番号>', fan: '換気扇', on: '回っている', off: '止まっている' },
+  { md: '.md', address: '<Worker hostname>', app: '<API key>', device: '<Device URL path>', trial: '<Device URL path of the device for trials>', id: '<ID of the device>', seconds: '<seconds>', number: '<number>', fan: 'fan', on: 'It is running', off: 'It has stopped' },
+  { md: '.ja.md', address: '<Worker のホスト名>', app: '<API キー>', device: '<デバイス用の URL のパス>', trial: '<試し用のデバイスの、デバイス用の URL のパス>', id: '<デバイスの ID>', seconds: '<秒>', number: '<番号>', fan: '換気扇', on: '回っている', off: '止まっている' },
 ];
 for (const g of PAGES) {
 test('the page with a switch and a temperature: opened as a file, it shows and it switches (app' + g.md + ')', { skip: !CHROME && 'no browser here' }, async () => {
