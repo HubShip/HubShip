@@ -20,7 +20,7 @@ const SAID = {
 const who = { ...OWNER, hosts: [...OWNER.hosts, 'api.open-meteo.com', 'judge.example', 'hooks.slack.com', 'discord.com', 'ntfy.sh', 'api.line.me'], secrets: [...OWNER.secrets, 'hook_secret', 'judge_token', 'slack_hook', 'discord_hook', 'ntfy_topic', 'line_token', 'line_to'] };
 const keep = async (p, def) => { const r = await p.ask('POST', 'flows', def, { who }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.id; };
 
-for (const [file, id, en] of [['recipes.md', '<ID of the device>', true], ['recipes.ja.md', '<端末の ID>', false]]) describe(`the Workflows of the guide: ${file}`, { concurrency: 4 }, () => {
+for (const [file, id, en] of [['recipes.md', '<ID of the device>', true], ['recipes.ja.md', '<デバイスの ID>', false]]) describe(`the Workflows of the guide: ${file}`, { concurrency: 4 }, () => {
   const page = readFileSync(new URL(`../docs/guide/${file}`, import.meta.url), 'utf8'), written = [...page.matchAll(/^## (\d+)\. [^\n]*\n[\s\S]*?```json\n([\s\S]*?)```/gm)].map((m) => [Number(m[1]), m[2]]);
   /** The settings of one of them, with the device it names put in. */
   const recipe = (n, device = 'd00000000000') => JSON.parse(written.find(([k]) => k === n)[1].replaceAll(id, device));
