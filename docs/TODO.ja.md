@@ -10,6 +10,20 @@
 - 英語で表を作ってから、日本語にする。始める所は、[あるべき姿](vision.ja.md)の7章。
 - 当たる所: 用語の表（`docs/guide/words.md`、`words.ja.md`）、管理画面の言葉、仕様の案、README、ガイド、公開ページ（`site/`）。
 
+### 合意した英語の用語（オーナー、2026-12-31「推奨でお願い」）
+
+もとは、いまの用語の表（`docs/guide/words.md`）。そこから変える所:
+
+- Workflow（Trigger、Step）→ **Automation**（Trigger、Condition、Action）。Cloudflare の「Workflows」という別の製品と、取り違えられるため。実行の記録は Run。
+- Name（値の名前）→ **Field**。同じ時刻の値の組は **Record**。
+- 端末の登録の総称は **Provisioning**（Manual provisioning、Auto-provisioning、Pairing）。
+
+そのまま: HubShip Worker、Namespace、Device、Tag、Gateway、Child device、Console、Dashboard、Dataset、Value、Retention、Raw data、Hourly aggregate、Reporting interval、Offline timeout、Online / Offline、Last seen、Sequence number、Boot ID、Acknowledged、Persisted、Desired state、Reported state、In sync、Command、Expiry、Result、Target、Staged rollout、OTA update、Manual only、Manual override、Event、Notification、Cloudflare account owner、Admin、Viewer、Role、Authentication、Passkey、Invite link、Console URL、Device URL、Provisioning URL、Webhook URL、API key、Secret、Allowed hosts、Regenerate、Deploy、Update、Roll back、Reset、Export、Restore、Point-in-time recovery、Free plan、Limits、Usage、Daily limit。
+
+名前を仮のままにするもの（機能が試しの段階）: Board、Shared device URL、Operator、Capability / Control、Custom page。
+
+Namespace は、そのまま（「用語は Cloudflare に寄せる」。使う人向けの一般的な言葉なら Workspace、という別案は採らなかった）。JSON の項目名は、用語のあとに見る。日本語の対応は、このあと決める。
+
 ## はじめのページ（`site/index.html`、日本語は `site/lang/ja.mjs`）
 
 2026-12-31 の指摘6件（デモの断り書き、6つの使い方を絵で先に見せる、「集めるだけで」、「1つだけでも、組み合わせても」、「3人来店」、お金の話を最初にも置く）は、直した。残り:
