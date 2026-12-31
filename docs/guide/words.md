@@ -12,7 +12,7 @@ On this page
 - [2. HubShip terms](#2-hubship-terms)
 - [3. Data and time](#3-data-and-time)
 - [4. Control](#4-control)
-- [5. Automations](#5-workflows)
+- [5. Automations](#5-automations)
 - [6. People, URLs and keys](#6-people-urls-and-keys)
 - [7. General terms](#7-general-terms)
 - [8. What other services call them](#8-what-other-services-call-them)

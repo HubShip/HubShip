@@ -17,8 +17,8 @@ The name is hub + the -ship of ownership. It will be distributed through GitHub 
 
 ## Where it stands
 
-- **The concept, the range of uses, and the basic shape (one Object for one place) are settled.** **The project is at the stage of defining requirements.** The [draft specification](docs/spec.md) is one shape that looks buildable, written down. Nothing has been released yet.
-- The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, moving many devices at once, Workflows, showing things on a device's screen, notifications, the people who use the console (no authentication, or passkeys and roles), export and restore, telling that a newer version is out, and a screen in English and Japanese.
+- **The concept, the range of uses, and the basic shape (one Object for one Workspace) are settled.** **The project is at the stage of defining requirements.** The [draft specification](docs/spec.md) is one shape that looks buildable, written down. Nothing has been released yet.
+- The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, controlling many devices at once, Automations, showing things on a device's screen, notifications, the people who use the console (no authentication, or passkeys and roles), export and restore, telling that a newer version is out, and a screen in English and Japanese.
 - There are three client libraries for devices: JavaScript, Arduino and Python. None of them needs another library.
 - All of it is tested with five typical uses: a home, a farm, a mountain, shops, and a factory. Why it has this shape is in the [design options](docs/design-options.ja.md).
 - The results of checks 01 to 38 are [listed here](docs/research/README.ja.md); what is missing and what has not been looked at yet is in the [list of gaps](docs/research/gaps.ja.md).
@@ -33,11 +33,11 @@ npm run demo
 ```
 
 - Open the printed link in a browser on the same computer. The first time, it is a link for making a passkey.
-- Add a device on the "Devices" tab. Its address is shown once. Give it to the program that stands in for a device:
+- Add a device on the "Devices" tab. Its Device URL is shown once. Give it to the program that stands in for a device:
 
 ```sh
-node tools/device.mjs ws://localhost:8787/<the key you were shown>     # a device that stays connected
-node tools/device.mjs http://localhost:8787/<the key you were shown>   # a device that only reports now and then
+node tools/device.mjs ws://localhost:8787/<the path you were shown>    # a device that stays connected
+node tools/device.mjs http://localhost:8787/<the path you were shown>  # a device that only reports now and then
 ```
 
 - In that program, `p` and Enter presses its button. `o` and Enter opens or closes its door.
@@ -52,7 +52,7 @@ node tools/device.mjs http://localhost:8787/<the key you were shown>   # a devic
 | `core/` | The product: what goes onto Cloudflare. It contains no third-party library |
 | `wrangler.jsonc`, `version.json` | The settings the product is deployed with, straight from this repository, and its version number |
 | `clients/` | Client libraries for devices: `js/` and `python/`. The Arduino library has its own repository, [hubship-arduino](https://github.com/hubship/hubship-arduino) |
-| `samples/` | Sample programs for the user's side. `called/` is a program that a Workflow calls |
+| `samples/` | Sample programs for the user's side. `called/` is a program that an Automation calls |
 | `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stage.mjs` starts the product for the tests of the client libraries |
 | `tools/` | The demo, and the program that stands in for a device |
 | `docs/` | The documents. `x.md` is English, `x.ja.md` Japanese. `docs/research/` and the options are in Japanese only |
@@ -68,7 +68,7 @@ From the top down, each is the source of the next. **If two disagree, the lower 
 | 1. Ideas (settled) | [Concept](docs/concept.md) | What it is for. What it protects. What it provides, and what it does not |
 | 2. Range (settled) | [Use cases and range](docs/use-cases.md) | What can be done, five typical uses, what is not covered, the standard and extensions |
 | 3. How it is made (settled) | [What it should be](docs/vision.md) | The form, who uses it, cost, what is kept, words. What is not settled |
-| 4. Draft | [Specification](docs/spec.md) | Messages with devices, moving things, Workflows, people and keys, the API, protection |
+| 4. Draft | [Specification](docs/spec.md) | Messages with devices, control, Automations, people, URLs and keys, the API, protection |
 | Material (Japanese) | [Use cases](docs/use-case-options.ja.md), [how to make it](docs/vision-options.ja.md), [design](docs/design-options.ja.md) | What was weighed for levels 2, 3 and 4 |
 | Records (Japanese) | [Research notes and checks](docs/research/README.ja.md) | What was looked up, what was run, and the [list of gaps](docs/research/gaps.ja.md) |
 
@@ -77,7 +77,7 @@ The guides are apart from these levels, written for each kind of reader (drafts:
 | Reader | Where to start |
 |---|---|
 | All guides | [Index of the guides](docs/guide/README.md) |
-| Before using it | [What you can do with it](docs/guide/before.md), [uses and the small devices they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) |
+| Before using it | [What you can do with it](docs/guide/before.md), [uses and the devices they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) |
 | People who use it | [Try it on your own machine](docs/guide/try.md), [build something](docs/guide/README.md#build-something), [from beginning to end](docs/guide/tour.md), [your first HubShip](docs/guide/start.md), [operating it](docs/guide/operate.md) |
 | Invited people | [For people who were invited](docs/guide/invited.md) |
 | People who write a client | [The device](docs/guide/client-device.md), [the app](docs/guide/client-app.md) |

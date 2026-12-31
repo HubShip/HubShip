@@ -1,42 +1,42 @@
 # What you can do with HubShip (draft)
 
-**Far-off places, close at hand. Look back, and compare. Add notices and automatic moves if you want them.**
+**Far-off places, close at hand. Look back, and compare. Add notifications and automatic moves if you want them.**
 
-HubShip is a system of your own, placed in your own Cloudflare account. It connects things to things: thermometers, buttons, doors, lights, screens. What to connect, how to judge and what to move is for you to decide. It works at home, on a farm, in a shop.
+HubShip is a system of your own, deployed to your own Cloudflare account. It connects things to things: thermometers, buttons, doors, lights, screens. What to connect, how to judge and what to move is for you to decide. It works at home, on a farm, in a shop.
 
-Cloudflare is a company with computers in cities around the world. You register for free and put HubShip inside your own account. All you borrow is the place. HubShip is a finished product that works as soon as it is there: nothing to build from scratch, and no server to look after.
+Cloudflare is a company with computers in cities around the world. You register for free and deploy HubShip to your own account (put it there and set it running). All you borrow is the place. HubShip is a finished product that works as soon as it is deployed: nothing to build from scratch, and no server to look after.
 
-![A screen of HubShip: the temperature of two greenhouses, yesterday](img/view.png)
+![The Dashboard of HubShip: the temperature of two greenhouses, yesterday](img/view.png)
 
-*Yesterday in two greenhouses, side by side. This is the trial build that runs today, filled with sample data.*
+*Yesterday in two greenhouses, side by side on the Dashboard. This is the trial build that runs today, filled with sample data.*
 
 ## Six things
 
 | What it does | What that gives you |
 |---|---|
 | **Keeps a record you can look back on** | See how cold it got last night, or compare with the same week last year |
-| **Tells you** | Too hot, a door left open, something that should be running has stopped. You notice on your phone |
+| **Notifies you** | Too hot, a door left open, something that should be running has stopped. You notice on your phone |
 | **Runs by itself** | The fan starts when it is hot and stops when it has cooled. The lights come on at 7 in the morning |
 | **Moves things from afar** | Turn off a light while you are out. One of them, or ten at once |
 | **Shows it on a screen** | The numbers of each shop on a screen, largest first. When a number changes, so does the order |
-| **Keeps many in view** | What is running and what has stopped, on one page |
+| **Keeps many in view** | What is online and what is offline, on one page |
 
-Use just one of these, or put them together. **Often, collecting and looking is enough:** the daily record of a fridge, the air of a classroom, the rain on a hill, the visitors of each shop. You need not make a single rule.
+Use just one of these, or put them together. **Often, collecting and looking is enough:** the daily record of a fridge, the air of a classroom, the rain on a hill, the visitors of each shop. You need not make a single Automation (a setting that says "when this happens, do that").
 
-![A list of notices: hot, back to normal, still open](img/told.png)
+![A list of notifications: hot, back to normal, still open](img/told.png)
 
-*Notices that arrived. The same words reach your phone. Sample data.*
+*Notifications that arrived. The same words reach your phone. Sample data.*
 
 ## Places like these
 
 ### At home
 
 - The temperature and humidity of each room are kept, to compare with yesterday or last week.
-- You are told when a window or the front door is left open.
+- You are notified when a window or the front door is left open.
 - The air conditioner goes on and off with the temperature of the room.
 - The lights are on when you come home.
 - One button by the bed turns everything off.
-- You are told when the washing or the bath is ready.
+- You are notified when the washing or the bath is ready.
 - You notice a leak or a freeze early.
 - The aquarium keeps its temperature and its light.
 - Your family can look, and use it, too.
@@ -46,13 +46,13 @@ Use just one of these, or put them together. **Often, collecting and looking is 
 - The temperature of the greenhouse is kept, to compare with the same season last year.
 - You see the temperature of the barn and the oxygen of a fish pen from home.
 - You see how dry each bed is becoming, and how the weight of a beehive changes.
-- You are told on a night when frost is likely.
+- You are notified on a night when frost is likely.
 - You know that a trap has closed before you walk out to it.
 - The fan turns when the greenhouse gets hot.
 
 ### In a shop or an inn
 
-- The temperature of the fridge is on record, and you are told when something is off.
+- The temperature of the fridge is on record, and you are notified when something is off.
 - Visitors to each shop, compared on one screen.
 
 ![A screen in a shop: the visitors of three shops, largest first](img/shop.png)
@@ -79,7 +79,7 @@ Use just one of these, or put them together. **Often, collecting and looking is 
 
 - You see the air of the classroom and know when to open a window.
 - A visitor presses a button and the exhibit changes.
-- You are told when the 3D printer has finished.
+- You are notified when the 3D printer has finished.
 - Brewing follows its plan: 20°C for three days, then 12°C.
 - Your own weather station keeps its record for years.
 
@@ -97,9 +97,9 @@ A day in a greenhouse.
 
 The 32°C, the fan and the phone are all your choice, and you can change them at any time.
 
-![A screen of HubShip: the list of connected things](img/devices.png)
+![The Console of HubShip: the list of connected things](img/devices.png)
 
-*Everything that is connected. A green dot means it is there; it turns red when it stops answering. Sample data.*
+*Everything that is connected. A green dot means it is online; it turns red when it goes offline. Sample data.*
 
 ## Because it is yours
 
@@ -124,6 +124,6 @@ The 32°C, the fan and the phone are all your choice, and you can change them at
 
 ## Next
 
-- Which sensors and devices each use needs → [Uses, and the small devices they need](uses.md)
+- Which sensors and devices each use needs → [Uses, and the devices they need](uses.md)
 - What it takes, with money and effort → [From what you want to what you need](needs.md)
 - Touch it on your own computer → [Try all of it on your own computer](try.md)
