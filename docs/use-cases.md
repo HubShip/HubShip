@@ -5,7 +5,7 @@ The document right below the [concept](concept.md). It chooses the uses and sepa
 | What is settled | Where |
 |---|---|
 | There are six typical ways to use it. None of them is required | Chapter 2 (as in the concept) |
-| One device, a group and all of them can be pointed at in the same form | Chapter 2, "How many devices is a matter of the target" |
+| One device, a tag and all of them can be pointed at in the same form | Chapter 2, "How many devices is a matter of the target" |
 | The screen for looking at collected values comes from the Worker of HubShip. It is separate from the screen for managing. Opening it costs almost nothing | Chapter 2, "The screen for looking at values" |
 | Sending to the outside at set times (regular reports) is not "collect". It is a way to use what was collected | Chapter 2, "Using what was collected outside" |
 | First see how far the standard (only the Worker of HubShip placed) goes; extensions come after that. Cost is looked at in five kinds | Chapter 2, "The standard, and extensions" |
@@ -35,7 +35,7 @@ The six "typical ways to use it" of the [concept](concept.md), in more detail so
 |---|---|---|
 | **Collect** | Stores values and Events together with the time they were measured. What happened out of reach comes later, together. Values of many devices are brought to one place and compared. In a browser, you choose a place and a day and look at a graph (see "The screen for looking at values" below) | Channels, events, summaries |
 | **Tell** | Notices that the value of a sensor is wrong or that a device is silent, and tells a phone or the like. Also that it is over | Rules, notices of a break |
-| **Move by itself** | Moves devices and outside services, started by the time, a value, an Event, or a word from an outside service. Also waits, and takes back | Rules, schedules, messages |
+| **Move by itself** | Moves devices and outside services, started by the time, a value, an Event, or a call from an outside service. Also waits, and takes back | Rules, schedules, messages |
 | **Move by hand** | Moves things from a phone, a button or a screen. One device, or many together | States, commands |
 | **Show** | Puts collected values, rankings and information on the screens of devices. Hands out what to show | Shared variables, configuration, files |
 | **Manage** | What is where, and does it run? Add, replace, find the one that stopped. Renew settings and programs together | Automatic registration, profiles, tags, OTA, diagnosis |
@@ -77,7 +77,7 @@ Cost is not only money. Registering, and the effort of making something addition
 
 ### How many devices is a matter of the target
 
-**In every way of using it, one device, a group and all of them can be pointed at in the same form** (settled). There are no separate functions for one device and for many at once.
+**In every way of using it, one device, a tag and all of them can be pointed at in the same form** (settled). There are no separate functions for one device and for many at once.
 
 ## 3. Which use cases are taken
 

@@ -19,7 +19,7 @@ The concept that meets the eye is kept small. On top of it there is learning mat
 - **It runs only inside the Cloudflare account of whoever uses it.** What is placed is the Worker of HubShip. What can be used with only that placed in a free account is called "the standard" (chapter 2 of [Use cases and range](use-cases.md)).
 - **One Object for one workspace** (settled on December 24, 2026). A workspace is a unit such as a home, a field or a shop. One Durable Object holds all the devices, values, automations and records in it. The numbers that were compared are in the [Material for the design](design-options.ja.md) (Japanese).
 - **Values belong not to a device but to "where they are stored".** Even when a device is replaced, the record goes on. Many devices can send into one (4.1 of [Use cases and range](use-cases.md)).
-- **What is moved is not limited to one device.** One device, a group and all of them are pointed at in the same form.
+- **What is moved is not limited to one device.** One device, a tag and all of them are pointed at in the same form.
 - **There are two screens:** the screen for managing (devices, settings, moving things) and the screen for looking at values (graphs). Both come from the Worker of HubShip.
 - **What is dangerous when it stops is protected on the side of the device** ("What it does not provide" of the concept).
 
