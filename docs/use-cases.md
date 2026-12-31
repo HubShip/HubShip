@@ -137,8 +137,10 @@ All five ask for something different. If it can be used without strain in these 
 
 Of the five typical cases, the farm, the shops and the factory ask for B. The effort at home does not grow if one place to store is made by itself when a device is added. What to call it is not settled yet. "Channel" is not used (chapter 7 of [What it should be](vision.md)).
 
-### 4.2 Who uses HubShip (settled 2026-12-25)
+### 4.2 Who uses HubShip (settled 2026-12-31)
 
-The owner, and invited people, for whom a level (look, use, change) can be chosen for each place. Only the owner can invite. Who moved something stays on record. If something does not fit or it has to be widened, it will be looked at again.
+The owner of the Cloudflare account, and the people who use the console. They may be the same person or different people.
+
+There is one console URL. While there is no authentication, everyone who was given the URL can do everything. When authentication is turned on, everyone authenticates and each person has a role. Only an admin can add a person. Which roles there are is not decided yet. Who moved something stays on record. If something does not fit or it has to be widened, it will be looked at again.
 
 The people on the far side of a device (customers of a shop, people looking at a screen, people playing) are not among them. "Managing people" of the concept is not provided.

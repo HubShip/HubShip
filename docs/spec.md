@@ -134,6 +134,7 @@ What is not decided.
 
 - Whether a URL that was issued can be shown again.
 - Which is the main form: a URL for each device, or a shared URL and a name. That both can be held was checked (the trials of 3.1).
+- How the random part of a URL is written. Cloudflare's logs mask the parts of a URL that look like IDs. A single run of 32 or more hex digits was masked (the wording of the rule, and the live log of a real account). A random run of mixed letters and digits is not masked, depending on what is in it (about 14% at 22 characters; counted). It is hard to change after URLs have been given to devices, so it is looked at when the shape is decided (4.2 of [Methods for each function](research/methods-by-function.ja.md), Japanese).
 
 The shape in the provisional body (not the specification).
 
@@ -792,7 +793,7 @@ Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fo
 | Whoever hands it out (whoever can write to the repository) | Hand a bad version to everyone | It is installed only when the owner brings it in (Sync fork, `git pull`). No signature is checked. **If the repository is broken into, it cannot be prevented** |
 | The Cloudflare account | Everything | The product cannot protect against it. When installing, people are asked to check that two-step sign-in is on |
 
-- **Install it with the setting that keeps no logs at Cloudflare (Workers Logs)** (not yet; not decided). The key is in the path of the address. If logs are kept, the address stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a key. What to look at in trouble should be covered by the Events and runs inside the place. If a form that keeps logs is chosen, a way to keep the path out of them is needed.
+- **Install it with the setting that keeps no logs at Cloudflare (Workers Logs)** (not yet; not decided). The key is in the path of the address. If logs are kept, the address stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a key. What to look at in trouble should be covered by the Events and runs inside the place. If a form that keeps logs is chosen, a way to keep the path out of them is needed. In the live log of a real account, the random part of the console URL and the last part of a device URL were masked, and the first parts and the value of a query came out as they were. Run once more, a device URL came out whole, as it was (2026-12-31).
 
 ## 17. Functions that were chosen, and ones that were not
 
