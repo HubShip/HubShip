@@ -89,7 +89,7 @@ test('deployed with nothing put in: "/" leads to the screen until it has been op
   assert.equal((await me('secrets', { name: 'plug_token', value: 'tok-12345' })).status, 200);
   // But nobody can be added: there is no telling people apart yet.
   assert.deepEqual([(await me('accounts', { name: 'Ben', role: 'manager' })).status, (await me('people', { name: 'Ben', reach: { main: 'see' } })).status], [409, 409]);
-  assert.deepEqual((await me('accounts')).data, { open: true, managers: [], waiting: [], viewers: [] });
+  assert.deepEqual((await me('accounts')).data, { open: true, managers: [], waiting: [], viewers: [], operators: [] });
 });
 
 test('the version is the number in the repository, and a newer one on the main branch is told', async () => {
@@ -130,6 +130,20 @@ test('a manager makes a passkey: from then on everyone signs in, and people can 
   const seen = await stateOf(cho);
   assert.deepEqual([seen.guest, seen.viewer, seen.name, seen.namespaces.map((n) => n.can)], [true, true, 'Cho', ['see']]);
   assert.deepEqual([(await cho('namespaces/main/devices')).status, (await cho('namespaces/main/devices', { name: 'no' })).status, (await cho('accounts')).status, (await cho('door', {})).status], [200, 403, 404, 404], 'a viewer looks, and nothing more');
+  // A trial: a third role. An operator sends Commands and sets desired state, and changes nothing else.
+  const gate = (await me('namespaces/main/devices')).data.devices.find((d) => d.name === 'gate');
+  const forDai = (await me('accounts', { name: 'Dai', role: 'operator' })).data, dai = browser(door), daiKey = passkey(host);
+  assert.equal((await make(dai, daiKey, { code: forDai.code })).status, 200);
+  assert.equal((await signIn(dai, daiKey)).status, 200);
+  const op = await stateOf(dai);
+  assert.deepEqual([op.guest, op.operator, op.viewer, op.namespaces.map((n) => n.can)], [true, true, undefined, ['use']]);
+  assert.deepEqual([(await dai('namespaces/main/devices')).status, (await dai('namespaces/main/commands', { to: gate.id, name: 'open' })).status, (await dai('namespaces/main/desired', { to: gate.id, set: { lamp: true } })).status],
+    [200, 200, 200], 'an operator looks and operates');
+  assert.deepEqual([(await dai('namespaces/main/devices', { name: 'no' })).status, (await dai('namespaces/main/controls', { to: gate.id, controls: [] })).status, (await dai('namespaces/main/joining', { many: 1 })).status, (await dai('namespaces/main/settings', { cap: 100 })).status, (await dai('accounts')).status, (await dai('door', {})).status],
+    [403, 403, 403, 403, 404, 404], 'and adds no device, writes no definition, issues no URL, changes no setting, sees no people');
+  assert.equal((await cho('namespaces/main/commands', { to: gate.id, name: 'open' })).status, 403, 'a viewer does not operate');
+  assert.equal((await me('accounts/remove', { id: forDai.id })).status, 200);
+  assert.equal((await stateOf(dai)).signedIn, false, 'removed: out');
 
   // Who is here, and when each was last in.
   const list = (await me('accounts')).data;

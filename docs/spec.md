@@ -850,7 +850,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 7.2 | Steps: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside an address |
 | 8 | The page that makes a browser the screen of a device |
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an app URL and kept apart |
-| 10.1 | The way in (one console URL, no authentication at first, admin and viewer, back with `RESET`) |
+| 10.1 | The way in (one console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |
 | 11 | Removing, putting right and writing down values. Returning a Workflow to the settings before. A time limit for invited people |
 | 13 | Counting rows read and the size of the storage |
 | 14 | Going back to an earlier moment |

@@ -334,7 +334,8 @@ export class Home extends DurableObject {
   /** The places someone may reach, and how far. The owner reaches all. */
   #reach(person) {
     if (person === null) return new Map(this.#all('SELECT id FROM namespaces').map((n) => [n.id, 'owner']));
-    if (this.#accounts().viewers.includes(person)) return new Map(this.#all('SELECT id FROM namespaces').map((n) => [n.id, 'see'])); // a trial (made.js): a viewer looks at every place
+    const acc = this.#accounts(), role = acc.viewers.includes(person) ? 'see' : (acc.operators ?? []).includes(person) ? 'use' : null;
+    if (role) return new Map(this.#all('SELECT id FROM namespaces').map((n) => [n.id, role])); // a trial (made.js): a viewer looks at every place, an operator also operates what is in them
     // A trial: someone let in until a day is, after it, as someone let into nothing. What they were let into is kept,
     // so that a later day brings all of it back.
     const until = this.#one('SELECT until FROM people WHERE id = ?', person)?.until;
@@ -376,7 +377,7 @@ export class Home extends DurableObject {
         if (!session) return answer(200, base);
         const names = this.#accounts();
         const namespaces = this.#names(this.#reach(person)), passkeys = this.#all('SELECT id, created, used FROM passkeys WHERE person IS ? ORDER BY created', person).map((k) => (mine && !person ? { ...k, name: names.managers[k.id] ?? null } : k));
-        if (person) return answer(200, { ...base, guest: true, ...(names.viewers.includes(person) ? { viewer: true } : {}), ...this.#one('SELECT name, until FROM people WHERE id = ?', person), namespaces, passkeys });
+        if (person) return answer(200, { ...base, guest: true, ...(names.viewers.includes(person) ? { viewer: true } : (names.operators ?? []).includes(person) ? { operator: true } : {}), ...this.#one('SELECT name, until FROM people WHERE id = ?', person), namespaces, passkeys });
         return answer(200, { ...base, schema: schemaOf(this.sql), namespaces, passkeys, log: this.#all('SELECT at, what, detail FROM log ORDER BY id DESC LIMIT 30') });
       }
 
@@ -668,30 +669,30 @@ export class Home extends DurableObject {
   // ---- a trial (made.js): the way in, where the product made its own keys. Managers and viewers, the door, and going back to no signing in ----
 
   async #way(route, body, free) {
-    const acc = this.#accounts(), lastOf = (person) => this.#one('SELECT max(used) AS used, count(*) AS n FROM passkeys WHERE person = ?', person);
+    const acc = this.#accounts(), ops = acc.operators ?? [], lastOf = (person) => this.#one('SELECT max(used) AS used, count(*) AS n FROM passkeys WHERE person = ?', person);
     if (route === 'GET accounts') {
       return answer(200, { open: free,
         managers: this.#all('SELECT id, created, used FROM passkeys WHERE person IS NULL ORDER BY created').map((k) => ({ ...k, name: acc.managers[k.id] ?? null })),
         waiting: this.#all("SELECT person, expires FROM invites WHERE person LIKE '@%' AND expires > ? ORDER BY expires", Date.now()).map((i) => ({ name: i.person.slice(1), expires: i.expires })),
-        viewers: this.#all('SELECT id, name, created FROM people ORDER BY created').filter((p) => acc.viewers.includes(p.id)).map((p) => ({ ...p, used: lastOf(p.id).used, passkeys: lastOf(p.id).n, invited: Boolean(this.#one('SELECT 1 FROM invites WHERE person = ? AND expires > ?', p.id, Date.now())) })) });
+        ...Object.fromEntries([['viewers', acc.viewers], ['operators', ops]].map(([k, ids]) => [k, this.#all('SELECT id, name, created FROM people ORDER BY created').filter((p) => ids.includes(p.id)).map((p) => ({ ...p, used: lastOf(p.id).used, passkeys: lastOf(p.id).n, invited: Boolean(this.#one('SELECT 1 FROM invites WHERE person = ? AND expires > ?', p.id, Date.now())) }))])) });
     }
     if (route === 'POST accounts') {
       if (free) return no(409, 'make your own passkey first: then people can be added');
-      if (!LABEL.test(body?.name ?? '') || !['manager', 'viewer'].includes(body.role)) return no(400, 'a person needs a name, and a role: manager, viewer');
+      if (!LABEL.test(body?.name ?? '') || !['manager', 'operator', 'viewer'].includes(body.role)) return no(400, 'a person needs a name, and a role: manager, operator, viewer');
       if (this.#one('SELECT count(*) AS n FROM people').n + this.#one("SELECT count(*) AS n FROM invites WHERE person LIKE '@%'").n >= 50) return no(409, 'too many people');
       if (body.role === 'manager') { this.#log('manager invited', { name: body.name }); return answer(200, { code: await this.#invite('@' + body.name) }); }
       const made = newId('p');
       this.sql.exec('INSERT INTO people (id, name, created, until) VALUES (?, ?, ?, NULL)', made, body.name, Date.now());
-      this.#accounts({ ...acc, viewers: [...acc.viewers, made] });
-      this.#log('viewer invited', { id: made });
+      this.#accounts(body.role === 'operator' ? { ...acc, operators: [...ops, made] } : { ...acc, viewers: [...acc.viewers, made] }); // a trial: a third role
+      this.#log(body.role + ' invited', { id: made });
       return answer(200, { id: made, code: await this.#invite(made) });
     }
     if (route === 'POST accounts/invite' || route === 'POST accounts/remove') {
       const id = String(body?.id ?? '');
-      if (!acc.viewers.includes(id)) return no(404, 'no such viewer'); // a manager is a passkey: passkey/remove
+      if (!acc.viewers.includes(id) && !ops.includes(id)) return no(404, 'no such viewer'); // a manager is a passkey: passkey/remove
       if (route === 'POST accounts/invite') return answer(200, { id, code: await this.#invite(id) });
       const out = await this.#people('POST', [id, 'remove'], {});
-      this.#accounts({ ...acc, viewers: acc.viewers.filter((v) => v !== id) });
+      this.#accounts({ ...acc, viewers: acc.viewers.filter((v) => v !== id), operators: ops.filter((v) => v !== id) });
       return out;
     }
     if (route === 'POST door') { // a new address for the screen: the old one is not there any more
