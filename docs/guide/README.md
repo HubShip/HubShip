@@ -82,7 +82,7 @@ In no order. Open them when you are in trouble or use that function.
 | [Workflow recipes](recipes.md) | Settings for 28 common cases, to copy and change |
 | [When things go wrong](pitfalls.md) | From symptom to cause |
 | [Reading runs and Events](trace.md) | Where to look first, and in which order |
-| [Words](words.md) | The words of the guides and the screen, and what other services call them |
+| [Terms](words.md) | The terms of the guides and the Console, what other services call them, and the earlier wording |
 | [Reading sensors, moving things](sensors.md) | Temperature, humidity, water, soil, level, weight, movement, rain. Relays and servos. Wiring and short programs for each |
 | [Libraries](library.md) | Arduino, JavaScript, Python: who does what, and the same names in each |
 | [Running on a battery](battery.md) | How many days it lasts. Reaching a device that sleeps |

@@ -1,136 +1,140 @@
-# Words (draft)
+# Terms (draft)
 
-The words of the guides and the screen, one line each. Also words used elsewhere, such as JSON and HTTPS, and how to read one exchange of messages.
+The terms of the guides and the Console, one line each. Also general terms such as JSON and HTTPS, and how to read one request and its response.
 
 - **For people who use it.** A page to open when you need it.
 - The names of Cloudflare's parts (Worker, Durable Object and so on) are in chapter 10 of [How it works behind the scenes](how-it-works.md).
+- The guides are being moved to these terms. Until that is done, some pages still use the earlier wording; chapter 9 maps one to the other.
 
 On this page
 
-- [1. Reading one exchange](#1-reading-one-exchange)
-- [2. Words of HubShip](#2-words-of-hubship)
-- [3. Words for values and time](#3-words-for-values-and-time)
-- [4. Words for moving things](#4-words-for-moving-things)
-- [5. Words for Workflows](#5-words-for-workflows)
-- [6. Words for people and keys](#6-words-for-people-and-keys)
-- [7. Words for communication (used elsewhere, too)](#7-words-for-communication-used-elsewhere-too)
+- [1. Reading one request](#1-reading-one-request)
+- [2. HubShip terms](#2-hubship-terms)
+- [3. Data and time](#3-data-and-time)
+- [4. Control](#4-control)
+- [5. Workflows](#5-workflows)
+- [6. People, URLs and keys](#6-people-urls-and-keys)
+- [7. General terms](#7-general-terms)
 - [8. What other services call them](#8-what-other-services-call-them)
+- [9. Earlier wording](#9-earlier-wording)
 
-## 1. Reading one exchange
+## 1. Reading one request
 
-A device that visits now and then sends once.
+A device that reports periodically sends one request.
 
 ```text
-sent       POST https://<address>/<key of the device>
+request    POST https://<Worker URL>/<device URL path>
            {"msg": 12, "boot": 834112, "n": 41, "rows": {"ago": [300, 0], "temp": [21.5, 21.7]}, "state": {"fan": "off"}}
 
-answered   200
+response   200
            {"msg": 12, "ack": 42, "kept": 42, "time": 1798000000, "every": 60, "desired": {"fan": "on"}}
 ```
 
 | Part | How to read it |
 |---|---|
-| `POST` | A request of the kind "send" |
-| `https://<address>` | Your own HubShip, over an encrypted road |
-| `/<key of the device>` | Which device it is. This is the key |
-| `msg: 12` | The number of this message. It comes back in the answer |
-| `boot`, `n: 41` | The mark of this start of the device, and the running number of the first value (41) |
+| `POST` | An HTTP request that sends data |
+| `https://<Worker URL>` | Your own HubShip, over HTTPS |
+| `/<device URL path>` | Which device it is. This random path is what makes the Device URL secret |
+| `msg: 12` | The number of this message. The response repeats it |
+| `boot`, `n: 41` | The boot ID, and the sequence number of the first value (41) |
 | `rows` | A table of values: "5 minutes ago 21.5, now 21.7" |
-| `state` | What the device is like now |
+| `state` | The reported state of the device |
 | `200` | Received |
-| `ack: 42`, `kept: 42` | Heard up to number 42. Written up to number 42 (the device may let go of everything up to here) |
+| `ack: 42`, `kept: 42` | Acknowledged up to number 42. Persisted up to number 42 (the device may drop everything up to here) |
 | `time` | The clock of the Worker |
-| `every: 60` | Next time in 60 seconds |
-| `desired` | The desired state. The device's `fan` is `off`, so it starts the fan |
+| `every: 60` | The reporting interval: next time in 60 seconds |
+| `desired` | The desired state. The device reports `fan` as `off`, so it starts the fan |
 
-## 2. Words of HubShip
+## 2. HubShip terms
 
-| Word | Meaning |
+| Term | Meaning |
 |---|---|
-| **The HubShip Worker** | The program of HubShip, placed on your own Cloudflare account. Devices and people talk to it |
-| **Place** (Namespace) | Holds devices, values and Workflows together. The unit for inviting people, exporting and removing. Nothing crosses from one place to another |
-| **Device** | One thing that talks: a microcontroller, a small computer, a program |
-| **Tag** (a "group" on the screen) | A mark on a device, used to mean several at once |
-| **Dataset** | What values go into. It goes on when a device is replaced |
-| **Event** | A record of something that happened: what a device said, what the place noticed, what a person did. Kept for 90 days |
-| **Notice** | Telling people something. It stays in the place and reaches the screen and every browser that allowed notices |
-| **Board** | Several values put in order and sent to the screens of devices |
-| **The screen** | Where you handle devices, settings and operations |
-| **The screen for values** | A separate screen, only for looking at graphs |
-| **Everything** | The page of the screen for the owner only: people, settings, an estimate of the free allowance |
-| **Send in its place** | Lets you send from the screen what a device would send, without a device |
-| **Relay** | A device that carries the messages of devices that cannot reach the internet themselves |
+| **HubShip Worker** | The program of HubShip, deployed to your own Cloudflare account. Devices and people connect to it |
+| **Namespace** | Holds devices, data and Workflows together. The unit for exporting and deleting. Nothing crosses from one Namespace to another |
+| **Device** | One thing that reports: a microcontroller, a small computer, a program |
+| **Tag** | A label on a device, used to address several devices at once |
+| **Dataset** | Where values are stored. It continues when a device is replaced |
+| **Event** | A record of something that happened: what a device reported, what HubShip detected, what a person did. Kept for 90 days |
+| **Notification** | A message to people. It is kept in the Namespace and reaches the Console and every browser that allowed push notifications |
+| **Board** | Several values, sorted, and sent to devices that have a display |
+| **Console** | The web page where you manage devices, settings and operations |
+| **Dashboard** | A separate web page, only for viewing charts |
+| **Settings** | The tab of the Console for the whole installation: users, access, version, usage estimate |
+| **Simulate a device** | Sends from the Console what a device would send, without a device |
+| **Gateway** | A device that forwards the messages of devices that cannot reach the internet themselves |
 
-## 3. Words for values and time
+## 3. Data and time
 
-| Word | Meaning |
+| Term | Meaning |
 |---|---|
 | **Value** | A number that keeps changing: temperature, humidity, power |
-| **Name** | The name of a value (`temp`). Starts with a small letter, up to 24 characters |
-| **Seconds ago** (`ago`) | The seconds from measuring to sending. Sent in place of a time |
-| **Running number** (`n`) | One number for each value, so that the same value does not go in twice |
-| **Mark of the start** (`boot`) | A number that says that the device restarted and counts anew |
-| **Heard** (`ack`), **written** (`kept`) | The Worker's answer. A device keeps its values until they are "written" |
-| **Single values** | The values one by one. Kept for 90 days at first |
-| **Summary** | For each hour: how many, lowest, highest, sum. Kept for good |
-| **Time zone** | How a place tells the time (`Asia/Tokyo`). It decides where a day begins, and when Workflows that go by the clock run |
-| **Pace** (`every`) | How many seconds between messages of a device. The Worker sets it |
-| **Time it may be silent** | When a device has not talked for longer than this, it counts as silent |
+| **Name** | The name of a value (`temp`). Starts with a lowercase letter, up to 24 characters |
+| **Age** (`ago`) | The seconds from measuring to sending. Sent instead of a timestamp |
+| **Sequence number** (`n`) | One number for each row of values, so that the same row is not stored twice |
+| **Boot ID** (`boot`) | A number that tells that the device restarted and counts from 1 again |
+| **Acknowledged** (`ack`), **persisted** (`kept`) | The Worker's response. A device keeps its values until they are persisted |
+| **Raw data** | The values one by one. Kept for 90 days by default |
+| **Hourly aggregate** | For each hour: count, minimum, maximum, sum. Kept permanently |
+| **Time zone** | The time zone of a Namespace (`Asia/Tokyo`). It decides where a day begins, and when scheduled Workflows run |
+| **Reporting interval** (`every`) | How many seconds between messages of a device. The Worker sets it |
+| **Offline timeout** | When a device has not reported for longer than this, it counts as offline |
 
-## 4. Words for moving things
+## 4. Control
 
-| Word | Meaning |
+| Term | Meaning |
 |---|---|
-| **Desired state** (`desired`) | "It should be so." Holds until it is taken back. It also reaches devices that were asleep, and devices added later |
-| **State** | What the device says: "This is how it is now" |
-| **As it should be** | The desired state and the State have the same value under the same name |
-| **Command** | "Do this once." It has a time limit. The device does it only once |
-| **Time limit** | How long a Command holds. 60 seconds at first |
-| **Target** | Whom you mean: all, a tag, one device, or the device that started it |
-| **Leave the exceptions** (`keep`) | When you tell a group, devices that were told something else stay as they are |
-| **Take back** | Stop saying something. What was said before it holds again |
-| **Little by little** | One device first, then a tenth, then all. If it fails, it stops and goes back |
-| **Only by hand** | What carries this mark cannot be done by Workflows, apps or an AI |
-| **Give way** | For 15 minutes after a person moved something, Workflows do not change it |
+| **Desired state** (`desired`) | What the device should be. It holds until it is cleared. It also reaches devices that were asleep, and devices added later |
+| **Reported state** (`state`) | What the device reports about itself |
+| **In sync** | The desired state and the reported state have the same value under the same name |
+| **Command** | A one-time instruction. It has an expiry. The device executes it only once |
+| **Expiry** (TTL) | How long a Command stays valid. 60 seconds by default |
+| **Target** | Which devices are meant: all, a tag, one device, or the device that triggered it |
+| **Keep overrides** (`keep`) | When you set something for a tag, devices that were set individually stay as they are |
+| **Clear** | Remove a desired state. What was set before it applies again |
+| **Staged rollout** | One device first, then a tenth, then all. If it fails, it stops and rolls back |
+| **Manual only** | What carries this flag cannot be done by Workflows, API keys or an AI |
+| **Manual override** | For 15 minutes after a person controlled something, Workflows do not change it |
 
-## 5. Words for Workflows
+## 5. Workflows
 
-| Word | Meaning |
+| Term | Meaning |
 |---|---|
-| **Workflow** | Settings that say what starts it and what is then done. Not the same as Cloudflare Workflows |
-| **What starts it** (`when`) | The condition. Either something that lasts (a value, a State, silence) or something that happens (an Event, a time, a call from outside) |
-| **Step** | One thing to do: tell, move, wait, check, branch, call |
-| **When it is over** (`after`) | What to do when something that lasted has ended |
-| **Line** | The number a value is compared with (`above: 32`) |
-| **For how long** (`for`) | It starts only after it has lasted this long |
-| **The way back** (`back`) | How far a value must return from the line before it counts as over |
-| **Calm** (`calm`) | It ends only after it has been over for this long |
-| **Run** | The record of what a Workflow did, or why it did not. One line for each Step |
-| **Trying it on the past** | Before saving, see when it would have started in the last week |
-| **From outside** (`hook`) | Another service or a phone calls the Workflow's own address and starts it |
-| **Depth** | How often something a Workflow caused has started a Workflow again. It stops at 5 |
+| **Workflow** | Settings that define a trigger and the steps that follow. Not the same as Cloudflare Workflows |
+| **Trigger** (`when`) | The condition. Either something that lasts (a value, a reported state, a device being offline) or something that happens (an Event, a schedule, a Webhook) |
+| **Step** | One action: notify, control, wait, check, branch, call |
+| **On clear** (`after`) | What to do when a lasting condition has ended |
+| **Threshold** | The number a value is compared with (`above: 32`) |
+| **Duration** (`for`) | It triggers only after the condition has lasted this long |
+| **Hysteresis** (`back`) | How far a value must return from the threshold before the condition counts as ended |
+| **Cooldown** (`calm`) | It ends only after the condition has been clear for this long |
+| **Run** | The log of what a Workflow did, or why it did not. One line for each Step |
+| **Backtest** | Before saving, see when it would have triggered in the last week |
+| **Webhook** (`hook`) | Another service or a phone calls the Workflow's own URL and triggers it |
+| **Chain depth** | How often something a Workflow caused has triggered a Workflow again. It stops at 5 |
 
-## 6. Words for people and keys
+## 6. People, URLs and keys
 
-| Word | Meaning |
+| Term | Meaning |
 |---|---|
-| **Owner** | The person who installed HubShip. Can do everything |
-| **Invited person** | Someone the owner let into certain places |
-| **Level** | What an invited person may do: look, use, or use and change |
-| **Passkey** | In place of a password. You get in with the fingerprint or face check of your phone or computer. The secret stays inside it |
-| **Set-up link** | A link that works once, shown when you install. It makes the owner's first passkey |
-| **Invitation link** | An invited person makes their own passkey with it. Works once, for a week |
-| **Key of a device** | How a device shows which one it is. It is the path of the address |
-| **Joining key** | A key with which many devices each get a key of their own |
-| **Key of a Workflow** | A key to start that one Workflow from outside |
-| **Key of an app** | A key with which your own program looks at a place, or moves things in it |
-| **Secret** | The key of another service, left in HubShip's care. Kept encrypted and never shown again |
-| **Allowed hosts** | The outside services that a Workflow may call. The owner allows them |
-| **A new key** | The old key stops working on the spot. The name and the records go on |
+| **Cloudflare account owner** | Whoever holds the Cloudflare account that HubShip is deployed to. Deploys, updates and can reset access |
+| **Admin** | Uses the Console and can do everything in it |
+| **Viewer** | Can only view |
+| **Member** | In the earlier form: someone the owner invited into certain Namespaces |
+| **Permission** | In the earlier form: what a member may do: view, operate, or edit |
+| **Passkey** | Replaces a password. You sign in with the fingerprint or face check of your phone or computer. The secret stays inside it |
+| **Invite link** | A one-time link with which a person creates their own passkey |
+| **Console URL** | The URL of the Console. It contains a long random part and is a secret |
+| **Device URL** | The URL one device sends to. It tells which device it is. It is a secret |
+| **Provisioning URL** | A URL with which many devices register themselves: each device calls it once and receives its own Device URL |
+| **Webhook URL** | A URL that triggers one Workflow from outside |
+| **API key** | With it, your own program reads a Namespace, or controls devices in it |
+| **Secret** | The key of another service, stored in HubShip. Kept encrypted and never shown again |
+| **Allowed hosts** | The outside services that a Workflow may call. An admin allows them |
+| **Regenerate** | Issue a new URL or key. The old one stops working at once. Names and data continue |
 
-## 7. Words for communication (used elsewhere, too)
+## 7. General terms
 
-| Word | Meaning |
+| Term | Meaning |
 |---|---|
 | **HTTPS** | Encrypted communication on the Web. It also checks that the other side is genuine |
 | **WebSocket** (`wss://`) | A connection that stays open, over which either side can send at any time |
@@ -150,19 +154,48 @@ answered   200
 
 For reading the documents of other IoT services, or for moving from one to the other.
 
-| HubShip | Common names |
+| HubShip | Also called |
 |---|---|
-| Desired state, State | Device shadow, device twin, desired / reported |
+| Desired state, reported state | Device shadow, device twin |
 | Command | Direct method, job, downlink, RPC |
 | Value | Telemetry, data point |
 | Event | Event |
 | Dataset | Channel, feed, time series |
-| Place | Workspace, project, tenant |
+| Namespace | Workspace, project, tenant |
 | Tag | Group, attribute |
 | Workflow | Rule, rules engine, automation |
-| Updating the programs of devices | OTA, FOTA |
-| Little by little | Staged rollout, canary |
-| Joining key | Provisioning, zero-touch enrolment |
+| OTA update | FOTA |
+| Staged rollout | Canary |
+| Provisioning URL | Zero-touch enrolment, claim code |
+| Gateway | Relay, bridge |
+| Persistent connection / periodic reporting | Always connected (such as MQTT) / polling |
+| Offline | Missing heartbeat |
+
+## 9. Earlier wording
+
+Pages that have not been moved yet use the words on the left.
+
+| Earlier wording | Term |
+|---|---|
+| Place | Namespace |
+| The screen, the screen for values | Console, Dashboard |
+| The door | Console URL |
+| Key of a device | Device URL |
+| Joining key, to join | Provisioning URL, to provision |
+| Key of a Workflow | Webhook URL |
+| Key of an app | API key |
+| Notice | Notification |
 | Relay | Gateway |
-| Staying connected / visiting | Always connected (such as MQTT) / polling |
-| Silent | Offline, missing heartbeat |
+| Talks, silent | Reports, offline |
+| Pace, time it may be silent | Reporting interval, offline timeout |
+| Running number, mark of the start | Sequence number, boot ID |
+| Heard, written | Acknowledged, persisted |
+| Single values, summary | Raw data, hourly aggregate |
+| As it should be | In sync |
+| Take back | Clear |
+| Little by little | Staged rollout |
+| Only by hand, give way | Manual only, manual override |
+| What starts it, line, the way back, calm | Trigger, threshold, hysteresis, cooldown |
+| Trying it on the past | Backtest |
+| Owner, invited person, level | Admin, member, permission |
+| Install, go back to the version before | Deploy, roll back |
