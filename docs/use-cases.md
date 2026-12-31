@@ -9,7 +9,7 @@ The document right below the [concept](concept.md). It chooses the uses and sepa
 | The screen for looking at collected values comes from the Worker of HubShip. It is separate from the screen for managing. Opening it costs almost nothing | Chapter 2, "The screen for looking at values" |
 | Sending to the outside at set times (regular reports) is not "collect". It is a way to use what was collected | Chapter 2, "Using what was collected outside" |
 | First see how far the standard (only the Worker of HubShip placed) goes; extensions come after that. Cost is looked at in five kinds | Chapter 2, "The standard, and extensions" |
-| How to install and how to update are left for later | Chapter 2, "The standard, and extensions" |
+| HubShip is installed and updated by deploying from the repository | Chapter 2, "The standard, and extensions" |
 | Which uses are taken and which are not | Chapter 3 |
 | Values belong not to a device but to "where they are stored" | 4.1 |
 | Who uses HubShip | 4.2 |
@@ -73,7 +73,7 @@ Cost is not only money. Registering, and the effort of making something addition
 | 3. Outside services | Registering with that service. If it is free, only registering | Slack, LINE, Google Drive, GitHub |
 | Equipment at hand | Doing something to one's own equipment | Putting a tool or an app on a computer, an automation on a phone |
 
-**How to install and how to update are left for later.** The "placed" in "a finished product you can use as soon as it is placed", and "no everyday care" (security corrections going in by themselves), cannot be reached with the standard alone. Which way to take will be settled after looking into it a little more (the material is in 3.9 of the [research note](research/standard-and-beyond.ja.md), Japanese).
+**How it is installed and updated** (settled on December 31, 2026). It is deployed straight from the repository. Updating is the same operation. For that, one of two things is needed: a GitHub account (to fork it), or tools on your own computer (to clone it and deploy from the command line).
 
 ### How many devices is a matter of the target
 
