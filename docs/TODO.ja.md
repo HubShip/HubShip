@@ -10,19 +10,36 @@
 - 英語で表を作ってから、日本語にする。始める所は、[あるべき姿](vision.ja.md)の7章。
 - 当たる所: 用語の表（`docs/guide/words.md`、`words.ja.md`）、管理画面の言葉、仕様の案、README、ガイド、公開ページ（`site/`）。
 
-### 合意した英語の用語（オーナー、2026-12-31「推奨でお願い」）
+### 決めた用語（2026-12-31）
 
-もとは、いまの用語の表（`docs/guide/words.md`）。そこから変える所:
+オーナーの言葉:「推奨でお願い」（英語の表）、「仕様は確定じゃないのでよりよい単語にして／そこは仮置きなので絶対じゃないです」（前の文書の「端末と呼ぶ」「Cloudflare に寄せる」に引きずられず、よりよい言葉を選ぶ）。
 
-- Workflow（Trigger、Step）→ **Automation**（Trigger、Condition、Action）。Cloudflare の「Workflows」という別の製品と、取り違えられるため。実行の記録は Run。
-- Name（値の名前）→ **Field**。同じ時刻の値の組は **Record**。
-- 端末の登録の総称は **Provisioning**（Manual provisioning、Auto-provisioning、Pairing）。
+**用語の表は、[用語の一覧](guide/words.ja.md)（英語は `words.md`）。ここが、もと。** 前の表から変えた所:
 
-そのまま: HubShip Worker、Namespace、Device、Tag、Gateway、Child device、Console、Dashboard、Dataset、Value、Retention、Raw data、Hourly aggregate、Reporting interval、Offline timeout、Online / Offline、Last seen、Sequence number、Boot ID、Acknowledged、Persisted、Desired state、Reported state、In sync、Command、Expiry、Result、Target、Staged rollout、OTA update、Manual only、Manual override、Event、Notification、Cloudflare account owner、Admin、Viewer、Role、Authentication、Passkey、Invite link、Console URL、Device URL、Provisioning URL、Webhook URL、API key、Secret、Allowed hosts、Regenerate、Deploy、Update、Roll back、Reset、Export、Restore、Point-in-time recovery、Free plan、Limits、Usage、Daily limit。
+| 前 | 英語 | 日本語 | 理由 |
+|---|---|---|---|
+| Namespace、ネームスペース、場所 | Workspace | ワークスペース | 使う人向けの一般的な言葉。Cloudflare の Durable Object の「namespace」と、取り違えない |
+| Device、端末、小さな機器 | Device | デバイス | IoT で一般的な言い方。コンセプトの「端末」（スマホも含む、広い言葉）は、そのまま |
+| Workflow、Step | Automation、Action（Trigger、Condition） | オートメーション、アクション（トリガー、条件） | Cloudflare の「Workflows」という別の製品と、取り違えない |
+| Name（値の名前） | Field（値の組は Record） | フィールド、レコード | 一般的な言い方 |
+| 役、段 | Role | ロール | 一般的な言い方 |
+| 登録用の URL、招待のリンク | Invite link | 招待リンク | 一般的な言い方 |
+| 現在の状態 | Reported state | 報告された状態 | 英語に合わせる |
+| 再発行、作り直す | Regenerate | 再生成 | |
+| （なし） | Provisioning（Manual provisioning、Auto-provisioning、Pairing） | プロビジョニング（事前登録、自動登録、ペアリング） | 登録の総称 |
 
-名前を仮のままにするもの（機能が試しの段階）: Board、Shared device URL、Operator、Capability / Control、Custom page。
+名前を仮のままにするもの（機能が試しの段階）: Board（ボード）、Shared device URL（共有のデバイス用 URL）、Operator（操作者）、Capability / Control、Custom page（カスタムページ）。
 
-Namespace は、そのまま（「用語は Cloudflare に寄せる」。使う人向けの一般的な言葉なら Workspace、という別案は採らなかった）。JSON の項目名は、用語のあとに見る。日本語の対応は、このあと決める。
+JSON の項目名と API のパス（`namespaces/…`、`state`、`every` など）は、仮の本体の形。用語のあとに見る。
+
+当てはめの進みぐあい:
+
+- [x] 用語の一覧（`docs/guide/words.md`、`words.ja.md`）
+- [ ] 管理画面の言葉（`core/src/screen/words.js`、`says.js`）
+- [ ] 公開ページ（`site/`）
+- [ ] ガイド（`docs/guide/`）
+- [ ] README、仕様の案
+- [ ] 上の文書（ユースケースと範囲、あるべき姿。7章は文面の合意が要る）。コンセプトは、変えない
 
 ## はじめのページ（`site/index.html`、日本語は `site/lang/ja.mjs`）
 
