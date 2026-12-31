@@ -29,8 +29,8 @@ export default {
   'もうある': 'You have it', 'スマホかパソコン': 'Phone or computer', '電源か、電池': 'Power or a battery', '無料': 'Free', 'Cloudflare への登録': 'Cloudflare account', '買う': 'You buy', '小さなコンピューター': 'Small computer', '動かす部品': 'A part that moves', '自分でやる': 'You do', '線でつなぐ、書きこむ': 'Wiring, loading', 'オートメーションを作る': 'Making Automations',
   '自分でやることの、4つの段。1 画面で欄を埋める。2 見本のプログラムを書きこむ。3 部品を線でつなぐ。4 プログラムを書く': 'Four steps of what you do yourself. 1 Fill in blanks on the screen. 2 Load a sample program. 3 Join parts with wires. 4 Write a program',
   '画面で、\n欄を埋める': 'Fill in\nblanks', '知識は\n要らない': 'no know-\nledge', '見本を\n書きこむ': 'Load a\nsample', 'ケーブル\n1本で': 'with one\ncable', '線で\nつなぐ': 'Join\nwires', '電子工作の\nはじめ': 'first steps in\nelectronics', 'プログラム\nを書く': 'Write a\nprogram', '見本が\nないときだけ': 'only without\na sample',
-  'はじめから終わりまでの道。入れる、つなぐ、見る、通知を受ける、動かす、増やす、やめる': 'The road from beginning to end: install, connect, look, be notified, move, add, stop',
-  '入れる': 'Install', '見る': 'Look', '通知': 'Notify', '動かす': 'Move', '増やす': 'Add', 'やめる': 'Stop', 'どこでやめても、よい': 'You can stop anywhere',
+  'はじめから終わりまでの道。デプロイする、つなぐ、見る、通知を受ける、動かす、増やす、やめる': 'The road from beginning to end: deploy, connect, look, be notified, move, add, stop',
+  'デプロイ': 'Deploy', '見る': 'Look', '通知': 'Notify', '動かす': 'Move', '増やす': 'Add', 'やめる': 'Stop', 'どこでやめても、よい': 'You can stop anywhere',
   // two-ways
   'つないだままのデバイスには、コマンドがすぐ届く。ときどき来るデバイスには、次に来たときに届く': 'A Command reaches a connected device at once. It reaches a device that visits now and then at its next visit',
   'つないだまま': 'Connected', '電源のあるデバイス。動かされるデバイス': 'Devices with power. Devices that are moved', 'コマンド': 'Command', 'すぐ届く（1秒ほど）': 'arrives at once (about a second)',

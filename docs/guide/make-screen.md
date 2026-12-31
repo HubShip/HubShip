@@ -118,7 +118,7 @@ Open `http://localhost:8000/screen.html` in a browser. The numbers appear, large
 
 - **Do not open the file directly** (`file://`). The browser would not let it read `device.js` next to it.
 - To show it on another screen, use the IP address of that computer (`http://<IP of the computer>:8000/screen.html`).
-- For several screens, **add one device for each and give each its own Device URL.** Two screens with the same Device URL cut each other off.
+- For several screens, **add one device for each and give each its own Device URL.** Two screens with the same Device URL cut each other off. If you give them all the tag `screen`, the one setting of chapter 4 is enough.
 
 Whoever opens the page can see the Device URL. Do not publish this page on the internet.
 

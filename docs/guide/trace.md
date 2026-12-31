@@ -64,6 +64,8 @@ You will often see these:
 | "the same Device URL keeps reconnecting" | Within 30 minutes, a line with the same Device URL was replaced by a new one 3 times | Is the same Device URL in two devices? If there is only one, it is the signal (it connects again before the break was noticed) |
 | "clock failed" | One of the jobs done at a set time (times and waits of Automations, watching for devices that go offline, tidying up) failed. It says where, and what | The other jobs go on. If it keeps happening at the same spot, switch that Automation off and look at its settings |
 
+The same thing is not kept many times: sending too much, values that did not go in, values that were too old and a line that keeps reconnecting are kept once an hour for each device. **One line does not mean that it happened only once.**
+
 ## 4. Reading the runs of an Automation
 
 ```text

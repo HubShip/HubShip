@@ -543,7 +543,7 @@ Puts several values in order and hands them to the screens of devices.
 - That a notification failed to arrive stays beside the notification.
 - **Invited people can also send a test notification to their own browser.** A test notification arrives only at the browser of whoever pressed: neither at an admin's nor at other invited people's.
 - **Of what concerns the HubShip Worker itself,** only admins are notified. It looks for itself once a day. Each thing is said once.
-  - There is a new version, waiting for approval.
+  - A new version is out (chapter 15: the body only says that there is one).
   - The version went back to the earlier one (looked at right after the version changed).
   - The estimate for the free allowance went beyond 80% (it is not said again until it falls below 70%).
   - One Workspace alone has already used 80% of today's free allowance (once a day. How it is counted is in chapter 13).
@@ -668,7 +668,7 @@ For everything (invited people can use only signing in, notifications to themsel
 | `GET namespaces`, `POST namespaces`, `namespaces/<workspace>`, `…/remove` | The list of Workspaces, adding (`name`, `zone`. On trial `near`, `within`), the name, removing with everything in it |
 | `GET across?name=&hours=` | One value side by side for each Workspace you may enter (on trial. Invited people, too) |
 | `GET people`, `POST people`, `people/<ID>`, `…/invite`, `…/remove` | Invite, change how far they reach and what they may do, make a new invite link, take someone out. On trial, a time limit (`until`: seconds since 1970; `null` removes it): when it is over, the person can enter no Workspace and gets no notifications. How far they reach stays, and extending it brings it back. In the list it appears as `ended` |
-| `POST settings`, `GET updates` | The version that may be deployed, whether security corrections go in by themselves, new versions |
+| `GET updates` | Whether the main branch of the original repository has a newer version (chapter 15) |
 | `GET secrets`, `POST secrets`, `secrets/remove`, `hosts`, `hosts/remove` | Secrets (only the names are returned), allowed hosts |
 | `GET push`, `POST push/subscribe`, `push/unsubscribe`, `push/test` | Notifications to this browser |
 | `GET budget` | An estimate of how much of the free allowance is used a day, and the numbers used today and yesterday. The devices that use most |
@@ -864,7 +864,6 @@ There is no hurry. All of it runs in "the present form" for now.
 
 | What to decide | The present form | Other choices |
 |---|---|---|
-| What to call "where values are stored" | Dataset | Record, Log, Series, Store |
 | How long raw data is kept if nothing is set | 90 days. Hourly aggregates for ever | 1 year (comparing finely across seasons). 30 days (saving space) |
 | How long the manual override lasts after a person moved something | 15 minutes. One for everything | Choosing it for each Workspace or each Automation |
 | How far "Show" goes | Only putting values in order and handing them out. The device draws | The Console's side also makes the page that is shown |

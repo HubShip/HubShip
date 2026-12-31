@@ -78,7 +78,7 @@ What to decide when you make one:
 | What | A guide |
 |---|---|
 | Number of devices | Exactly as many as you build. Not more |
-| Time limit (up to 30 days) | Until you have handed them out. Then remove it |
+| Expiry (24 hours at first; up to a year) | Until you have handed them out. Then remove it |
 | Tags to give | The kind and the location. They have their tags from the moment they are provisioned |
 | Wait for a person's approval? | If they go outside or to other people, let them wait. No values go in until you approve |
 

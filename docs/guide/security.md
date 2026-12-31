@@ -37,7 +37,6 @@ Even a single thermometer shows when nobody is home. What you protect is not the
 | **The Cloudflare account** | The Cloudflare account owner | Everything | Get it back the way Cloudflare says. **Turn on two-factor authentication beforehand** |
 | **The Console URL** | Everyone who uses the Console (the same one) | While there is no authentication, everything. With authentication on, the URL alone does nothing | Regenerate it in the Console. If it is lost, the Cloudflare account owner takes it back to the first state ([Deploying](install.md)) |
 | **Passkey** (when authentication is on: admins, viewers) | A phone, a computer, a security key | What that person's role can do | Another admin removes the person and adds them again. If nobody can get in, go back to the first state |
-| **The Console URL** | A bookmark | Only shows the page for signing in (that takes a passkey) | 【Undecided: how to change the Console URL. Decided together with how to deploy】 |
 | **A Device URL** | The program of the device | Pretend to be that device. Read the desired state and Commands for it | Regenerate it in the Console |
 | **A Provisioning URL** | The program before you hand it out | Provision devices, up to the number you set | Remove it and make a new one |
 | **A Webhook URL** | The outside service that calls | Trigger that Automation | Regenerate it |
@@ -54,7 +53,7 @@ HubShip has no fixed entrance (`/login`, `/api`) at all. Every path begins with 
 In return, **showing a URL is showing a secret.**
 
 - Do not let a Device URL (it holds the secret random part) appear in screenshots, videos or questions you post.
-- The Console URL alone does not let anyone in (a passkey is needed). Still, do not spread it. Whoever knows it can flood the page for signing in.
+- While authentication is off, the Console URL alone can do everything. Give it only to the people who use it. With authentication on, the URL alone does not let anyone in (a passkey is needed). Still, do not spread it. Whoever knows it can flood the page for signing in.
 
 > **Why is the secret in the URL?**
 > Even a small microcontroller can connect with one URL and nothing else. No steps to say who it is, and no login. In return, you have to treat the URL as a secret.

@@ -2,7 +2,7 @@
 
 How to deploy HubShip, use it, and stop. It describes HubShip as it will be when finished. What is not decided is marked 【Undecided】.
 
-![The road from beginning to end: install, connect, look, be notified, move, add, stop](img/fig-road.svg)
+![The road from beginning to end: deploy, connect, look, be notified, move, add, stop](img/fig-road.svg)
 
 - If you are not sure yet whether to use it, start with [What you can do with HubShip](before.md).
 - The example is the temperature of greenhouses: two thermometers, one fan, and a small screen at the entrance.

@@ -82,7 +82,7 @@ Add other tools when you want them. Some bring more registering and more effort 
 ### Looking at a graph
 
 1. You open the Console URL in a browser. The files of the screen are handed out from the shelf.
-2. You sign in with a passkey (fingerprint or face). The reception desk and the room for everything check it.
+2. If authentication is on, you sign in with a passkey (fingerprint or face). The reception desk and the room for everything check it. While it is off, the URL alone lets you in.
 3. The page opens one line to the room of the Workspace. It asks for yesterday's values over this line.
 4. Leave it open, and new values come over the line and are added on the spot. **It does not keep fetching, so the allowance hardly goes down.**
 
@@ -168,7 +168,7 @@ Thermometers that send two values over a line once a minute:
 | What to protect | How |
 |---|---|
 | The Console URL | It contains a long random part. Strangers cannot find it. There are no fixed paths (such as `/login`) |
-| People signing in | Passkeys (fingerprint, face, a security key). There are no passwords, so there is nothing to steal |
+| People signing in | At first, the Console URL alone. With authentication on, a passkey is needed (fingerprint, face, a security key). There are no passwords, so there is nothing to steal |
 | Devices | One Device URL for each. With a wrong URL, it is refused without waking the room. If one URL is stolen, the other devices are out of reach |
 | Stored Secrets | Encrypted in the notebook. The encryption key that decrypts them is kept elsewhere |
 | Data | All of it is in your own account. Nothing goes to a server of the makers |

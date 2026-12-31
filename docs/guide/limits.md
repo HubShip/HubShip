@@ -36,7 +36,7 @@ On this page
 | Tags of a device | 20 | — |
 | Tags in a target | 5 | — |
 | Datasets in one Workspace | 1,000 | Put several devices into one |
-| Expiry of a Provisioning URL | 30 days | Make a new one |
+| Expiry of a Provisioning URL | Up to a year (24 hours at first) | Make a new one |
 | Child devices behind one gateway | 50 | Add a gateway |
 
 ### Messages

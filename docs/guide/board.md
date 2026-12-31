@@ -50,6 +50,8 @@ You need no other library. WebSocket and reading JSON are inside the HubShip lib
 wss://<Worker hostname>/<Device URL path>
 ```
 
+`<Worker hostname>` is the first part of the URL in which the Console is open (after `https://`, up to the first `/`).
+
 ## 4. First, send one value
 
 ```cpp
