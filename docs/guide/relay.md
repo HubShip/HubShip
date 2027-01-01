@@ -63,7 +63,7 @@ You can also set a desired state for a child device, and send Commands to it. Th
 
 - Radio may not get through. **The gateway can send the desired state again as often as it likes** (the result is the same however often it arrives).
 - When the child device answers that a Command is done, the gateway passes that on. If it does not answer, the Command ends at its expiry.
-- Bringing files (pictures, programs) to a child device works with the JavaScript and Python libraries. It does not yet work with the Arduino library.
+- Bringing files (pictures, programs) to a child device works with the JavaScript and Python libraries. It does not work with the Arduino library.
 
 ## 5. How far you can trust it
 

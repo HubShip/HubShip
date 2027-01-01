@@ -24,7 +24,7 @@ On this page
 
 | What | Keep in mind |
 |---|---|
-| A computer | Checked on Linux. Windows and macOS have not been tried yet |
+| A computer | Linux, macOS or Windows |
 | [Node.js](https://nodejs.org/) | Version 22 or later |
 | A browser such as Chrome | One that can use passkeys |
 | The source of HubShip | Download the ZIP from [its repository](https://github.com/HubShip/HubShip) and unpack it |

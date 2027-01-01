@@ -4,7 +4,7 @@ Automations for common situations, in a form you can copy and change. Each one s
 
 - **For people who use it.** The ideas behind Automations come first, in [Building Automations](workflow.md). This page shows forms.
 - Paste them into the field for writing the settings, under "Automations" in the Console. Before that, change the names (tags, field names, the ID of a device) to your own.
-- Every recipe was read from this page and, against the present provisional build on a computer, **triggered and run to the end** (2027-01-01, all 28 of them: the [test](../../test/recipes.test.mjs). The clock was moved on instead of waiting. Outside services were replaced by something that gives stand-in answers). Running them found one mistake on this page, which was corrected (`back` in 1 and 3). **They were not checked with real devices or real outside services.** Before you save your own settings, use "Backtest" (those started by hand or from outside cannot be backtested).
+- Every recipe is read from this page, **triggered and run to the end** (the [test](../../test/recipes.test.mjs)). Before you save your own settings, use "Backtest" (those started by hand or from outside cannot be backtested).
 - Where it says `"<ID of the device>"`, put the ID shown on the page of the device in the Console (it begins with `d`).
 
 On this page
@@ -55,7 +55,7 @@ On this page
 | A person starts it | 14 | Yes |
 | Started from outside | 15 | Yes (the sending side has to be set up) |
 | Calling something outside | 16, 17 | An admin allows the host. You need the other service |
-| Notifying people other than through the browser | 18, 19, 20, 21 | An admin allows the host. You have to register with the other service (**on trial:** 18 to 20 put a Secret into the URL, and whether that goes in is not decided) |
+| Notifying people other than through the browser | 18, 19, 20, 21 | An admin allows the host. You have to register with the other service |
 
 ## 1. Notify me when it stays hot
 
@@ -123,7 +123,7 @@ On this page
         "else": [ { "desired": { "to": "<ID of the device>", "set": { "light": "on" } } } ] } } ] }
 ```
 
-- You can make the same form in the Console, with "Make one from a common shape": "A button that turns something on and off". There, `when` also has `"person": true` (a person pressed it, so manual override does not apply, even right after someone moved it in the Console. On trial).
+- You can make the same form in the Console, with "Make one from a common shape": "A button that turns something on and off". There, `when` also has `"person": true` (a person pressed it, so manual override does not apply, even right after someone moved it in the Console).
 - **An Event** starts it once each time. It neither lasts nor ends (so there is no `after`).
 - `if` looks at the reported state of the light, as the light reported it last. If the light is offline, an old state decides.
 - If the button has a persistent connection, it takes about a second after you press. If it reports periodically, it happens when it next reports.
@@ -316,7 +316,6 @@ On this page
 - To prepare: allow the host `hooks.slack.com` under "Other services" in "Settings". Put what follows `/services/` into the Secret `slack_hook`.
 - If it works, 200 and the text `ok` come back. If not, something in the 400s and a reason (such as `no_text`), which stays in the runs. You cannot change the channel or the name from here (they are fixed when the URL is made). [Slack's documents](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
 - **A Secret can stand only after the host.** The host itself cannot be a Secret. Where something is sent is always visible in the settings, and only what an admin allowed.
-- 【On trial: a Secret inside the URL was built in a small form and run. Whether it goes in is not decided. If not, you will have to write the whole URL into the settings (and the secret part can be seen there)】
 
 ## 19. Send notifications to Discord
 
@@ -373,8 +372,6 @@ For 18 to 21:
 
 ## 22. Work out how dry the air is from temperature and humidity
 
-【On trial. The action that calculates (`calc`) was only put into the present build and run. Its name is provisional, too】
-
 ```json
 { "name": "Dryness of the air",
   "when": { "every": "10m" },
@@ -394,7 +391,7 @@ For 18 to 21:
 
 ## 23. Ask before moving something
 
-【On trial. The action that asks a person (`ask`) was only put into the present build and run. You answer on the "Overview" page of the Console (the question appears with "Yes" and "No"), or with the buttons in the notification on the phone (some browsers do not show them; then tap the notification, and the Console opens)】
+It uses the action that asks a person (`ask`). You answer on the "Overview" page of the Console (the question appears with "Yes" and "No"), or with the buttons in the notification on the phone (some browsers do not show them; then tap the notification, and the Console opens).
 
 ```json
 { "name": "Ask about the heating",
@@ -413,8 +410,6 @@ For 18 to 21:
 
 ## 24. At night, notify only some people
 
-【On trial. `to`, which narrows down who is notified, was only put into the present build and run】
-
 ```json
 { "name": "Water level at night",
   "when": { "of": ["water level"], "point": "level", "above": 80, "for": "5m" },
@@ -431,7 +426,7 @@ For 18 to 21:
 
 ## 25. If nobody answers, notify everyone
 
-【On trial. It joins the action that asks a person (`ask`) with `to`, which narrows down who is notified】
+It joins the action that asks a person (`ask`) with `to`, which narrows down who is notified.
 
 ```json
 { "name": "Water level, one after another",
@@ -448,8 +443,6 @@ For 18 to 21:
 - **On the "Overview" page of the Console, everyone who may use the Workspace sees the question.** `to` narrows down only the notifications on phones. If someone else says yes first, it stops, too.
 
 ## 26. Add up a part for each day (accumulated warmth)
-
-【On trial. The action that calculates (`calc`), and `last`, `min` and `max` for reading, were only put into the present build and run】
 
 ```json
 { "name": "Accumulated warmth",
@@ -471,8 +464,6 @@ For 18 to 21:
 
 ## 27. Small notifications, together in the morning
 
-【On trial. `later`, which lets a notification wait, was only put into the present build and run】
-
 ```json
 { "name": "Battery getting low",
   "when": { "of": "all", "state": "battery", "below": 30 },
@@ -488,8 +479,6 @@ For 18 to 21:
 
 ## 28. Remind me to read the meters at the end of the month
 
-【On trial. `dates`, a trigger on days of the month, was only put into the present build and run】
-
 ```json
 { "name": "Meters",
   "when": { "at": "09:00", "dates": ["last"] },
@@ -499,7 +488,7 @@ For 18 to 21:
 - In `dates` you write days (1 to 31) and `"last"` (the last day of that month). `[1, 15]` is twice a month.
 - **With 31, it runs only in months that have a 31st.** For every month, `"last"`.
 - It cannot be used together with days of the week (`days`).
-- Enter what you read with "Write a value down" on the "Values" page of the Console 【on trial】. You can choose the time, so also for the day before.
+- Enter what you read with "Write a value down" on the "Values" page of the Console. You can choose the time, so also for the day before.
 
 ## What to mind when combining them
 

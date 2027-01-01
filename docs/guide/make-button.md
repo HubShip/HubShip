@@ -4,7 +4,6 @@ A button that turns a light far away on and off, with every press. A door that n
 
 - **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "Turn on the LED from the Console".
 - Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md) (`p` is the button, `o` the door).
-- The sketch was run on a real ESP32, **but without switches: pressing them was imitated** ([the check](../research/check-36-tutorial-sketches.ja.md), in Japanese).
 
 On this page
 
@@ -120,7 +119,7 @@ Press **"Make it"**, then press the button. The light comes on. Press again, and
 - It works for one device. To turn off many lights at once, the shape in chapter 6 of [the demo](try.md) is enough.
 
 > **The button works right after you used the Console, too**
-> Ordinary Automations leave alone for 15 minutes what a person set in the Console (manual override). This shape is made with a mark that says a person pressed (`person`), so the manual override does not apply to it (on trial). Do not add the mark to Automations that follow a temperature or the clock.
+> Ordinary Automations leave alone for 15 minutes what a person set in the Console (manual override). This shape is made with a mark that says a person pressed (`person`), so the manual override does not apply to it. Do not add the mark to Automations that follow a temperature or the clock.
 
 ## 6. Notify me when the door stays open
 

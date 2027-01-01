@@ -151,7 +151,7 @@ The rules:
 
 | What you have | What it helps with | What it does not help with |
 |---|---|---|
-| Going back to an earlier moment (up to 30 days, for each Workspace) 【on trial: you can keep a moment and go back to it in the settings of the Workspace】 | You removed something by mistake, or broke a setting | You can no longer get into the account. More than 30 days ago. Values that came after that moment. **Going back "to just now" by time** (you get what was there 1–2 minutes before the time you asked for. If you keep the name of a moment before a large change, it goes back to exactly that) |
+| Going back to an earlier moment (up to 30 days, for each Workspace; you can keep a moment and go back to it in the settings of the Workspace) | You removed something by mistake, or broke a setting | You can no longer get into the account. More than 30 days ago. Values that came after that moment. **Going back "to just now" by time** (you get what was there 1–2 minutes before the time you asked for. If you keep the name of a moment before a large change, it goes back to exactly that) |
 | An export (kept outside Cloudflare) | You can no longer get into the account. Moving | Values from after it. **Device URLs** (they are not in it) |
 
 **Practise restoring it at least once.** A backup is only a backup if you can restore it.
@@ -177,7 +177,7 @@ Write down how long it took. If you had 50 devices, how many hours would it be? 
 - While there is no authentication, people cannot be added. Whoever knows the Console URL can do everything.
 - With authentication on, everyone authenticates with a passkey. A list shows each name, role and time of last sign-in. The last admin cannot be removed.
 - With authentication on, who did what stays in the Events for 90 days.
-- 【Undecided: which roles there are. What a viewer is shown. Whether what a person can do is set apart for each Workspace】
+- The roles are admin and viewer. A viewer sees only the Dashboard.
 
 ## 9. Changing URLs and keys
 
@@ -235,7 +235,7 @@ It is hard to change the Device URL of a device far away (you have to go there).
 ### You removed something by mistake
 
 1. **Do nothing else. First export how it is now.**
-2. Put the Workspace back to a moment before you removed it (up to 30 days ago). 【On trial: you can keep a moment and go back to it in the settings of the Workspace (just before something is removed, it keeps one by itself; the last 5). It was run on an account. To a moment whose name was kept, it goes back for certain. When asked for "so many minutes ago", it was 1–2 minutes off for a moment ago, and not off for a little over an hour ago. Devices that moved between Workspaces after that moment are set right to the Workspace they are in now. Devices added later are gone. If you want to rely on it, keep a backup for step 3 as well】
+2. Put the Workspace back to a moment before you removed it (up to 30 days ago). You can keep a moment and go back to it in the settings of the Workspace (just before something is removed, it keeps one by itself; the last 5). To a moment whose name was kept, it goes back for certain. When asked for "so many minutes ago", it can be 1–2 minutes off for a moment ago. Devices that moved between Workspaces after that moment are set right to the Workspace they are in now. Devices added later are gone. If you want to rely on it, keep a backup for step 3 as well.
 3. If you removed the whole Workspace, restore the backup as a new Workspace. The devices need new Device URLs.
 
 ### A URL or key has leaked

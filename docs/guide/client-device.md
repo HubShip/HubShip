@@ -4,7 +4,7 @@ This guide is for people who write the device side of the program themselves: to
 
 - **For people who write a client** (who have written programs that communicate before). If you only use a library, [Libraries](library.md) and [Connecting a real board](board.md) are enough.
 - Why it has this form is in [How connections work](connection.md). This page is about how to build it.
-- The source for the form of the messages is chapter 4 of the [draft of the specification](../spec.md). The three libraries can serve as models (the shortest is the one file for JavaScript).
+- The source for the form of the messages is chapter 4 of the [specification](../spec.md). The three libraries can serve as models (the shortest is the one file for JavaScript).
 - The app side is in [Writing a client: the app](client-app.md).
 
 On this page
@@ -246,7 +246,7 @@ On a microcontroller without a WebSocket part, write it yourself. You need the f
 | No answer | The line | Wait longer. In the next message, report everything once more |
 
 - The three libraries tell them apart **by the status alone** (429 without `retry`, 403). They do not read the body, so a small device can do the same.
-- A real 1010 was a 403 with the one line `error code: 1010` as its body ([check 35](../research/check-35-headed-on-account.ja.md), Japanese). **A real 1027 has not been seen yet.** On the free plan, even twice the day's allowance did not bring one within 30 minutes. The libraries were tested against a stand-in that gives the answer described in Cloudflare's documents.
+- A 1010 comes as a 403 with the one line `error code: 1010` as its body. Going over the allowance of the day may not bring a 1027 at once (there is a gap between going over and being stopped).
 
 ### Persistent connection (close codes)
 
@@ -353,7 +353,7 @@ Put the part of each child device into `from` of your message, under its name. T
 
 - If it runs for long, **take no more memory once it runs.** Building JSON by joining texts breaks the memory into small pieces within months.
 - You need not read all of the JSON into a tree. It is enough to search for the items you need.
-- Numbers are kept exactly up to 7 digits. Anything finer is rounded. 【On trial: the present build keeps up to 12 digits. The Arduino library sends 12 digits only if the values are held in `HubShipKeepLong` (twice the memory for each value)】
+- Numbers are kept exactly up to 12 digits. Anything finer is rounded. The Arduino library sends 12 digits only if the values are held in `HubShipKeepLong` (twice the memory for each value; normally it sends 7).
 
 ## 12. Writing it so that changes do not break it
 

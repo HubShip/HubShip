@@ -111,7 +111,7 @@ def test_blink_answers():
 
 Let the fake device run, then `pytest test_device.py`. If it passes, the test is written correctly.
 
-(These two were run just as they stand against the present build on a computer, with only the Worker hostname, the Device URL path, the API key and the ID put in: the [test](../../test/guide-samples.test.mjs).)
+(These two were run just as they stand, with only the Worker hostname, the Device URL path, the API key and the ID put in: the [test](../../test/guide-samples.test.mjs).)
 
 ## 4. How to wait
 

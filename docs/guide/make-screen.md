@@ -3,7 +3,6 @@
 Put the visitors counted in two shops in order, largest first, and show them on a screen in the shop. For the screen, **you only open a URL in a browser.** An old tablet will do, or a computer.
 
 - **A tutorial for people who use it.** You can follow it without a device that counts, using **"Simulate the device"**. [The demo](try.md) works, too.
-- The screen of chapter 5 and the page of chapter 6 are checked in a real browser, exactly as written here ([the test](../../test/tutorials.test.mjs)). The sketch of chapter 7 was run on a real ESP32, with presses imitated ([the check](../research/check-36-tutorial-sketches.ja.md), in Japanese).
 
 On this page
 

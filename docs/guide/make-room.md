@@ -4,7 +4,6 @@ Put a thermometer in a room, keep its values, and look back at yesterday or last
 
 - **A tutorial for people who use it.** First do [Connecting a real board](board.md), up to "First, send one value".
 - Without a device, you can follow the same steps with the program that plays the device in [the demo](try.md), and with **"Simulate the device"**.
-- The sketch was run on a real ESP32, **but without a sensor: its answers were imitated** ([the check](../research/check-36-tutorial-sketches.ja.md), in Japanese).
 
 On this page
 

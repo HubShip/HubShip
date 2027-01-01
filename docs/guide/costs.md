@@ -201,13 +201,13 @@ So if you pay, decide beforehand.
 | Stay on the free plan | There is no bill | It stops on the day you are flooded. The number of devices and the reporting interval are limited |
 | Set a spending limit | Growth that goes on for long (a device running wild, a flood for hours) | A large wave of a few minutes. What comes until it stops is billed |
 | Do not spread the URL of the Worker | You are rarely a target at all. The URL of the HubShip Worker is not a page to show to people | After it has leaked |
-| Use a domain of your own and stop it earlier | What is refused before it reaches the Worker does not run the Worker | You need a domain (a yearly price, and effort). You write the rules yourself. 【Not yet run】 |
-| Refuse random paths without running the Worker | Possible with the free URL. As a mechanism of Cloudflare, it was checked and works | 【In HubShip it was run on trial, on an account and from a repository connected to Cloudflare ([check 39](../research/check-39-base-path-at-deploy.ja.md), Japanese). It is not yet in what is handed out】. It changes the form of the URL. It does not help against someone who knows the random beginning of the URL |
+| Use a domain of your own and stop it earlier | What is refused before it reaches the Worker does not run the Worker | You need a domain (a yearly price, and effort). You write the rules yourself |
+| Refuse random paths without running the Worker | Possible with the free URL. As a mechanism of Cloudflare, it was checked and works | It changes the form of the URL. It does not help against someone who knows the random beginning of the URL |
 
 - **Limiting the number inside HubShip does not make the bill smaller,** because the Worker runs to do the limiting. The owner in the case above also limited inside the Worker.
 - HubShip refuses requests with a wrong URL or key without waking the Workspace inside. So a flood raises only the number at the entrance (not the requests to the Workspace, not the rows written). Still, the number at the entrance is billed.
 - Set up the billing e-mails and the spending limit, **knowing that they take time to work.**
-- The owner in the case above later rebuilt the site to answer for unknown paths without running the Worker. Whether that also works at the free URL was checked with a small Worker. It does ([check 31](../research/check-31-assets-in-front.ja.md), Japanese). It was run on trial in HubShip, too ([check 39](../research/check-39-base-path-at-deploy.ja.md), Japanese). Whether it goes in is not decided.
+- The owner in the case above later rebuilt the site to answer for unknown paths without running the Worker. Whether that also works at the free URL was checked with a small Worker. It does ([check 31](../research/check-31-assets-in-front.ja.md), Japanese).
 
 ## 10. Registering and effort are costs, too
 

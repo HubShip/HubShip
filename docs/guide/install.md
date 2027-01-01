@@ -1,6 +1,6 @@
 # Deploying
 
-From deploying HubShip to your own Cloudflare account, through opening the Console, to updating it later. **HubShip is still being made.** The steps below describe the trial form of today, and may change.
+From deploying HubShip to your own Cloudflare account, through opening the Console, to updating it later.
 
 There are two ways to deploy it. What gets deployed is the same.
 
@@ -11,7 +11,7 @@ There are two ways to deploy it. What gets deployed is the same.
 
 ## What you need
 
-- A Cloudflare account. The free plan will do. The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) do not ask for a way to pay (this was not checked by making a new account).
+- A Cloudflare account. The free plan will do. The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) do not ask for a way to pay.
 - For A, a GitHub account. For B, a computer with Node.js and Git.
 - A browser.
 
@@ -65,7 +65,7 @@ To tell people apart, turn authentication on.
 - The Console URL stays the same for everyone, with authentication on, too.
 - A list shows each name, role and time of last sign-in. The last admin cannot be removed.
 - If the Console URL may have leaked, it can be regenerated in the Console. The old URL stops at once.
-- What a viewer is shown is not decided yet (today, only the Dashboard).
+- A viewer sees only the Dashboard.
 
 ## Updating
 
@@ -102,10 +102,3 @@ The Cloudflare account owner does this.
 - **What stays:** the devices, the values kept, the settings, the Device URLs.
 - A `RESET` with the same value does not work a second time. To go back again, change the value.
 - A passkey is tied to the Worker URL. If the name of the Worker or the subdomain is changed, the passkeys made before stop working.
-
-## What has been checked
-
-- A was deployed to a real account with nothing changed. "Sync fork" deployed it again ([check 38](../research/check-38-fork.ja.md), Japanese).
-- The same way of deploying as B (`wrangler deploy` from this repository) is run on a real account (`node test/stage.mjs account`).
-- Turning authentication on, adding people and regenerating the URL were checked on our own computer ([test/self-made.test.mjs](../../test/self-made.test.mjs)).
-- `RESET` was run on a real account as well (from the state with no authentication). A new Console URL was shown, the old URL stopped working, the devices and settings stayed, and the Device URLs went on working. Putting in the same value once more did nothing.

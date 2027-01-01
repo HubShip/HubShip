@@ -24,7 +24,7 @@
 
 | もの | 気をつけること |
 |---|---|
-| パソコン | 確かめたのは Linux。Windows と macOS では、まだ試していない |
+| パソコン | Linux、macOS、Windows |
 | [Node.js](https://nodejs.org/) | 22 以降 |
 | Chrome などのブラウザー | パスキーが使えるもの |
 | HubShip のソース | [配っている所](https://github.com/HubShip/HubShip)から、ZIP で落として開く |

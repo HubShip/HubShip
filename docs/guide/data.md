@@ -56,9 +56,9 @@ Only numbers go into a Dataset. Send other things another way.
 > **You meant a number, and it does not go in**
 > `"23.5"` in quotation marks is text. It does not go in as a value. Let the program of the device send it as a number.
 
-**Up to 7 digits are kept exactly.** Each value is packed into 6 bytes. `21.53` and `1013.25` stay as they are. In a number with many digits, such as `12345678.9`, the last digits are rounded. 【Trial: the present build keeps up to 12 digits. They stay as sent with the JavaScript and Python libraries and with a plain POST. **The Arduino library normally keeps 7; with `HubShipKeepLong` as the buffer where values are held, it is 12**】
+**Up to 12 digits are kept exactly.** `21.53` and `12345678.9` stay as they are. In a number with more digits, the last digits are rounded. They stay as sent with the JavaScript and Python libraries and with a plain POST. **The Arduino library normally keeps 7; with `HubShipKeepLong` as the buffer where values are held, it is 12.**
 
-- If you send a number that only counts up (the total of an electricity meter, of people who passed) for years, it will one day go beyond 7 digits. Send **how much it grew** (watt-hours in this minute, people in this minute). You can add it up when you look.
+- If you send a number that only counts up (the total of an electricity meter, of people who passed) for years, it will one day run out of digits (the Arduino library normally keeps 7). Send **how much it grew** (watt-hours in this minute, people in this minute). You can add it up when you look.
 
 ## 3. Field names and units
 

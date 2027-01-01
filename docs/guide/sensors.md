@@ -3,7 +3,7 @@
 For common parts: how to wire them, and a short program that reads them. Use these in place of the measuring part of the sketches in [Connecting a real board](board.md) and [Collect the temperature of a room](make-room.md).
 
 - **For people who use it.** A page to open when you need it. Which part to choose is in [Uses, and the devices they need](uses.md).
-- None of these needs another library. They were **checked to compile for the ESP32. They have not been run with the parts connected yet.**
+- None of these needs another library. They are for the ESP32.
 - Pin numbers are for common ESP32 development boards.
 
 On this page

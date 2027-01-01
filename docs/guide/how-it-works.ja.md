@@ -29,7 +29,7 @@ Cloudflare は、世界中の何百もの街に、自分たちのコンピュー
 4. **プログラムをデプロイする**（Cloudflare に置いて、動くようにする）。デプロイしたものを、Cloudflare は **Worker** と呼ぶ。デプロイすると、`名前.○○.workers.dev` という URL ができる。
 5. **その URL に、ブラウザーやデバイスがつなぐ。** 近い街のコンピューターが、デプロイしたプログラムを動かして、答える。
 
-- お金を払う手続きは、ここまでに出てこない。無料のプランのまま使える。（[Cloudflare の資料](https://developers.cloudflare.com/fundamentals/account/create-account/)の登録の手順は、メールアドレスとパスワードだけで、支払い方法は出てこない。新しいアカウントを作っては、まだ確かめていない。）
+- お金を払う手続きは、ここまでに出てこない。無料のプランのまま使える。（[Cloudflare の資料](https://developers.cloudflare.com/fundamentals/account/create-account/)の登録の手順は、メールアドレスとパスワードだけで、支払い方法は出てこない。）
 - ドメイン（`example.com` のような自分の名前）は、買わなくてよい。`workers.dev` の URL が、無料で付く。
 
 ## 3. 使う道具は、2つだけ
@@ -210,5 +210,4 @@ Cloudflare には、道具（サービス）がたくさんある。デバイス
 
 - 使ってみる: [はじめから終わりまで](tour.ja.md)
 - 自分で作る: [同じようなサービスを、新しく作る](build-your-own.ja.md)
-- いまの試作が、ここに書いた形にどこまで届いているか: [作るガイドに、いまの形が届いているか](../research/guide-fit-build.ja.md)
 - もとの調べ: [Cloudflare に向くもの、向かないもの](../research/cloudflare.ja.md)、[標準でできること、それ以上に要るもの](../research/standard-and-beyond.ja.md)

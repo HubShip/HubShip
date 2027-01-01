@@ -4,7 +4,6 @@ The terms of the guides and the Console, one line each. Also general terms such 
 
 - **For people who use it.** A page to open when you need it.
 - The names of Cloudflare's parts (Worker, Durable Object and so on) are in chapter 10 of [How it works behind the scenes](how-it-works.md).
-- The guides are being moved to these terms. Until that is done, some pages still use the earlier wording; chapter 9 maps one to the other.
 
 On this page
 
@@ -16,7 +15,6 @@ On this page
 - [6. People, URLs and keys](#6-people-urls-and-keys)
 - [7. General terms](#7-general-terms)
 - [8. What other services call them](#8-what-other-services-call-them)
-- [9. Earlier wording](#9-earlier-wording)
 
 ## 1. Reading one request
 
@@ -175,37 +173,3 @@ For reading the documents of other IoT services, or for moving from one to the o
 | Gateway | Relay, bridge |
 | Persistent connection / periodic reporting | Always connected (such as MQTT) / polling |
 | Offline | Missing heartbeat |
-
-## 9. Earlier wording
-
-Pages that have not been moved yet use the words on the left.
-
-| Earlier wording | Term |
-|---|---|
-| Place, Namespace | Workspace |
-| The screen, the screen for values | Console, Dashboard |
-| The door | Console URL |
-| Small device | Device |
-| Key of a device | Device URL |
-| Joining key, to join | Provisioning URL, to provision |
-| Workflow, step | Automation, action |
-| Key of a Workflow | Webhook URL |
-| Key of an app | API key |
-| Notice | Notification |
-| Relay | Gateway |
-| Talks, silent | Reports, offline |
-| Pace, time it may be silent | Reporting interval, offline timeout |
-| Running number, mark of the start | Sequence number, boot ID |
-| Heard, written | Acknowledged, persisted |
-| Single values, summary | Raw data, hourly aggregate |
-| As it should be | In sync |
-| Take back | Clear |
-| Little by little | Staged rollout |
-| Only by hand, give way | Manual only, manual override |
-| What starts it, line, the way back, calm | Trigger, threshold, hysteresis, cooldown |
-| Trying it on the past | Backtest |
-| Owner | Cloudflare account owner, admin |
-| Level | Role |
-| Registration URL, invitation link | Invite link |
-| Name (of a value) | Field |
-| Install, go back to the version before | Deploy, roll back |

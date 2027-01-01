@@ -4,7 +4,7 @@ When does a device report, and when do a desired state and Commands arrive? This
 
 - **For people who use it.** With a library, the library does everything written here. Read this when you want to know why a desired state or a Command is late, a value is missing or a device is cut off, or when you write the program without a library.
 - The page before: [Four ways to move things](control.md)
-- Everything a message can hold is in chapter 4 of the [draft of the specification](../spec.md).
+- Everything a message can hold is in chapter 4 of the [specification](../spec.md).
 
 On this page
 

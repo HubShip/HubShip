@@ -3,7 +3,7 @@
 This page holds the criteria and the fine points for people who want to build a new service like HubShip: **one that users deploy to their own Cloudflare account and go on using by themselves.** It is written for people who have built web services before.
 
 - How it works is explained in [How it works behind the scenes](how-it-works.md), with comparisons for the parts and the flow of what happens.
-- **It is written from Cloudflare's rules, and from how it ought to be built on them.** How far the present provisional build gets is in [Does the present form reach what the building guide says?](../research/guide-fit-build.ja.md) (Japanese).
+- **It is written from Cloudflare's rules, and from how it ought to be built on them.**
 - The numbers were checked in the official documents on December 25, 2026. "(measured)" was measured in the checks of this project. "(estimated)" was calculated.
 - The example is a system that connects devices. The same criteria work for anything that is "for myself, and mostly waiting", such as notes, records, notifications or appointments.
 

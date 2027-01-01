@@ -4,7 +4,6 @@ These libraries connect, store and try again for you. This page explains what th
 
 - **For people who use it.** Open it when you need it.
 - See also: [Connecting a real board](board.md), [How connections work](connection.md), [Making it hard to break](reliable.md)
-- 【Undecided: how they are handed out (the Arduino library list, npm, PyPI)】
 
 On this page
 
@@ -96,7 +95,7 @@ The three libraries use the same calls.
 - Samples: persistent connection, a sleeping device, auto-provisioning of many devices, receiving a program, a gateway.
 - Replacing the program (`HubShipUpdate.h`) is in [Updating the programs of devices](updating-devices.md).
 
-Only the ESP32 was checked on real hardware.
+The microcontroller it supports is the ESP32.
 
 ## 5. JavaScript (Node.js, browsers, small computers)
 
@@ -112,7 +111,7 @@ device.start();
 
 - All it needs is WebSocket and `fetch`. The same file runs in Node.js and in a browser.
 - It holds up to 1,000 values.
-- To show only a list of numbers, you need not write a page (chapter 5 of [Numbers on a screen in the shop](make-screen.md). On trial).
+- To show only a list of numbers, you need not write a page (chapter 5 of [Numbers on a screen in the shop](make-screen.md)).
 - A page in a browser can be a device (the tablet at the reception becomes the screen at the entrance). Mind that **whoever opens the page can see the Device URL.**
 
 ## 6. Python

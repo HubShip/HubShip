@@ -4,7 +4,7 @@ Every way into HubShip is a URL with a random part in it. This page tells you wh
 
 - **For people who use it.** The steps are in chapters 2 "Sign in for the first time" and 9 "Add more, and look after them" of [From beginning to end](tour.md).
 - The page before: [Connecting a board](board.md)
-- The full table is in chapter 16 of the [draft of the specification](../spec.md).
+- The full table is in chapter 16 of the [specification](../spec.md).
 
 On this page
 
@@ -83,7 +83,7 @@ The rest of how it is made:
 
 At first there is no authentication. Whoever has the Console URL can do everything. Most of the time this is enough.
 
-Turn authentication on when you want different people to be able to do different things, or when the URL alone should not let anyone in. From then on a passkey is needed to get in, and each person has a role (admin, viewer)【Undecided: which roles there are; whether they are set apart for each Workspace】.
+Turn authentication on when you want different people to be able to do different things, or when the URL alone should not let anyone in. From then on a passkey is needed to get in, and each person has a role (admin, viewer).
 
 For everything other than people, the range is set from the start.
 

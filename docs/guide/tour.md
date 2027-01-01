@@ -1,6 +1,6 @@
 # From beginning to end
 
-How to deploy HubShip, use it, and stop. What is not decided is marked 【Undecided】.
+How to deploy HubShip, use it, and stop.
 
 ![The road from beginning to end: deploy, connect, look, be notified, move, add, stop](img/fig-road.svg)
 
@@ -43,7 +43,7 @@ This is the **Console**. Devices, settings and operations are handled here.
 
 ## 4. Look at the values
 
-Open the **Dashboard**. It is separate from the Console. 【Undecided: how it is opened, and its authentication】
+Open the **Dashboard**. It is separate from the Console.
 
 1. Choose the Workspace "Greenhouse 1".
 2. Today's graph appears. Leave it open, and new values are added as they arrive.
@@ -52,7 +52,7 @@ Open the **Dashboard**. It is separate from the Console. 【Undecided: how it is
 3. Choose "Yesterday". You can pick a day and go further back. 7 days, 30 days and a year are shown as aggregates.
 4. Lay thermometers A and B over each other to compare. Narrow it down to what you want to see.
 
-- What is shown is decided in the Console. 【Undecided: how】
+- What is shown is decided in the Console.
 - Opening the Dashboard uses hardly any of the free allowance.
 - Values go into a Dataset, not into the device. When a thermometer breaks and is replaced, the graph of Greenhouse 1 goes on.
 

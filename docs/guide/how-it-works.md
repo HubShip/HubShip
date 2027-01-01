@@ -29,7 +29,7 @@ You pay by how often it runs, and how much. If that is little, it is free. Cloud
 4. **Deploy the program** (put it at Cloudflare and set it running). Cloudflare calls a deployed program a **Worker.** It gets a URL like `name.○○.workers.dev`.
 5. **Browsers and devices connect to that URL.** The computer in a nearby city runs your program and answers.
 
-- Nothing so far asked you to pay. You can stay on the free plan. (The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) are an e-mail address and a password; a way to pay does not appear. This was not checked by making a new account.)
+- Nothing so far asked you to pay. You can stay on the free plan. (The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) are an e-mail address and a password; a way to pay does not appear.)
 - You need not buy a domain (a name of your own like `example.com`). The `workers.dev` URL comes free.
 
 ## 3. Only two tools are needed
@@ -210,5 +210,4 @@ Thermometers that send two values over a line once a minute:
 
 - Try it: [From beginning to end](tour.md)
 - Build it yourself: [Building a service like this](build-your-own.md)
-- How far the present build gets towards this (Japanese): [Does the present form reach what the building guide says?](../research/guide-fit-build.ja.md)
 - The research behind it (Japanese): [What suits Cloudflare and what does not](../research/cloudflare.ja.md), [What the standard can do, and what more takes](../research/standard-and-beyond.ja.md)

@@ -3,7 +3,7 @@
 This guide is for people who write programs that communicate with HubShip themselves: a page in a browser, an app on a phone, a script on a server, a program that connects an AI, a service called by an Automation, a program that starts an Automation from outside. It holds **all the paths and the forms of the answers,** how you are refused, how often to read, where to keep API keys, and how to test it.
 
 - **For people who write a client** (who have written programs that use HTTP before). If you want to try it first, begin with [From your own programs](app.md).
-- The answers here were copied from what the present provisional build answered on a computer (2026-12-25). The [draft of the specification](../spec.md) does not have all of the forms yet. They may change.
+- The list of paths is in chapter 11 of the [specification](../spec.md).
 - The device side is in [Writing a client: the device](client-device.md).
 
 On this page
@@ -35,7 +35,7 @@ On this page
 
 None of them **communicates with a device directly.** You communicate with the user's Worker. Devices sleep or are out of reach. The Worker stands in between and remembers.
 
-There are three ways to learn of a change: go and read (chapter 6), stay connected and hear only what changed (chapter 6, 【on trial】), have an Automation call you (chapter 9).
+There are three ways to learn of a change: go and read (chapter 6), stay connected and hear only what changed (chapter 6), have an Automation call you (chapter 9).
 
 ## 2. The agreement for an API key
 
@@ -239,7 +239,7 @@ Even a `GET` that only reads writes one row. **How often you read goes straight 
 - Before you raise the limit, look at how often you read. Values do not change more often than the reporting interval of the device.
 - After a 429, **that API key can do nothing** for `retry` seconds (not even move things). Use separate API keys for moving and for reading all the time.
 - If you want to know of a change at once, do not read more often. Have `call` in an Automation call you when it happens (chapter 9).
-- 【On trial】 **A way to stay connected and hear only what changed** has also been built and run. Open `wss://<Worker hostname>/<API key>/live`, and one message comes for each value that arrives (`{"device", "dataset", "name", "t", "v"}`) and for each change of the reported state, or of online and offline (`{"device", "state"}`, `{"device", "online"}`).
+- There is also **a way to stay connected and hear only what changed.** Open `wss://<Worker hostname>/<API key>/live`, and one message comes for each value that arrives (`{"device", "dataset", "name", "t", "v"}`) and for each change of the reported state, or of online and offline (`{"device", "state"}`, `{"device", "online"}`).
   - It uses 1 request at the entrance and 1 at the Workspace when connecting. While you listen, nothing more.
   - What happened before you connected, or while you were cut off, does not come. **Once connected, first read once.** Then correct it with what arrives.
   - Notifications, requests, and who did what do not come. If the API key is regenerated, the line is cut with 4001. Up to 20 lines for one Workspace.

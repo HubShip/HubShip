@@ -111,7 +111,7 @@ def test_blink_answers():
 
 にせのデバイスを動かしておいて、`pytest test_device.py`。通ったら、テストの書き方は、合っている。
 
-（この2つは、書いてあるとおりのまま、手元の仮の本体を相手に動かしてある。Worker のホスト名、デバイス用の URL のパス、API キー、ID だけ入れて。[テスト](../../test/guide-samples.test.mjs)）
+（この2つは、書いてあるとおりのまま、動かしてある。Worker のホスト名、デバイス用の URL のパス、API キー、ID だけ入れて。[テスト](../../test/guide-samples.test.mjs)）
 
 ## 4. 待ち方
 

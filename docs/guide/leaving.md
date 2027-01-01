@@ -98,7 +98,7 @@ The Worker URL changes. **The devices do not know the new URL.** That is the mos
 Values that went into the old one between steps 2 and 5 are not in the new one. If you mind, take them out of the old one as CSV after step 5.
 
 > **Do not burn the URL into the device**
-> If the program of the device keeps its Device URL where it can be rewritten (in its settings), and takes it as desired state, you need not build a new program when you move. 【Undecided: whether the library does this】
+> If the program of the device keeps its Device URL where it can be rewritten (in its settings), and takes it as desired state, you need not build a new program when you move.
 
 ## 7. Stopping
 

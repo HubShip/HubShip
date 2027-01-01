@@ -4,7 +4,6 @@ From getting an ESP32 to sending one value and turning on its LED from the Conso
 
 - **For people who use it.** This is step 3, "Make a Workspace and connect a device", of [From beginning to end](tour.md).
 - You can try all of this without a board, with **"Simulate the device"** in the Console. There is no hurry to get hardware.
-- 【Undecided: how the library is distributed, and whether it will be in the Arduino library list. Here it is installed from a ZIP】
 
 On this page
 

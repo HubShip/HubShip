@@ -4,7 +4,7 @@ This page goes on from [Building a service like this](build-your-own.md). **It i
 
 - The core runs on Workers, Durable Objects (SQLite) and the free URL alone (chapter 2 of [Building a service like this](build-your-own.md)). This page is for **when you want to add something on top of that.**
 - The numbers were checked in Cloudflare's official documents on December 25, 2026. Prices and limits change; look at the linked pages again before you build. "Not written" means that the official pages do not say.
-- What HubShip chose and did not choose is in chapter 17 of [the draft of the specification](../spec.md). This page is what you need before choosing.
+- What HubShip chose and did not choose is in chapter 17 of [the specification](../spec.md). This page is what you need before choosing.
 
 On this page
 
@@ -106,7 +106,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **What it is:** a store of files. You can communicate with it the way you do with S3.
 - **Money and effort (kind 2):** free, 10 GB a month, 1 million writing operations, 10 million reading operations. **Data going out costs nothing.** Beyond that, 0.015 dollars per GB a month (0.0185 from January 2027 for new sign-ups), 4.50 dollars per million writing operations, 0.36 dollars per million reading operations. **Even within the free allowance, you have to sign up (register a way to pay) before using it.** [Prices](https://developers.cloudflare.com/r2/pricing/)
 - **What it makes possible:** large files (pictures from cameras, long sounds, large programs, exported files, raw data of many years). Giving the store a public URL and handing files out. Telling Queues when a file was added or removed ([Event notifications](https://developers.cloudflare.com/r2/buckets/event-notifications/)).
-- **How it differs from Durable Objects:** small files fit into rows of an Object, too (the size of a row is limited. The provisional form of HubShip takes up to 4 MB each, within the 5 GB in total). R2 is of another order in size and amount. But then the file and the row that points to it are in separate stores. If only one of them is gone, you have to tidy up yourself.
+- **How it differs from Durable Objects:** small files fit into rows of an Object, too (the size of a row is limited. HubShip takes up to 4 MB each, within the 5 GB in total). R2 is of another order in size and amount. But then the file and the row that points to it are in separate stores. If only one of them is gone, you have to tidy up yourself.
 - **When to choose it:** one file is larger than a few MB, the total goes beyond GBs, or much of it goes out. Otherwise rows of an Object are enough.
 - **Mind:** you ask users to register a way to pay. It cannot be part of the standard.
 

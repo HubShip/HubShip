@@ -91,18 +91,18 @@ On the side of the device, print the last trouble (`problem()`) of the library a
 
 ### The last digits of a long number change
 
-- **Why:** Values are kept exactly up to 7 digits. A number that counts up went beyond that.
-- **How to prevent it:** Send how much it grew (chapter 2 of [Designing values](data.md)). 【On trial: the present build keeps up to 12 digits】
+- **Why:** Values are kept exactly up to 12 digits (with the Arduino library normally 7). A number that counts up went beyond that.
+- **How to prevent it:** Send how much it grew (chapter 2 of [Designing values](data.md)). With Arduino, hold the values in `HubShipKeepLong`.
 
 ### Two devices always differ by a degree
 
 - **Why:** Sensors differ from one another. So do their positions (in the sun, near a machine).
-- **How to prevent it:** This is not a problem of HubShip. Put them side by side and compare; add the difference on the device, or adjust the threshold. Values already stored can be corrected for a span of time with "Put a sensor right that was off" under "Values" in the Console 【on trial】.
+- **How to prevent it:** This is not a problem of HubShip. Put them side by side and compare; add the difference on the device, or adjust the threshold. Values already stored can be corrected for a span of time with "Put a sensor right that was off" under "Values" in the Console.
 
 ### A value written by hand does not count in "how much it rose" of a meter
 
 - **Why:** The rise is worked out for each device: the last value minus the first. A value written by a person is a line of its own.
-- **How to prevent it:** Write it in place of the device (`POST datasets/<ID>/write` with `device`). 【On trial】
+- **How to prevent it:** Write it in place of the device (`POST datasets/<ID>/write` with `device`).
 
 ## 3. It does not move as you thought
 

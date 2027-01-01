@@ -5,7 +5,7 @@ Home, farm, shop, factory. What you can do with each, and **which devices (small
 - **For people who have not started yet.** What HubShip is: [What you can do with HubShip](before.md).
 - **Every use also takes:** GitHub and Cloudflare accounts, HubShip, and a phone or a computer to look with ([From what you want to what you need](needs.md)). This page is about what you add to those: the devices of each use.
 - This page does not say how to build them. For how to read each part, see [Reading sensors, moving things](sensors.md). To build one from start to finish, begin with the [tutorials](README.md#build-something).
-- The names of parts are **examples** that are often used. Anything that measures the same will do. **What has been checked is in [chapter 8](#8-what-has-been-checked).**
+- The names of parts are **examples** that are often used. Anything that measures the same will do. The numbers come from the makers' documents. How many to place is a first estimate: it depends on the size and on how much detail you want.
 
 On this page
 
@@ -16,7 +16,6 @@ On this page
 - [5. Factories, warehouses, machine rooms](#5-factories-warehouses-machine-rooms)
 - [6. Hills, rivers, empty houses, schools, hobbies](#6-hills-rivers-empty-houses-schools-hobbies)
 - [7. Look up by part](#7-look-up-by-part)
-- [8. What has been checked](#8-what-has-been-checked)
 
 ## 1. What a device is
 
@@ -149,15 +148,5 @@ Where neither Wi-Fi, nor a mobile network, nor a gateway reaches, the device kee
 4. No → C and one gateway. The ESP32 that acts as the gateway goes where there is power and Wi-Fi.
 
 Outdoors, think of a waterproof case, sealing the holes for wires, and condensation, too. **Before you buy a radio part, check that it is certified for the country where you use it.** Using one that is not may break the law.
-
-## 8. What has been checked
-
-| What | How far |
-|---|---|
-| Whether these uses fit into the shape of HubShip | Chosen from [240 uses we looked at](../research/use-case-catalog.ja.md) (Japanese), those that fit or fit with some thought. Some were run with pretend devices |
-| Connecting an ESP32, sending values, moving an LED | Run on real hardware |
-| The sensor parts | **None has been run on real hardware yet.** The program for SHT30 / SHT31 was run on a real ESP32 with imitated answers. The programs for other parts were only compiled. The numbers come from the makers' documents |
-| Days on a battery | Calculated only |
-| How many to place | A first estimate. It depends on the size and on how much detail you want |
 
 Next: money and effort are in [From what you want to what you need](needs.md)

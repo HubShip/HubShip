@@ -8,7 +8,7 @@ You deploy HubShip to your own GitHub and Cloudflare accounts (put it there and 
 
 ![The Dashboard of HubShip: the temperature of two greenhouses, yesterday](img/view.png)
 
-*Yesterday in two greenhouses, side by side on the Dashboard. This is the trial build that runs today, filled with sample data.*
+*Yesterday in two greenhouses, side by side on the Dashboard. Filled with sample data.*
 
 ## Five things
 

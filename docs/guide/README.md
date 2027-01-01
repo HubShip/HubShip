@@ -11,8 +11,7 @@ The guides of HubShip are divided into **six kinds, by reader and purpose.** The
 | **People who want to know how it works** (new to it) | What goes on behind the scenes, and where money is spent | Comparisons, and the flow of what happens. Not how to build it |
 | **People who build something like it** (with experience) | Criteria and fine points for building a new service | Choosing parts, numbers, what not to do |
 
-- All of them describe HubShip **as it will be when finished**, from the rules of Cloudflare and the way it ought to be. They are not fitted to the present provisional build. What is not decided is marked 【Undecided】.
-- How far the present build gets is in "How far the present build gets", below.
+- All of them describe HubShip **as it is when finished.** The distance from the present build is gathered in "How far the present build gets", below.
 - The figures about Cloudflare were checked in its official documents on 25 December 2026. Prices and limits change.
 - [日本語のガイド](README.ja.md)
 
@@ -82,7 +81,7 @@ In no order. Open them when you are in trouble or use that function.
 | [Automation recipes](recipes.md) | Settings for 28 common cases, to copy and change |
 | [When things go wrong](pitfalls.md) | From symptom to cause |
 | [Reading runs and Events](trace.md) | Where to look first, and in which order |
-| [Terms](words.md) | The terms of the guides and the Console, what other services call them, and the earlier wording |
+| [Terms](words.md) | The terms of the guides and the Console, and what other services call them |
 | [Reading sensors, moving things](sensors.md) | Temperature, humidity, water, soil, level, weight, movement, rain. Relays and servos. Wiring and short programs for each |
 | [Libraries](library.md) | Arduino, JavaScript, Python: who does what, and the same names in each |
 | [Running on a battery](battery.md) | How many days it lasts. Reaching a device that sleeps |
@@ -137,4 +136,5 @@ These notes are working material, in Japanese only.
 | [Does the present form reach what the guides for use say?](../research/guide-fit-use.ja.md) | The 21 pages for people who use it |
 | [Does the present form reach what the building guide says?](../research/guide-fit-build.ja.md) | How it works, building something like it |
 | [The level of the guides](../research/guide-bar.ja.md) | The distance to the model that was set as the aim |
+| [Where the guides are ahead](../research/guide-ahead.ja.md) | The guides describe the finished form. The distance from the present build is gathered here, to be closed |
 | [List of gaps](../research/gaps.ja.md) | What is missing, gathered in one place |

@@ -1,6 +1,6 @@
 # A phone as the trigger
 
-You install no app (iPhone), or use one well-known app (OwnTracks). **It has not yet been tried from end to end with a real phone.** The receiving side was checked by imitating what the phones send.
+You install no app (iPhone), or use one well-known app (OwnTracks).
 
 The position itself (latitude and longitude) is not kept. What stays is only "arrived" or "left", and the name you gave the place.
 

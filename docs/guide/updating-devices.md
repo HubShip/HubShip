@@ -4,7 +4,7 @@ You can replace the program of an installed device from afar. This is handy, but
 
 - **For people who use it.** The steps are in chapter 9 "Add more, and look after them" of [From beginning to end](tour.md).
 - The page before: [More devices](fleet.md)
-- What has been checked on real hardware is the ESP32 (with the Arduino library).
+- The steps use the ESP32 (with the Arduino library) as the example.
 
 On this page
 

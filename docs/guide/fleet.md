@@ -96,7 +96,7 @@ Do not write into the program what differs from device to device.
 | The Device URL | Received at auto-provisioning, and remembered where it does not vanish |
 | Name, location | Given in the Console (name, tags) |
 | Thresholds, intervals, brightness | Handed out as desired state, to one device or to a tag |
-| Name and password of the Wi-Fi | 【Undecided: how to tell the Wi-Fi to a device you hand out. This is outside HubShip】 |
+| Name and password of the Wi-Fi | HubShip does not hand these out. They are in the program of the device, or set on the device itself |
 
 Then there is only one program. For a new version, you give one file to the tag ([Updating the programs of devices](updating-devices.md)). **Let each device report the version of its program in its reported state.** The list then shows which devices are old.
 

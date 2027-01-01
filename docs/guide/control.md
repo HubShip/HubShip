@@ -127,7 +127,7 @@ You set "all screens show the autumn picture", and then "only the screen at the 
 | Know which targets had been set to something else | The Console says so on the spot. Nothing is changed without telling you |
 | Know whose setting applies now | Open the device: it is there for each part |
 
-For 15 minutes after a person moved something by hand, Automations do not change it (manual override; chapter 8 of [Building Automations](workflow.md)). If a person did it by pressing a button, add `"person": true` to the trigger of the Automation, and the manual override does not apply (on trial).
+For 15 minutes after a person moved something by hand, Automations do not change it (manual override; chapter 8 of [Building Automations](workflow.md)). If a person did it by pressing a button, add `"person": true` to the trigger of the Automation, and the manual override does not apply.
 
 ## 9. Manual only
 

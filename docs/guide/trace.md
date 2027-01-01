@@ -80,7 +80,7 @@ The same thing is not kept many times: sending too much, values that did not go 
 - **Did it start?** If there is no line, the trigger was never met. Go through the trigger in the settings, one part at a time. Is the target (the tags) right? Is the field name right? Did it cross the threshold? Did it last for `for`? Was it already beyond it?
 - **Where did it stop?** The reason is at the action where it stopped.
 
-| On the screen (in the present build) | Meaning |
+| On the screen | Meaning |
 |---|---|
 | `temp is 21.5: stopped` | The condition of `check` was not met. The value it looked at comes first. It works as it should |
 | `…: then` / `…: else` | Which way `branch` went |

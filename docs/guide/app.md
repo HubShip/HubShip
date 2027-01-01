@@ -4,7 +4,7 @@ Your own page or program can read values and move devices. This page explains th
 
 - **For people who use it.** Open it when you need it. For those who write programs.
 - See also: [Four ways to move things](control.md), [Handling URLs and keys](security.md)
-- All paths you can call are in chapter 11 of the [draft of the specification](../spec.md).
+- All paths you can call are in chapter 11 of the [specification](../spec.md).
 
 On this page
 

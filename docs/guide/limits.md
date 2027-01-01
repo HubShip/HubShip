@@ -4,7 +4,7 @@ HubShip has three kinds of limits: fixed upper limits, Cloudflare's free allowan
 
 - **For people who use it.** Open it when you need it.
 - See also: [Money and the free allowance](costs.md), [When things go wrong](pitfalls.md)
-- The numbers are those of the [draft of the specification](../spec.md). They are provisional and may change.
+- The numbers are those of the [specification](../spec.md).
 
 On this page
 
@@ -50,7 +50,7 @@ On this page
 | All of the reported state | 4,000 characters | It does not go in. Do not put long texts into the reported state |
 | How fast it may send | 100 messages in 10 seconds | It is cut off (code 4008). With POST, 429 |
 | The offline timeout | 30 seconds to 30 days | — |
-| How exact values are | 7 digits (12 【on trial】; with the Arduino library only if you choose the store for long numbers) | The last digits are rounded |
+| How exact values are | 12 digits (with the Arduino library normally 7; 12 if you choose the store for long numbers) | The last digits are rounded |
 
 ### Moving things
 

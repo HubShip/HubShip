@@ -52,7 +52,6 @@ On this page
 | To use it from an app you wrote | Nothing | Standard. An API key (a key for your program) | [From your own programs](app.md) |
 | Notifications to Slack or another service | Nothing | **Extra:** an account there | [Automation recipes](recipes.md), chapters 18 to 21 |
 | Notifications by email | Nothing | **Extra:** a domain of your own, or a service that sends mail | — |
-| Anyone to see it without a secret URL or a sign-in | Nothing | **Extra.** Its form is not decided yet | — |
 
 ## 2. What it takes
 
@@ -70,7 +69,7 @@ On this page
 
 | What | More about it |
 |---|---|
-| Something to be the device | For the first one we suggest an **ESP32 development board**. It is the only microcontroller checked on real hardware. On a computer or a Raspberry Pi, use JavaScript or Python |
+| Something to be the device | For the first one we suggest an **ESP32 development board**. It is the microcontroller the Arduino library supports. On a computer or a Raspberry Pi, use JavaScript or Python |
 | Sensors, buttons, relays | Whatever your purpose needs. See chapter 1 |
 | Wi-Fi | Most ESP32 boards use 2.4 GHz only |
 | A program for the device | **You put it there yourself.** The HubShip library connects, keeps and retries. You write how to measure and how to move |
