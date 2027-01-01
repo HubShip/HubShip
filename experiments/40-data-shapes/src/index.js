@@ -142,6 +142,20 @@ export class Box extends DurableObject {
     const u = new URL(req.url), s = SHAPES[u.searchParams.get('shape')], what = u.searchParams.get('do'), sql = this.ctx.storage.sql;
     if (what === 'make') { for (const q of s.make) sql.exec(q); return Response.json({ n: N, records: N * DEV }); }
     if (what === 'fill') { for (const q of s.fill(+u.searchParams.get('a'), +u.searchParams.get('b'))) this.run(q); return Response.json({}); }
+    if (what === 'functions') { // small data with known answers
+      const ask = (q) => { try { return sql.exec(q).toArray()[0].v; } catch (e) { return 'NO: ' + e.message.slice(0, 60); } };
+      const five = `(SELECT column1 x FROM (VALUES (1),(2),(3),(4),(100)))`, wind = `(SELECT column1 a FROM (VALUES (350),(10)))`;
+      // a door: open from 0 to 60, shut until 300, open until 360 (seconds); a temperature 10 for 50 minutes and 40 for 10
+      const door = `(SELECT column1 t,column2 on_ FROM (VALUES (0,1),(60,0),(300,1),(360,0)))`, heat = `(SELECT column1 t,column2 x FROM (VALUES (0,10),(3000,40),(3600,40)))`;
+      return Response.json({
+        'avg (22)': ask(`SELECT avg(x) v FROM ${five}`), 'median() (3)': ask(`SELECT median(x) v FROM ${five}`), 'percentile() (3)': ask(`SELECT percentile(x,50) v FROM ${five}`), 'stddev()': ask(`SELECT stddev(x) v FROM ${five}`),
+        'median by row number (3)': ask(`SELECT avg(x) v FROM (SELECT x,row_number() OVER (ORDER BY x) r,count(*) OVER () c FROM ${five}) WHERE r IN ((c+1)/2,(c+2)/2)`),
+        'deviation by avg of squares (39)': ask(`SELECT round(sqrt(avg(x*x)-avg(x)*avg(x)),1) v FROM ${five}`),
+        'wind, plain avg (wrong: 180)': ask(`SELECT avg(a) v FROM ${wind}`), 'wind, by sin and cos (0)': ask(`SELECT round(degrees(atan2(avg(sin(radians(a))),avg(cos(radians(a)))))) v FROM ${wind}`),
+        'seconds open (120)': ask(`SELECT sum(CASE WHEN on_ THEN n-t ELSE 0 END) v FROM (SELECT t,on_,lead(t) OVER (ORDER BY t) n FROM ${door})`),
+        'mean, plain (30)': ask(`SELECT avg(x) v FROM ${heat}`), 'mean weighted by time (15)': ask(`SELECT sum(x*(n-t))*1.0/sum(n-t) v FROM (SELECT t,x,lead(t) OVER (ORDER BY t) n FROM ${heat})`),
+      });
+    }
     if (what === 'size') return Response.json({ size: sql.databaseSize });
     if (what === 'one') return Response.json(s.one.map((q) => this.run(q)).reduce((a, b) => ({ written: a.written + b.written, read: a.read + b.read })));
     if (what === 'del') return Response.json(this.run(s.del));
