@@ -156,6 +156,23 @@ export class Box extends DurableObject {
         addedOpen: one(`SELECT sum(${J('open_s')}) v FROM a WHERE dev=1`), lagOpen: one(`SELECT sum(CASE WHEN o THEN t-p ELSE 0 END) v FROM (SELECT t,lag(t) OVER (ORDER BY t) p,lag(${J('open')}) OVER (ORDER BY t) o FROM a WHERE dev=1)`),
         backfill: one(`UPDATE a SET body=json_set(body,'$.x',1) WHERE dev=1`) });
     }
+    if (what === 'sample') { // what one send writes: the record tables of the Sandbox IoT, and ours (with a number at the end of the key)
+      const out = {}, w = (name, ...qs) => { out[name] = 0; for (const q of qs) { const c = sql.exec(q); c.toArray(); out[name] += c.rowsWritten; } };
+      const no = (q) => { try { sql.exec(q).toArray(); return 'stored'; } catch (e) { return 'REFUSED: ' + e.message.slice(0, 70); } };
+      sql.exec(`DROP TABLE IF EXISTS records; CREATE TABLE records (id INTEGER PRIMARY KEY, channel TEXT NOT NULL, time_ms INT NOT NULL, received_ms INT NOT NULL, device TEXT, data TEXT NOT NULL); CREATE INDEX r1 ON records (channel,time_ms,id); CREATE INDEX r2 ON records (channel,device,time_ms) WHERE device IS NOT NULL;
+        DROP TABLE IF EXISTS fields; CREATE TABLE fields (channel TEXT, name TEXT, last_ms INT, count INT, PRIMARY KEY (channel,name));
+        DROP TABLE IF EXISTS rollups; CREATE TABLE rollups (channel TEXT, period TEXT, start_ms INT, field TEXT, count INT, sum REAL, min REAL, max REAL, PRIMARY KEY (channel,period,start_ms,field));
+        DROP TABLE IF EXISTS plain; CREATE TABLE plain (ch INT, dev INT, t INT, body TEXT, PRIMARY KEY (ch,dev,t)) WITHOUT ROWID; DROP TABLE IF EXISTS num; CREATE TABLE num (ch INT, dev INT, t INT, n INT, got INT, body TEXT, PRIMARY KEY (ch,dev,t,n)) WITHOUT ROWID`);
+      const names = "json_each('[\"temp\",\"hum\",\"co2\",\"door\"]')";
+      const f = `INSERT INTO fields SELECT 'room',value,1,1 FROM ${names} WHERE true ON CONFLICT DO UPDATE SET last_ms=excluded.last_ms,count=count+1`, r = ['hour', 'day'].map((x) => `INSERT INTO rollups SELECT 'room','${x}',0,value,1,1,1,1 FROM ${names} WHERE true ON CONFLICT DO UPDATE SET count=count+1,sum=sum+1`);
+      for (const q of [f, ...r]) sql.exec(q).toArray();
+      w('sample: record', `INSERT INTO records VALUES (NULL,'room',1,1,'a','{}')`); w('sample: field list, 4 fields', f); w('sample: sums, 4 fields', ...r);
+      w('ours: record', `INSERT INTO num VALUES (1,1,1,0,1,'{}')`);
+      out['key without a number, the same time twice'] = [no(`INSERT INTO plain VALUES (1,0,5,'{}')`), no(`INSERT INTO plain VALUES (1,0,5,'{}')`)];
+      const add = `INSERT INTO num SELECT 1,0,5,coalesce(max(n)+1,0),1,'{}' FROM num WHERE ch=1 AND dev=0 AND t=5`;
+      out['key with a number, the same time twice'] = [no(add), no(add)]; w('ours: record with the number looked up', add);
+      return Response.json(out);
+    }
     if (what === 'functions') { // small data with known answers
       const ask = (q) => { try { return sql.exec(q).toArray()[0].v; } catch (e) { return 'NO: ' + e.message.slice(0, 60); } };
       const five = `(SELECT column1 x FROM (VALUES (1),(2),(3),(4),(100)))`, wind = `(SELECT column1 a FROM (VALUES (350),(10)))`;
