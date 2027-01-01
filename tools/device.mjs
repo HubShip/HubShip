@@ -1,27 +1,30 @@
-// A stand-in device, to try the product without hardware. It uses the earlier JavaScript library (test/earlier/device.js)
-// exactly as a real program would: a temperature at the hub's pace, a "led" that can be set, Commands carried out once.
+// A pretend device, to try the product without hardware. It uses the JavaScript library as a real program would.
 //
-//   node tools/device.mjs <ws://… or wss://… address of the device>   stays connected
-//   node tools/device.mjs <http://… or https://… address>             visits now and then
+//   node tools/device.mjs <connection URL> [identifier]      (without one: pretend-1)
 //
-// While it runs: "p" and Enter is the Event "press"; "o" and Enter opens or closes its door (a State).
+// It sends the temperature every "interval" seconds (a setting; 10 without one), has a light (the setting "light"), and
+// beeps (the Command "beep"). "l" and Enter turns the light over at the device itself; "b" and Enter presses its button
+// (a record in the channel "button").
 import { createInterface } from 'node:readline';
-import { Device } from '../test/earlier/device.js';
+import { Device } from '../clients/js/device.js';
 
-const address = process.argv[2];
-if (!/^(wss?|https?):\/\/[^/]+\/[\w.-]+$/.test(address ?? '')) { console.error('usage: device.mjs <address shown when the device was added>'); process.exit(2); }
+const [url, id = 'pretend-1'] = process.argv.slice(2);
+if (!/^https?:\/\/[^/]+\/[\w-]+$/.test(url ?? '')) { console.error('usage: device.mjs <connection URL> [identifier]'); process.exit(2); }
 const say = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 
-let door = 'closed';
-const device = new Device(address, { log: say });
-device.state({ fw: 'stand-in 2', led: 'off', door });
-device.onMeasure(() => ({ temp: Math.round((21 + 3 * Math.sin(Date.now() / 600_000) + Math.random() * 0.4) * 100) / 100 }));
-device.onDesired((want) => { say('should be', JSON.stringify(want)); if (want.led !== undefined) { device.state({ led: want.led }); device.flush(); } });
-device.onCommand('beep', (args) => { say('beep', JSON.stringify(args)); return 'ok'; });
-device.onShow((boards) => say('shows', JSON.stringify(boards)));
-device.start();
+const device = new Device({ url, id, model: 'pretend', version: '1', keep: false, log: say });
+let light = 'off', interval = 10, timer;
+const measure = () => device.send('climate', { temp: Math.round((21 + 3 * Math.sin(Date.now() / 600_000) + Math.random() * 0.4) * 100) / 100 });
+const pace = () => { clearInterval(timer); timer = setInterval(measure, interval * 1000); };
+device.onSettings((s) => {
+  say('settings', JSON.stringify(s));
+  light = s.light ?? light;
+  if (Number(s.interval) >= 1 && Number(s.interval) !== interval) { interval = Number(s.interval); pace(); }
+  device.report({ light, interval });
+});
+device.onCommand('beep', (args) => { say('beep', JSON.stringify(args ?? {})); return true; });
+device.start(); measure(); pace();
 createInterface({ input: process.stdin }).on('line', (l) => {
-  if (l.trim() === 'p') device.event('press');
-  if (l.trim() === 'o') { door = door === 'open' ? 'closed' : 'open'; say('door is', door); device.state({ door }); }
-  device.flush();
+  if (l.trim() === 'b') device.send('button', { pressed: true });
+  if (l.trim() === 'l') { light = light === 'on' ? 'off' : 'on'; say('light', light); device.change({ light }); device.report({ light, interval }); }
 });

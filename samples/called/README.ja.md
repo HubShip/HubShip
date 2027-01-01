@@ -1,24 +1,24 @@
-# 見本: Workflow から呼ばれるプログラム
+# 見本: オートメーションから呼ばれるプログラム
 
 [English](README.md)
 
-Workflow の `call` の相手を、自分で書くときの見本。1つのファイル（[src/index.js](src/index.js)）で、守ることが3つ入っている。
+オートメーションのアクション「外を呼ぶ」の相手を、自分で書くときの見本です。1つのファイル（[src/index.js](src/index.js)）で、守ることが3つ入っています。
 
-1. **入れるのは、Workflow だけ。** 両方が知っている長い乱数（`TOKEN`）で確かめる。
-2. **同じ Step が2回届いても、動くのは1回。** 答えが途中で消えると、同じ `Idempotency-Key` で、もう一度届く。
-3. **答え方で、次が決まる。** 200 番台は「済んだ」。500 番台・429・408 は、あとでやり直される。ほかは、そこで終わり。
+1. **入れるのは、オートメーションだけ。** 両方が知っている長い乱数（`TOKEN`）で確かめます。
+2. **同じ呼び出しが2回届いても、動くのは1回。** 返事が途中で消えると、同じ `Idempotency-Key` で、もう一度届きます。
+3. **答え方で、次が決まる。** 200 番台は「済んだ」。500 番台、429、408 は、あとでやり直されます。ほかは、そこで終わりです。
 
 ## 使う
 
-1. `TOKEN` にする長い乱数を作る。`npx wrangler secret put TOKEN` で、このプログラムに持たせる。
-2. 置く: `npx wrangler deploy`。`wrangler.jsonc` の `name` は、推測されない名前に変えておく。
-3. 本体の画面の「全体」→「ほかのサービス」で、このプログラムのあて先（`….workers.dev`）を認め、同じ乱数を Secret `called_token` として預ける。
-4. Workflow の Step に書く:
+1. `TOKEN` にする長い乱数を作り、`npx wrangler secret put TOKEN` で、このプログラムに持たせます。
+2. `wrangler.jsonc` の `name` を、推測されない名前に変えて、`npx wrangler deploy` で置きます。
+3. HubShip の「全体の設定」の「呼んでよいホスト」に、このプログラムのホスト（`….workers.dev`）を足します。「シークレット」に、同じ乱数を `called_token` という名前で入れます。
+4. オートメーションのアクション「外を呼ぶ」に、次のように入れます。
 
-```json
-{ "call": { "url": "https://<あて先>/", "headers": { "Authorization": "Bearer {{secret.called_token}}" }, "body": { "text": "{{value}}" } } }
-```
+| 欄 | 入れるもの |
+|---|---|
+| URL | `https://<ホスト>/` |
+| ヘッダー | `{"Authorization": "Bearer {secret.called_token}"}` |
+| 本文 | `{"text": "{temp}"}` |
 
-端末の様子も読みたいときは、画面の「この場所」→「自分のプログラム用の鍵」で「見る」だけの鍵を作り、そのアドレス（`/devices` の前まで）を `PLACE` に入れる。
-
-同じ Cloudflare のアカウントの、別のワーカーからでも呼べる（アカウントで確かめた。[確かめ 13](../../docs/research/check-13-core-on-account.ja.md) の8章）。
+デバイスの様子も読みたいときは、「見る」だけの API キーを作り、`npx wrangler secret put HUBSHIP` で、`https://<アドレス>/<API キー>` を持たせます。

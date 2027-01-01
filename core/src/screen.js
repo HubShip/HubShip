@@ -1,11 +1,7 @@
-// The screen: one page, one script, one style sheet. They are part of the product's one file, so that a release is one
-// file too. The script itself is an ordinary function (screen/app.js), handed to the browser as text.
+// The console: one page, one script, one style sheet. The script is an ordinary function (screen/app.js), handed to the browser as text.
 import { app } from './screen/app.js';
-import { board } from './screen/board.js';
 import { graph } from './screen/graph.js';
-import { EVENTS, HUB, SAYS } from './screen/says.js';
-import { view } from './screen/view.js';
-import { VIEW, WORDS } from './screen/words.js';
+import { WORDS } from './screen/words.js';
 
 export const PAGE = `<!doctype html>
 <html lang="en">
@@ -24,38 +20,19 @@ export const PAGE = `<!doctype html>
 </body>
 </html>
 `;
-
-// "__name" is what the bundler puts around functions; the browser does not know it.
-export const APP_JS = `'use strict';\nconst __name = (f) => f;\n(${app})(${[WORDS, SAYS, EVENTS].map((x) => JSON.stringify(x)).join(', ')}, ${graph});\n`;
-
-// The page for looking at values: a page of its own, next to the owner's screen. It uses the same style sheet.
-export const VIEW_JS = `'use strict';\nconst __name = (f) => f;\n(${view})(${JSON.stringify(VIEW)}, ${graph});\n`;
-
-// A device's own page, that shows what a Board puts on it (a trial).
-export const BOARD_JS = `'use strict';\nconst __name = (f) => f;\n(${board})();\n`;
+// The words hold functions, so they are written out as script, not as JSON. "__name" is what the bundler puts around functions; the browser does not know it.
+const source = (x) => (typeof x === 'function' ? String(x) : Array.isArray(x) ? `[${x.map(source)}]` : x && typeof x === 'object' ? `{${Object.entries(x).map(([k, v]) => `${JSON.stringify(k)}:${source(v)}`)}}` : JSON.stringify(x));
+export const APP_JS = `'use strict';\nconst __name = (f) => f;\n(${app})(${source(WORDS)}, ${graph});\n`;
 
 // Runs in the background of the browser, and only shows what arrives.
 export const SW_JS = `'use strict';
-const LANG = (navigator.language || 'en').startsWith('ja') ? 'ja' : 'en', HUB = ${JSON.stringify(HUB)}[LANG], SAY = ${JSON.stringify(Object.fromEntries(Object.entries(WORDS).map(([l, w]) => [l, [w.yes, w.no]])))}[LANG];
+const __name = (f) => f, SAY = ${source(Object.fromEntries(Object.entries(WORDS).map(([l, w]) => [l, w.say])))}[(navigator.language || 'en').startsWith('ja') ? 'ja' : 'en'];
 self.addEventListener('push', (event) => {
-  let m = {};
-  try { m = event.data.json(); } catch (e) { m = { body: event.data ? event.data.text() : '' }; }
-  // The hub about itself: in the language of this browser.
-  if (m.say && HUB[m.say[0]]) { m.title = HUB.title; m.body = HUB[m.say[0]].replace(/\\{(\\d)\\}/g, (_, i) => m.say[Number(i) + 1]); }
-  // A trial: a Workflow asks, and the notice itself can say yes or no. Where a browser has no buttons there, it is a notice like any other.
-  event.waitUntil(self.registration.showNotification(m.title || '\u00b7', { body: m.body || '', data: m.asks ? { ns: m.ns, asks: m.asks } : m.ns || (m.say ? 'all' : ''),
-    ...(m.asks ? { actions: [{ action: 'yes', title: SAY[0] }, { action: 'no', title: SAY[1] }], requireInteraction: true } : {}) }));
+  let m = {}; try { m = event.data.json(); } catch { /* shown as it is */ }
+  const say = m.say && SAY[m.say[0]] ? SAY[m.say[0]](...m.say.slice(1)) : m.body || '';
+  event.waitUntil(self.registration.showNotification(m.title || 'HubShip', { body: say }));
 });
-self.addEventListener('notificationclick', (event) => {
-  const { data } = event.notification, open = (hash) => self.clients.openWindow(self.registration.scope + hash);
-  event.notification.close();
-  if (!data || !data.asks) { event.waitUntil(open(data === 'all' ? '#/all' : data ? '#/' + data + '/log' : '')); return; }
-  const flow = data.asks.split(' ', 1)[0], run = data.asks.slice(flow.length + 1), here = '#/' + data.ns;
-  if (!event.action) { event.waitUntil(open(here)); return; }
-  // It is this browser that is signed in, and so this person who answers. If that did not work (signed out, too late), the page says how things stand.
-  event.waitUntil(fetch(self.registration.scope + 'api/namespaces/' + data.ns + '/flows/' + flow + '/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run, yes: event.action === 'yes' }) })
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); }).catch(() => open(here)));
-});
+self.addEventListener('notificationclick', (event) => { event.notification.close(); event.waitUntil(self.clients.openWindow(self.registration.scope + '#/notifications')); });
 `;
 
 export const APP_CSS = `:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6;
@@ -66,9 +43,6 @@ export const APP_CSS = `:root { color-scheme: light dark; font-family: system-ui
 body { margin: 0; background: var(--bg); color: var(--ink); }
 header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
 header .in, main { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
-header .top { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; }
-header .top strong { font-size: 1.05rem; }
-header .top select { margin-left: auto; max-width: 14rem; }
 nav { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
 nav a { padding: .5rem .7rem .55rem; white-space: nowrap; color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent; }
 nav a.here { color: var(--ink); border-color: var(--main); font-weight: 600; }
@@ -101,24 +75,17 @@ td, th { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px soli
 tr:last-child td { border-bottom: 0; }
 td.long { word-break: break-word; color: var(--soft); }
 td.end { text-align: right; padding-right: 0; white-space: nowrap; }
-.scroll { overflow-x: auto; } img.seen { display: block; max-width: min(100%, 24rem); border-radius: .5rem; margin: .3rem 0; }
+.scroll { overflow-x: auto; }
 pre { white-space: pre-wrap; word-break: break-all; font-size: .85rem; padding: .6rem; border-radius: .5rem; background: var(--bg); margin: .25rem 0; }
 .chip { display: inline-block; background: var(--chip); border-radius: 1rem; padding: .05rem .6rem; font-size: .8rem; margin: 0 .25rem .15rem 0; border: 0; min-height: 0; color: inherit; }
 button.chip, a.chip { cursor: pointer; padding: .3rem .8rem; margin: 0; text-decoration: none; color: inherit; }
 .chip.here, .chip[aria-pressed=true] { background: var(--main); color: #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .25rem 0; }
-.whom > .field { flex: 0 1 12rem; } .whom .chips { margin: 0; } .whom > .soft { padding-bottom: .5rem; }
 section.once { border-color: var(--good); } section.once pre { flex: 1 1 16rem; margin: 0; }
 .person { border-top: 1px solid var(--line); padding: .5rem 0; }
 .door { padding-top: 3rem; max-width: 32rem; }
 .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--soft); margin-right: .4rem; }
 .dot.talking { background: var(--good); } .dot.silent { background: transparent; border: 2px solid var(--bad); border-radius: 0; transform: rotate(45deg); }
-body.board { min-height: 100vh; padding: 3vw; } body.board main { max-width: none; padding: 0; } body.board h1 { font-size: 5vw; margin: 0 0 2vw; } body.board section { padding: 2vw 3vw; margin-bottom: 2vw; }
-body.board table { font-size: 5vw; } body.board td { padding: 1vw 0; } body.board td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } body.board #app > p { color: var(--soft); font-size: max(1.6vw, .85rem); }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
-.cards a, .cards > div { border: 1px solid var(--line); border-radius: .6rem; padding: .6rem .75rem; text-decoration: none; color: inherit; display: block; }
-.cards b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.cards b, .figureNow b { font-variant-numeric: proportional-nums; }
 .figure { position: relative; } .figureNow { margin: 0 0 .25rem; } .figureNow b { font-size: 1.6rem; }
 svg.graph { width: 100%; height: auto; display: block; touch-action: pan-y; }
 svg.graph text { font-size: 11px; fill: var(--soft); font-variant-numeric: tabular-nums; } svg.graph .grid { stroke: var(--line); } svg.graph .hair { stroke: var(--soft); }
@@ -129,45 +96,10 @@ svg.graph text { font-size: 11px; fill: var(--soft); font-variant-numeric: tabul
 .tip { position: absolute; top: 0; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .35rem .6rem; font-size: .85rem; pointer-events: none; max-width: 16rem; box-shadow: 0 2px 8px #0003; }
 details > summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
 details + details { margin-top: .5rem; }
-`;
-
-// What does not change until the next version is asked for by a name that carries a mark of what is in it, and so the
-// browser may keep it: opening the page again then asks for the page alone.
-const mark = (text) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-export const MARKS = { view: mark(VIEW_JS), css: mark(APP_CSS) };
-
-export const BOARD_PAGE = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
-<title>\u00b7</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="screen.css">
-</head>
-<body>
-<div id="app"></div>
-<script src="screen.js"></script>
-</body>
-</html>
-`;
-
-export const VIEW_PAGE = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
-<title>\u00b7</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="../app.css?v=${MARKS.css}">
-</head>
-<body>
-<div id="app"></div>
-<script src="view.js?v=${MARKS.view}"></script>
-</body>
-</html>
+.dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--soft); margin-right: .4rem; }
+.dot.talking { background: var(--good); }
+.figure { position: relative; } .plot { margin: 0 0 1rem; } .plot h3 { display: flex; align-items: baseline; gap: .4rem; } .plot h3 .now { margin-left: auto; font-size: 1.3rem; color: var(--ink); }
+summary { cursor: pointer; font-weight: 600; padding: .25rem 0; } details[open] > summary { margin-bottom: .5rem; }
+.row > pre { flex: 1 1 16rem; margin: 0; } .row > h2 { flex: 1 1 auto; margin: 0; align-self: center; } td input { width: 100%; } meter { width: 100%; min-width: 6rem; } td { white-space: normal; }
+header nav { padding-top: .25rem; } button.chip { cursor: pointer; padding: .3rem .8rem; }
 `;

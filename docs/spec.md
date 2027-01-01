@@ -3,10 +3,10 @@
 The specification of the product itself, brought down from the [concept](concept.md) and [Use cases and range](use-cases.md). **A draft.** What is settled is "one HubShip has one store", "HubShip sets no limits of its own" and what the two documents above call settled. The rest was built in the forms recommended in the [Material for the design](design-options.ja.md) (Japanese). It can be replaced.
 
 - **What goes in is not decided yet.** What is here "turned out to be buildable"; it was not "decided to go in". The [body](../core/) is a provisional one for checking whether it can be built. It is neither the implementation of the product nor a prototype.
-- **Chapters 1 to 6 were rewritten with what was decided on 2027-01-01** ([list of what was decided](research/data-policy.ja.md), Japanese). The provisional body still has the earlier form and does not match yet. The names in the JSON and the layout of the URLs are provisional.
-- **The chapters from 7 on are based on the earlier form.** Only the words and what did not fit the new decisions were put right. What has no mark runs in the provisional body. **(on trial)** marks what was built in a small form and run. **(not yet)** marks what has not been built. Chapter 18 lists them.
+- **Chapters 1 to 6 were rewritten with what was decided on 2027-01-01** ([list of what was decided](research/data-policy.ja.md), Japanese). The provisional body was built again in this form ([what ran](research/check-41-new-body.ja.md), Japanese). The names in the JSON and the layout of the URLs are provisional.
+- **The chapters from 7 on are based on the earlier form.** Only the words and what did not fit the new decisions were put right. What has no mark ran in the body of the earlier form; some of it was left out of the present one ([list](research/check-41-new-body.ja.md), Japanese). **(on trial)** marks what was built in a small form and run. **(not yet)** marks what has not been built. Chapter 18 lists them.
 - When and how something was checked is not written here. It is in the [list of research notes and checks](research/README.ja.md) (Japanese).
-- The words are those of the list of [Terms](guide/words.md). Names inside the provisional body (JSON keys, paths, names of events) are still the earlier ones and are shown in code font.
+- The words are those of the list of [Terms](guide/words.md). Names in code font (JSON keys, paths, names of events) are, from chapter 7 on, those of the earlier form and differ from the present provisional body.
 - What the owner of the project is asked to decide is in chapter 19.
 
 ## How it corresponds to the documents above
@@ -54,7 +54,7 @@ Which chapter of this document each word of the documents above was brought down
  anything else, HTTP without encryption                   ─▶ always the same "not there" (404)
 ```
 
-There are two kinds of Object (whether Home and Place become one, to match "one store" of What it should be, is not decided. The provisional body has two).
+There are two kinds of Object (whether Home and Place become one, to match "one store" of What it should be, is not decided. The provisional body has one. The table below is from when there were two).
 
 | Object | How many | What it holds |
 |---|---|---|
@@ -67,7 +67,7 @@ There are two kinds of Object (whether Home and Place become one, to match "one 
 
 ## 2. One HubShip
 
-- One deployed HubShip holds all the devices, values, files, Automations and records. There is no unit that divides its inside further (the earlier form had "Workspaces"; the provisional body still has them as `namespaces`).
+- One deployed HubShip holds all the devices, values, files, Automations and records. There is no unit that divides its inside further (the earlier form had "Workspaces").
 - **Differences of place or role are told apart with tags.** For a wholly separate environment, put one more HubShip in place (deploy under another name).
 - **Nothing spans HubShips.** An Automation can point only at devices in the same HubShip. How far people, URLs and keys reach, exporting and removing everything go by HubShip, too.
 - It has one time zone (such as `Asia/Tokyo`). What runs at a time follows it.
@@ -82,8 +82,8 @@ There are two kinds of Object (whether Home and Place become one, to match "one 
 
 - Whoever wants to cap a count or a rate sets a limit of their own (the number of devices, channels, Automations, files; there is no value at first).
 - The numbers that stop a runaway (how fast a device may send, how deep Automations trigger each other, how often a day a Webhook or an API key is used, the size of one message) have a value at first, and an admin can change them.
-- Where other chapters of this document say "up to", the number is that of the provisional body. Which of them stay as limits, and with what value at first, is not decided.
-- The provisional body still has the limits of the earlier form (500 devices, 1,000 places to store, 200 Automations, 50 Boards and 50 API keys, 50 files of 4 MB each, 50 Workspaces).
+- Where other chapters of this document say "up to", the number is that of the body of the earlier form. Which of them stay as limits, and with what value at first, is not decided.
+- The present provisional body limits no numbers of things.
 
 ## 3. Devices
 
@@ -509,7 +509,7 @@ The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.j
 Not decided.
 
 - **Which roles.** There may be more than two. Which ones is not decided. What a viewer is shown is not decided either.
-- **What a person may do in each Workspace** (view, control, control and change). In the earlier form it was given to invited people Workspace by Workspace. It is still in the provisional body, and API keys (10.2) and the AI (10.4) use it now. How it goes together with roles is not decided.
+- **What a person may do in each Workspace** (view, control, control and change). In the earlier form it was given to invited people Workspace by Workspace. The present provisional body does not have it. For API keys (10.2) and the AI (10.4) one chooses "view" or "view and control", for the whole HubShip.
 - What the earlier form kept "only for the owner" (Automations that call other services, Secrets, the mark "manual only", API keys, export and removal, settings, people) is the admin's now. It will be divided again when roles are added.
 
 ### 10.2 API keys
@@ -521,7 +521,7 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 - For a target with even one device that has the mark "manual only" (6.4), it cannot clear what was set either (clearing moves the device, too).
 - It can be called from a browser on another site, too.
 - How it refuses: 400 if the form is wrong, 403 if what the API key may do is not enough, 429 beyond the number a day (`retry` has the seconds until it comes back). If the API key is right but there is no such path, a 404 in JSON. With a wrong API key, a method other than `GET` and `POST`, or a body beyond 8,000 characters, the entrance answers the same 404 as for any unknown path (not JSON).
-- The forms of the answers are in chapters 2 and 3 of [Use it from your own program](guide/app.md) (the names are provisional; the provisional body still answers in the earlier form).
+- The forms of the answers are in chapters 2 and 3 of [Use it from your own program](guide/app.md) (the names are provisional; the provisional body answers in this form, too).
 - After something was moved with an API key, too, the manual override holds: an Automation leaves that device alone for 15 minutes (everything but an Automation counts as done by a person. Not decided).
 - **The path that reads the HubShip answers even without the `/` after the API key.** `/<API key>` and `/<API key>/` give the same answer.
 - **It does not write a row for counting with every call** (on trial). While awake it counts in memory and writes for each 50th of the daily number, after a minute, and when the limit is reached. What could not be written before sleeping is not counted (at most one 50th for each sleep). It does not help with programs that read with time in between (it sleeps after about 10 seconds and writes each time it wakes). API keys with up to 50 a day are written each time.
@@ -555,7 +555,7 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 
 ## 11. API
 
-The paths the Console uses are under `/<Console URL path>/api/`. In the provisional body, still in the earlier form, what is inside is under `namespaces/<workspace>/` (with one HubShip, this level is not needed). The paths for devices and data will be made again to fit chapters 1 to 6. With an API key they are under `/<API key>/` in the same form (only those with ○).
+The paths the Console uses are under `/<Console URL path>/api/`. The table below is from the earlier form. The paths of the present provisional body are in [console.js](../core/src/console.js) and [program.js](../core/src/program.js). With an API key they are under `/<API key>/` in the same form (only those with ○).
 
 | Path inside | What it does | Needs | API key |
 |---|---|---|---|
@@ -605,7 +605,7 @@ For everything (invited people can use only signing in, and notifications to the
 
 - The Console has eight tabs: Overview, Devices, Values, Act, Automations, Show, Events, Settings ("Settings" is the admin's).
 - **One device, a tag and all are chosen in the same field.**
-- **Graphs are looked at on the Dashboard** (below; settled in chapter 2 of [Use cases and range](use-cases.md)). The provisional body still has graphs under "Values" and "Devices" of the Console. That does not agree with the document above. To make it agree, they would be taken out of the Console.
+- **Graphs are looked at on the Dashboard** (below; settled in chapter 2 of [Use cases and range](use-cases.md)). The provisional body has graphs under "Data" and "Devices" of the Console as well. That does not agree with the document above. To make it agree, they would be taken out of the Console.
 - A graph of values can lay several fields or devices over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
 - What has the mark "manual only" (6.3) brings up a window that asks before it moves.
 - Files are put in under "Act" and handed out by choosing the target in the same field. As a value they appear with their original file name.
@@ -642,7 +642,7 @@ How the free allowance (100,000 a day) is used is in chapter 2 of the [Material 
 **When it is used up, it cannot be used until the allowance comes back (00:00 UTC).** How it behaves in between is not promised. When it is used up, Cloudflare sends an e-mail to the Cloudflare account owner.
 
 - The HubShip Worker counts for itself what was used. No Cloudflare API token is needed. SQLite returns the number of rows written with each write.
-- **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The spots that are written often (in the provisional body, the table of values, the notes of Place, what Automations make of things, what was set) do it that way.
+- **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The spots that are written often (the usage, what Automations wait for, what was set) do it that way in the provisional body, too.
 - **No rows are added for counting.** What belongs to a device goes together with rows written anyway and with the attachment of the connection. Only what belongs to no device (what people do, the clock, Automations) is collected for a while and written as one row. How often an API key was used is added from the row of the API key (when it was collected, the part of a program that reads only once a minute was lost each time Place slept).
 - So the numbers for each device are known, too. You can find the device that sends too much.
 - It does not match Cloudflare's numbers exactly. Requests with a URL or key that does not match, files of the Console, looking at "Settings", and other things in the same account are not included. How far it is off has not been compared yet.
@@ -653,7 +653,7 @@ What is counted, and what is not:
 |---|---|---|
 | Rows written | 100,000 a day | Counted. Also estimated |
 | Rows read | 5 million a day | Counted and shown in the Console (on trial). Read each time a graph is opened |
-| Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | Notifies at 80% (on trial; the provisional body, at 80% of 1 GB) |
+| Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | Notifies at 80% (tried in the body of the earlier form; the present one only shows the size) |
 | Time awake | 13,000 GB-seconds a day | Not estimated. An Object that can sleep [is not charged for the wait before it sleeps either](https://developers.cloudflare.com/durable-objects/platform/pricing/). If something that stays connected to the outside, waits with `setTimeout` or uses the ordinary form of WebSocket is added, it will have to be counted |
 
 - A device that sends every minute writes 1,440 rows a day. The free allowance (100,000 rows a day) is enough for about 70 of them (worked out).
@@ -713,7 +713,7 @@ Safety comes from how it is built.
 | 2. The entrance (the Worker) | Not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach Place** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
 | 3. Place | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as Place | One request to the Worker, one request to the Object, the rows read |
 
-- Stages 2 and 3 were counted on a local machine ([test/flood.test.mjs](../test/flood.test.mjs)). A made-up URL 200 times: 0 requests to the Object, 0 rows written. (Counted with the URLs of the earlier form. Not counted yet with connection URLs.)
+- Stages 2 and 3 were counted on a local machine (`test/flood.test.mjs`, the test of the body of the earlier form, commit `0b77d2f`). A made-up URL 200 times: 0 requests to the Object, 0 rows written. (Counted with the URLs of the earlier form. Not counted yet with connection URLs.)
 - **What is refused at the entrance is still counted as a request to the Worker.** How it is built protects what is inside and the allowance of the Object. It does not protect the allowance at the entrance (the first row of the table below).
 - When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, `/` wakes it, too. Place is woken in none of these cases.
 
@@ -778,11 +778,8 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 
 | What | Chapter |
 |---|---|
-| The form of chapters 1 to 6 (connecting, Device URLs, channels and records, Commands and sync). Only some parts were measured, on a local machine | 1–6 |
-| Deciding and keeping what to show on the Dashboard | 12 |
 | Taking graphs out of the Console (they are still there) | 12 |
 | Handing out the files of the Console in a form that is not counted (only the third form runs, on trial) | 12 |
-| Deploying with the setting that keeps no logs at Cloudflare | 16 |
 
 ### On trial (built in a small form and run. Not decided to go in)
 
@@ -817,7 +814,7 @@ What else is missing, seen from the uses, is in chapters 5 and 6 of [Widening th
 
 ## 19. What the owner of the project is asked to decide
 
-There is no hurry. All of it runs in "the present form" for now.
+There is no hurry. "The present form" is the one written in this document; some of it is not in the provisional body.
 
 | What to decide | The present form | Other choices |
 |---|---|---|

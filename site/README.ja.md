@@ -51,10 +51,9 @@ node site/build.mjs && node site/images.mjs && node site/build.mjs
 
 ```sh
 node site/figures.mjs       # 図を、全部作り直す。言葉が lang/figures.mjs に全部そろった図だけ、英語でもできる
-SHOTS=docs/guide/img node --test --test-concurrency=1 test/tutorials.test.mjs   # 手順の画面（try-*.png）。手順を最後までたどりながら写す
-node tools/shots.mjs        # view、view-phone、told、devices、shop
-# 日本語のものは、2つめの前に TUTORIAL=ja を、3つめの後ろに ja を付ける
 ```
+
+画面の写真（`view`、`view-phone`、`told`、`devices`、`shop`）は、前の形の画面を写したもの。写すプログラムは、前の形の本体と一緒に外した。
 
 ## 書体
 

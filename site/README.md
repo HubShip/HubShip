@@ -51,10 +51,9 @@ The figures and the pictures of the screen are in `docs/guide/img/`. The plain n
 
 ```sh
 node site/figures.mjs       # all figures. A figure is made in English when all of its words are in lang/figures.mjs
-SHOTS=docs/guide/img node --test --test-concurrency=1 test/tutorials.test.mjs   # try-*.png, taken while following the tutorials
-node tools/shots.mjs        # view, view-phone, told, devices, shop
-# for the Japanese ones: put TUTORIAL=ja in front of the second, and ja after the third
 ```
+
+The pictures of the screen (`view`, `view-phone`, `told`, `devices`, `shop`) show the earlier form. The program that took them went away with it.
 
 ## Typeface
 

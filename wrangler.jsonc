@@ -1,19 +1,18 @@
 {
-  // A trial: deploying straight from this repository, with what Cloudflare's screen suggests and nothing typed in.
-  // Fork the repository, then in the Cloudflare dashboard: Workers & Pages > Create application > Import a repository,
-  // choose the fork, and press Deploy. After that, "Sync fork" on GitHub brings a new version, and Cloudflare deploys it.
-  // The name is the repository's, as the screen suggests it; a name typed there instead wins over this one.
-  // SELF_MADE: nobody ran an installer, so the product makes its own keys at its first request (core/src/made.js).
-  // The version is the number in version.json, raised by the change that comes to the main branch.
-  // The Objects and their migrations are those of core/wrangler.jsonc, which is for working on the product.
+  // HubShip, as it is deployed: "npx wrangler deploy" here, or a fork of this repository connected to Cloudflare (Workers & Pages >
+  // Create application > Import a repository > Deploy, with nothing changed). A name typed there wins over this one.
+  // HubShip makes its own keys and URLs when it is used for the first time. The version is the number in version.json.
   "name": "hubship",
   "main": "core/src/index.js",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
   "workers_dev": true,
   "preview_urls": false,
-  // LATEST: where the newest version number is read from, to tell the owner that there is a newer one (version.json).
-  "vars": { "SELF_MADE": "1", "LATEST": "https://raw.githubusercontent.com/HubShip/HubShip/main/version.json" },
-  "durable_objects": { "bindings": [{ "name": "HOME", "class_name": "Home" }, { "name": "PLACE", "class_name": "Place" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }]
+  // LATEST: where the newest version number is read from, to tell that there is a newer one (version.json).
+  "vars": { "LATEST": "https://raw.githubusercontent.com/HubShip/HubShip/main/version.json" },
+  // The URLs are what lets one in: nothing of them is kept in logs.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "HUBSHIP", "class_name": "HubShip" }] },
+  // v1 was the form before this one. Its two classes stay, empty (core/src/index.js), so that deploying this deletes nothing.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }, { "tag": "v2", "new_sqlite_classes": ["HubShip"] }]
 }

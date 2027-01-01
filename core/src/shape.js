@@ -16,6 +16,8 @@ export async function shape(ctx, steps) {
 }
 export const schemaOf = (sql) => Number(sql.exec("SELECT value FROM meta WHERE key = 'schema'").toArray()[0]?.value ?? 0);
 
+/** A file is too long to be spread into one call. */
+function text64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); }
 /** Rows for an export: bytes become text, so that a row is one line of JSON. */
-export const outRow = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v instanceof ArrayBuffer ? { $bytes: btoa(String.fromCharCode(...new Uint8Array(v))) } : v]));
+export const outRow = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v instanceof ArrayBuffer ? { $bytes: text64(new Uint8Array(v)) } : v]));
 export const inValue = (v) => (v && typeof v === 'object' && typeof v.$bytes === 'string' ? Uint8Array.from(atob(v.$bytes), (c) => c.charCodeAt(0)) : v);

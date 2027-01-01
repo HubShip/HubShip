@@ -1,16 +1,16 @@
-// A program of your own, somewhere else, that a Workflow calls ("call"). Here it is a small Worker; anything that
+// A program of your own, somewhere else, that an Automation calls (the action "call"). Here it is a small Worker; anything that
 // answers HTTPS will do. It shows the three things such a program has to get right:
 //
-//   1. It lets in only the Workflow: a Secret that both sides know (Authorization: Bearer …).
-//   2. The same Step may arrive twice (the answer got lost, and it was tried again): it acts once.
+//   1. It lets in only the Automation: a secret that both sides know (Authorization: Bearer …).
+//   2. The same call may arrive twice (the answer got lost, and it was tried again): it acts once.
 //   3. How it answers decides what happens next: 2xx is done; 5xx, 429 and 408 are tried again; the rest is final.
 //
-// What it does with the call is the part to replace: it reads the devices with an app key (PLACE), and writes a line.
+// What it does with the call is the part to replace: it reads the devices with an API key (HUBSHIP), and writes a line.
 import { DurableObject } from 'cloudflare:workers';
 
 const DAY = 86_400_000;
 
-/** Remembers which Steps were already done, for a day. */
+/** Remembers which calls were already done, for a day. */
 export class Once extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -35,14 +35,14 @@ export default {
   async fetch(request, env) {
     if (request.method !== 'POST' || !env.TOKEN || !(await same(request.headers.get('Authorization') ?? '', `Bearer ${env.TOKEN}`))) return new Response('not found\n', { status: 404 });
     const key = request.headers.get('Idempotency-Key');
-    if (!key) return Response.json({ error: 'which Step?' }, { status: 400 });
+    if (!key) return Response.json({ error: 'which call?' }, { status: 400 });
     const what = await request.json().catch(() => null);
     const once = env.ONCE.getByName('once');
     if (!(await once.first(key))) return Response.json({ ok: true, again: true });
     try {
       // ---- replace from here ----
-      const devices = env.PLACE ? (await (await fetch(`${env.PLACE}/devices`)).json()).devices : [];
-      console.log('called with', JSON.stringify(what), 'while these are talking:', devices.filter((d) => d.online).map((d) => d.name).join(', ') || 'none');
+      const devices = env.HUBSHIP ? (await (await fetch(`${env.HUBSHIP}/devices`)).json()).devices : [];
+      console.log('called with', JSON.stringify(what), 'and these are the devices:', devices.map((d) => `${d.name ?? d.identifier ?? d.id} ${d.connected ? 'connected' : d.seen}`).join(', ') || 'none');
       // ---- to here ----
       return Response.json({ ok: true });
     } catch (e) {

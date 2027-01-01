@@ -5,6 +5,6 @@
   "durable_objects": { "bindings": [{ "name": "ONCE", "class_name": "Once" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Once"] }]
   // Secrets, set with "wrangler secret put":
-  //   TOKEN   a long random text; keep the same text as a Secret of the place
-  //   PLACE   optional: https://<address>/<app key>, to read the devices
+  //   TOKEN   a long random text; keep the same text as a secret of HubShip
+  //   HUBSHIP optional: https://<address>/<API key>, to read the devices
 }

@@ -1,13 +1,9 @@
 {
-  // The product. This file is for working on it; what an owner deploys is the built release (release/build.mjs),
-  // under a random name given at install. The name here is never deployed: there is no default name.
+  // For working on the product on one's own machine. What is deployed is described by ../wrangler.jsonc.
   "name": "core-dev",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  "workers_dev": true,
-  "preview_urls": false,
-  "define": { "__VERSION__": "\"0.0.0-dev\"" },
-  "durable_objects": { "bindings": [{ "name": "HOME", "class_name": "Home" }, { "name": "PLACE", "class_name": "Place" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }]
+  "durable_objects": { "bindings": [{ "name": "HUBSHIP", "class_name": "HubShip" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubShip"] }]
 }

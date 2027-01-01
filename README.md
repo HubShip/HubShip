@@ -20,10 +20,10 @@ The name is hub + the -ship of ownership. It will be distributed through GitHub 
 ## Where it stands
 
 - **The concept, the range of uses, and the basic shape (one HubShip has one store) are settled.** **The project is at the stage of defining requirements.** The [draft specification](docs/spec.md) is one shape that looks buildable, written down. Nothing has been released yet.
-- The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs as the draft says: messages with devices, records of values, controlling many devices at once, Automations, showing things on a device's screen, notifications, the people who use the console (no authentication, or passkeys and roles), export and restore, telling that a newer version is out, and a screen in English and Japanese.
+- The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs in the form the guides describe ([what ran](docs/research/check-41-new-body.ja.md), Japanese): connecting devices and talking with them, channels and records, settings and Commands, Automations, notifications, the ways in for your own programs and an AI, the people who use the console (no authentication, or passkeys and roles), export and restore, telling that a newer version is out, and a screen in English and Japanese.
 - There are three client libraries for devices: JavaScript, Arduino and Python. None of them needs another library.
-- All of it is tested with five typical uses: a home, a farm, a mountain, shops, and a factory. Why it has this shape is in the [design options](docs/design-options.ja.md).
-- The results of checks 01 to 38 are [listed here](docs/research/README.ja.md); what is missing and what has not been looked at yet is in the [list of gaps](docs/research/gaps.ja.md).
+- The earlier form of the code was tested with five typical uses: a home, a farm, a mountain, shops, and a factory. The present one has not been put through them yet. Why it has this shape is in the [design options](docs/design-options.ja.md).
+- The results of checks 01 to 41 are [listed here](docs/research/README.ja.md); what is missing and what has not been looked at yet is in the [list of gaps](docs/research/gaps.ja.md).
 
 ## Try it on your own machine
 
@@ -34,16 +34,15 @@ npm install
 npm run demo
 ```
 
-- Open the printed link in a browser on the same computer. The first time, it is a link for making a passkey.
-- Add a device on the "Devices" tab. Its Device URL is shown once. Give it to the program that stands in for a device:
+- Open the printed console URL in a browser on the same computer.
+- Give the connection URL, shown under "Connections", to the program that stands in for a device:
 
 ```sh
-node tools/device.mjs ws://localhost:8787/<the path you were shown>    # a device that stays connected
-node tools/device.mjs http://localhost:8787/<the path you were shown>  # a device that only reports now and then
+node tools/device.mjs http://localhost:8787/<connection>
 ```
 
-- In that program, `p` and Enter presses its button. `o` and Enter opens or closes its door.
-- On the "Act" tab, send a desired state (name `led`, value `on`) or a Command (`beep`): it arrives at the program.
+- Its temperature appears under "Data", and the device under "Devices". On the page of the device, set `light` to `on`, or send the Command `beep`: it arrives at the program.
+- In that program, `l` and Enter turns the light over at the device itself. `b` and Enter presses its button (a record).
 - To start over, run `npm run demo -- --new`. The data is in `.demo/`.
 - `npm test` also drives the screen in a real Chrome (that part is skipped if there is no Chrome).
 
@@ -55,7 +54,7 @@ node tools/device.mjs http://localhost:8787/<the path you were shown>  # a devic
 | `wrangler.jsonc`, `version.json` | The settings the product is deployed with, straight from this repository, and its version number |
 | `clients/` | The libraries of the guide: `js/` and `python/`. The Arduino library has its own repository, [hubship-arduino](https://github.com/HubShip/hubship-arduino) |
 | `samples/` | Sample programs for the user's side. `called/` is a program that an Automation calls |
-| `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stand-in.mjs` is a stand-in that speaks the [protocol](docs/guide/protocol.md); the libraries, Arduino included, are tested against it. `test/earlier/` holds the libraries in their earlier form, for the tests of the provisional `core/` |
+| `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stand-in.mjs` is a stand-in that speaks the [protocol](docs/guide/protocol.md); the libraries, Arduino included, are tested against it. |
 | `tools/` | The demo, and the program that stands in for a device |
 | `docs/` | The documents. `x.md` is English, `x.ja.md` Japanese. `docs/research/` and the options are in Japanese only |
 | `site/` | The [public site](site/README.md): English at `/`, Japanese at `/ja/` |
