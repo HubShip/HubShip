@@ -1,7 +1,7 @@
 // What runs by itself. One shape: a trigger, a check (may be left out), and actions.
 //   { name, when, if, then: [ … ] }
 //   read  (may be left out) values looked at before the check, each with a name that the check and the actions can use like a field:
-//         [{ name, channel, field, of?, within? (minutes) | period?: 'today'|'yesterday'|'hour', how }]   [{ name, setting, of?, how }]
+//         [{ name, channel, field, of?, within? (minutes) | period?: 'today'|'yesterday'|'hour', how }]   [{ name, setting | state, of?, how }]   (state: what the device reported)
 //         how: 'last'|'max'|'min'|'avg'|'sum'|'count'
 //   when  { on: 'record', channel, of? }    a record arrived (of: only from these devices: an ID, { tag })
 //         { on: 'time', every: 'day'|'hour', at: '07:00', days? }
@@ -11,6 +11,11 @@
 //   then  { do: 'set', to, items }  { do: 'command', to, name, args, timeout }  { do: 'notify', text, every?, of? }
 //         { do: 'call', url, method?, headers?, body? }  { do: 'write', channel, data }
 //         { do: 'sum', channel, every, fields?, how?, into }  { do: 'delete', channel, days }
+//         { do: 'tag', to, add?, remove? }   every (minutes) also goes with a Command and a call: not again within that time
+//         call: into?, keep?: the answer (JSON) becomes a record in that channel; keep: { field: 'path.in.the.answer' }
+//         sum: by?: 'all' | { tags: [ … ] }: one record for all devices together, or one with a field for each tag
+//   back  [ … ] (may be left out) actions for when it is over: the check does not fit any more, the device comes again, a record came again.
+//         With it, "then" runs once when it begins, and "back" once when it ends.   until: { all: [ … ] }: when it counts as over, if that is not simply the opposite
 //         to: 'it' (the device it began with), an ID, { tag }, 'all'.  { opposite: true } as a value turns it over.
 import { Bad, together } from './data.js';
 import { fits, OPS } from './rules.js';
@@ -52,12 +57,12 @@ export class Automations {
     this.#checked(a, { device: 0, data: plain(data) ? data : { value: data }, time: Date.now(), depth: 0 }); return true;
   }
   /** It had stopped coming, and here it is again: the next time counts anew. */
-  back(device) { for (const a of this.#on('stopped')) if (this.waiting.get(`${a.id} ${device}`)?.fired) { this.#unwait(a, device); this.h.arm(Date.now() + a.def.when.minutes * MINUTE); } }
+  back(device) { for (const a of this.#on('stopped')) { const w = this.waiting.get(`${a.id} ${device}`); if (w?.fired) { this.#unwait(a, device); this.h.arm(Date.now() + a.def.when.minutes * MINUTE); if (a.def.back && !JSON.parse(w.what)?.mute) this.#go(a, { device, data: {}, time: Date.now(), depth: 0, read: this.#look(a) }, 'back'); } } }
 
   /** The values an Automation looks at before its check. */
   #look(a) {
-    return Object.fromEntries((a.def.read ?? []).map((r) => { let v; try { v = r.setting === undefined ? this.h.data.look(r)
-      : together((this.h.devices.whom(r.of ?? 'all')).map((n) => [0, JSON.parse(this.h.one('SELECT settings FROM session WHERE device = ?', n)?.settings ?? '{}')[r.setting]]).filter((x) => x[1] !== undefined), r.how ?? 'last'); } catch (e) { if (!e.status) throw e; } return [r.name, v]; })); // a device that is gone: no value
+    return Object.fromEntries((a.def.read ?? []).map((r) => { let v; try { v = r.channel ? this.h.data.look(r)
+      : together((this.h.devices.whom(r.of ?? 'all')).map((n) => [0, JSON.parse(this.h.one('SELECT settings, state FROM session WHERE device = ?', n)?.[r.state ? 'state' : 'settings'] ?? '{}')[r.state ?? r.setting]]).filter((x) => x[1] !== undefined), r.how ?? 'last'); } catch (e) { if (!e.status) throw e; } return [r.name, v]; })); // a device that is gone: no value
   }
   /** When the check looks only at such values, it is about all of them together: then it counts once, not once for each device. */
   #once(a) { const l = a.def.if?.all ?? [], names = (a.def.read ?? []).map((r) => r.name); return l.length > 0 && l.every((x) => names.includes(x.field)); }
@@ -66,16 +71,26 @@ export class Automations {
     now = { ...now, read: this.#look(a) };
     const c = a.def.if ?? {}, why = this.#why(c.for || c.none ? { all: c.all } : c, now); // what has to last may begin at any hour: the hours count when it is time to act (tick)
     if (c.none) { // waits until nothing came for that long
+      const was = this.waiting.get(`${a.id} ${now.device}`); if (was?.fired) { this.#unwait(a, now.device); this.#go(a, now, 'back'); }
       if (!why) { const w = this.waiting.get(`${a.id} ${now.device}`); if (!w || c.all?.length) this.#wait(a, now.device, now.time + c.none * MINUTE, false, now); }
       return;
     }
+    if (a.def.back && a.def.when.on !== 'stopped') {
+      const key = this.#once(a) ? 0 : now.device, w = this.waiting.get(`${a.id} ${key}`);
+      if (w?.fired) { // it has begun: is it over?
+        const over = a.def.until ? !this.#why({ all: a.def.until.all }, now) : why_(this.#why({ all: c.all }, now));
+        if (!over) return this.#history(a, now.device, 'same', { did: [] });
+        this.#unwait(a, key); return this.#go(a, now, 'back');
+      }
+      if (!c.for && !why) { this.#wait(a, key, now.time, true, now); return this.#go(a, now); }
+    }
     if (c.for) {
       const key = this.#once(a) ? 0 : now.device, w = this.waiting.get(`${a.id} ${key}`);
-      if (why) { if (w) this.#unwait(a, key); this.#history(a, now.device, 'check', why); } else if (!w) { this.#wait(a, key, now.time + c.for * MINUTE, false, now); this.#history(a, now.device, 'waiting', { minutes: c.for }); }
+      if (why) { if (w && why_(why)) this.#unwait(a, key); this.#history(a, now.device, 'check', why); } else if (!w) { this.#wait(a, key, now.time + c.for * MINUTE, false, now); this.#history(a, now.device, 'waiting', { minutes: c.for }); }
       return;
     }
     if (why) return this.#history(a, now.device, 'check', why);
-    this.#go(a, now);
+    this.#go(a, now); return true;
   }
   /** null when the check fits, else what did not. */
   #why(c, { data, read = {} }, now = Date.now()) {
@@ -112,7 +127,7 @@ export class Automations {
       }
       const why = this.#why({ days: c.days, between: c.between }, what);
       if (why) { const then = this.#fitting(c, now); this.#wait(a, w.device, then, false, what); this.#history(a, what.device, 'check', why); again = Math.min(again, then); continue; } // still so when the hours come: then
-      if (c.none) this.#unwait(a, w.device); else this.#wait(a, w.device, due, true, what); // "for": once, until it does not fit any more
+      if (c.none && !a.def.back) this.#unwait(a, w.device); else this.#wait(a, w.device, due, true, what); // "for": once, until it does not fit any more
       this.#go(a, what);
     }
     for (const a of this.#on('stopped')) for (const { id } of this.h.all('SELECT id FROM device WHERE guest = 0')) {
@@ -121,22 +136,29 @@ export class Automations {
       const due = last + a.def.when.minutes * MINUTE;
       if (due > now) { again = Math.min(again, due); continue; }
       const what = { device: id, data: {}, time: last, depth: 0 };
-      this.#wait(a, id, due, true, what); this.#checked({ ...a, def: { ...a.def, if: { ...a.def.if, for: undefined, none: undefined } } }, what);
+      this.#wait(a, id, due, true, what); if (!this.#checked(a, what)) this.#wait(a, id, due, true, { ...what, mute: true }); // what was not begun is not over either
     }
     return again;
   }
 
   // ---- actions ----
-  #go(a, now) {
+  /** part: 'then' when it begins, 'back' when it is over. */
+  #go(a, now, part = 'then') {
     const did = []; let moved = false;
-    a.def.then.forEach((x, i) => { // one that fails does not hold up the next
-      try { const r = this.#act(a, x, i, now); did.push({ do: x.do, ...r }); if (!r.same && !r.quiet) moved = true; } catch (e) { did.push({ do: x.do, error: e.message }); moved = true; if (!e.status) console.error('automation', e.stack); }
+    a.def[part].forEach((x, i) => { // one that fails does not hold up the next
+      try { const r = this.#act(a, x, part === 'back' ? `b${i}` : i, now); did.push({ do: x.do, ...r }); if (!r.same && !r.quiet) moved = true; } catch (e) { did.push({ do: x.do, error: e.message }); moved = true; if (!e.status) console.error('automation', e.stack); }
     });
-    this.#history(a, now.device, did.some((d) => d.error) ? 'failed' : moved ? 'ran' : 'same', { did, ...(Object.keys(now.data).length ? { data: now.data } : {}), ...(a.def.read ? { read: now.read } : {}) });
+    this.#history(a, now.device, did.some((d) => d.error) ? 'failed' : part === 'back' ? 'back' : moved ? 'ran' : 'same', { did, ...(Object.keys(now.data).length ? { data: now.data } : {}), ...(a.def.read ? { read: now.read } : {}) });
   }
   #to(x, now) { if (x.to === undefined || x.to === 'it') { if (!now.device) throw new Bad('there is no device it began with: say which one'); return [now.device]; } return this.h.devices.whom(x.to); }
   #act(a, x, i, now) {
     const by = `automation:${a.name}`, fill = (v) => this.value(v, now);
+    if (x.every && x.do !== 'sum') { // not again within that time
+      const k = `told ${a.id} ${i} ${this.#once(a) ? 0 : now.device}`;
+      if (Date.now() - this.h.setting(k, 0) < x.every * MINUTE) return { quiet: true };
+      this.h.set(k, Date.now());
+    }
+    if (x.do === 'tag') return { devices: this.h.devices.tag(this.#to(x, now), x, by) };
     if (x.do === 'set') {
       const list = this.#to(x, now); let changed = 0;
       for (const n of list) {
@@ -150,16 +172,11 @@ export class Automations {
     if (x.do === 'sum') return { channel: x.into, records: this.h.data.sum(x, now.time, now.depth + 1) };
     if (x.do === 'delete') { const c = this.h.data.channel(x.channel); this.h.jobs.add('clear', { channel: c.id, before: clock.dayStart(Date.now(), this.h.zone) - x.days * 86_400_000 }); return { channel: x.channel }; }
     if (x.do === 'notify') {
-      if (x.every) {
-        const k = `told ${a.id} ${i} ${this.#once(a) ? 0 : now.device}`, last = this.h.setting(k, 0);
-        if (Date.now() - last < x.every * MINUTE) return { quiet: true };
-        this.h.set(k, Date.now());
-      }
       const more = x.of?.channel ? this.h.data.over(x.of.channel, x.of.hours ?? 24) : {};
       this.h.outside.notify({ title: a.name, text: this.fill(x.text, { ...now, data: { ...now.data, ...more } }), device: now.device });
       return {};
     }
-    if (x.do === 'call') { this.h.jobs.add('call', { automation: a.id, device: now.device, key: crypto.randomUUID(), url: x.url, method: x.method ?? 'POST', headers: x.headers, body: deep(x.body, fill) }); return { host: new URL(x.url).host }; }
+    if (x.do === 'call') { this.h.jobs.add('call', { automation: a.id, device: now.device, key: crypto.randomUUID(), url: x.url, method: x.method ?? 'POST', headers: x.headers, body: deep(x.body, fill), into: x.into, keep: x.keep, depth: now.depth }); return { host: new URL(x.url).host }; }
     throw new Bad('not an action');
   }
   /** "{temp}" and nothing else is the value itself: a number stays a number. */
@@ -184,8 +201,13 @@ export class Automations {
     this.h.tell({ automation: a.id });
   }
   /** How a call to the outside ended; it is known only later. */
-  called(id, device, ended) {
+  called(id, device, ended, { into, keep, depth } = {}) {
     const a = this.all.find((x) => x.id === id); if (!a) return;
+    if (into && !ended.error) { // the answer becomes a record: others can begin with it, or read it
+      const { answer } = ended, data = keep ? plain(answer) || Array.isArray(answer) ? Object.fromEntries(Object.entries(keep).map(([k, p]) => [k, at(answer, p)]).filter(([, v]) => v !== undefined)) : {} : plain(answer) ? answer : {};
+      if (Object.keys(data).length) this.h.data.take(into, device, data, { depth: depth + 1 }); else ended = { ...ended, error: 'the answer had nothing that could be kept' };
+    }
+    delete ended.answer;
     const k = `told ${a.id} call ${ended.host}`; // given up: told once, until it works again
     if (!ended.error) { if (this.h.setting(k)) this.h.set(k, false); } else if (!this.h.setting(k)) { this.h.set(k, true); this.h.outside.notify({ device, say: ['callFailed', a.name, ended.host, ended.error] }); }
     this.#history(a, device, ended.error ? 'failed' : 'called', { did: [{ do: 'call', ...ended }] });
@@ -215,7 +237,7 @@ export class Automations {
   }
 
   /** Takes an Automation as it was written, or says what is wrong with it. */
-  check({ when, read, if: c, then }) {
+  check({ when, read, if: c, then, back, until }) {
     const wrong = (why) => { throw new Bad(why); }, only = (x, keys, where) => { for (const k of Object.keys(x)) if (!keys.includes(k)) wrong(`${where}: "${k}" is not known`); };
     if (!plain(when) || !['record', 'time', 'webhook', 'registered', 'stopped'].includes(when.on)) wrong('choose a trigger');
     only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'minutes'], 'when');
@@ -224,8 +246,8 @@ export class Automations {
     if (when.on === 'stopped' && !(when.minutes > 0)) wrong('say after how many minutes');
     for (const r of read ?? []) {
       if (!plain(r) || typeof r.name !== 'string' || !/^[^{}"\s.]{1,60}$/.test(r.name) || read.filter((x) => x.name === r.name).length > 1) wrong('a value to read has a name of its own, without spaces');
-      only(r, r.setting === undefined ? ['name', 'channel', 'field', 'of', 'within', 'period', 'how'] : ['name', 'setting', 'of', 'how'], r.name);
-      if (r.setting === undefined ? !r.channel || !r.field : !r.setting) wrong(`${r.name}: say what to read`);
+      const of = ['setting', 'state'].find((k) => r[k] !== undefined); only(r, of ? ['name', of, 'of', 'how'] : ['name', 'channel', 'field', 'of', 'within', 'period', 'how'], r.name);
+      if (of ? !r[of] : !r.channel || !r.field) wrong(`${r.name}: say what to read`);
       if (!['last', 'max', 'min', 'avg', 'sum', 'count', undefined].includes(r.how) || !['today', 'yesterday', 'hour', undefined].includes(r.period) || (r.within !== undefined && (!(r.within > 0) || r.period))) wrong(`${r.name}: not understood`);
     }
     if (c !== undefined && c !== null) {
@@ -236,21 +258,32 @@ export class Automations {
       if (c.between && !(c.between.length === 2 && c.between.every((x) => CLOCK.test(x)))) wrong('choose two times');
     }
     if (!Array.isArray(then) || !then.length) wrong('choose an action');
-    const KEYS = { set: ['to', 'items'], command: ['to', 'name', 'args', 'timeout'], notify: ['text', 'every', 'of'], call: ['url', 'method', 'headers', 'body'], write: ['channel', 'data'], sum: ['channel', 'every', 'fields', 'how', 'into'], delete: ['channel', 'days'] };
-    for (const x of then) {
+    if (back !== undefined) {
+      if (!Array.isArray(back)) wrong('"back" is a list of actions'); if (!back.length) back = undefined;
+      else if (when.on !== 'stopped' && !c?.none && !c?.all?.length) wrong('"when it is over" needs a check that can stop fitting');
+    }
+    if (until !== undefined && (!back || c?.none || when.on === 'stopped' || !plain(until) || !until.all?.length || Object.keys(until).length > 1 || until.all.some((x) => !plain(x) || !x.field || !OPS.includes(x.op)))) wrong('"until" is a list of conditions, and goes with "back"');
+    const KEYS = { tag: ['to', 'add', 'remove'], set: ['to', 'items'], command: ['to', 'name', 'args', 'timeout', 'every'], notify: ['text', 'every', 'of'], call: ['url', 'method', 'headers', 'body', 'every', 'into', 'keep'], write: ['channel', 'data'], sum: ['channel', 'every', 'fields', 'how', 'into', 'by'], delete: ['channel', 'days'] };
+    for (const x of [...then, ...(back ?? [])]) {
       if (!plain(x) || !KEYS[x.do]) wrong('not an action'); only(x, ['do', ...KEYS[x.do]], x.do);
       if (x.do === 'set' && (!plain(x.items) || !Object.keys(x.items).length)) wrong('say what to set');
+      if (x.every !== undefined && x.do !== 'sum' && !(x.every > 0)) wrong('say how many minutes');
+      if (x.do === 'tag' && (![x.add, x.remove].some((l) => l?.length) || [x.add, x.remove].some((l) => l !== undefined && (!Array.isArray(l) || l.some((y) => typeof y !== 'string' || !y.trim()))))) wrong('say which tags');
+      if (x.do === 'sum' && x.by !== undefined && x.by !== 'all' && !(plain(x.by) && Array.isArray(x.by.tags) && x.by.tags.length)) wrong('by: "all", or a list of tags');
+      if (x.do === 'call' && x.keep !== undefined && (!x.into || !plain(x.keep) || Object.values(x.keep).some((v) => typeof v !== 'string'))) wrong('say into which channel the answer goes');
       if (x.do === 'command' && !x.name) wrong('a Command needs a name');
       if (x.do === 'notify' && !x.text) wrong('a notification needs a text');
       if (x.do === 'write' && (!x.channel || !plain(x.data))) wrong('say what to write, and where');
       if (x.do === 'sum' && (!x.channel || !x.into || x.channel === x.into)) wrong('a summary goes into another channel');
       if (x.do === 'delete' && (!x.channel || !(x.days > 0))) wrong('say how many days to keep');
       if (x.do === 'call') { let u; try { u = new URL(x.url); } catch { wrong('not a URL'); } if (!this.h.one('SELECT 1 FROM host WHERE host = ?', u.host)) wrong(`${u.host} is not allowed yet: allow it in Settings`); }
-      if (['set', 'command'].includes(x.do) && (x.to ?? 'it') === 'it' && ['time', 'webhook'].includes(when.on)) wrong('choose which device');
+      if (['set', 'command', 'tag'].includes(x.do) && (x.to ?? 'it') === 'it' && ['time', 'webhook'].includes(when.on)) wrong('choose which device');
     }
-    return { when, ...(read?.length ? { read } : {}), ...(c && Object.keys(c).length ? { if: c } : {}), then };
+    return { when, ...(read?.length ? { read } : {}), ...(c && Object.keys(c).length ? { if: c } : {}), then, ...(back ? { back } : {}), ...(until ? { until } : {}) };
   }
 }
+/** It does not fit, and it is known: what has no value says nothing. */
+const why_ = (why) => Boolean(why) && !('field' in why && why.value === null);
 const at = (data, path) => (path in data ? data[path] : String(path).split('.').reduce((x, k) => (x !== null && typeof x === 'object' ? x[k] : undefined), data));
 const deep = (x, f) => (typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map((y) => deep(y, f)) : plain(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v, f)])) : x);
 const turned = (v) => ({ on: 'off', off: 'on', yes: 'no', no: 'yes', open: 'close', close: 'open' })[v] ?? (v === undefined ? 'on' : typeof v === 'number' ? Number(!v) : !v);

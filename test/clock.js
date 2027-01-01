@@ -11,8 +11,11 @@ export class HubShip extends Real {
     const { storage } = ctx, set = storage.setAlarm.bind(storage), is = storage.getAlarm.bind(storage);
     storage.setAlarm = (at) => set(Number(at) - shift); storage.getAlarm = async () => { const at = await is(); return at === null ? null : at + shift; };
     super(ctx, env);
+    const { sql } = this, asked = this.asked = []; this.sql = { exec: (...a) => { const c = sql.exec(...a); asked.push(c); return c; }, get databaseSize() { return sql.databaseSize; } };
   }
   #to(time) { shift += time - Date.now(); this.ctx.storage.kv.put('clock', shift); }
+  /** How many rows were read and written since this was last asked. */
+  rows() { const r = { read: 0, written: 0 }; for (const c of this.asked.splice(0)) { r.read += c.rowsRead; r.written += c.rowsWritten; } return r; }
   /** Lets time pass: every alarm on the way rings at its own time. */
   async skip(ms) {
     const end = Date.now() + ms; let rang = 0;
@@ -23,5 +26,6 @@ export class HubShip extends Real {
 }
 export default { async fetch(request, env) {
   const url = new URL(request.url); if (url.pathname !== '/-clock') return entrance.fetch(request, env);
+  if (url.searchParams.has('rows')) return Response.json(await env.HUBSHIP.getByName('hubship').rows());
   return Response.json(await env.HUBSHIP.getByName('hubship').skip(Number(url.searchParams.get('ms'))));
 } };

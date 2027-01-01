@@ -677,7 +677,7 @@ When something was removed or broken by mistake, it can be taken back to any mom
 | Get the name of the present moment, note it | `GET moment`, `POST …/moments` |
 | Go back | `{"moment": "<name>"}` or `{"ago": <seconds>}` to `POST back` |
 
-- **To a moment noted by name it goes back as intended. Asked for by time, it points 1–2 minutes before the time asked for.** So note the name of the moment before large operations (restoring everything, removing).
+- **To a moment noted by name it goes back as intended. Asked for by time, it points to the nearest mark before the time asked for.** The marks are about 2 minutes apart (measured; Cloudflare's documentation says only "approximately"). It never points to later than the time asked for. So note the name of the moment before large operations (restoring everything, removing).
 - The answer has the name of the moment just before going back (`undo`). Going back can be undone, too.
 - Values that came in and devices that were added after that moment are gone.
 - It takes a little under 6 seconds for about 950 MB, and about 2 seconds for 20,000 small rows ([check 33](research/check-33-core-back-on-account.ja.md) and [35](research/check-35-headed-on-account.ja.md), Japanese).
@@ -791,6 +791,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 7.1 | Triggers: values of a time span, days of the month, sunrise and sunset, by hand |
 | 7.2 | Actions: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside a URL |
 | 7 | Reading values of other devices, or of several together, before the check ([material](research/judging-several-devices.ja.md), Japanese) |
+| 7 | Actions for when it is over. An action that gives or takes tags. A time within which a Command or a call is not repeated. Keeping the answer from the outside as a record. Summaries as one record for everything, or with a field for each tag ([check 42](research/check-42-five-uses.ja.md), Japanese) |
 | 8 | The page that makes a browser the screen of a device |
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an API key and kept apart |
 | 10.1 | Authentication (one Console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |

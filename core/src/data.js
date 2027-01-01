@@ -7,9 +7,9 @@ const plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const LOOK = 100, PAGE = 1000, SCAN = 20_000, HEAVY = 1_000_000; // what one answer holds, and how much one request looks through
 
 export class Data {
-  #channels = null; #fields = new Map();
+  #channels = null; #fields = new Map(); #senders = new Map(); #newest = new Map(); // the last two: what would otherwise be looked up at every record, kept while this stays in memory
   constructor(h) { this.h = h; }
-  forget() { this.#channels = null; this.#fields.clear(); }
+  forget() { this.#channels = null; this.#fields.clear(); this.#senders.clear(); this.#newest.clear(); }
 
   // ---- channels and fields ----
   get channels() { return (this.#channels ??= new Map(this.h.all('SELECT id, name, created, process FROM channel').map((c) => [c.name, { ...c, process: JSON.parse(c.process ?? '[]') }]))); }
@@ -68,6 +68,10 @@ export class Data {
       }
     });
     if (kept.length) {
+      for (const k of kept) { // what is kept in memory follows
+        const id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key); this.#senders.get(id)?.add(device);
+        if (k.again || k.time > now + 60_000) this.#newest.delete(key); else if (known) for (const [f, v] of Object.entries(k.data)) if (known.has(f) && v !== null && k.time >= (known.get(f)?.[0] ?? 0)) known.set(f, [k.time, v]);
+      }
       this.h.tell({ records: kept.slice(-200).map((k) => ({ channel: k.channel, device: this.h.devices.id(device), time: k.time, data: k.data })) });
       this.h.devices.heard(device, now, Math.max(...kept.map((k) => k.time)));
       for (const k of kept) this.h.automations.arrived(k, depth);
@@ -164,16 +168,23 @@ export class Data {
 
   // ---- put together, taken away ----
   /** One record for each device that sent in the last whole hour or day: { channel, every, fields: [names], how: ['avg', …], into }. */
-  sum({ channel, every = 'day', fields, how = ['avg', 'max', 'min'], into }, at, depth) {
+  sum({ channel, every = 'day', fields, how = ['avg', 'max', 'min'], into, by }, at, depth) {
     const c = this.channels.get(channel); if (!c) throw new Bad('no such channel', 404);
-    const [from, to] = clock.before(every, at, this.h.zone), all = new Map();
+    const [from, to] = clock.before(every, at, this.h.zone), all = new Map(), tags = new Map(), groups = (d) => (!by ? [d] : by === 'all' ? ['all'] : tags.get(d) ?? tags.set(d, by.tags.filter((t) => this.h.devices.tags(d).includes(t))).get(d));
     for (const r of this.read(c, { from, to })) for (const [f, v] of Object.entries(r.data)) {
       if (typeof v !== 'number' || (fields?.length && !fields.includes(f))) continue;
-      const d = all.get(r.device) ?? all.set(r.device, new Map()).get(r.device), s = d.get(f);
-      if (!s) d.set(f, { count: 1, sum: v, min: v, max: v, first: v, last: v }); else { s.count++; s.sum += v; s.min = Math.min(s.min, v); s.max = Math.max(s.max, v); s.last = v; }
+      for (const g of groups(r.device)) {
+        const d = all.get(g) ?? all.set(g, new Map()).get(g), s = d.get(f);
+        if (!s) d.set(f, { count: 1, sum: v, min: v, max: v, first: v, last: v }); else { s.count++; s.sum += v; s.min = Math.min(s.min, v); s.max = Math.max(s.max, v); s.last = v; }
+      }
+    }
+    const one = (s, k) => (k === 'avg' ? Number((s.sum / s.count).toPrecision(12)) : s[k]);
+    if (by) { // one record: for all together, or with a field for each tag
+      const data = {}; for (const [g, fs] of all) for (const [f, s] of fs) for (const k of how) data[by === 'all' ? `${f}_${k}` : how.length === 1 && fields?.length === 1 ? g : `${g}_${f}_${k}`] = one(s, k);
+      if (all.size) this.take(into, 0, [{ time: clock.show(from, this.h.zone), data }], { depth }); return all.size ? 1 : 0;
     }
     for (const [device, fs] of all) {
-      const data = {}; for (const [f, s] of fs) for (const k of how) data[`${f}_${k}`] = k === 'avg' ? Number((s.sum / s.count).toPrecision(12)) : s[k];
+      const data = {}; for (const [f, s] of fs) for (const k of how) data[`${f}_${k}`] = one(s, k);
       this.take(into, device, [{ time: clock.show(from, this.h.zone), data }], { depth });
     }
     return all.size;
@@ -193,17 +204,23 @@ export class Data {
     const c = this.channels.get(channel), now = Date.now(), list = []; if (c) {
       const only = of === undefined || of === 'all' ? null : this.h.devices.whom(of);
       if (period) { for (const r of this.read(c, { ...clock.span(period, now, this.h.zone), ...(only ? { devices: only } : {}) })) if (r.data[field] !== undefined && r.data[field] !== null) list.push([r.time, r.data[field]]); }
-      else for (const d of this.devicesIn(c.id)) {
+      else for (const d of this.#senders.get(c.id) ?? this.#senders.set(c.id, new Set(this.devicesIn(c.id))).get(c.id)) {
         if (only ? !only.includes(d) : d && !this.h.one('SELECT 1 FROM device WHERE id = ?', d)) continue; // one that was deleted says nothing about now
-        let n = 0; for (const r of this.h.sql.exec('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time >= ? AND time <= ? ORDER BY time DESC', c.id, d, within ? now - within * 60_000 : 0, now + 60_000)) {
-          const v = JSON.parse(r.data)[field]; if (v !== undefined && v !== null) { list.push([r.time, v]); break; } if (++n >= LOOK) break; // not in every record: a few further back
+        const key = `${c.id} ${d}`, known = this.#newest.get(key) ?? this.#newest.set(key, new Map()).get(key);
+        if (!known.has(field)) {
+          let n = 0, is = null; for (const r of this.h.sql.exec('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time <= ? ORDER BY time DESC', c.id, d, now + 60_000)) {
+            const v = JSON.parse(r.data)[field]; if (v !== undefined && v !== null) { is = [r.time, v]; break; } if (++n >= LOOK) break; // not in every record: a few further back
+          }
+          known.set(field, is);
         }
+        const is = known.get(field); if (is && (!within || is[0] >= now - within * 60_000)) list.push(is);
       }
     }
     return together(list, how);
   }
   /** Takes old records away, a part at a time. Returns true when there is nothing left to take. */
   clear({ channel, before: to = 8.64e15 }) {
+    this.#senders.delete(channel); this.#newest.clear();
     for (const d of this.devicesIn(channel)) {
       const n = this.h.sql.exec('DELETE FROM record WHERE channel = ?1 AND device = ?2 AND time IN (SELECT time FROM record WHERE channel = ?1 AND device = ?2 AND time < ?3 ORDER BY time LIMIT 10000)', channel, d, to).rowsWritten;
       if (n > 0) return false;

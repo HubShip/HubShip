@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { get, post, sleep, start, stopAll, until } from './local.mjs';
-let hub, key, other, heard = [], answers = [];
+let hub, key, other, heard = [], answers = [], earlier; // earlier: what was told before this run (one that is deployed keeps it)
 before(async () => {
-  hub = await (await start()).open(); key = await hub.key();
+  hub = await (await start()).open(); key = await hub.key(); earlier = new Set((await hub.get('notices')).notices.map((n) => JSON.stringify(n)));
   other = createServer(async (q, r) => { let t = ''; for await (const p of q) t += p; heard.push({ url: q.url, headers: q.headers, body: t }); r.statusCode = answers.shift() ?? 200; r.end(); });
   await new Promise((r) => other.listen(0, '127.0.0.1', r)); hub.other = `127.0.0.1:${other.address().port}`;
 });
 after(() => { stopAll(); other.close(); });
 const connect = async (id) => (await post(hub.connect, { id })).data.url, settings = async (id) => (await get(`${key}/devices/${id}`)).data.settings;
 const make = async (x) => { const r = await hub.call('automations', x); assert.equal(r.status, 200, JSON.stringify(r.data)); return r.data.id; };
-const runs = async (id) => (await hub.get(`automations/${id}/runs`)).runs, notices = async () => (await hub.get('notices')).notices.map((n) => n.text);
+const runs = async (id) => (await hub.get(`automations/${id}/runs`)).runs, notices = async () => (await hub.get('notices')).notices.filter((n) => !earlier.has(JSON.stringify(n))).map((n) => n.text);
 const record = (channel) => ({ on: 'record', channel }), all = (...x) => ({ all: x.map(([field, op, value]) => ({ field, op, value })) });
 
 test('hot: on by itself, told once, and back to normal', async () => {
@@ -48,7 +48,7 @@ test('a device that stopped coming is told of once, and anew after it came back'
   await make({ name: 'Stopped', when: { on: 'stopped', minutes: 0.05, of: (await get(`${key}/devices/a:6`)).data.id }, then: [{ do: 'notify', text: 'Nothing from {device}' }] });
   await until(async () => (await tell()) === 1); await sleep(4000); assert.equal(await tell(), 1); await post(`${d}/x`, { a: 1 }); await until(async () => (await tell()) === 2);
 });
-test('a Webhook, a call to the outside with a secret, and trying again', async () => {
+test('a Webhook, a call to the outside with a secret, and trying again', { skip: process.env.HUBSHIP_AT && 'what is called is on this machine' }, async () => {
   await connect('a:7'); const id = (await get(`${key}/devices/a:7`)).data.id, call = { name: 'Build', when: { on: 'webhook' }, if: all(['build.status', '=', 'failure']), then: [{ do: 'set', to: id, items: { color: 'red' } }, { do: 'call', url: `http://${hub.other}/hook/{secret.slack}`, body: { text: 'Build of {name}: "{build.status}"' } }] };
   assert.equal((await hub.call('automations', call)).status, 400); await hub.call('hosts', { host: hub.other }); await hub.call('secrets', { name: 'slack', value: 'T/abc' });
   const a = await make(call), url = `${hub.origin}/${(await hub.get('automations')).automations.find((x) => x.id === a).url}`; answers = [503, 200];
@@ -99,4 +99,31 @@ test('values read before the check: of several devices together, of a setting, t
   await post(`${hub.shared}/r_go`, {}); const r = (await runs(many))[0]; assert.deepEqual({ ...r.read, today: undefined }, { max: 29, min: 20, avg: 24.5, sum: 49, count: 2, last: 29, today: undefined, hour: 3 }); assert.deepEqual((await get(`${key}/channels/r_sum?hours=1`)).data.records[0].data, { total: 49, text: 'sum 49, –' });
   assert.equal(r.what, 'failed'); assert.match(r.did[1].error, /none: there is no value/); assert.equal((await settings('r:fan')).total, undefined);
   for (const read of [[{ name: 'a b', channel: 'x', field: 'y' }], [{ name: 'a', channel: 'x' }], [{ name: 'a', setting: 's' }, { name: 'a', setting: 's' }], [{ name: 'a', channel: 'x', field: 'y', within: 5, period: 'today' }], [{ name: 'a', setting: 's', how: 'x' }]]) assert.equal((await hub.call('automations', { name: 'x', when: record('x'), read, then: [{ do: 'notify', text: 'a' }] })).status, 400, JSON.stringify(read));
+});
+test('when it is over: what has no value ends nothing; what does not make sense is refused', async () => {
+  const d = await connect('b:1'), id = (await get(`${key}/devices/b:1`)).data.id, a = await make({ name: 'Warm', when: record('warm'), if: all(['t', '>', 30]), then: [{ do: 'notify', text: 'warm {t}' }], back: [{ do: 'notify', text: 'over {t}' }], until: all(['t', '<', 28]) }), told = async () => (await notices()).filter((n) => /^(warm|over) /.test(n)).reverse();
+  for (const t of [29, 31, 33, 29, undefined, 27, 26, 31]) await post(`${d}/warm`, t === undefined ? { x: 1 } : { t }); assert.deepEqual(await told(), ['warm 31', 'over 27', 'warm 31']); assert.ok((await runs(a)).some((r) => r.what === 'back'));
+  await make({ name: 'Gone', when: record('pulse'), if: { none: 0.05 }, then: [{ do: 'set', items: { light: 'off' } }], back: [{ do: 'set', items: { light: 'on' } }] }); await post(`${d}/pulse`, {}); await until(async () => (await settings('b:1')).light === 'off'); await post(`${d}/pulse`, {}); assert.equal((await settings('b:1')).light, 'on');
+  await post(d, { state: { door: 'open' } }); await make({ name: 'State', when: record('ask'), read: [{ name: 'door', state: 'door', of: id, how: 'last' }], if: all(['door', '=', 'open']), then: [{ do: 'tag', add: ['seen'], remove: ['new'] }] }); await post(`${d}/ask`, {}); assert.deepEqual((await get(`${key}/devices/b:1`)).data.tags, ['seen']);
+  const n = { do: 'notify', text: 'a' }; for (const bad of [{ when: record('x'), then: [n], back: [n] }, { when: record('x'), if: all(['a', '=', 1]), then: [n], until: all(['a', '=', 2]) }, { when: record('x'), then: [{ do: 'tag' }] }, { when: { on: 'time', at: '01:00' }, then: [{ do: 'tag', add: ['a'] }] }, { when: record('x'), then: [{ do: 'command', name: 'a', every: -1 }] }, { when: record('x'), then: [{ do: 'sum', channel: 'a', into: 'b', by: 'x' }] }]) assert.equal((await hub.call('automations', { name: 'x', ...bad })).status, 400, JSON.stringify(bad));
+});
+test('the newest values that are kept in memory are those that are in the store', async () => {
+  const urls = []; for (let i = 0; i < 3; i++) urls.push(await connect(`k:${i}`)); const a = await make({ name: 'Keep', when: { on: 'webhook' }, read: ['a', 'b'].flatMap((field) => ['sum', 'max'].map((how) => ({ name: field + how, channel: 'keep', field, how }))), then: [{ do: 'notify', text: 'keep' }] }), now = Date.now(), newest = {};
+  for (let i = 0; i < 40; i++) { // new ones, older ones, the same time once more, with and without the field
+    const d = (i * 7) % 3, at = now - 60_000 + ((i * 13) % 20) * 1000, data = i % 4 ? { a: i } : { b: i }, r = ((newest[d] ??= {})[at] = data); await post(`${urls[d]}/keep`, [{ time: new Date(at).toISOString(), data: r }]);
+    const want = {}; for (const f of ['a', 'b']) { const l = Object.values(newest).map((x) => Object.entries(x).filter(([, v]) => v[f] !== undefined).sort((x, y) => y[0] - x[0])[0]?.[1][f]).filter((v) => v !== undefined); if (l.length) { want[f + 'sum'] = l.reduce((x, y) => x + y); want[f + 'max'] = Math.max(...l); } }
+    await hub.call(`automations/${a}/run`, {}); assert.deepEqual((await runs(a))[0].read, want, String(i));
+  }
+});
+test('when it is over, tags, and one record with a field for each tag', async () => {
+  const d = await connect('t:1'), e = await connect('t:2'), n = async (id) => (await get(`${key}/devices/${id}`)).data;
+  const two = (await n('t:2')).id; await make({ name: 'Shop 2', when: record('hello'), then: [{ do: 'tag', add: ['shop-2'] }] }); await post(`${e}/hello`, {}); assert.deepEqual((await n('t:2')).tags, ['shop-2']);
+  const a = await make({ name: 'Cold store', when: record('store'), if: all(['temp', '>', 8]), then: [{ do: 'tag', add: ['warm'] }, { do: 'notify', text: 'Warm: {temp}' }], back: [{ do: 'tag', remove: ['warm'] }, { do: 'notify', text: 'Fine again: {temp}' }], until: { all: [{ field: 'temp', op: '<', value: 6 }] } });
+  const told = async () => (await notices()).filter((t) => /^(Warm|Fine)/.test(t)).reverse();
+  for (const temp of [5, 9, 10, 7]) await post(`${d}/store`, { temp }); assert.deepEqual([(await n('t:1')).tags, await told()], [['warm'], ['Warm: 9']]);
+  for (const temp of [5, 4]) await post(`${d}/store`, { temp }); assert.deepEqual([(await n('t:1')).tags, await told()], [[], ['Warm: 9', 'Fine again: 5']]); assert.equal((await runs(a)).filter((r) => r.what === 'back').length, 1);
+  await hub.call(`devices/${(await n('t:1')).id}`, { tags: ['shop-1'] }); assert.notEqual(two, undefined);
+  const time = new Date(Date.now() - 86400_000).toISOString(); await post(`${d}/visits`, [{ time, data: { count: 3 } }]); await post(`${e}/visits`, [{ time, data: { count: 4 } }]);
+  const s = await make({ name: 'Shops', when: { on: 'time', at: '00:00' }, then: [{ do: 'sum', channel: 'visits', every: 'day', fields: ['count'], how: ['sum'], by: { tags: ['shop-1', 'shop-2'] }, into: 'visits_daily' }] }); await hub.call(`automations/${s}/run`, {});
+  const r = (await get(`${key}/channels/visits_daily?hours=72`)).data.records; assert.deepEqual(r.map((x) => x.data), [{ 'shop-1': 3, 'shop-2': 4 }]);
 });

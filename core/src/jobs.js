@@ -18,7 +18,7 @@ export class Jobs {
         try {
           if (j.what === 'clear') { if (!this.h.data.clear(def)) { this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now(), j.id); await new Promise((r) => setTimeout(r, 0)); continue; } }
           else if (j.what === 'push') await this.h.outside.push(def);
-          else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, ...(await this.h.outside.call(def)) });
+          else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, ...(await this.h.outside.call(def)) }, def);
         } catch (e) {
           if (j.what !== 'push' && j.tries + 1 < WAITS.length) { later(WAITS[j.tries + 1]); end = false; } else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, error: e.message }); else console.error('job', j.what, e.message);
         }

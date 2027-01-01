@@ -161,6 +161,12 @@ export class Devices {
       channels: [...this.h.data.channels.values()].filter((c) => this.h.data.last(c.id, d.id) !== null).map((c) => c.name),
       commands: this.h.all('SELECT * FROM command WHERE device = ? ORDER BY id DESC LIMIT 20', d.id).map((c) => ({ id: c.id, name: c.name, args: JSON.parse(c.args), by: c.by, created: c.created, expires: c.expires, result: this.result(c) })) };
   }
+  /** Gives tags and takes them away. Returns how many devices it changed something for. */
+  tag(list, { add = [], remove = [] }, by) {
+    let changed = 0;
+    for (const n of list) { const was = this.tags(n), now = [...new Set([...was.filter((x) => !remove.includes(x)), ...add.map((x) => x.trim())])]; if (now.length !== was.length || now.some((x) => !was.includes(x))) { this.change(this.get(this.id(n)), { tags: now }, by); changed++; } }
+    return changed;
+  }
   change(d, { name, identifier, tags, manual }, by) {
     if (identifier !== undefined) {
       if (typeof identifier !== 'string' || !identifier) throw new Bad('an identifier is a text');

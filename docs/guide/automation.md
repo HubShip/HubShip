@@ -64,6 +64,32 @@ Boards connect to each other through HubShip, too. To light the board in the liv
 
 The board at the door knows nothing about the one in the living room. To move something else instead, change it on the screen.
 
+## 6. Tell when it is over, too
+
+Once you were told that the refrigerator is getting warm, you also want to know when it is cold again. Put an action into "When it is over".
+
+| Check | Action | When it is over |
+|---|---|---|
+| `temp > 8`, for 10 minutes | Notify "The refrigerator is at {temp} degrees" | Notify "Cold again: {temp} degrees" |
+
+With "When it is over", the actions run once when it begins and once when it ends. You are never told that something is over when you were not told that it began.
+
+If you do nothing else, it is over when the check does not fit any more. To leave a gap as in chapter 2, enter something like `temp < 6` under "Count it as over only when".
+
+## 7. Look at other devices, too
+
+The check can look not only at the record that arrived, but also at values of other devices. Under "Values to read first", give a name to what is read. The name can be used in the check and in the text of a notification, just like a field.
+
+| What you want | Value to read first | Check |
+|---|---|---|
+| In a room with two thermometers, run the fan if either is hot | `hottest` = the highest `temp` of the tag "house-1" | `hottest > 32` |
+| Be told of motion only while you are away | `away` = the setting `away` of the device "Home" | `away` is yes |
+| Show the total of 12 machines on a display | `total` = the sum of `made` of all devices | — |
+
+- They are read only when the trigger fires. A change of such a value does not start anything.
+- **When a thermometer stops, its last value stays.** So that old values do not keep things running, set "Not older than (minutes)".
+- If there is no value at all, the check does not fit.
+
 ## When it does not run
 
 | What you see | Where to look |

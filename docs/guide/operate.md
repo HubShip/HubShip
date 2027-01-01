@@ -39,7 +39,7 @@ If you only want what is on a graph, take it as CSV from "Data".
 Up to 30 days back, "Back to an earlier moment" in "Settings" can undo it. No backup is needed.
 
 1. **First export how it is now.** Going back loses the values that came in since.
-2. Choose the moment to go back to.
+2. Choose the moment to go back to. The time just before the mistake will do: it may go back to about two minutes earlier than that, never to later.
 
 The URLs keep working.
 

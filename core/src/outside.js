@@ -48,7 +48,7 @@ export class Outside {
   }
   /** Calls another service. { status } when it went well, { error } when trying again will not change it; throws when it might.
    *  {secret.NAME} is put in at the last moment; where the call goes is never a secret. */
-  async call({ url, method, headers = {}, body, key }) {
+  async call({ url, method, headers = {}, body, key, into }) {
     const to = new URL(url), missing = [];
     if (!this.h.one('SELECT 1 FROM host WHERE host = ?', to.host)) return { error: `${to.host} is not allowed` };
     if (to.protocol !== 'https:' && !(this.h.env.LOCAL === '1' && to.hostname === '127.0.0.1')) return { error: 'only https' };
@@ -70,9 +70,17 @@ export class Outside {
     if (!sent.has('User-Agent')) sent.set('User-Agent', 'hubship');
     sent.set('Idempotency-Key', key); // the same call tried twice says so
     const r = await fetch(goes, { method, headers: sent, body: method === 'GET' ? undefined : text, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+    if (r.ok && into) { const text = await short(r.body); try { return { status: r.status, answer: JSON.parse(text) }; } catch { return { status: r.status, error: text === null ? 'the answer is too long' : 'the answer is not JSON' }; } }
     await r.body?.cancel();
     if (r.ok) return { status: r.status };
     if (r.status >= 500 || r.status === 429 || r.status === 408) throw new Error(`${to.host} answered ${r.status}`);
     return { error: `${to.host} answered ${r.status}` };
   }
+}
+
+/** The text of an answer, or null when it is so long that it would fill the memory of this Object. */
+async function short(body, most = 8_000_000) {
+  const parts = [], reader = body?.getReader(); let size = 0; if (!reader) return '';
+  for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > most) { await reader.cancel(); return null; } parts.push(value); }
+  return new Blob(parts).text();
 }

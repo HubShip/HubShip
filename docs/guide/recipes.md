@@ -11,7 +11,10 @@ Find one close to yours, and change the names and numbers. How to make one is in
 | The thermometer stopped | A device stopped coming | — | Notify "Nothing comes from {device} any more" |
 | A battery is low | A record arrived in `_device` | `battery < 20` | Notify "Please change the battery of {device}" |
 | The washing is done | A record arrived in `washer` | `watt < 5`, for 3 minutes | Notify "The washing is done" |
+| Be told of motion only while you are away | A record arrived in `motion` | The value read first `away` (a setting of the device "Home") is yes | Notify "Something moved at {device}" |
 | Every morning, last night's lowest | It is 7:00, every day | — | Notify the lowest `temp` of the night |
+
+If you also want to know that it is cold again, closed again or back again, add a notification under "When it is over" (chapter 6 of [Let it run by itself](automation.md)).
 
 **"For 10 minutes" is the trick.** A fridge gets a little warmer each time it is opened. Without it, you are told every time, and soon stop looking.
 
@@ -26,8 +29,8 @@ Find one close to yours, and change the names and numbers. How to make one is in
 | On in the morning | It is 7:00, every day | A weekday | Set `light` to `on` |
 | On and off with a button | A record arrived in `button` | — | Set `light` to the opposite of now |
 
-- Make "on" and "off" separately. With only one of them, it stays on.
-- **For things that must not be left running, like watering**, use a Command "open for 5 minutes". If it waits for a signal to close, it stays open when the connection drops.
+- Make both "on" and "off". They can be two Automations, or one with "off" under "When it is over". With only one of them, it stays on.
+- **For things that must not be left running, like watering**, use a Command "open for 5 minutes". If it waits for a signal to close, it stays open when the connection drops. With "Not again within" at one hour, it waters once an hour even if dry values keep arriving.
 
 ## Sum up, tidy up
 
@@ -35,7 +38,8 @@ Find one close to yours, and change the names and numbers. How to make one is in
 |---|---|---|
 | Keep an average for each day | It is 0:00, every day | Sum up yesterday's `climate` and write to `climate_daily` |
 | Delete what is older than a year | It is 3:00, every day | Delete records of `climate` older than a year |
-| Give new boards their first settings | A device was registered | Set `interval` to `60` and `light` to `off` |
+| Keep the visitors of each shop as one record a day | It is 0:00, every day | Sum up yesterday's `visits` with a field for each tag, and write to `visits_daily` |
+| Give new boards their first settings | A device was registered | Set `interval` to `60` and `light` to `off`. Give the tag "new" |
 
 ## Connect to the outside
 
@@ -48,6 +52,15 @@ Choose "call outside" as the action, and enter the URL of a Slack Incoming Webho
 ```
 
 The URL is a secret, so put it into "Secrets" and use it from there. LINE, Discord, ntfy and others work the same way.
+
+### Do not water when rain is forecast
+
+Make two.
+
+1. At 5:00 every day, "call outside" to a weather service. With "Keep the answer", choose where the chance of rain is, and keep it as `rain` in the channel `forecast`.
+2. At 6:00 every day, if the value read first, `rain` (the newest in `forecast`), is below 50, send the Command for watering.
+
+So that a day without a forecast is not decided by the day before, leave out values of `rain` older than 120 minutes. Without a value, there is no watering.
 
 ### With an iPhone, light when I come home
 

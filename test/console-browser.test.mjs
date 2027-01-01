@@ -49,6 +49,18 @@ test('an Automation that reads a value of several devices first', async () => {
   assert.deepEqual([one.read, one.if], [[{ name: 'hottest', channel: 'climate', field: 'temp', within: 30, how: 'max' }], { all: [{ field: 'hottest', op: '>', value: 20 }] }]); assert.equal(await v.getByLabel('Name').inputValue(), 'hottest');
   await hub.call(`automations/${one.id}/remove`, {}); await to('#/automations');
 });
+test('every kind of Automation comes out of the form as it went in', async () => {
+  await hub.call('hosts', { host: 'api.example.com' }); const all = (...x) => ({ all: x.map(([field, op, value]) => ({ field, op, value })) }), of = 'd1', l = [
+    { when: { on: 'record', channel: 'climate', of }, read: [{ name: 'hottest', channel: 'climate', field: 'temp', period: 'today', of, how: 'max' }, { name: 'away', setting: 'away', how: 'last' }, { name: 'door', state: 'door', of, how: 'last' }], if: { ...all(['hottest', '>', 32], ['away', '=', true]), for: 15, between: ['21:00', '07:00'], days: [1, 2] }, then: [{ do: 'set', to: 'it', items: { fan: 'on', x: { opposite: true } } }, { do: 'tag', to: of, add: ['hot', 'big'], remove: ['cold'] }], back: [{ do: 'command', to: of, name: 'beep', args: { n: 1 }, timeout: 30, every: 60 }], until: all(['hottest', '<', 30]) },
+    { when: { on: 'time', every: 'day', at: '05:00' }, then: [{ do: 'call', url: 'https://api.example.com/x', method: 'GET', every: 10, into: 'forecast', keep: { rain: 'daily.0' } }, { do: 'sum', channel: 'climate', every: 'day', fields: ['temp'], how: ['avg'], into: 'by_tag', by: { tags: ['a', 'b'] } }, { do: 'sum', channel: 'climate', every: 'hour', fields: [], how: ['max'], into: 'all_of_them', by: 'all' }, { do: 'write', channel: 'w', data: { a: '{hottest}' } }, { do: 'delete', channel: 'climate', days: 30 }] },
+    { when: { on: 'stopped', minutes: 30 }, then: [{ do: 'notify', text: 'gone', every: 5 }], back: [{ do: 'notify', text: 'back' }] }];
+  for (const [i, def] of l.entries()) {
+    const r = await hub.call('automations', { name: `Form ${i}`, ...def }); assert.equal(r.status, 200, JSON.stringify(r.data)); const { id } = r.data, now = async () => (await hub.get('automations')).automations.find((x) => x.id === id), was = await now();
+    await to('#/automations/' + id); await page.locator('section', { has: page.getByRole('heading', { name: 'When it is over' }) }).waitFor(); if (!i) await shot('5c-full'); const done = page.waitForResponse((x) => x.url().endsWith(`api/automations/${id}`)); await page.getByRole('button', { name: 'Save', exact: true }).click(); assert.equal((await done).status(), 200);
+    const is = await now(); for (const k of ['when', 'read', 'if', 'then', 'back', 'until']) assert.deepEqual(is[k], was[k], `${i} ${k}`); await hub.call(`automations/${id}/remove`, {});
+  }
+  await to('#/automations');
+});
 test('dashboard, API key, passkey, an invited viewer', async () => {
   await to('#/dashboard'); await opened('Add a graph'); await page.getByLabel('Title').fill('Room'); await page.getByLabel('Fields').fill('temp'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.locator('svg.graph').waitFor(); await shot('8-dashboard');
   await to('#/settings'); const k = section('API keys'); await k.getByLabel('Name').fill('my page'); await k.getByRole('button', { name: 'Add' }).click(); const url = (await page.locator('.once pre').innerText()).trim(); assert.equal((await (await fetch(url + '/devices')).json()).devices.length, 1); await shot('9-settings');
