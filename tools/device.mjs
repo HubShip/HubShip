@@ -1,4 +1,4 @@
-// A stand-in device, to try the product without hardware. It uses the JavaScript library (clients/js/device.js)
+// A stand-in device, to try the product without hardware. It uses the earlier JavaScript library (test/earlier/device.js)
 // exactly as a real program would: a temperature at the hub's pace, a "led" that can be set, Commands carried out once.
 //
 //   node tools/device.mjs <ws://… or wss://… address of the device>   stays connected
@@ -6,7 +6,7 @@
 //
 // While it runs: "p" and Enter is the Event "press"; "o" and Enter opens or closes its door (a State).
 import { createInterface } from 'node:readline';
-import { Device } from '../clients/js/device.js';
+import { Device } from '../test/earlier/device.js';
 
 const address = process.argv[2];
 if (!/^(wss?|https?):\/\/[^/]+\/[\w.-]+$/.test(address ?? '')) { console.error('usage: device.mjs <address shown when the device was added>'); process.exit(2); }

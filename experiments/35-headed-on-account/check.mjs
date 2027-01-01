@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { Agent, request } from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Device } from '../../clients/js/device.js';
+import { Device } from '../../test/earlier/device.js';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..', '..'), dir = join(here, '.check'), file = join(dir, 'state.json'), mode = process.argv[2];
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));

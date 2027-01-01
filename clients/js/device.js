@@ -1,210 +1,245 @@
-// A device's side of the conversation, for anything that runs JavaScript (a browser, Node, a small computer).
-// It needs nothing but WebSocket and fetch. The whole agreement with the hub is in this one file:
+// The library of HubShip for JavaScript: Node.js 22 or later, and browsers. It needs nothing but fetch and WebSocket.
 //
-//   const device = new Device('wss://<address>/<key>');     // or https://… to visit now and then
-//   device.onMeasure(() => ({ temp: 21.5 }));                // asked for once every "every" seconds
-//   device.onDesired((want) => { … });                       // what this device should be like
-//   device.onCommand('open', async (args) => { …; return 'ok'; });   // one instruction; carried out once
-//   device.onShow((boards) => { … });                        // what to show: { name: [[label, value], …] }
-//   device.onFile('image', async (bytes) => { … });          // a file it should have; told as its State "image" when this is through
-//   device.state({ door: 'closed' });                        // what the device is like now (only what changed is needed)
-//   device.measured({ temp: 21.5 });                         // values, whenever you like
-//   device.event('press', { long: true });                   // something that happened
-//   device.start();
+//   import { Device } from 'hubship';
+//   const device = new Device({ url: 'https://<address>/<connection>', id: 'desk-pc' });
+//   device.onSettings((s) => { … });                 // always all of them: replace what you had
+//   device.onCommand('beep', async (args) => true);  // once, even if it arrives twice. false, or an error: it failed
+//   device.start();                                  // first say what receives, then start
+//   device.send('climate', { temp: 23.5 });          // a record. Held, with its time, until HubShip has it
+//   device.change({ light: 'off' });                 // it was changed here: only what changed
+//   device.report({ light: 'off', interval: 60 });   // this is how it is now: all of it
+//   await device.sync();                             // true once all has been sent and received; false if it did not work
+//   device.stop();
 //
-//   const c1 = device.behind('c1');                          // a relay: c1 has the same calls, and speaks through this one
+// Options besides url and id: model, version (shown on the page of the device), keep (where the device's own URL is
+// kept: the path of a file, or false for nowhere), hold (the most records held while there is no connection),
+// log (called with words when something happens; the URLs are never in them).
 //
-// Nothing is let go of before the hub has said that it is safe: a value until it is written down ("kept"), an Event
-// until the message with it was answered. So a line that drops, or a hub that is replaced, loses nothing.
+// How it speaks: it asks the connection URL for a URL of its own, and opens a WebSocket there. One message at a time
+// goes out, and nothing is let go of before its answer is in. See docs/guide/protocol.md of HubShip.
 
-// What a device says it is. On an address of Cloudflare's own (workers.dev) a client that says nothing, or the name of
-// the tool it was made with, may be turned away before the hub is asked (Cloudflare's error 1010).
-export const NAME = 'HubShip-js/0.0.0';
-// Cloudflare itself may answer before the hub is asked, and then not in the hub's words. 429 with no time to wait in
-// it: the free requests of the day are used up (its error 1027), and they come back at 00:00 UTC. 403: it took the
-// client for something it does not let in (1010). Neither gets better in a minute: come back in an hour.
-const before = (status, told) => (told.retry ? null : status === 429 ? 'the free requests of the day are used up (Cloudflare 1027)' : status === 403 ? 'Cloudflare did not let this client in (1010)' : null);
-const MOST = 1000, AT_ONCE = 200, PATIENCE = 20; // values held; values in one message; seconds to wait for an answer
-const now = () => Date.now() / 1000, FILE = /^x[0-9a-f]{32}$/;
+export const NAME = 'HubShip-js/0.0.0'; // without a name of its own, Cloudflare may turn a program away (its error 1010)
+const PATIENCE = 20, QUIET = 45, AT_ONCE = 200, REMEMBERED = 200; // seconds for an answer; seconds of silence before asking; records in a message; Commands remembered
+const inNode = typeof process !== 'undefined' && !!process.versions?.node;
+const mono = () => performance.now();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-class Side {
-  boot = Math.floor(Math.random() * 1e9); every = 60; desired = {}; boards = {};
-  #rows = []; #n = 0; #heard = 0; #events = []; #e = 0; #done = []; #state = {}; #told = {}; #seen = new Set(); #ahead = 0;
-  #files = new Map(); #failed = new Map(); #getting = false;
-  #measure = null; #handlers = new Map(); #onDesired = () => {}; #onShow = () => {}; #can = null; #canTold = null;
-  constructor(log = () => {}) { this.log = log; }
+/** Cloudflare may answer before HubShip is asked, and then not in JSON. 429: what is free for today is used up (1027).
+ *  403: it did not let this program in (1010). Neither gets better in a minute. */
+const before = (status, text) => {
+  try { JSON.parse(text); return null; } catch { return status === 429 ? 'what is free for today is used up (Cloudflare 1027)' : status === 403 ? 'Cloudflare did not let this program in (1010)' : null; }
+};
+class Trouble extends Error { constructor(words, { wait, refused } = {}) { super(words); Object.assign(this, { wait, refused }); } }
 
-  onMeasure(fn) { this.#measure = fn; return this; }
-  onDesired(fn) { this.#onDesired = fn; return this; }
+export class Device {
+  #url; #id; #model; #version; #log; #hold; #keep; #WebSocket; #fetch;
+  #own = null; #ownSince = 0; #refused = 0; #failures = 0; #ahead = null; // #ahead: the clock of HubShip, less mono()
+  #records = []; #stamped = new Map(); #done = []; #change = {}; #report; #reported; #n = 0; #flying = null;
+  #onSettings = null; #handlers = new Map(); #settings; #given; #inbox = []; #seen = new Map(); #working = false;
+  #run = 0; #line = null; #ready = false; #pause = null; #waiting = new Set(); #hurry;
+  /** Records given up because there was no more room, or because HubShip said that they are not records. */
+  dropped = 0;
+
+  constructor({ url, id, model, version, keep, hold = 100_000, log = () => {}, WebSocket = globalThis.WebSocket, fetch = globalThis.fetch?.bind(globalThis), hurry = 1 } = {}) {
+    if (!/^https?:\/\/[^/]+\/./.test(url ?? '')) throw new Error('url: the connection URL, https://<address>/<connection>');
+    if (!WebSocket || !fetch) throw new Error('there is no WebSocket or fetch here: Node.js 22 or later is needed');
+    this.#url = url; this.#id = id === undefined ? undefined : String(id); this.#model = model; this.#version = version;
+    this.#log = log; this.#hold = hold; this.#WebSocket = WebSocket; this.#fetch = fetch; this.#hurry = hurry; // hurry: for tests, everything that waits waits so many times shorter
+    this.#keep = place(id === undefined ? false : keep, `${url} ${id}`);
+    const kept = this.#keep.read();
+    if (kept) {
+      // Another model or version than last time: connect anew, so that HubShip hears of it.
+      if (kept.url && kept.model === model && kept.version === version) this.#own = kept.url;
+      this.#seen = new Map((kept.seen ?? []).map(([n, ok]) => [n, ok === true])); // one that never came to its end failed
+    }
+  }
+
+  onSettings(fn) { this.#onSettings = fn; return this; }
   onCommand(name, fn) { this.#handlers.set(name, fn); return this; }
-  onShow(fn) { this.#onShow = fn; return this; }
-  onFile(key, fn) { this.#files.set(key, fn); return this; }
-  state(parts) { Object.assign(this.#state, parts); return this; }
-  /** A trial: what can be operated on this device, now. Say it again whenever it has changed. */
-  can(list) { this.#can = list; return this; }
-  measured(values) { this.#rows.push({ n: ++this.#n, t: now(), values }); if (this.#rows.length > MOST) this.#rows.shift(); return this; }
-  event(type, data) { this.#events.push({ type, id: ++this.#e, t: now(), ...(data === undefined ? {} : { data }) }); if (this.#events.length > 100) this.#events.shift(); return this; }
 
-  /** Before the pace's message: what is there to measure? */
-  async measure() { try { const v = await this.#measure?.(); if (v) this.measured(v); } catch (e) { this.log('measure', e); } }
-  /** Fetches what it should have and does not have yet. What went wrong is tried again, later each time. Returns true
-   *  if something came: then this is asked once more, as it may be told something else by now. */
-  async files(get) {
-    if (this.#getting) return false;
-    let got = false; this.#getting = true;
-    for (const [key, fn] of this.#files) {
-      const id = this.desired[key], failed = this.#failed.get(key)?.id === id ? this.#failed.get(key) : null;
-      if (!FILE.test(id) || id === this.#state[key] || now() < failed?.next) continue;
-      try { await fn(await get(id), id); this.state({ [key]: id }); this.#failed.delete(key); got = true; } catch (e) { const wait = Math.min(3600, failed ? failed.wait * 2 : 60); this.#failed.set(key, { id, wait, next: now() + wait }); this.log('file', key, e); }
+  /** True while the line is open and HubShip has answered on it. */
+  get connected() { return this.#ready; }
+  /** Records HubShip does not have yet. */
+  get held() { return this.#records.length; }
+
+  send(channel, data) {
+    if (!channel || typeof channel !== 'string') throw new Error('send(channel, record)');
+    this.#records.push({ channel, data: structuredClone(data), at: mono() });
+    if (this.#records.length > this.#hold) {
+      const at = this.#records.findIndex((r) => !this.#flying?.records?.includes(r)); // what is on its way may have arrived
+      this.#records.splice(at, 1); this.dropped++; this.#log(`no more room: ${this.dropped} records dropped so far`);
     }
-    this.#getting = false; return got;
+    this.#say();
   }
-  /** A new line, or a hub that may have forgotten: say all of the State once more, and what was never answered. */
-  again() { this.#told = {}; this.#canTold = null; }
-  /** What goes out next. sent: what may be let go of when this message is answered. */
-  message(msg) {
-    const t = now(), m = { msg }, ago = (x) => Math.round((t - x) * 10) / 10;
-    const rows = this.#rows.filter((r) => r.n > this.#heard).slice(0, AT_ONCE);
-    if (rows.length) {
-      const names = [...new Set(rows.flatMap((r) => Object.keys(r.values)))];
-      Object.assign(m, { boot: this.boot, n: rows[0].n, have: this.#rows[0].n, rows: { ago: rows.map((r) => ago(r.t)), ...Object.fromEntries(names.map((k) => [k, rows.map((r) => r.values[k] ?? null)])) } });
-      if (this.#rows.length > MOST * 0.8) m.full = true;
-    }
-    const state = Object.fromEntries(Object.entries(this.#state).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(this.#told[k])));
-    if (Object.keys(state).length) m.state = state;
-    if (this.#events.length) { m.boot = this.boot; m.events = this.#events.slice(0, 20).map(({ t: at, ...e }) => ({ ...e, ago: ago(at) })); }
-    if (this.#done.length) m.done = this.#done.slice(0, 20);
-    if (this.#can && JSON.stringify(this.#can) !== this.#canTold) m.can = this.#can;
-    this.sent = { msg, state: structuredClone(state), events: m.events?.length ?? 0, done: m.done?.length ?? 0, can: m.can ? JSON.stringify(m.can) : null };
-    return m;
+  change(items) {
+    Object.assign(this.#change, structuredClone(items));
+    if (this.#given) this.#given = this.#over(this.#given); // what comes from HubShip from now on is compared with this
+    this.#say();
   }
-  /** What came back. Returns true if something should be sent at once. */
-  async take(m) {
-    let more = false;
-    if (this.sent && m.msg === this.sent.msg) { Object.assign(this.#told, this.sent.state); if (this.sent.can) this.#canTold = this.sent.can; this.#events.splice(0, this.sent.events); this.#done.splice(0, this.sent.done); this.sent = null; more = this.#events.length > 0 || this.#done.length > 0; }
-    if (typeof m.ack === 'number') { // the hub's word counts, also when it goes back: then it has forgotten what it only heard
-      const back = m.ack < this.#heard; this.#heard = m.ack;
-      if (typeof m.kept === 'number') this.#rows = this.#rows.filter((r) => r.n > m.kept);
-      more ||= back || this.#rows.some((r) => r.n > this.#heard);
-    }
-    if (typeof m.time === 'number') this.#ahead = now() - m.time; // by how much the clock here is ahead
-    if (typeof m.every === 'number' && m.every > 0) this.every = m.every;
-    if (m.desired) {
-      // A device that has just made itself what was asked for says so at once: whoever asked is waiting to see it.
-      // Only when something else is asked for than before: the same thing heard again (every visit brings it) hurries nothing.
-      const fresh = JSON.stringify(m.desired) !== JSON.stringify(this.desired), was = JSON.stringify(this.#state);
-      this.desired = m.desired; try { await this.#onDesired(m.desired); } catch (e) { this.log('desired', e); }
-      if (fresh && JSON.stringify(this.#state) !== was) more = true;
-    }
-    if (m.show) { for (const [k, v] of Object.entries(m.show)) if (v === null) delete this.boards[k]; else this.boards[k] = v; try { await this.#onShow(this.boards); } catch (e) { this.log('show', e); } }
-    for (const c of m.commands ?? []) {
-      // The same Command may arrive twice (the line dropped before the answer got through): act once.
-      if (this.#seen.has(c.id)) { if (!this.#done.some((d) => d.id === c.id)) this.#done.push({ id: c.id }); more = true; continue; }
-      this.#seen.add(c.id); if (this.#seen.size > 200) this.#seen.delete(this.#seen.values().next().value);
-      if (c.expires < now() - this.#ahead) continue; // too late to mean anything
-      let result;
-      try { result = await (this.#handlers.get(c.name) ?? (() => 'no such command'))(c.args); } catch (e) { result = `failed: ${e.message}`; }
-      this.#done.push(result === undefined ? { id: c.id } : { id: c.id, result }); more = true;
-    }
-    return more;
+  report(state) { this.#report = structuredClone(state); this.#say(); }
+
+  start() { if (!this.#run) { const run = this.#run = Math.random(); this.#work(); this.#cycle(run); } return this; }
+  stop() { this.#run = 0; this.#line?.end(); this.#pause?.end(); this.#settle(false); }
+
+  /** Sends what there is, takes in what there is for this device, and waits for both. Also without start(). */
+  async sync({ timeout = 30 } = {}) {
+    const alone = !this.#run; if (alone) this.start(); else if (this.#pause?.short) this.#pause.end();
+    let timer; const ok = await new Promise((done) => { this.#waiting.add(done); timer = setTimeout(() => { this.#waiting.delete(done); done(false); }, timeout * 1000); this.#idle(); });
+    clearTimeout(timer); if (alone) this.stop();
+    return ok;
   }
-}
+  #settle(ok) { for (const done of this.#waiting) done(ok); this.#waiting.clear(); }
+  #idle() { if (this.#waiting.size && this.#ready && !this.#flying && !this.#working && !this.#inbox.length && this.#settings === undefined && !this.#next()) this.#settle(true); }
 
-export class Device extends Side {
-  #address; #road; #ws = null; #timer = null; #watch = null; #stopped = true; #wait = 1; #taken = 0; #since = 0; #msg = 0; #busy = false; #behind = new Map(); #shut = 0;
-  #socket; #fetch;
-  constructor(address, { WebSocket = globalThis.WebSocket, fetch = globalThis.fetch.bind(globalThis), log = () => {} } = {}) {
-    super(log);
-    if (!/^(wss?|https?):\/\//.test(address)) throw new Error('the address starts with wss:// or https://');
-    this.#address = address; this.#road = address.startsWith('ws') ? 'connected' : 'visits';
-    this.#socket = WebSocket; this.#fetch = fetch;
-  }
-  /** A device that has no line of its own and speaks through this one. The hub knows it by this name. */
-  behind(name) { if (!this.#behind.has(name)) this.#behind.set(name, new Side(this.log)); return this.#behind.get(name); }
-
-  /** A file of the hub, as bytes. */
-  async file(id) { const r = await this.#fetch(`${this.#address.replace(/^ws/, 'http')}/${id}`); if (!r.ok) throw new Error(`no such file (${r.status})`); return new Uint8Array(await r.arrayBuffer()); }
-  async #files() { let got = false; for (const s of [this, ...this.#behind.values()]) while (await s.files((id) => this.file(id))) got = true; return got; }
-
-  start() { if (this.#stopped) { this.#stopped = false; if (this.#road === 'connected') this.#connect(); else this.#visit(); } return this; }
-  stop() { this.#stopped = true; clearTimeout(this.#timer); clearTimeout(this.#watch); try { this.#ws?.close(1000); } catch { /* not open */ } }
-  /** Sends now, without waiting for the pace. For something that should not wait (a button, an alarm). */
-  flush() { if (this.#stopped) return; if (this.#road === 'connected') this.#say(); else if (!this.#busy) { clearTimeout(this.#timer); this.#visit(false); } }
-
-  #compose() {
-    const m = this.message(++this.#msg);
-    for (const [name, side] of this.#behind) (m.from ??= {})[name] = side.message(this.#msg);
-    return JSON.stringify(m);
-  }
-  async #heard(m) { let more = await this.take(m); for (const [name, inner] of Object.entries(m.from ?? {})) if (await this.#behind.get(name)?.take({ time: m.time, ...inner })) more = true; return more; }
-  async #measureAll() { await this.measure(); for (const s of this.#behind.values()) await s.measure(); }
-
-  // ---- connected ----
-  #connect() {
-    const ws = this.#ws = new this.#socket(this.#address); let opened = false;
-    ws.onopen = () => { opened = true; this.#wait = 1; this.#shut = 0; this.#since = now(); this.again(); for (const s of this.#behind.values()) s.again(); this.log('connected'); this.#beat(); };
-    ws.onmessage = async (e) => {
-      let m; try { m = JSON.parse(e.data); } catch { return; }
-      const pace = this.every;
-      if (m.msg !== undefined) clearTimeout(this.#watch);
-      const more = await this.#heard(m);
-      if (this.#ws !== ws || this.#stopped) return;
-      if (this.every !== pace) { clearTimeout(this.#timer); this.#timer = setTimeout(() => this.#beat(), this.every * 1000); } // a new pace holds from now on
-      if (more) this.#say();
-      if (await this.#files()) this.flush();
-    };
-    ws.onerror = () => {};
-    ws.onclose = async (e) => {
-      if (this.#ws !== ws) return;
-      this.#ws = null; clearTimeout(this.#timer); clearTimeout(this.#watch);
-      if (this.#stopped) return;
-      // A line that does not open says nothing of why. After three in a row, ask once in plain HTTP: if it is Cloudflare
-      // that answers (see "before"), the line is left alone for an hour.
-      let why = null; this.#shut = opened ? 0 : this.#shut + 1;
-      if (this.#shut >= 3) {
-        const r = await this.#fetch(this.#address.replace(/^ws/, 'http'), { headers: { 'User-Agent': NAME }, signal: AbortSignal.timeout(PATIENCE * 1000) }).catch(() => null);
-        why = r && before(r.status, await r.json().catch(() => ({})));
-        if (this.#stopped || this.#ws) return;
-        if (why) this.log(why);
+  // ---- connecting ----
+  async #cycle(run) {
+    while (this.#run === run) {
+      let wait, short = true, served = false; const began = mono(); // short: only the network, so it may be tried earlier when somebody asks
+      try {
+        if (!this.#own) await this.#connect();
+        if (this.#run !== run) return;
+        served = await this.#open(run);
+        if (this.#run !== run) return;
+        if (!served) this.#take(await this.#ask(this.#own)); // a line that does not open does not say why: this does
+        this.#failures = served && mono() - began > 30_000 ? 0 : this.#failures + 1;
+      } catch (e) {
+        if (this.#run !== run) return;
+        this.#failures++; this.#log(e.message); wait = e.wait;
+        if (e.refused) { // at once the first time, then after 1, 2, 4 … minutes. A URL that worked for ten minutes begins anew
+          if (mono() - this.#ownSince > 600_000) this.#refused = 0;
+          this.#own = null; this.#save();
+          if (!this.#refused++) continue;
+          wait = Math.min(60 * 2 ** (this.#refused - 2), 3600) * (1 + Math.random() / 4);
+        }
+        short = wait === undefined;
       }
-      // 4000: the hub keeps one line for a key, the newest, and another came. If that is a second device with the same
-      // key, to come back at once would cut that one off in turn, and so on for ever: stay away a minute, and twice as
-      // long each time. A line that held for an hour before it was taken begins anew.
-      if (e.code === 4000) { this.#taken = now() - this.#since > 3600 ? 60 : Math.min(this.#taken * 2 || 60, 3600); this.#wait = this.#taken; this.log('another line came with this key'); }
-      const wait = why ? 3600 * (1 + Math.random() / 5) : this.#wait * (0.5 + Math.random()); // later each time, and never all devices at the same moment
-      this.#wait = Math.min(this.#wait * 2, 300);
-      this.log('line dropped', e.code, 'back in', Math.round(wait), 's');
-      this.#timer = setTimeout(() => this.#connect(), wait * 1000);
-    };
+      if (!served) this.#settle(false);
+      wait ??= Math.min(2 ** (this.#failures - 1), 300) * (0.5 + Math.random() / 2); // never all devices at the same moment
+      this.#log(`again in ${Math.ceil(wait)} s`);
+      await new Promise((done) => { const timer = setTimeout(done, wait * 1000 / this.#hurry); this.#pause = { short, end: () => { clearTimeout(timer); done(); } }; });
+      this.#pause = null;
+    }
+  }
+  async #ask(url, body) {
+    let r, text;
+    try {
+      r = await this.#fetch(url, { method: body ? 'POST' : 'GET', headers: { ...(inNode ? { 'User-Agent': NAME } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(Math.ceil(PATIENCE * 1000 / this.#hurry)) });
+      text = await r.text();
+    } catch (e) { throw new Trouble(`cannot reach HubShip (${e.cause?.code ?? e.name})`); }
+    if (r.ok) try { return JSON.parse(text); } catch { throw new Trouble('what answered is not HubShip'); }
+    const why = before(r.status, text); if (why) throw new Trouble(why, { wait: 3600 * (1 + Math.random()) });
+    if (r.status === 404) throw new Trouble(body ? 'the connection URL was refused (404)' : 'the own URL was refused (404)', { refused: true });
+    throw new Trouble(`HubShip answered ${r.status}`);
+  }
+  async #connect() {
+    const m = await this.#ask(this.#url, { id: this.#id, model: this.#model, version: this.#version });
+    if (typeof m.url !== 'string') throw new Trouble('what answered is not HubShip');
+    this.#own = m.url; this.#ownSince = mono(); this.#save(); this.#log('connected, and received a URL of its own');
+    this.#take(m);
+  }
+  /** Opens the line, and comes back when it is gone. True if HubShip spoke on it. */
+  #open(run) {
+    return new Promise((gone) => {
+      const url = this.#own.replace(/^http/, 'ws'), ws = this.#line = inNode ? new this.#WebSocket(url, { headers: { 'User-Agent': NAME } }) : new this.#WebSocket(url);
+      const began = mono(); let served = false, over = false, heard = began, asked = Infinity;
+      const end = ws.end = () => {
+        if (over) return; over = true; clearInterval(watch); ws.onopen = ws.onmessage = ws.onclose = null;
+        this.#line = null; this.#ready = false; this.#flying = null; try { ws.close(); } catch { /* not open */ } gone(served);
+      };
+      // A line can be dead without a word. After a while of silence, ask. Whatever is not answered in time: it is dead.
+      const watch = setInterval(() => {
+        const t = mono(), since = Math.min(served ? Infinity : began, this.#flying?.at ?? Infinity, asked), s = 1000 / this.#hurry;
+        if (t - since > PATIENCE * s) { this.#log('no answer on the line'); end(); }
+        else if (served && asked === Infinity && t - heard > QUIET * s) { asked = t; ws.send('ping'); }
+      }, 1000 / this.#hurry);
+      ws.onerror = () => {};
+      ws.onclose = (e) => { if (served) this.#log(`the line dropped (${e.code})`); end(); };
+      ws.onmessage = (e) => {
+        if (this.#run !== run) return;
+        heard = mono(); asked = Infinity; let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (!served) { served = this.#ready = true; this.#reported = undefined; this.#log('the line is open'); }
+        this.#take(m); if (m.n !== undefined && m.n === this.#flying?.n) this.#answered(m);
+        this.#say(); this.#idle();
+      };
+    });
+  }
+
+  // ---- what goes out ----
+  /** The next message, or null if all has been said. */
+  #next() {
+    const m = {};
+    if (this.#done.length) m.done = this.#done.slice();
+    if (Object.keys(this.#change).length) m.change = { ...this.#change };
+    if (this.#report !== undefined && !same(this.#report, this.#reported)) m.state = this.#report;
+    if (Object.keys(m).length) return m;
+    if (!this.#records.length) return null;
+    const channel = this.#records[0].channel; return { channel, records: this.#records.filter((r) => r.channel === channel).slice(0, AT_ONCE) };
   }
   #say() {
-    const ws = this.#ws; if (ws?.readyState !== 1) return;
-    ws.send(this.#compose());
-    // No answer: the line is dead without a word. Do not wait for the operating system to notice.
-    clearTimeout(this.#watch); this.#watch = setTimeout(() => { if (this.#ws === ws) { this.log('no answer'); const gone = ws.onclose; ws.onclose = null; try { ws.close(); } catch { /* gone */ } gone({ code: 0 }); } }, PATIENCE * 1000);
+    if (!this.#ready || this.#flying || this.#line?.readyState !== 1) return;
+    const m = this.#next(); if (!m) return;
+    this.#flying = { ...m, n: ++this.#n, at: mono() };
+    // A record gets its time once, and keeps it: sent a second time, it is still the same record.
+    for (const r of m.records ?? []) if (!r.time) { const t = Math.max(Math.round(r.at + this.#ahead), (this.#stamped.get(r.channel) ?? 0) + 1); this.#stamped.set(r.channel, t); r.time = new Date(t).toISOString(); }
+    this.#line.send(JSON.stringify({ n: this.#n, ...m, ...(m.records ? { records: m.records.map(({ time, data }) => ({ time, data })) } : {}) }));
   }
-  async #beat() {
-    const ws = this.#ws; await this.#measureAll(); if (this.#ws !== ws || this.#stopped) return;
-    this.#say(); clearTimeout(this.#timer); this.#timer = setTimeout(() => this.#beat(), this.every * 1000);
+  #answered({ status = 200, error }) {
+    const f = this.#flying; this.#flying = null;
+    if (status >= 500 || status === 429) { this.#log(`HubShip answered ${status}`); this.#line.end(); return; } // it is held, and goes out on the next line
+    if (status !== 200) { this.#log(`HubShip did not take it: ${error ?? status}`); this.dropped += f.records?.length ?? 0; }
+    if (f.records) { const sent = new Set(f.records); this.#records = this.#records.filter((r) => !sent.has(r)); }
+    if (f.done) this.#done.splice(0, f.done.length);
+    for (const [k, v] of Object.entries(f.change ?? {})) if (same(v, this.#change[k])) delete this.#change[k];
+    if (f.state !== undefined) this.#reported = f.state;
   }
 
-  // ---- a visit now and then ----
-  async #visit(pace = true) {
-    this.#busy = true; let next = this.every;
-    if (pace) await this.#measureAll();
-    try {
-      const r = await this.#fetch(this.#address, { method: 'POST', headers: { 'User-Agent': NAME }, body: this.#compose(), signal: AbortSignal.timeout(PATIENCE * 1000) });
-      if (r.ok) next = [await this.#heard(await r.json()), await this.#files()].some(Boolean) ? 0 : this.every; // "done" is told without waiting for the pace
-      else { const told = await r.json().catch(() => ({})), why = before(r.status, told); next = Math.max(this.every, Number(told.retry) || (r.status === 503 || why ? 3600 : 0)); this.log(why ?? (r.status === 503 ? 'the day is used up' : 'refused'), r.status, 'back in', next, 's'); }
-    } catch (e) { this.log('no answer', e.cause?.code ?? e.message); this.again(); }
-    this.#busy = false;
-    if (!this.#stopped) this.#timer = setTimeout(() => this.#visit(next > 0), next * 1000);
+  // ---- what comes in ----
+  /** What was changed here and is still on its way will be the later one: it counts. */
+  #over(settings) { const all = { ...settings, ...this.#change }; for (const k of Object.keys(all)) if (all[k] === null) delete all[k]; return all; }
+  #take(m) {
+    if (typeof m.time === 'string' && Date.parse(m.time)) this.#ahead = Date.parse(m.time) - mono();
+    if (m.settings) { const all = this.#over(m.settings); if (same(all, this.#given)) this.#settings = undefined; else this.#settings = all; }
+    for (const c of m.commands ?? []) {
+      if (this.#inbox.some((x) => x.id === c.id) || this.#seen.get(c.id) === 'now') continue;
+      if (this.#seen.has(c.id)) { if (!this.#done.some((d) => d.id === c.id)) this.#done.push({ id: c.id, ok: this.#seen.get(c.id) === true }); continue; } // done before: only say so
+      this.#inbox.push(c);
+    }
+    this.#work();
   }
+  /** Hands over what came, one thing after the other: the settings first. */
+  async #work() {
+    if (this.#working || !this.#run) return;
+    this.#working = true;
+    while (this.#run) {
+      if (this.#settings !== undefined) {
+        const s = this.#given = this.#over(this.#settings); this.#settings = undefined;
+        try { await this.#onSettings?.(structuredClone(s)); } catch (e) { this.#log(`onSettings: ${e.message}`); }
+      } else if (this.#inbox.length) {
+        const c = this.#inbox.shift(); if (Date.parse(c.expires) < mono() + this.#ahead) continue; // too late to mean anything
+        this.#seen.set(c.id, 'now'); while (this.#seen.size > REMEMBERED) this.#seen.delete(this.#seen.keys().next().value);
+        this.#save(); let ok = false; // written down first: a Command that ends this program is not carried out again
+        const fn = this.#handlers.get(c.name); if (!fn) this.#log(`no such Command here: ${c.name}`);
+        try { ok = fn ? (await fn(c.args ?? {})) !== false : false; } catch (e) { this.#log(`${c.name}: ${e.message}`); }
+        this.#seen.set(c.id, ok); this.#save(); this.#done.push({ id: c.id, ok }); this.#say();
+      } else break;
+    }
+    this.#working = false; this.#idle();
+  }
+  #save() { this.#keep.write({ url: this.#own, model: this.#model, version: this.#version, seen: [...this.#seen] }); }
 }
 
-/** A device that has no key of its own yet, with a key that lets many join. chip: something that stays the same for this
- *  very device. Resolves to { key, wait }: keep the key; wait: a person still has to say yes. Or null: not let in. */
-export async function join(address, { chip, name, fetch = globalThis.fetch.bind(globalThis) }) {
-  const r = await fetch(address.replace(/^ws/, 'http'), { method: 'POST', body: JSON.stringify({ chip, name }) });
-  return r.ok ? r.json() : null;
+/** Where the device's own URL survives a restart. Whoever can read it can speak as this device. */
+function place(keep, what) {
+  if (keep === false) return { read: () => null, write: () => {} };
+  let h = 0xcbf29ce484222325n; for (const b of new TextEncoder().encode(what)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
+  const name = h.toString(16).padStart(16, '0');
+  if (inNode) {
+    const fs = process.getBuiltinModule('node:fs'), { homedir } = process.getBuiltinModule('node:os'), { join, dirname } = process.getBuiltinModule('node:path');
+    const file = keep ?? join(homedir(), '.hubship', `${name}.json`);
+    return {
+      read: () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } },
+      write: (x) => { try { fs.mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); fs.writeFileSync(`${file}.new`, JSON.stringify(x), { mode: 0o600 }); fs.renameSync(`${file}.new`, file); } catch { /* then it connects anew next time */ } },
+    };
+  }
+  return { read: () => { try { return JSON.parse(localStorage.getItem(keep ?? `hubship ${name}`)); } catch { return null; } }, write: (x) => { try { localStorage.setItem(keep ?? `hubship ${name}`, JSON.stringify(x)); } catch { /* the same */ } } };
 }

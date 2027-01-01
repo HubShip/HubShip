@@ -114,7 +114,27 @@ What was changed on the device goes here too.
 
 Connect to the device's own URL with a WebSocket (`wss://…`). Settings and Commands arrive at once when they change. The form is the same as in chapter 4.
 
-A line can be dead without your noticing. If nothing arrives for a while, connect again. When you do, all settings arrive once more, so you miss no change made while it was cut off.
+The first thing that arrives after connecting is everything there is for the device, together with the time.
+
+```json
+{"time": "2027-01-01T09:00:00.000+09:00", "settings": {"light": "on"}, "commands": []}
+```
+
+You can send on this line too. Write the channel next to the records; they have the same form as in chapter 3.
+
+```json
+{"n": 1, "channel": "climate", "records": [{"time": "2027-01-01T09:00:00.000+09:00", "data": {"temp": 23.5}}]}
+```
+
+What goes out without a channel (`done`, `change`, `state`) is written as in chapter 4, with `n` added. `n` is a number of your choice. **When the same `n` comes back with `"status": 200`, it is saved.** Until then, do not throw it away.
+
+```json
+{"n": 1, "status": 200}
+```
+
+If connecting fails, a WebSocket often does not say why. Ask with a GET on the device's own URL: if it answers 404, connect again as in chapter 2.
+
+A line can be dead without your noticing. If nothing arrived for a while, send the text `ping`. If `pong` does not come back, connect again. When you do, all settings arrive once more, so you miss no change made while it was cut off.
 
 ## 6. Put one in between to relay
 

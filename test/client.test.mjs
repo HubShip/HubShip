@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { Device, join } from '../clients/js/device.js';
-import { Listener } from '../clients/js/listen.js';
+import { Device, join } from './earlier/device.js';
+import { Listener } from './earlier/listen.js';
 import { install, sleep, stopAll, until } from './local.mjs';
 
 let a;

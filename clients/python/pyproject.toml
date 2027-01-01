@@ -1,11 +1,12 @@
 [project]
 name = "hubship"
 version = "0.0.0"
-description = "A device's side of the conversation with your own place on Cloudflare. One file, standard library only."
+description = "Connects a program to your own HubShip as a device, and lets a program look and move. One file, standard library only."
+readme = "README.md"
 requires-python = ">=3.9"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-xdist>=3"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

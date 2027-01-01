@@ -53,9 +53,9 @@ node tools/device.mjs http://localhost:8787/<the path you were shown>  # a devic
 |---|---|
 | `core/` | The product: what goes onto Cloudflare. It contains no third-party library |
 | `wrangler.jsonc`, `version.json` | The settings the product is deployed with, straight from this repository, and its version number |
-| `clients/` | Client libraries for devices: `js/` and `python/`. The Arduino library has its own repository, [hubship-arduino](https://github.com/HubShip/hubship-arduino) |
+| `clients/` | The libraries of the guide: `js/` and `python/`. The Arduino library has its own repository, [hubship-arduino](https://github.com/HubShip/hubship-arduino) |
 | `samples/` | Sample programs for the user's side. `called/` is a program that an Automation calls |
-| `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stage.mjs` starts the product for the tests of the client libraries |
+| `test/` | The tests, all on your own machine: `npm test` (no Cloudflare account). `test/stand-in.mjs` is a stand-in that speaks the [protocol](docs/guide/protocol.md); the libraries, Arduino included, are tested against it. `test/earlier/` holds the libraries in their earlier form, for the tests of the provisional `core/` |
 | `tools/` | The demo, and the program that stands in for a device |
 | `docs/` | The documents. `x.md` is English, `x.ja.md` Japanese. `docs/research/` and the options are in Japanese only |
 | `site/` | The [public site](site/README.md): English at `/`, Japanese at `/ja/` |

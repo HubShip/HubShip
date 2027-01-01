@@ -49,6 +49,7 @@ def device():
     d = Device(os.environ["HUBSHIP_CONNECT"], id="test-light")
     d.on_settings(lambda s: d.report({"light": s.get("light", "off")}))
     d.start()
+    assert d.sync()                                      # つながるまで待つ
     yield "test-light"
     d.stop()
 

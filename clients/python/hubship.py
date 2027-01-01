@@ -1,655 +1,616 @@
-"""A device's side of the conversation, for anything that runs Python. One file, nothing but the standard library.
+"""The library of HubShip for Python 3.9 or later. One file, nothing but the standard library.
 
-    device = Device("wss://<address>/<key>")          # or https://… to visit now and then
-    device.on_measure(lambda: {"temp": 21.5})         # asked for once every "every" seconds
-    device.on_desired(lambda want: ...)               # what this device should be like
-    device.on_command("open", lambda args: "ok")      # one instruction; carried out once
-    device.on_show(lambda boards: ...)                # what to show: {name: [[label, value], …]}
-    device.on_file("image", lambda data: ...)         # a file it should have; told as its State "image" when this is through
-    device.state({"door": "closed"})                  # what the device is like now (only what changed is needed)
-    device.measured({"temp": 21.5})                   # values, whenever you like
-    device.event("press", {"long": True})             # something that happened
-    device.run()                                      # forever; or call device.loop() often from your own loop
+    from hubship import Device
 
-    c1 = device.behind("c1")                          # a relay: c1 has the same calls, and speaks through this one
+    device = Device("https://<address>/<connection>", id="desk-pc")
 
-A device that sleeps, or a script that is started now and then, uses an https:// address: it calls device.visit() once,
-and is away for device.wait seconds. What must outlive the pause is in device.saved(), and goes back in with
-device.restore(…): what was not safe yet, and which Commands were carried out.
+    @device.on_settings
+    def settings(s): ...              # always all of them: replace what you had
 
-Nothing is let go of before the hub has said that it is safe: a value until it is written down ("kept"), an Event
-until the message with it was answered. So a line that drops, or a hub that is replaced, loses nothing.
+    @device.on_command("beep")
+    def beep(args): return True       # once, even if it arrives twice. False, or an error: it failed
 
-The hub sets the pace ("every"), and this follows it. When the line drops it comes back by itself, a little later each
-time. When the hub says that the day's allowance is used up, it stays away as long as it is told.
+    device.start()                                  # first say what receives, then start
+    device.send("climate", {"temp": 23.5})          # a record. Held, with its time, until HubShip has it
+    device.change({"light": "off"})                 # it was changed here: only what changed
+    device.report({"light": "off", "interval": 60}) # this is how it is now: all of it
+    device.sync()                                   # True once all has been sent and received; False if it did not work
+    device.stop()
+
+start() works in the background, and keeps the program running until stop(). What receives is called from one
+background thread, one thing after the other. A program that runs now and then does not start(): it calls send() and
+sync(), and ends.
+
+Options besides url and id: model, version (shown on the page of the device), keep (where the device's own URL is kept:
+the path of a file, or False for nowhere), hold (the most records held while there is no connection), log (called with
+words when something happens; the URLs are never in them).
+
+    from hubship import App
+
+    app = App("https://<address>/<API key>")        # the other side: a program that looks and moves, for example a test
+    app.set("desk-pc", {"light": "on"})
+    app.wait_state("desk-pc", {"light": "on"}, timeout=30)
+
+How a device speaks: it asks the connection URL for a URL of its own, and opens a WebSocket there. One message at a time
+goes out, and nothing is let go of before its answer is in. See docs/guide/protocol.md of HubShip.
 """
 import base64
 import hashlib
 import json
 import os
 import random
-import re
+import select
 import socket
 import ssl
 import struct
+import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
 
-__all__ = ["Device", "Listener", "join"]
-MOST, AT_ONCE, PATIENCE = 1000, 200, 20  # values held; values in one message; seconds to wait for an answer
-_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-# What a device says it is. On an address of Cloudflare's own (workers.dev) a client that says nothing, or the name of
-# the tool it was made with, may be turned away before the hub is asked (Cloudflare's error 1010).
-NAME = "HubShip-python/0.0.0"
-# Cloudflare itself may answer before the hub is asked. 429 with no time to wait in it: the free requests of the day are
-# used up (its error 1027; they come back at 00:00 UTC). 403: it did not let the client in (1010). Neither gets better
-# in a minute: come back in an hour.
-_BEFORE = {429: "the free requests of the day are used up (Cloudflare 1027)", 403: "Cloudflare did not let this client in (1010)"}
-_FILE = re.compile(r"x[0-9a-f]{32}")
+__all__ = ["App", "Device"]
+NAME = "HubShip-python/0.0.0"  # without a name of its own, Cloudflare may turn a program away (its error 1010)
+PATIENCE, QUIET, AT_ONCE, REMEMBERED = 20, 45, 200, 200  # seconds for an answer; seconds of silence before asking; records in a message; Commands remembered
 
 
-def _plain(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+class _Trouble(Exception):
+    def __init__(self, words, wait=None, refused=False):
+        super().__init__(words)
+        self.wait, self.refused = wait, refused
 
 
-class _Side:
-    """What one device gathers and what it is told, whether it has a line of its own or stands behind a relay.
-    Times are counted from when the program started, so a clock that is set meanwhile changes nothing."""
+def _copy(value):
+    return json.loads(json.dumps(value))
 
-    def __init__(self, log):
-        self._log = log
-        self.boot, self.every, self.desired, self.boards = random.randrange(1, 10 ** 9), 60, {}, {}
-        self._rows, self._n, self._heard = [], 0, 0      # [number, when, values]; the last number; the last one the hub has heard
-        self._events, self._e, self._done, self._seen = [], 0, [], []
-        self._state, self._told, self._sent, self._hub = {}, {}, None, None
-        self._measure, self._handlers, self._on_desired, self._on_show = None, {}, None, None
-        self._on_file, self._failed = {}, {}
-        self._can, self._can_told = None, None
+
+def _when(text):
+    """Seconds since 1970, or None. Python before 3.11 does not know "Z", nor fractions that are not 3 or 6 digits long."""
+    try:
+        text = text.replace("Z", "+00:00")
+        at = datetime.fromisoformat(text)
+        return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).timestamp()
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _http(url, body=None, timeout=PATIENCE):
+    """The status and the text of the answer. OSError if there was none."""
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data, {"User-Agent": NAME, **({} if data is None else {"Content-Type": "application/json"})})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as r:  # the certificate is checked: that is how Python is set
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        with e:
+            return e.code, e.read().decode("utf-8", "replace")
+
+
+class Device:
+    def __init__(self, url, id=None, model=None, version=None, keep=None, hold=100_000, log=None, hurry=1):
+        parts = urllib.parse.urlsplit(url or "")
+        if parts.scheme not in ("http", "https") or not parts.hostname or len(parts.path) < 2:
+            raise ValueError("url: the connection URL, https://<address>/<connection>")
+        self._url, self._id, self._model, self._version = url, None if id is None else str(id), model, version
+        self._log, self._hold, self._hurry = log or (lambda words: None), hold, hurry  # hurry: for tests, everything that waits waits so many times shorter
+        self._lock = threading.Condition(threading.RLock())
+        self._own, self._own_since, self._refused, self._failures, self._ahead = None, 0, 0, 0, None  # _ahead: the clock of HubShip, less time.monotonic()
+        self._records, self._stamped, self._done, self._change, self._report, self._reported = [], {}, [], {}, None, None
+        self._n, self._flying, self._flying_at = 0, None, 0
+        self._on_settings, self._handlers, self._settings, self._given, self._inbox, self._seen = None, {}, None, None, [], {}
+        self._run, self._ready, self._working, self._short, self._hurried, self._failed = None, False, False, False, False, 0
+        self._threads, self._wake = [], None
+        #: Records given up because there was no more room, or because HubShip said that they are not records.
+        self.dropped = 0
+        self._file = None
+        if id is not None and keep is not False:
+            self._file = Path(keep) if keep else Path.home() / ".hubship" / (hashlib.sha256(f"{url} {id}".encode()).hexdigest()[:16] + ".json")
+            try:
+                kept = json.loads(self._file.read_text())
+                # Another model or version than last time: connect anew, so that HubShip hears of it.
+                if kept.get("model") == model and kept.get("version") == version:
+                    self._own = kept.get("url")
+                self._seen = {n: ok is True for n, ok in kept.get("seen", [])}  # one that never came to its end failed
+            except (OSError, ValueError, AttributeError, TypeError):
+                pass
 
     # ---- what the program says ----
-    def on_measure(self, fn):
-        self._measure = fn
-        return fn
-
-    def on_desired(self, fn):
-        self._on_desired = fn
-        return fn
-
-    def on_show(self, fn):
-        self._on_show = fn
+    def on_settings(self, fn):
+        self._on_settings = fn
         return fn
 
     def on_command(self, name, fn=None):
-        if fn is None:  # as a decorator: @device.on_command("open")
+        if fn is None:  # as a decorator: @device.on_command("beep")
             return lambda f: self.on_command(name, f)
         self._handlers[name] = fn
         return fn
 
-    def on_file(self, key, fn=None):
-        if fn is None:
-            return lambda f: self.on_file(key, f)
-        self._on_file[key] = fn
-        return fn
-
-    def state(self, parts):
-        self._state.update(parts)
-
-    def can(self, controls):
-        """A trial: what can be operated on this device, now. Say it again whenever it has changed."""
-        self._can = controls
-
-    def measured(self, values):
-        self._n += 1
-        self._rows.append([self._n, time.monotonic(), dict(values)])
-        del self._rows[:-MOST]
-
-    def event(self, type, data=None):
-        self._e += 1
-        self._events.append([time.monotonic(), {"type": type, "id": self._e, **({} if data is None else {"data": data})}])
-        del self._events[:-100]
-
-    # ---- the conversation ----
-    def _own(self, what, fn, *args):
-        """Calls the program's own part. Whatever goes wrong in it must not take the line down."""
-        try:
-            return fn(*args) if fn else None
-        except Exception as e:
-            self._log(what, repr(e))
-            return None
-
-    def _look(self):
-        values = self._own("measure", self._measure)
-        if values:
-            self.measured(values)
-
-    def _again(self):
-        """A new line, or a hub that may have forgotten: say all of the State once more."""
-        self._told, self._can_told = {}, None
-
-    def _message(self, msg):
-        t, m = time.monotonic(), {"msg": msg}
-        rows = [r for r in self._rows if r[0] > self._heard][:AT_ONCE]
-        if rows:
-            names = dict.fromkeys(k for r in rows for k in r[2])
-            m.update(boot=self.boot, n=rows[0][0], have=self._rows[0][0], rows={"ago": [round(t - r[1], 1) for r in rows], **{k: [r[2].get(k) for r in rows] for k in names}})
-            if len(self._rows) > MOST * 0.8:
-                m["full"] = True
-        state = {k: v for k, v in self._state.items() if self._told.get(k) != _plain(v)}
-        if state:
-            m["state"] = state
-        if self._events:
-            m["boot"], m["events"] = self.boot, [{**e, "ago": round(t - at, 1)} for at, e in self._events[:20]]
-        if self._done:
-            m["done"] = self._done[:20]
-        said = None
-        if self._can is not None and json.dumps(self._can, sort_keys=True) != self._can_told:
-            m["can"], said = self._can, json.dumps(self._can, sort_keys=True)
-        self._sent = (msg, {k: _plain(v) for k, v in state.items()}, len(m.get("events", ())), len(m.get("done", ())), said)
-        return m
-
-    def _take(self, m):
-        """What came back. True if something should be sent at once."""
-        if not isinstance(m, dict):
-            return False
-        more = False
-        if self._sent and m.get("msg") == self._sent[0]:
-            _, state, events, done, said = self._sent
-            self._told.update(state)
-            if said is not None:
-                self._can_told = said
-            del self._events[:events], self._done[:done]
-            self._sent, more = None, bool(self._events or self._done)
-        if isinstance(m.get("ack"), int):  # the hub's word counts, also when it goes back: then it has forgotten what it only heard
-            back, self._heard = m["ack"] < self._heard, m["ack"]
-            self._rows = [r for r in self._rows if r[0] > m.get("kept", 0)]
-            more = more or back or any(r[0] > self._heard for r in self._rows)
-        if isinstance(m.get("time"), (int, float)):
-            self._hub = m["time"] - time.monotonic()
-        if isinstance(m.get("every"), (int, float)) and m["every"] > 0:
-            self.every = m["every"]
-        if isinstance(m.get("desired"), dict):
-            # A device that has just made itself what was asked for says so at once: whoever asked is waiting to see
-            # it. Only when something else is asked for than before: the same thing heard again hurries nothing.
-            fresh, was = m["desired"] != self.desired, json.dumps(self._state, sort_keys=True, default=str)
-            self.desired = m["desired"]
-            self._own("desired", self._on_desired, self.desired)
-            if fresh and json.dumps(self._state, sort_keys=True, default=str) != was:
-                more = True
-        if isinstance(m.get("show"), dict):
-            self.boards = {k: v for k, v in {**self.boards, **m["show"]}.items() if v is not None}
-            self._own("show", self._on_show, self.boards)
-        for c in m.get("commands") or []:
-            # The same Command may arrive twice (the line dropped before the answer got through): act once.
-            if c["id"] in self._seen:
-                if not any(d["id"] == c["id"] for d in self._done):
-                    self._done.append({"id": c["id"]})
-                more = True
-                continue
-            self._seen.append(c["id"])
-            del self._seen[:-200]
-            if self._hub is not None and c.get("expires", 0) < time.monotonic() + self._hub:
-                continue  # too late to mean anything
-            try:
-                handler = self._handlers.get(c.get("name"))
-                result = handler(c.get("args")) if handler else "no such command"
-            except Exception as e:
-                result = f"failed: {e}"
-            self._done.append({"id": c["id"], **({} if result is None else {"result": result})})
-            more = True
-        return more
-
-    def _files(self, get):
-        """Fetches what it should have and does not have yet. What went wrong is tried again, later each time. True if
-        something came: then this is asked once more, as it may be told something else by now."""
-        got = False
-        for key, fn in self._on_file.items():
-            id, (which, wait, again) = self.desired.get(key), self._failed.get(key, (None, 0, 0))
-            if not (isinstance(id, str) and _FILE.fullmatch(id)) or id == self._state.get(key) or (which == id and time.monotonic() < again):
-                continue
-            try:
-                fn(get(id))
-                self.state({key: id})
-                self._failed.pop(key, None)
-                got = True
-            except Exception as e:
-                wait = min(3600, wait * 2) if which == id else 60
-                self._failed[key] = (id, wait, time.monotonic() + wait)
-                self._log("file", key, repr(e))
-        return got
-
-    # ---- over a pause ----
-    def saved(self):
-        """What has to outlive a pause of the program, as something json.dumps can write."""
-        t = time.monotonic()
-        return {"at": time.time(), "boot": self.boot, "n": self._n, "heard": self._heard, "e": self._e, "every": self.every, "seen": self._seen, "done": self._done, "desired": self.desired,
-                "rows": [[n, t - at, v] for n, at, v in self._rows], "events": [[t - at, e] for at, e in self._events]}
-
-    def restore(self, kept):
-        t = time.monotonic() - max(0, time.time() - kept["at"])
-        self.boot, self._n, self._heard, self._e, self.every = (kept[k] for k in ("boot", "n", "heard", "e", "every"))
-        self._seen, self._done = list(kept["seen"]), list(kept["done"])
-        self.desired = kept.get("desired", {})  # so that the same thing heard again after the pause hurries nothing
-        self._rows = [[n, t - ago, v] for n, ago, v in kept["rows"]] + self._rows
-        self._events = [[t - ago, e] for ago, e in kept["events"]] + self._events
-
-
-class Device(_Side):
-    def __init__(self, address, log=None, context=None):
-        super().__init__(log or (lambda *a: None))
-        self._secure, self._stays, self._host, self._port, self._path = _parts(address)
-        self._context = context or (ssl.create_default_context() if self._secure else None)
-        self._behind, self._msg = {}, 0
-        self._sock, self._buf, self._piece = None, b"", None
-        self._back, self._next_try, self._sent_at, self._beat_at, self._awaiting, self._soon = 1, 0.0, 0.0, 0.0, False, False
-        self._taken, self._since = 0, 0.0  # how long to stay away after another line came with this key; since when this line holds
-        self.wait = 60         # after visit(): how long to stay away, in seconds
-        self.problem = ""      # the last trouble, in words
-        self.closed = 0        # why the line dropped last (a WebSocket close code)
-
-    def behind(self, name):
-        """A device that has no line of its own and speaks through this one. The hub knows it by this name."""
-        if name not in self._behind:
-            self._behind[name] = _Side(self._log)
-        return self._behind[name]
-
-    def flush(self):
-        """Send at the next loop(), without waiting for the pace. For something that should not wait (a button, an alarm)."""
-        self._soon = True
-
     @property
     def connected(self):
-        return self._sock is not None
+        """True while the line is open and HubShip has answered on it."""
+        return self._ready
 
-    def saved(self):
-        return {**super().saved(), "behind": {k: s.saved() for k, s in self._behind.items()}}
+    @property
+    def held(self):
+        """Records HubShip does not have yet."""
+        return len(self._records)
 
-    def restore(self, kept):
-        super().restore(kept)
-        for name, inner in kept.get("behind", {}).items():
-            self.behind(name).restore(inner)
+    def send(self, channel, data):
+        if not channel or not isinstance(channel, str):
+            raise ValueError("send(channel, record)")
+        full = False
+        with self._lock:
+            self._records.append({"channel": channel, "data": _copy(data), "at": time.monotonic()})
+            if len(self._records) > self._hold:
+                going = [id(r) for r in (self._flying or {}).get("records", [])]  # what is on its way may have arrived
+                del self._records[next(i for i, r in enumerate(self._records) if id(r) not in going)]
+                self.dropped += 1
+                full = True
+        if full:
+            self._log(f"no more room: {self.dropped} records dropped so far")
+        self._poke()
 
-    def _sides(self):
-        return [self, *self._behind.values()]
+    def change(self, items):
+        with self._lock:
+            self._change.update(_copy(items))
+            if self._given is not None:
+                self._given = self._over(self._given)  # what comes from HubShip from now on is compared with this
+        self._poke()
 
-    def _compose(self):
-        self._msg += 1
-        m = self._message(self._msg)
-        if self._behind:
-            m["from"] = {name: side._message(self._msg) for name, side in self._behind.items()}
-        return json.dumps(m, separators=(",", ":")).encode()
+    def report(self, state):
+        with self._lock:
+            self._report = _copy(state)
+        self._poke()
 
-    def _hear(self, m):
-        if not isinstance(m, dict):
-            return False
-        if "msg" in m:
-            self._awaiting = False
-        more = self._take(m)
-        for name, inner in (m.get("from") or {}).items():
-            if name in self._behind and self._behind[name]._take(inner):
-                more = True
-        for side in self._sides():
-            while side._files(self.file):
-                more = True
-        return more
+    def start(self):
+        with self._lock:
+            if self._run:
+                return self
+            run = self._run = object()
+            pair = self._wake = socket.socketpair()
+            for end in pair:
+                end.setblocking(False)
+            self._threads = [threading.Thread(target=self._cycle, args=(run, pair[0]), name="hubship"), threading.Thread(target=self._work, args=(run,), name="hubship-calls")]
+            for t in self._threads:
+                t.start()
+        return self
 
-    def file(self, id):
-        """A file of the hub, as bytes. Its name says what is in it, so what came is checked."""
-        status, data = _ask(self._host, self._port, f"{self._path}/{id}", self._context)
-        if status != 200 or hashlib.new("md5", data, usedforsecurity=False).hexdigest() != id[1:]:
-            raise OSError(f"no such file ({status})" if status != 200 else "the file is not whole")
-        return data
+    def stop(self):
+        with self._lock:
+            threads, self._threads, self._run = self._threads, [], None
+            self._lock.notify_all()
+            self._poke()
+        for t in threads:
+            if t is not threading.current_thread():
+                t.join(PATIENCE + 5)
 
-    # ---- connected: a WebSocket, as little of it as a device needs ----
-    def _connect(self):
-        key = base64.b64encode(os.urandom(16)).decode()
+    def sync(self, timeout=30):
+        """Sends what there is, takes in what there is for this device, and waits for both. Also without start()."""
+        with self._lock:
+            alone, before = not self._run, self._failed
+            if alone:
+                self.start()
+            elif self._short:  # only the network: try now
+                self._hurried = True
+                self._lock.notify_all()
+            self._lock.wait_for(lambda: self._idle() or self._failed != before or not self._run, timeout)
+            ok = self._idle()
+        if alone:
+            self.stop()
+        return ok
+
+    def _idle(self):
+        return self._ready and not self._flying and not self._working and not self._inbox and self._settings is None and self._next() is None
+
+    def _poke(self):
+        """The thread with the line looks again."""
+        with self._lock:
+            if self._wake:
+                try:
+                    self._wake[1].send(b"!")
+                except OSError:  # it has been told so often that it cannot have missed it, or it is over
+                    pass
+
+    # ---- connecting ----
+    def _cycle(self, run, ear):
         try:
-            sock = _open(self._host, self._port, self._context)
-            sock.sendall((f"GET {self._path} HTTP/1.1\r\nHost: {self._host}:{self._port}\r\nUser-Agent: {NAME}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                          f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
-            status, headers, rest = _head(sock)
+            while self._run is run:
+                wait, self._short, served, began = None, True, False, time.monotonic()  # short: only the network, so it may be tried earlier when somebody asks
+                try:
+                    if not self._own:
+                        self._connect()
+                    if self._run is not run:
+                        return
+                    served = self._line(run, ear)
+                    if self._run is not run:
+                        return
+                    if not served:
+                        self._take(self._ask(self._own))  # a line that does not open does not say why: this does
+                    self._failures = 0 if served and time.monotonic() - began > 30 else self._failures + 1
+                except _Trouble as e:
+                    self._failures += 1
+                    self._log(str(e))
+                    wait = e.wait
+                    if e.refused:  # at once the first time, then after 1, 2, 4 … minutes. A URL that worked for ten minutes begins anew
+                        if time.monotonic() - self._own_since > 600:
+                            self._refused = 0
+                        self._own = None
+                        self._save()
+                        self._refused += 1
+                        if self._refused == 1:
+                            continue
+                        wait = min(60 * 2 ** (self._refused - 2), 3600) * (1 + random.random() / 4)
+                    self._short = wait is None
+                if wait is None:
+                    wait = min(2 ** min(self._failures - 1, 9), 300) * (0.5 + random.random() / 2)  # never all devices at the same moment
+                self._log(f"again in {int(wait) + 1} s")
+                with self._lock:
+                    if not served:
+                        self._failed += 1
+                        self._lock.notify_all()
+                    self._hurried = False
+                    self._lock.wait_for(lambda: self._run is not run or (self._hurried and self._short), wait / self._hurry)
+                    self._short = False
+        finally:
+            with self._lock:
+                for end in (ear, *(self._wake if self._wake and self._wake[0] is ear else ())):
+                    end.close()
+                if self._wake and self._wake[0] is ear:
+                    self._wake = None
+
+    def _ask(self, url, body=None):
+        try:
+            status, text = _http(url, body, PATIENCE / self._hurry)
         except (OSError, ValueError) as e:
-            self.problem = f"no connection ({e})"
-            return self._drop(0)
-        if status != 101 or headers.get("sec-websocket-accept") != base64.b64encode(hashlib.sha1(key.encode() + _GUID).digest()).decode():
-            sock.close()
-            self.problem = {404: "refused: is the key right?", 503: "today's allowance is used up"}.get(status, "refused")
-            self._drop(status)
-            if headers.get("retry-after", "").isdigit():  # the server said how long to stay away
-                self._next_try = time.monotonic() + int(headers["retry-after"])
-            elif status in _BEFORE:  # it was Cloudflare that answered, not the hub: an hour, not a minute
-                self.problem, self._next_try = _BEFORE[status], time.monotonic() + 3600
-            return
-        sock.settimeout(0)
-        self._sock, self._buf, self._piece, self._back, self.problem = sock, rest, None, 1, ""
-        self._since = time.monotonic()
-        self._log("connected")
-        for side in self._sides():
-            side._again()
-        self._beat()
-
-    def _frame(self, opcode, payload):
-        mask = os.urandom(4)  # a client must mask what it sends
-        n = len(payload)
-        head = bytes([0x80 | opcode]) + (bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack(">H", n) if n < 65536 else bytes([0x80 | 127]) + struct.pack(">Q", n))
-        data = head + mask + bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+            raise _Trouble(f"cannot reach HubShip ({type(getattr(e, 'reason', e)).__name__})") from None
         try:
-            self._sock.settimeout(10)
-            self._sock.sendall(data)
-            self._sock.settimeout(0)
-        except OSError:
-            self._drop(1006)
+            m = json.loads(text)
+        except ValueError:
+            m = None
+        if status == 200 and isinstance(m, dict):
+            return m
+        # Cloudflare may answer before HubShip is asked, and then not in JSON. Neither of these gets better in a minute.
+        if m is None and status in (403, 429):
+            raise _Trouble("what is free for today is used up (Cloudflare 1027)" if status == 429 else "Cloudflare did not let this program in (1010)", 3600 * (1 + random.random()))
+        if status == 404:
+            raise _Trouble("the connection URL was refused (404)" if body else "the own URL was refused (404)", refused=True)
+        raise _Trouble("what answered is not HubShip" if status == 200 else f"HubShip answered {status}")
 
-    def _beat(self):
-        self._beat_at = time.monotonic()
-        for side in self._sides():
-            side._look()
-        self._say()
+    def _connect(self):
+        m = self._ask(self._url, {k: v for k, v in (("id", self._id), ("model", self._model), ("version", self._version)) if v is not None})
+        if not isinstance(m.get("url"), str):
+            raise _Trouble("what answered is not HubShip")
+        self._own, self._own_since = m["url"], time.monotonic()
+        self._save()
+        self._log("connected, and received a URL of its own")
+        self._take(m)
 
-    def _say(self):
-        self._sent_at, self._awaiting, self._soon = time.monotonic(), True, False
-        self._frame(0x1, self._compose())
-
-    def _drop(self, code):
-        """The line is gone. Come back later each time, and never all devices at the same moment."""
-        if self._sock:
-            try:
-                self._sock.close()
-            except OSError:
-                pass
-        self._sock, self._awaiting, self.closed = None, False, code
-        # 4000: the hub keeps one line for a key, the newest, and another came. If that is a second device with the same
-        # key, to come back at once would cut that one off in turn, and so on for ever: stay away a minute, and twice
-        # as long each time. A line that held for an hour before it was taken begins anew.
-        if code == 4000:
-            self._taken = 60 if time.monotonic() - self._since > 3600 else min(self._taken * 2 or 60, 3600)
-            self._back, self.problem = self._taken, "another device has the same key"
-        wait = self._back * (0.5 + random.random())
-        self._back = min(self._back * 2, 300)
-        self._next_try = time.monotonic() + wait
-        self._log("line dropped", code, "back in", round(wait), "s")
-
-    def _read(self):
+    def _line(self, run, ear):
+        """Opens the line, and comes back when it is gone. True if HubShip spoke on it."""
+        served, patience, quiet = False, PATIENCE / self._hurry, QUIET / self._hurry
         try:
-            more = self._sock.recv(65536)
-        except (ssl.SSLWantReadError, BlockingIOError):
-            return
-        except OSError:
-            return self._drop(1006)
-        if not more:
-            return self._drop(1006)
-        self._buf += more
-        while self._sock and len(self._buf) >= 2:
-            b0, b1 = self._buf[0], self._buf[1]
-            n, at = b1 & 0x7F, 2
-            if n == 126:
-                if len(self._buf) < 4:
-                    return
-                n, at = struct.unpack(">H", self._buf[2:4])[0], 4
-            elif n == 127:
-                if len(self._buf) < 10:
-                    return
-                n, at = struct.unpack(">Q", self._buf[2:10])[0], 10
-            if n > 1 << 20:
-                return self._drop(1009)
-            masked = b1 & 0x80
-            if len(self._buf) < at + (4 if masked else 0) + n:
-                return
-            if masked:
-                mask, at = self._buf[at:at + 4], at + 4
-                payload = bytes(b ^ mask[i & 3] for i, b in enumerate(self._buf[at:at + n]))
-            else:
-                payload = self._buf[at:at + n]
-            self._buf = self._buf[at + n:]
-            op = b0 & 0x0F
-            if op == 0x9:
-                self._frame(0xA, payload)
-            elif op == 0x8:
-                self._drop(struct.unpack(">H", payload[:2])[0] if len(payload) >= 2 else 1005)
-            elif op in (0x0, 0x1, 0x2):
-                self._piece = payload if op else (self._piece or b"") + payload
-                if b0 & 0x80:  # the last piece
+            line = _Line(self._own, patience)
+        except (OSError, ValueError):
+            return False
+        try:
+            began = heard = time.monotonic()
+            asked = None
+            while self._run is run:
+                # A line can be dead without a word. After a while of silence, ask. Whatever is not answered in time: it is dead.
+                now = time.monotonic()
+                since = min([t for t in (None if served else began, self._flying_at if self._flying else None, asked) if t is not None], default=None)
+                if since is not None and now - since > patience:
+                    self._log("no answer on the line")
+                    return served
+                if served and asked is None and now - heard > quiet:
+                    asked = now
+                    line.send("ping")
+                if not line.waiting():
+                    until = since + patience if since is not None else heard + quiet
+                    ready, _, _ = select.select([line.sock, ear], [], [], max(0, until - time.monotonic()) + 0.01)
+                    if ear in ready:
+                        try:
+                            ear.recv(4096)
+                        except BlockingIOError:
+                            pass
+                    if line.sock in ready:
+                        line.read()
+                for text in line.texts():
+                    heard, asked = time.monotonic(), None
                     try:
-                        m = json.loads(self._piece)
+                        m = json.loads(text)
                     except ValueError:
-                        m = None
-                    self._piece = None
-                    if self._hear(m):
-                        self._soon = True
+                        continue  # "pong"
+                    if not isinstance(m, dict):
+                        continue
+                    with self._lock:
+                        if not served:
+                            served = self._ready = True
+                            self._reported = None
+                            self._log("the line is open")
+                        self._take(m)
+                        if self._flying and m.get("n") == self._n and not self._answered(m):
+                            return served
+                        self._lock.notify_all()
+                if served:
+                    self._say(line)
+            return served
+        except (OSError, ValueError) as e:
+            if served:
+                self._log(f"the line dropped ({e})")
+            return served
+        finally:
+            with self._lock:
+                self._ready, self._flying = False, None
+            line.close()
 
-    def loop(self):
-        """Connected: reads what came, sends when it is time, comes back after a drop. Call it often; it does not wait."""
-        if not self._stays:
-            raise RuntimeError("loop() is for a wss:// address; with https://, call visit()")
-        now = time.monotonic()
-        if not self._sock:
-            if now >= self._next_try:
-                self._connect()
-            return
-        self._read()
-        if not self._sock:
-            return
-        # Every message is answered. If the answer does not come, the line is dead even if nobody said so.
-        if self._awaiting and now - self._sent_at > PATIENCE:
-            self.problem = "no answer"
-            return self._drop(1006)
-        if now - self._beat_at >= self.every:
-            self._beat()
-        elif self._soon:
-            self._say()
+    # ---- what goes out ----
+    def _next(self):
+        """The next message, or None if all has been said."""
+        m = {}
+        if self._done:
+            m["done"] = list(self._done)
+        if self._change:
+            m["change"] = dict(self._change)
+        if self._report is not None and self._report != self._reported:
+            m["state"] = self._report
+        if m:
+            return m
+        if not self._records:
+            return None
+        channel = self._records[0]["channel"]
+        return {"channel": channel, "records": [r for r in self._records if r["channel"] == channel][:AT_ONCE]}
 
-    def close(self):
-        if self._sock:
-            try:
-                self._sock.settimeout(2)
-                self._sock.sendall(bytes([0x88, 0x82, 0, 0, 0, 0, 0x03, 0xE8]))  # close, 1000
-                self._sock.close()
-            except OSError:
-                pass
-            self._sock = None
+    def _say(self, line):
+        with self._lock:
+            m = None if self._flying else self._next()
+            if m is None:
+                return
+            self._n += 1
+            out = {"n": self._n, **m}
+            if "records" in m:
+                # A record gets its time once, and keeps it: sent a second time, it is still the same record.
+                for r in m["records"]:
+                    if "time" not in r:
+                        t = self._stamped[r["channel"]] = max(round((r["at"] + self._ahead) * 1000), self._stamped.get(r["channel"], 0) + 1)
+                        r["time"] = datetime.fromtimestamp(t // 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{t % 1000:03d}Z"
+                out["records"] = [{"time": r["time"], "data": r["data"]} for r in m["records"]]
+            self._flying, self._flying_at = m, time.monotonic()
+        line.send(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
 
-    # ---- now and then: one HTTP request, and the line is closed again ----
-    def visit(self):
-        """Measures, sends, and takes the answer. True if the hub answered."""
-        if self._stays:
-            raise RuntimeError("visit() is for an https:// address; with wss://, call loop()")
-        self.problem = ""
-        for side in self._sides():
-            side._look()
-        for again in range(20):  # more than once only to report a Command as done, or when there is more than one message holds
-            status, m = _post(self._host, self._port, self._path, self._context, self._compose())
-            self.wait = self.every
-            if status == 200:
-                more = self._hear(m)
-                self.wait = self.every
-                if not more:
-                    return True
-                continue
-            for side in self._sides():
-                side._again()
-            if status == 503:  # the day's allowance is used up: the hub says how long to stay away
-                self.wait, self.problem = max(self.every, int((m or {}).get("retry") or 3600)), "today's allowance is used up"
-            elif status in _BEFORE and not (m or {}).get("retry"):  # it was Cloudflare that answered, not the hub
-                self.wait, self.problem = max(self.every, 3600), _BEFORE[status]
-            elif status:
-                self.wait, self.problem = max(self.every, int((m or {}).get("retry") or 0)), "refused: is the key right?" if status == 404 else "refused"
-            else:
-                self.problem = "no answer"
-            return again > 0
+    def _answered(self, m):
+        """False: it is held, and goes out on the next line."""
+        f, self._flying, status = self._flying, None, m.get("status", 200)
+        if status >= 500 or status == 429:
+            self._log(f"HubShip answered {status}")
+            return False
+        if status != 200:
+            self._log(f"HubShip did not take it: {m.get('error', status)}")
+            self.dropped += len(f.get("records", ()))
+        sent = {id(r) for r in f.get("records", ())}
+        if sent:
+            self._records = [r for r in self._records if id(r) not in sent]
+        del self._done[:len(f.get("done", ()))]
+        for k, v in f.get("change", {}).items():
+            if k in self._change and self._change[k] == v:
+                del self._change[k]
+        if "state" in f:
+            self._reported = f["state"]
         return True
 
-    def run(self):
-        """Forever, by whichever road the address says."""
+    # ---- what comes in ----
+    def _over(self, settings):
+        """What was changed here and is still on its way will be the later one: it counts."""
+        return {k: v for k, v in {**settings, **self._change}.items() if v is not None}
+
+    def _take(self, m):
+        with self._lock:
+            at = _when(m.get("time"))
+            if at is not None:
+                self._ahead = at - time.monotonic()
+            elif self._ahead is None:
+                self._ahead = time.time() - time.monotonic()
+            if isinstance(m.get("settings"), dict):
+                all = self._over(m["settings"])
+                self._settings = None if all == self._given else all
+            for c in m.get("commands") or ():
+                if any(x["id"] == c["id"] for x in self._inbox) or self._seen.get(c["id"], 0) is None:  # None: it is being carried out
+                    continue
+                if c["id"] in self._seen:  # done before: only say so
+                    if not any(d["id"] == c["id"] for d in self._done):
+                        self._done.append({"id": c["id"], "ok": self._seen[c["id"]]})
+                    continue
+                self._inbox.append(c)
+            self._lock.notify_all()
+
+    def _work(self, run):
+        """Hands over what came, one thing after the other: the settings first."""
         while True:
-            if self._stays:
-                self.loop()
-                time.sleep(0.05)
+            with self._lock:
+                self._working = False
+                self._lock.notify_all()
+                self._lock.wait_for(lambda: self._run is not run or self._settings is not None or self._inbox)
+                if self._run is not run:
+                    return
+                self._working = True
+                settings = command = None
+                if self._settings is not None:
+                    settings = self._given = self._over(self._settings)
+                    self._settings = None
+                else:
+                    command = self._inbox.pop(0)
+                    expires = _when(command.get("expires"))
+                    if expires is not None and expires < time.monotonic() + self._ahead:
+                        continue  # too late to mean anything
+                    self._seen[command["id"]] = None
+                    while len(self._seen) > REMEMBERED:
+                        del self._seen[next(iter(self._seen))]
+                    self._save()  # written down first: a Command that ends this program is not carried out again
+            if settings is not None:
+                if self._on_settings:
+                    try:
+                        self._on_settings(_copy(settings))
+                    except Exception as e:
+                        self._log(f"on_settings: {e!r}")
+                continue
+            ok, fn = False, self._handlers.get(command.get("name"))
+            if fn is None:
+                self._log(f"no such Command here: {command.get('name')}")
             else:
-                self.visit()
-                time.sleep(self.wait)
+                try:
+                    ok = fn(command.get("args") or {}) is not False
+                except Exception as e:
+                    self._log(f"{command['name']}: {e!r}")
+            with self._lock:
+                self._seen[command["id"]] = ok
+                self._save()
+                self._done.append({"id": command["id"], "ok": ok})
+                self._poke()
+
+    def _save(self):
+        """Where the device's own URL survives a restart. Whoever can read it can speak as this device."""
+        if not self._file:
+            return
+        with self._lock:
+            try:
+                self._file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                new = self._file.with_name(self._file.name + ".new")
+                with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                    json.dump({"url": self._own, "model": self._model, "version": self._version, "seen": list(self._seen.items())}, f)
+                os.replace(new, self._file)
+            except OSError:
+                pass  # then it connects anew next time
 
 
-class Listener(Device):
-    """A trial: a program of one's own that hears what changes in a place, instead of asking again and again. The key is
-    one for a program (not a device's), and may be one that only looks.
+class _Line:
+    """A WebSocket, as much of it as is needed here."""
 
-        listener = Listener("wss://<address>/<key>")
-        listener.on_all(lambda devices: ...)     # everything, as it is now: at the start, and again after every gap
-        listener.on_change(lambda m: ...)        # {device, dataset, name, t, v}, {device, state} or {device, online}
-        listener.run()                           # until the key is changed; or call loop() often from your own loop
+    def __init__(self, url, patience):
+        u = urllib.parse.urlsplit(url)
+        secure, host = u.scheme == "https", u.hostname
+        self.sock = socket.create_connection((host, u.port or (443 if secure else 80)), patience)
+        try:
+            self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            if secure:
+                self.sock = ssl.create_default_context().wrap_socket(self.sock, server_hostname=host)  # the certificate is checked
+            key = base64.b64encode(os.urandom(16)).decode()
+            self.sock.sendall((f"GET {u.path} HTTP/1.1\r\nHost: {u.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nUser-Agent: {NAME}\r\n"
+                               f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+            self._in, self._parts = b"", b""
+            while b"\r\n\r\n" not in self._in:
+                self.read()
+            head, self._in = self._in.split(b"\r\n\r\n", 1)
+            accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest())
+            if b" 101 " not in head.split(b"\r\n")[0] + b" " or accept not in head:
+                raise ValueError("no WebSocket here")
+        except BaseException:
+            self.sock.close()
+            raise
 
-    What happens while the line is down does not reach it: so each time the line is open, everything is read once, and
-    what came in between is told after it. Each opening uses two requests of the day; listening uses none."""
+    def waiting(self):
+        return isinstance(self.sock, ssl.SSLSocket) and self.sock.pending() > 0 and (self.read() or True)
 
-    def __init__(self, address, log=None, context=None, ping=50):
-        super().__init__(address.rstrip("/"), log, context)
-        if not self._stays:
-            raise ValueError("a listener stays connected: wss://<address>/<key>")
-        self._from, self._path = self._path + "/devices", self._path + "/live"
-        self._all, self._change, self._read_on = (lambda devices: None), (lambda m: None), None
-        self.every = ping  # "ping" is answered by Cloudflare itself: it wakes nothing, and is not billed
-        self.ended = False  # the key was changed or taken away: it does not come back
+    def read(self):
+        data = self.sock.recv(65536)
+        if not data:
+            raise ConnectionError("closed")
+        self._in += data
 
-    def on_all(self, fn):
-        self._all = fn
-        return fn
-
-    def on_change(self, fn):
-        self._change = fn
-        return fn
-
-    def _beat(self):
-        self._beat_at = time.monotonic()
-        self._say()
-        if self._sock and self._read_on is not self._sock:  # a new line: what comes on it waits there until this is told
-            self._back = self._later
-            status, answer = self._read_all()
-            if status != 200:
-                self.problem = "could not read"
-                self._drop(4001 if status == 404 else 0)
-                self._next_try = max(self._next_try, time.monotonic() + int(answer.get("retry") or 0))
+    def texts(self):
+        """Every whole text that has come."""
+        while len(self._in) >= 2:
+            first, size, at = self._in[0], self._in[1] & 127, 2
+            if size == 126:
+                size, at = struct.unpack(">H", self._in[2:4])[0] if len(self._in) >= 4 else 1 << 62, 4
+            elif size == 127:
+                size, at = struct.unpack(">Q", self._in[2:10])[0] if len(self._in) >= 10 else 1 << 62, 10
+            if len(self._in) < at + size:
                 return
-            self._read_on, self._back = self._sock, 1
-            self._own("on_all", self._all, answer["devices"])
-            self._sent_at = time.monotonic()  # reading took a while; the answer to "ping" lies there already
+            data, self._in = self._in[at:at + size], self._in[at + size:]
+            kind = first & 15
+            if kind == 8:
+                raise ConnectionError(f"closed, {struct.unpack('>H', data[:2])[0]}" if size >= 2 else "closed")
+            if kind == 9:
+                self._frame(10, data)
+            elif kind < 3:
+                self._parts += data
+                if first & 128:
+                    data, self._parts = self._parts, b""
+                    yield data.decode("utf-8", "replace")
 
-    def _connect(self):
-        self._later = self._back  # opening the line alone does not count as well: everything must have been read
-        super()._connect()
-        # Refused: the key may have been changed while no line was open (or too many listen already): ask in plain HTTP.
-        if not self._sock and not self.ended and self.closed == 404 and self._read_all()[0] == 404:
-            self._drop(4001)
+    def send(self, text):
+        self._frame(1, text.encode())
 
-    def _read_all(self):
-        status, data = _ask(self._host, self._port, self._from, self._context)
+    def _frame(self, kind, data):
+        n, mask = len(data), os.urandom(4)
+        head = bytes([128 | kind]) + (bytes([128 | n]) if n < 126 else b"\xfe" + struct.pack(">H", n) if n < 65536 else b"\xff" + struct.pack(">Q", n))
+        pad = (mask * (n // 4 + 1))[:n]
+        self.sock.sendall(head + mask + (int.from_bytes(data, "big") ^ int.from_bytes(pad, "big")).to_bytes(n, "big"))
+
+    def close(self):
         try:
-            answer = json.loads(data)
+            self.sock.settimeout(1)
+            self._frame(8, struct.pack(">H", 1000))
+        except (OSError, ValueError):
+            pass
+        self.sock.close()
+
+
+class App:
+    """A program of your own that looks and moves, with an API key. A device is named by its ID or its identifier."""
+
+    def __init__(self, url):
+        self._url = url.rstrip("/")
+
+    def _call(self, path, body=None):
+        status, text = _http(path if path.startswith("http") else f"{self._url}/{path}", body)
+        try:
+            m = json.loads(text)
         except ValueError:
-            answer = None
-        return (status, answer) if isinstance(answer, dict) else (0 if status == 200 else status, {})
+            m = None
+        if status != 200 or m is None:
+            why = {404: "no such thing, or the API key is not right", 403: "this API key may not do that", 429: "more than the limit of a day"}.get(status)
+            raise RuntimeError(f"HubShip answered {status}" + (f" ({m['error']})" if isinstance(m, dict) and m.get("error") else f" ({why})" if why else ""))
+        return m
 
-    def _say(self):
-        if not self._awaiting:  # counted from the first one that was not answered
-            self._sent_at = time.monotonic()
-        self._awaiting, self._soon = True, False
-        self._frame(0x1, b"ping")
+    def devices(self):
+        return self._call("devices")["devices"]
 
-    def _drop(self, code):
-        super()._drop(code)
-        if code == 4001:
-            self.ended, self.problem = True, "the key is not good any more"
+    def device(self, device):
+        return self._call("devices/" + urllib.parse.quote(device, safe=""))
 
-    def _hear(self, m):
-        self._awaiting = False
-        if isinstance(m, dict):
-            self._own("on_change", self._change, m)
-        return False
+    def records(self, channel, hours=1):
+        """The records of the last hours, oldest first."""
+        found, at = [], f"channels/{urllib.parse.quote(channel, safe='')}?hours={hours}"
+        while at:
+            m = self._call(at)
+            found += m["records"]
+            at = m.get("next")
+        return found
 
-    def loop(self):
-        if not self.ended:
-            super().loop()
+    def set(self, device, settings):
+        """Only the items to change."""
+        self._call("settings", {"to": device, "set": settings})
 
-    def run(self):
-        while not self.ended:
-            self.loop()
-            time.sleep(0.05)
+    def command(self, device, name, args=None, timeout=60):
+        """Sends a Command, and waits for what became of it: True (it worked), False (it failed), None (timed out)."""
+        number, end = self._call("commands", {"to": device, "name": name, "args": args or {}, "timeout": timeout})["id"], time.monotonic() + timeout + 5
+        while time.monotonic() < end:
+            result = self._call(f"commands/{number}")["result"]
+            if result:
+                return {"succeeded": True, "failed": False}.get(result)
+            time.sleep(0.5)
+        return None
 
-
-def join(address, chip, name=None, context=None):
-    """A device that has no key of its own yet, with a key that lets many join. chip: something that stays the same for
-    this very device (a serial number). Returns {"key": …}: keep the key; with "wait", a person still has to say yes.
-    Or None: not let in."""
-    secure, _, host, port, path = _parts(address)
-    status, answer = _post(host, port, path, context or (ssl.create_default_context() if secure else None), json.dumps({"chip": chip, "name": name}).encode())
-    return answer if status == 200 else None
-
-
-# ---- a little HTTP ----
-def _parts(address):
-    scheme, _, rest = address.partition("://")
-    if scheme not in ("wss", "ws", "https", "http") or "/" not in rest:
-        raise ValueError("the address is wss://<address>/<key> or https://<address>/<key>")
-    host, _, path = rest.partition("/")
-    host, _, port = host.partition(":")
-    secure = scheme in ("wss", "https")
-    return secure, scheme in ("wss", "ws"), host, int(port or (443 if secure else 80)), "/" + path
-
-
-def _open(host, port, context):
-    s = socket.create_connection((host, port), timeout=10)
-    return context.wrap_socket(s, server_hostname=host) if context else s
-
-
-def _head(sock):
-    """The status and the headers of an answer, and whatever was read past them."""
-    data = b""
-    while b"\r\n\r\n" not in data:
-        more = sock.recv(4096)
-        if not more:
-            raise OSError("no answer")
-        data += more
-        if len(data) > 16384:
-            raise OSError("the answer's headers are too long")
-    head, _, rest = data.partition(b"\r\n\r\n")
-    lines = head.decode("latin-1").split("\r\n")
-    status = int(lines[0].split(" ")[1]) if lines[0].startswith("HTTP/1.") else 0
-    return status, {k.strip().lower(): v.strip() for k, _, v in (l.partition(":") for l in lines[1:])}, rest
-
-
-def _ask(host, port, path, context, body=None):
-    """One request: a GET, or a POST if there is a body. (0, b"") when nobody answered."""
-    about = "" if body is None else f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
-    try:
-        sock = _open(host, port, context)
-        try:
-            sock.settimeout(PATIENCE)
-            sock.sendall(f"{'GET' if body is None else 'POST'} {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: {NAME}\r\n{about}Connection: close\r\n\r\n".encode() + (body or b""))
-            status, headers, data = _head(sock)
-            chunked = headers.get("transfer-encoding", "").lower() == "chunked"
-            while not (chunked and data.endswith(b"0\r\n\r\n")) and not ("content-length" in headers and len(data) >= int(headers["content-length"])):
-                more = sock.recv(65536)
-                if not more:
-                    break
-                data += more
-        finally:
-            sock.close()
-        if chunked:
-            out = b""
-            while data:
-                size, _, data = data.partition(b"\r\n")
-                n = int(size.split(b";")[0] or b"0", 16)
-                if not n:
-                    break
-                out, data = out + data[:n], data[n + 2:]
-            data = out
-    except (OSError, ValueError):
-        return 0, b""
-    return status, data
-
-
-def _post(host, port, path, context, body):
-    """(0, None) when nobody answered."""
-    status, data = _ask(host, port, path, context, body)
-    try:
-        answer = json.loads(data)
-        return status, answer if isinstance(answer, dict) else None
-    except ValueError:
-        return status, None
+    def wait_state(self, device, state, timeout=30):
+        """Waits until the device reports that it is so. Items that are not named do not matter. TimeoutError if it does not come."""
+        end = time.monotonic() + timeout
+        while True:
+            now = self.device(device).get("state") or {}
+            if all(k in now and now[k] == v for k, v in state.items()):
+                return now
+            if time.monotonic() >= end:
+                raise TimeoutError(f"{device} did not become {state} in {timeout} s. The last it reported: {now}")
+            time.sleep(0.5)

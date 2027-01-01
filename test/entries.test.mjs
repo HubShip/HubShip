@@ -2,7 +2,7 @@
 // that does not end, a device that comes back by itself, and devices that have no URL of their own and say only a name.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { Device, join } from '../clients/js/device.js';
+import { Device, join } from './earlier/device.js';
 import { install, stopAll, until } from './local.mjs';
 
 let a;

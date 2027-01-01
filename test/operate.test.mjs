@@ -3,7 +3,7 @@
 // URL of its own and only says a name. The shapes here are for finding out, not a specification.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { Device } from '../clients/js/device.js';
+import { Device } from './earlier/device.js';
 import { install, sleep, stopAll, until } from './local.mjs';
 
 let a;

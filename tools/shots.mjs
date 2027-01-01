@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { Device } from '../clients/js/device.js';
+import { Device } from '../test/earlier/device.js';
 import { VIEW, WORDS } from '../core/src/screen/words.js';
 import { CODE, DOOR, install, sleep, stopAll } from '../test/local.mjs';
 

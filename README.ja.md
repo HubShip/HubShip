@@ -80,9 +80,9 @@ node tools/device.mjs http://localhost:8787/<表示されたパス>   # とき�
 | `docs/` | 上の文書 |
 | `core/` | 本体。Cloudflare にデプロイするもの。ほかの人のライブラリは、入っていない |
 | `wrangler.jsonc`、`version.json` | このリポジトリからそのままデプロイするときの設定と、バージョンの番号 |
-| `clients/` | デバイスの側のライブラリ。`js/`、`python/`。Arduino は、別のリポジトリ [hubship-arduino](https://github.com/HubShip/hubship-arduino) |
+| `clients/` | ガイドに書いたライブラリ。`js/`、`python/`。Arduino は、別のリポジトリ [hubship-arduino](https://github.com/HubShip/hubship-arduino) |
 | `samples/` | 使う人の側のプログラムの見本。`called/` は、オートメーションから呼ばれる側 |
-| `test/` | 手元で通す確かめ。`npm test`（Cloudflare のアカウントは使わない）。`test/stage.mjs` は、ライブラリの確かめが相手にする本体を起動する |
+| `test/` | 手元で通す確かめ。`npm test`（Cloudflare のアカウントは使わない）。`test/stand-in.mjs` は、[通信の決まり](docs/guide/protocol.ja.md)どおりに答える代わりの相手。ライブラリは、Arduino も含めて、これを相手に確かめる。`test/earlier/` は、仮の本体（`core/`）のテストが使う、前の形のライブラリ |
 | `tools/` | 手元で触るためのもの。デモと、デバイスのまねをするプログラム |
 | `site/` | [公開ページ](site/README.ja.md)。英語が `/`、日本語が `/ja/` |
 | `experiments/` | 段階0の確かめ。1つずつフォルダを分け、結果は `docs/research/` に残す |

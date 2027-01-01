@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./device.js", "./listen": "./listen.js" },
-  "description": "A device's side of the conversation."
+  "exports": "./device.js",
+  "files": ["device.js", "README.md"],
+  "engines": { "node": ">=22.4" },
+  "description": "Connects a program to your own HubShip as a device: sends records, receives settings and Commands.",
+  "repository": "github:HubShip/HubShip",
+  "license": "MIT"
 }

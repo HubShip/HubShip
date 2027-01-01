@@ -1,39 +1,63 @@
-"""The place the client talks to: the product on this machine, started by test/stage.mjs of this repository."""
-import base64
+"""The place the library talks to: the stand-in (test/stand-in.mjs of this repository). Every test starts its own."""
 import json
 import subprocess
+import time
+import urllib.request
 from pathlib import Path
 
 import pytest
 
+from hubship import App, Device
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
-class Stage:
-    def __init__(self):
-        self.node = subprocess.Popen(["node", str(ROOT / "test" / "stage.mjs"), "local"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=ROOT, env=__import__("os").environ | {"STAGE_PORT": "8897"})
-        first = json.loads(self.node.stdout.readline() or "{}")
-        assert first.get("ready"), "the product did not start"
-        self.http, self.ws = first["http"], first["ws"]
+class Stand:
+    def __init__(self, *args):
+        self.node = subprocess.Popen(["node", str(ROOT / "test" / "stand-in.mjs"), *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.urls = json.loads(self.node.stdout.readline())
+        self.devices, self.app = [], App(self.urls["api"])
 
-    def call(self, path, body=None, expect=200):
-        self.node.stdin.write(json.dumps({"path": path} | ({} if body is None else {"body": body})) + "\n")
-        self.node.stdin.flush()
-        answer = json.loads(self.node.stdout.readline())
-        assert answer["status"] == expect, (path, answer)
-        return answer["data"]
+    def make(self, id, **more):
+        log = []
+        d = Device(self.urls["connect"], id, **{"keep": False, "hurry": 10, "log": log.append, **more})
+        d.words = log
+        self.devices.append(d)
+        return d
 
-    def file(self, ns, name, data):
-        self.node.stdin.write(json.dumps({"path": f"{ns}files?name={name}", "bytes": base64.b64encode(data).decode()}) + "\n")
-        self.node.stdin.flush()
-        answer = json.loads(self.node.stdout.readline())
-        assert answer["status"] == 200, answer
-        return answer["data"]["id"]
+    def tell(self, **command):
+        urllib.request.urlopen(urllib.request.Request(self.urls["test"], json.dumps(command).encode()), timeout=10).close()
+
+    def seen(self):
+        with urllib.request.urlopen(self.urls["test"], timeout=10) as r:
+            return json.load(r)
+
+    def device(self, id):
+        return next(d for d in self.seen()["devices"] if d["identifier"] == id)
+
+    def rows(self, channel):
+        return self.seen()["channels"].get(channel, [])
+
+    def temps(self, channel):
+        return [r["data"]["temp"] for r in self.rows(channel)]
 
 
-@pytest.fixture(scope="session")
-def stage():
-    s = Stage()
-    yield s
-    s.node.stdin.close()
-    s.node.wait(timeout=60)
+def until(fn, seconds=10):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if fn():
+            return True
+        time.sleep(0.03)
+    return False
+
+
+@pytest.fixture
+def s():
+    stand = Stand()
+    yield stand
+    for d in stand.devices:
+        d.stop()
+    stand.node.stdin.close()
+    stand.node.wait(timeout=20)
+    for d in stand.devices:
+        assert not [w for w in d.words if "http" in w or any(u.rsplit("/", 1)[1] in w for u in stand.urls.values() if isinstance(u, str))], "a URL in the log"
