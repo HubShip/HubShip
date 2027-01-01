@@ -4,7 +4,7 @@ The document right below the [concept](concept.md). It chooses the uses and sepa
 
 | What is settled | Where |
 |---|---|
-| There are six typical ways to use it. None of them is required | Chapter 2 (as in the concept) |
+| There are five typical ways to use it. None of them is required | Chapter 2 (as in the concept) |
 | One device, a tag and all of them can be pointed at in the same form | Chapter 2, "How many devices is a matter of the target" |
 | The screen for looking at collected values comes from the Worker of HubShip. It is separate from the screen for managing. Opening it costs almost nothing | Chapter 2, "The screen for looking at values" |
 | Sending to the outside at set times (regular reports) is not "collect". It is a way to use what was collected | Chapter 2, "Using what was collected outside" |
@@ -29,20 +29,19 @@ The higher a document, the more it holds only core decisions. When a doubt comes
 
 ## 2. What can be done
 
-The six "typical ways to use it" of the [concept](concept.md), in more detail so that they can be brought down to the specification. **None of them is required.** One alone works, and so does a combination.
+The five "typical ways to use it" of the [concept](concept.md), in more detail so that they can be brought down to the specification. **None of them is required.** Collecting alone works, and so does a combination.
 
 | Way to use it | What is in it | What corresponds to it in Sandbox |
 |---|---|---|
-| **Collect** | Stores values and Events together with the time they were measured. What happened out of reach comes later, together. Values of many devices are brought to one place and compared. In a browser, you choose a place and a day and look at a graph (see "The screen for looking at values" below) | Channels, events, summaries |
-| **Tell** | Notices that the value of a sensor is wrong or that a device is silent, and tells a phone or the like. Also that it is over | Rules, notices of a break |
-| **Move by itself** | Moves devices and outside services, started by the time, a value, an Event, or a call from an outside service. Also waits, and takes back | Rules, schedules, messages |
-| **Move by hand** | Moves things from a phone, a button or a screen. One device, or many together | States, commands |
-| **Show** | Puts collected values, rankings and information on the screens of devices. Hands out what to show | Shared variables, configuration, files |
-| **Manage** | What is where, and does it run? Add, replace, find the one that stopped. Renew settings and programs together | Automatic registration, profiles, tags, OTA, diagnosis |
+| **Collect** | Stores values, states and Events together with the time they were measured. What happened out of reach comes later, together | Channels, events |
+| **Use** | In a browser, you choose a place and a day and look at what is stored in a graph, and compare (see "The screen for looking at values" below). Sums it up. Takes it out as a file. Programs and devices read the results | Summaries, shared variables |
+| **Automate** | Started by a value, an Event, a summed-up result, the time, or a call from an outside service, notifies people and moves devices and outside services. Also notices that a device is silent. Also waits, and takes back | Rules, schedules, notices of a break, messages |
+| **Operate** | Moves devices from a screen in a browser or from your own program. One device, or many together | States, commands |
+| **Manage** | What is where, and does it run? Add, replace and remove devices. Send out settings, programs and files together | Automatic registration, profiles, tags, OTA, diagnosis, configuration, files |
 
 ### The screen for looking at values (settled 2026-12-25)
 
-You choose a place and look at the collected values: "How was it yesterday?" This is the "look at them and compare them later" of "Collect". It is something other than "Show" (putting things on the screens of devices).
+You choose a place and look at the collected values: "How was it yesterday?" This belongs to "Use".
 
 - **It comes from the Worker of HubShip.** It is not left to an outside tool. The screen for deciding what to show comes from the same Worker, too.
 - **It is separate from the screen for managing.** The screen for managing deals with devices and settings. Graphs are not looked at there.
@@ -52,16 +51,16 @@ You choose a place and look at the collected values: "How was it yesterday?" Thi
 
 ### Using what was collected outside (settled 2026-12-25)
 
-It is not one of the six ways. It is about how to use things after collecting them.
+It is a combination of "Use" and "Automate" (started by the time, a summed-up result is sent outside).
 
 - **Sending to the outside at set times (regular reports).** It wakes at a time and sends a summary to a store or a service outside. It will probably be an extension. Where to and in what form is not considered yet.
-- A person taking things out from the screen (CSV and so on) is something else. It belongs to "It is yours: they can take them out at any time" of the concept and works with the standard.
+- A person taking things out from the screen (CSV and so on) is something else. It belongs to "takes it out as a file" of "Use" and to "It is yours: they can take them out at any time" of the concept, and works with the standard.
 
 ### The standard, and extensions (settled 2026-12-25)
 
 - **The standard:** what can be used with only the Worker of HubShip placed in a free account at Cloudflare. No additional API key, no additional step, no outside service and no registered way to pay is needed.
 - **Extensions:** what the standard cannot do. The people who use it add it, at a cost.
-- First see how far the standard goes. Extensions come after that. All six ways take shape with the standard alone ([research note](research/standard-and-beyond.ja.md), Japanese).
+- First see how far the standard goes. Extensions come after that. All five ways take shape with the standard alone ([research note](research/standard-and-beyond.ja.md), Japanese).
 
 Cost is not only money. Registering, and the effort of making something additional, count as cost, too. There are five kinds. They are not in order of weight.
 
@@ -85,15 +84,15 @@ Home, mountain, farm, factory and shop were the scenes thought of from the begin
 
 ### 3.1 Typical ones (these decide the specification)
 
-All five ask for something different. If it can be used without strain in these five, the ones under "included" can be expected to work, too. "Move" means both by itself and by hand.
+All five ask for something different. If it can be used without strain in these five, the ones under "included" can be expected to work, too. "Move" means both "Automate" and "Operate". "Tell" is the notifying of people within "Automate".
 
 | Typical case | Mainly | What this one alone asks for strongly |
 |---|---|---|
 | **Home** | Move, tell | No effort. It works even if it collects no values and only operates a remote control at set times |
 | **Farm (greenhouses, fields)** | Collect, tell, move | Scattered devices on batteries. Comparing across seasons. When a device breaks and is replaced, the record of that spot goes on |
 | **Mountain, observing nature** | Collect | Long times out of reach. Sending together. Relays. The time of measuring is right |
-| **Shops (several)** | Tell, show, collect | Keeping shops apart, and comparing them side by side. Handing out to all screens at once. People change |
-| **Factory, workshop** | Collect, show, move by itself | The number of devices. Running and counts in one spot. Showing them at once on the displays at work |
+| **Shops (several)** | Tell, use, collect | Keeping shops apart, and comparing them side by side. Handing out to all screens at once. People change |
+| **Factory, workshop** | Collect, use, automate | The number of devices. Running and counts in one spot. Showing them at once on the displays at work |
 
 ### 3.2 Included (the same mechanism is enough. No function is added for them)
 
