@@ -13,14 +13,13 @@ What to connect, how to judge, and what to set in motion is for you to decide.
 
 ### Typical ways to use it
 
-- **Collect:** store the values of sensors, and look at them and compare them later.
-- **Tell:** notice that the value of a sensor is wrong or a device is not running, and tell a phone or the like.
-- **Move by itself:** set remote controls and equipment in motion, started by the time or a sensor.
-- **Move by hand:** move equipment from a phone or a button. One device, or many together.
-- **Show:** put collected values and information on a screen: a ranking in a shop, signs, and so on.
-- **Manage:** see which device is where and whether it runs. Renew settings and programs together.
+- **Collect:** store the values and states that arrive from devices.
+- **Use:** take what is stored, as it is or summed up, and look at it on a screen or take it out as a file.
+- **Automate:** started by a condition you set or by the time, tell people and move equipment.
+- **Operate:** move equipment from a screen and the like. One device, or many together.
+- **Manage:** see which device is where and whether it runs. Add and replace devices. Send out settings and programs together.
 
-You can use only one of them, or combine them.
+You can use collecting alone, or combine them.
 
 ### Who brings what
 
