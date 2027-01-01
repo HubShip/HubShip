@@ -18,7 +18,7 @@ export default {
   part: '付けるもの', many: '置く数', connect: 'つなぎ方', care: '気をつけること', more: 'くわしく', all: n => `${n}件、全部見る`, onlyScreen: '画面だけ', onlyProgram: 'プログラムだけ', box: ['（下の囲み）', '（上の囲み）'],
   words: {
     'your phone': 'スマホに知らせる',
-    'HubShip is not a box in your house. It is a place of your own on the Internet, in your own account with a company called Cloudflare. Only you and people you invite can get in. Each number is written down there, with the time.': 'HubShip は、家に置く箱ではありません。インターネットの中の、Cloudflare という会社の、自分のアカウントに置きます。入れるのは、自分と、招いた人だけ。届いた数を、時刻といっしょに書きとめます。',
+    'HubShip is not a box in your house. It is a place of your own on the Internet, in your own account with a company called Cloudflare. Only you and people you invite can see it. Each number is written down there, with the time.': 'HubShip は、家に置く箱ではありません。インターネットの中の、Cloudflare という会社の、自分のアカウントに置きます。見られるのは、自分と、招いた人だけ。届いた数を、時刻といっしょに書きとめます。',
     'What is Cloudflare?': 'Cloudflare って？',
     'A company that lends places on the Internet where programs run. You put HubShip in your own account there, so you need no server at home.': 'インターネットの上で、プログラムが動く場所を貸している会社です。自分のアカウントに HubShip を置くので、家にサーバーは要りません。',
     // what HubShip is, from the words of the concept
@@ -74,8 +74,8 @@ export default {
     'Most uses have this shape. If you only collect, the rule and the fan are not used.': '多くの使い道は、この形です。集めるだけなら、「決まり」と「換気扇」は使いません。',
     'Put it in, connect, look, add notifications, stop': '入れる、つなぐ、見る、通知を足す、やめる',
     'A small device measures, and sends the numbers. It can move a fan, too.': 'デバイスが、測って、数を送る。換気扇を動かすこともできる。',
-    'It keeps every number with its time. If you add a rule, it keeps watch, too. Only you, and people you invite, can get in.': '数を、時刻といっしょにためる。決まりを足せば、見張りもする。入れるのは、自分と、招いた人だけ。',
-    '“Last night: 2°”': '「ゆうべは2度」',
+    'It keeps every number with its time. If you add a rule, it keeps watch, too. Only you, and people you invite, can see it.': '数を、時刻といっしょにためる。決まりを足せば、見張りもする。見られるのは、自分と、招いた人だけ。',
+    '“Last night\'s temperature”': '「ゆうべの気温」',
     '“Last week, please”': '「先週のも見せて」',
     'You look back and compare. You can also be told, press a button, or have the numbers on a screen in a shop.': 'あとから見る、比べる。知らせてもらう、ボタンで動かす、店の画面に出すこともできる。',
     'A cloud with a graph in it, and a rule beside it': 'グラフが入った雲。横に、決まりもある',
