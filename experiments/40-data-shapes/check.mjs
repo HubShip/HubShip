@@ -17,6 +17,7 @@ try {
   console.log('\n## calc');
   for (const q of ['graph', 'hourly', 'side', 'over'].flatMap((k) => [k + '_stored', k + '_calc']).concat(['meterday', 'twodevices', 'offset', 'ofmean', 'meanof'])) { const all = []; for (let i = 0; i < 7; i++) all.push(await ask('calc', q)); const v = all[0]; console.log(`${q.padEnd(14)} rows ${String(v.rows).padStart(5)}  sum ${String(v.sum).padStart(10)}  read ${String(v.read).padStart(7)}  ${all.map((x) => x.ms).sort((a, b) => a - b)[3]} ms`); }
   console.log('\n## functions', await ask('calc', 'functions'));
+  for (const late of [0, 1]) console.log('\n## arrive late=' + late, await ask('arrive', 'arrive', '&late=' + late));
   if (process.argv[2] === 'calc') { process.exitCode = 0; } else {
   for (const s of ['mixed', 'mixedindex', 'mixedkey']) {
     await ask(s, 'make'); await ask(s, 'fill', '&a=0&b=0');

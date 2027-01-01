@@ -142,6 +142,20 @@ export class Box extends DurableObject {
     const u = new URL(req.url), s = SHAPES[u.searchParams.get('shape')], what = u.searchParams.get('do'), sql = this.ctx.storage.sql;
     if (what === 'make') { for (const q of s.make) sql.exec(q); return Response.json({ n: N, records: N * DEV }); }
     if (what === 'fill') { for (const q of s.fill(+u.searchParams.get('a'), +u.searchParams.get('b'))) this.run(q); return Response.json({}); }
+    if (what === 'arrive') { // fields added on arrival, the one before read from the same table. A meter (+1 each, back to 0 once) and a door.
+      const LATE = u.searchParams.get('late') === '1', n = 2880, count = { read: 0, written: 0 };
+      sql.exec('DROP TABLE IF EXISTS a'); sql.exec('CREATE TABLE a (dev INT, t INT, body TEXT, PRIMARY KEY (dev,t)) WITHOUT ROWID');
+      const go = (q, ...b) => { const c = sql.exec(q, ...b), r = c.toArray(); count.read += c.rowsRead; count.written += c.rowsWritten; return r; };
+      const order = Array.from({ length: n }, (_, i) => i); if (LATE) { const x = order.splice(1000, 50); order.splice(1500, 0, ...x); } // 50 records come later than the ones after them
+      for (const i of order) { const t = T0 + i * 300, kwh = i < 2000 ? i : i - 2000, b = { kwh, open: i % 10 < 3 ? 1 : 0 };
+        const p = go('SELECT t,body FROM a WHERE dev=1 AND t<? ORDER BY t DESC LIMIT 1', t)[0]; if (p) { const o = JSON.parse(p.body); b.kwh_up = kwh >= o.kwh ? kwh - o.kwh : kwh; b.open_s = o.open ? t - p.t : 0; }
+        go('INSERT INTO a VALUES (1,?,?)', t, JSON.stringify(b)); }
+      const one = (q) => this.run(q);
+      return Response.json({ sends: n, ...count,
+        addedUp: one(`SELECT t/86400 g,sum(${J('kwh_up')}) v FROM a WHERE dev=1 GROUP BY g`), lagUp: one(`SELECT t/86400 g,sum(CASE WHEN k>=p THEN k-p ELSE k END) v FROM (SELECT t,${J('kwh')} k,lag(${J('kwh')}) OVER (ORDER BY t) p FROM a WHERE dev=1) WHERE p IS NOT NULL GROUP BY g`),
+        addedOpen: one(`SELECT sum(${J('open_s')}) v FROM a WHERE dev=1`), lagOpen: one(`SELECT sum(CASE WHEN o THEN t-p ELSE 0 END) v FROM (SELECT t,lag(t) OVER (ORDER BY t) p,lag(${J('open')}) OVER (ORDER BY t) o FROM a WHERE dev=1)`),
+        backfill: one(`UPDATE a SET body=json_set(body,'$.x',1) WHERE dev=1`) });
+    }
     if (what === 'functions') { // small data with known answers
       const ask = (q) => { try { return sql.exec(q).toArray()[0].v; } catch (e) { return 'NO: ' + e.message.slice(0, 60); } };
       const five = `(SELECT column1 x FROM (VALUES (1),(2),(3),(4),(100)))`, wind = `(SELECT column1 a FROM (VALUES (350),(10)))`;
