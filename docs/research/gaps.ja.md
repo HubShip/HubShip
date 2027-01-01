@@ -83,11 +83,11 @@
 |---|---|---|---|
 | 1 | アプリの鍵、AI で動かしたあとも、Workflow は、15分譲る（Workflow のほかは、どれも「人の手」） | プログラムが動かしつづけると、Workflow は、ずっと動かない | [自分のプログラムから使う](../guide/app.ja.md)5章。仕様の案 10.2 |
 | 2 | 書く行が、2倍に数えられている（主キーが文字の表） | 無料の枠の目安が、半分になりうる | [作るガイドとの突き合わせ](guide-fit-build.ja.md)3章 |
-| 3 | アプリの鍵は、読むだけでも、1回ごとに行を書く（試しで、まとめて書く形にした。続けて読むときだけ、効く） | 間をあけて読みに行く回数は、いまも、書く行の枠に乗る | [クライアントを作る: アプリの側](../guide/client-app.ja.md)6章。3章の17 |
+| 3 | アプリの鍵は、読むだけでも、1回ごとに行を書く（試しで、まとめて書く形にした。続けて読むときだけ、効く） | 間をあけて読みに行く回数は、いまも、書く行の枠に乗る | [クライアントを作る: アプリの側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-app.ja.md)6章。3章の17 |
 | 4 | 外からの知らせ（Workflow の鍵）には、鍵が合っていれば、いつも「受け取った」と返す | 送る側は、動いたかを、答えからは知れない | 同 10章。わざと、そうしてある |
 | 5 | 値を読む期間が72時間をこえると、頼まなくても、1時間ごとのまとめが返る | 答えの形が、期間で変わる | 同 3章 |
-| 6 | 同じ `chip` で、もう一度加わろうとすると、鍵は渡さず、「10分待て」とだけ返す | 鍵を書く前に電源が切れた端末は、人が鍵を出し直すまで、入れない | [クライアントを作る: 端末の側](../guide/client-device.ja.md)10章 |
-| 7 | 相手が1台もいなくても、「言った」は、成功として返る（`of: 0`） | タグの打ちまちがいが、まちがいとして出ない | [クライアントを作る: アプリの側](../guide/client-app.ja.md)4章 |
+| 6 | 同じ `chip` で、もう一度加わろうとすると、鍵は渡さず、「10分待て」とだけ返す | 鍵を書く前に電源が切れた端末は、人が鍵を出し直すまで、入れない | [クライアントを作る: 端末の側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-device.ja.md)10章 |
+| 7 | 相手が1台もいなくても、「言った」は、成功として返る（`of: 0`） | タグの打ちまちがいが、まちがいとして出ない | [クライアントを作る: アプリの側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-app.ja.md)4章 |
 | 8 | アプリの鍵の1日は、世界の時刻（日本時間の朝9時）で区切る | 場所の時差と、合わない | 同 2章 |
 | 9 | ~~試しの知らせは、持ち主だけ~~ → 招いた人も送れる形にして、動かした（3章の15） | — | — |
 | 10 | 戻る幅（`back`）に、線より大きい数を書いても、断らない | 「30度まで戻ったら」のつもりで `back: 30` と書くと、「30戻る」になり、いつまでも終わらない。作例集を書いた本人が、まちがえた | [Workflow の作例集](../guide/recipes.ja.md)の1。12章 |
@@ -96,17 +96,17 @@
 
 | まとまり | 決まっていないこと | 出てくるページ |
 |---|---|---|
-| **置き方**（持ち主が「今後の課題」とした。材料は、[入れ方、更新の仕方、配り方](install-update.ja.md)） | 置き方。版の上げ方。消し方 | [置く](../guide/install.ja.md)、[運用する](../guide/operate.ja.md)、[持ち出す、やめる、移る](../guide/leaving.ja.md) |
+| **置き方**（持ち主が「今後の課題」とした。材料は、[入れ方、更新の仕方、配り方](install-update.ja.md)） | 置き方。版の上げ方。消し方 | [置く](../guide/install.ja.md)、[運用する](../guide/operate.ja.md)、[持ち出す、やめる、移る](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/leaving.ja.md) |
 | | 画面のアドレスの変え方 | [守る](../guide/security.ja.md) |
-| | 引っこしのとき、端末に、新しいアドレスと鍵を配る手だて | [持ち出す、やめる、移る](../guide/leaving.ja.md)6章 |
+| | 引っこしのとき、端末に、新しいアドレスと鍵を配る手だて | [持ち出す、やめる、移る](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/leaving.ja.md)6章 |
 | **ライブラリ** | 配り方（Arduino の一覧、npm、PyPI。材料は、[同じメモ](install-update.ja.md)の 5.4） | [実機をつなぐ](../guide/board.ja.md)、[ライブラリ](../guide/library.ja.md) |
 | | 配る端末に、Wi-Fi をどう教えるか（ライブラリが受け持つか） | [端末を増やす](../guide/fleet.ja.md) |
 | **人** | 持ち主を、2人にする形があるか | [運用する](../guide/operate.ja.md)8章 |
-| **値を見る画面** | 開き方と入り方。何を並べるかの決め方 | [はじめから終わりまで](../guide/tour.ja.md)。材料は、[値を見る画面](view-page.ja.md) |
+| **値を見る画面** | 開き方と入り方。何を並べるかの決め方 | [はじめから終わりまで](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/tour.ja.md)。材料は、[値を見る画面](view-page.ja.md) |
 | **呼び名と、はじめの値**（仕様の案の19章） | 「ためる先」の呼び名 | 全体 |
-| | 値そのものを残す日数の、はじめの値 | [値の設計](../guide/data.ja.md) |
+| | 値そのものを残す日数の、はじめの値 | [値の設計](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/data.ja.md) |
 | | 手で動かしたあと、自動が譲る時間（全体で1つか、選べるか） | [動かし方の使い分け](../guide/control.ja.md) |
-| | 「見せる」を、どこまで持つか | [はじめから終わりまで](../guide/tour.ja.md) |
+| | 「見せる」を、どこまで持つか | [はじめから終わりまで](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/tour.ja.md) |
 | **仕様の案の中**（3章で「決めてから」としたもの） | 画面のファイルの配り方（形が3つ。3つめは、でたらめな道で Worker を動かさない形） | 仕様の案 12 |
 | | Cloudflare の記録を、残すか | 仕様の案 16 |
 | | 大きすぎた通を、見分けられる形で断るか | 仕様の案 4.6 |
@@ -122,12 +122,12 @@
 
 | 確かめていないこと | 出てくるページ | 進めたあと |
 |---|---|---|
-| ガイドの見本のプログラム（スイッチと温度のページ、端末を自動で試すプログラム、実機のスケッチ）が、そのとおりに動くか | [自分のプログラムから使う](../guide/app.ja.md)、[端末を、自動で試す](../guide/test.ja.md)、[実機をつなぐ](../guide/board.ja.md) | ページと、Python の2つ、`curl` の12行（[はじめる](../guide/start.ja.md)の1行と、このページの11行）は、**動かした**（ページから読み出して、ブラウザーと Python で。[テスト](../../test/guide-samples.test.mjs)）。はじめは、動かなかった（12章）。**実機のスケッチ**も、動かした: ページのかたまりを、書いてあるとおりに組み立てて、ESP32 に入れ、アカウントの上の本体に `wss://` でつないだ。値、LED、`blink`、ペースの変更、どれも書いてあるとおり（[確かめ 35](check-35-headed-on-account.ja.md)7章）。はじめは、コンパイルが通らなかった（12章） |
-| 作例集が、思ったとおりに始まり、終わるか | [Workflow の作例集](../guide/recipes.ja.md) | **動かした**（28個。[テスト](../../test/recipes.test.mjs)）。書きまちがいが1つ（12章） |
-| Workflow から呼ばれる側の、やり直しの回数と間 | [クライアントを作る: アプリの側](../guide/client-app.ja.md)9章 | **動かした。** 4回試す。間は、30秒、60秒、90秒。4回めもだめなら、あきらめて知らせる |
-| 眠りをまたいで、Command の番号を覚えることを、3つのライブラリが、しているか | [クライアントを作る: 端末の側](../guide/client-device.ja.md)9章 | **読んで確かめた。** Arduino は8個、Python は200個を残す。JavaScript は、残さない。表にして、ガイドに書いた |
+| ガイドの見本のプログラム（スイッチと温度のページ、端末を自動で試すプログラム、実機のスケッチ）が、そのとおりに動くか | [自分のプログラムから使う](../guide/app.ja.md)、[端末を、自動で試す](../guide/test.ja.md)、[実機をつなぐ](../guide/board.ja.md) | ページと、Python の2つ、`curl` の12行（[はじめる](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/start.ja.md)の1行と、このページの11行）は、**動かした**（ページから読み出して、ブラウザーと Python で。[テスト](../../test/guide-samples.test.mjs)）。はじめは、動かなかった（12章）。**実機のスケッチ**も、動かした: ページのかたまりを、書いてあるとおりに組み立てて、ESP32 に入れ、アカウントの上の本体に `wss://` でつないだ。値、LED、`blink`、ペースの変更、どれも書いてあるとおり（[確かめ 35](check-35-headed-on-account.ja.md)7章）。はじめは、コンパイルが通らなかった（12章） |
+| 作例集が、思ったとおりに始まり、終わるか | [Workflow の作例集](../guide/recipes.ja.md) | **動かした**（28個。[テスト](https://github.com/HubShip/HubShip/blob/6babead/test/recipes.test.mjs)）。書きまちがいが1つ（12章） |
+| Workflow から呼ばれる側の、やり直しの回数と間 | [クライアントを作る: アプリの側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-app.ja.md)9章 | **動かした。** 4回試す。間は、30秒、60秒、90秒。4回めもだめなら、あきらめて知らせる |
+| 眠りをまたいで、Command の番号を覚えることを、3つのライブラリが、しているか | [クライアントを作る: 端末の側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-device.ja.md)9章 | **読んで確かめた。** Arduino は8個、Python は200個を残す。JavaScript は、残さない。表にして、ガイドに書いた |
 | 画面の言葉が、ガイドの言葉と合っているか | 全体 | **突き合わせた。** 食い違いが3つ（下） |
-| 経過の言い回しの、画面での日本語 | [経過の読み方](../guide/trace.ja.md) | **突き合わせた。** ガイドの表を、画面の言い回しに直した |
+| 経過の言い回しの、画面での日本語 | [経過の読み方](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/trace.ja.md) | **突き合わせた。** ガイドの表を、画面の言い回しに直した |
 | 運用のガイドの「困ったときの手順」を、そのとおりにたどれるか | [運用する](../guide/operate.ja.md)10章 | **画面の言葉と、仕様の案に照らした。** まだ動いていない操作（前の時点に戻す）が、動くものとして書いてあった。印を付けた。置き方に頼る手順（前の版に戻す、はじめのリンクを出し直す）は、【未定】のまま |
 | テストが1つ、まとめて動かすと落ちる（天気を1時間ごとに取る場面。単独では通る。わけは、分かっていない） | — | **わけが、分かった。** まとめて動かしたからではなく、流した時刻だった。毎時55分〜00分に流すと、「1時間ごと」が、3回でなく4回になる。時刻を決めてから進める形に直した（12章） |
 
@@ -145,10 +145,10 @@
 |---|---|
 | 電池の日数（計算だけ。電気の数は、よく言われる幅） | [電池で動かす](../guide/battery.ja.md) |
 | Arduino IDE に、ZIP で入るか（**コマンドの道具では、入った**: リポジトリの ZIP を、空のフォルダーへ入れて、付属の例が5つ見え、1つをコンパイルできた。IDE の画面では、していない。ZIP には、テストのフォルダーも入る） | [実機をつなぐ](../guide/board.ja.md) |
-| 端末のプログラムを配る手順（実機で、もう一度なぞる。手本より、浅い） | [端末のプログラムを配る](../guide/updating-devices.ja.md) |
-| 何も名のらない端末が、無料のアドレスで、いつも通るか（1回見た: 名のらなくても通った。断られたのは、`Python-urllib` と `libwww-perl` だけ。[確かめ 35](check-35-headed-on-account.ja.md)） | [壊れにくくする](../guide/reliable.ja.md) |
-| 本物のスマホでの、着いた・出た | [スマホをきっかけにする](../guide/phone.ja.md) |
-| iPhone での知らせ（ホーム画面に足してから） | [招かれた人へ](../guide/invited.ja.md)、[はじめから終わりまで](../guide/tour.ja.md) |
+| 端末のプログラムを配る手順（実機で、もう一度なぞる。手本より、浅い） | [端末のプログラムを配る](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/updating-devices.ja.md) |
+| 何も名のらない端末が、無料のアドレスで、いつも通るか（1回見た: 名のらなくても通った。断られたのは、`Python-urllib` と `libwww-perl` だけ。[確かめ 35](check-35-headed-on-account.ja.md)） | [壊れにくくする](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/reliable.ja.md) |
+| 本物のスマホでの、着いた・出た | [スマホをきっかけにする](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/phone.ja.md) |
+| iPhone での知らせ（ホーム画面に足してから） | [招かれた人へ](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/invited.ja.md)、[はじめから終わりまで](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/tour.ja.md) |
 
 ### Cloudflare のアカウントで動かせば、分かるもの（はじめ 8。残り 3）
 
@@ -215,10 +215,10 @@
 
 | 欲しくなったもの | 出てきた所 | 近い記号 |
 |---|---|---|
-| ~~アプリの鍵で、変わったことだけを聞く道~~ → 試しで作って、アカウントでも動いた（`/<鍵>/live`） | [クライアントを作る: アプリの側](../guide/client-app.ja.md)6章 | — |
+| ~~アプリの鍵で、変わったことだけを聞く道~~ → 試しで作って、アカウントでも動いた（`/<鍵>/live`） | [クライアントを作る: アプリの側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-app.ja.md)6章 | — |
 | 外から、「生きているか」を見る道（枠を使い切ると、HubShip は、自分では知らせられない）。専用の道はないが、アプリの鍵で読めるかを見れば、代わりになる | [運用する](../guide/operate.ja.md)4章 | — |
 | 持ち主が、2人 | [運用する](../guide/operate.ja.md)8章 | 人 |
-| ~~招いた人が、自分の段を、画面で知る~~ → 画面の上の、名前の横に出した | [招かれた人へ](../guide/invited.ja.md)3章 | — |
+| ~~招いた人が、自分の段を、画面で知る~~ → 画面の上の、名前の横に出した | [招かれた人へ](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/invited.ja.md)3章 | — |
 | 動かした端末が「そうなった」と言うのを、待たずに知る（12章。ライブラリに入れた） | [自分のプログラムから使う](../guide/app.ja.md)6章 | — |
 | 知らせる先を、Workflow ごとでなく、場所に1つ決めておく（Slack へも、という設定を、Workflow の数だけ書かなくて済むように） | [Workflow の作例集](../guide/recipes.ja.md)18〜21 | 基7 |
 
@@ -242,9 +242,9 @@
 | ページ | 突き合わせ方 | 届いていなかったもの |
 |---|---|---|
 | [運用する](../guide/operate.ja.md) | 仕様の案と、仮の本体の知らせの所を読んだ | 持ち主を2人にする形（決まっていない）。枠を使い切ったことは、HubShip からは知らせられない（Cloudflare のメールに頼る。足すなら、外から見る道） |
-| [クライアントを作る: 端末の側](../guide/client-device.ja.md) | 3つのライブラリと、仮の本体の道を読んだ。断られ方は、手元で動かした | 4000 を、ライブラリが見分けていない（3章の13）。大きすぎた通が、鍵のまちがいと同じ 404（3章の14） |
-| [クライアントを作る: アプリの側](../guide/client-app.ja.md) | 手元で、道を1つずつ動かして、答えを写した（約70の問い） | 鍵だけのアドレスが 404（3章の16）。読むだけでも行を書く（3章の17）。ミリ秒が、空で返る（3章の18）。答えの形が、仕様の案にない（書き足した: 断り方。形の全部は、ガイドのほうにある） |
-| [招かれた人へ](../guide/invited.ja.md) | 仕様の案と、画面の言葉を読んだ | 招いた人は、試しの知らせを送れない（3章の15）。自分の段が、画面に出るかは、見ていない |
+| [クライアントを作る: 端末の側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-device.ja.md) | 3つのライブラリと、仮の本体の道を読んだ。断られ方は、手元で動かした | 4000 を、ライブラリが見分けていない（3章の13）。大きすぎた通が、鍵のまちがいと同じ 404（3章の14） |
+| [クライアントを作る: アプリの側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-app.ja.md) | 手元で、道を1つずつ動かして、答えを写した（約70の問い） | 鍵だけのアドレスが 404（3章の16）。読むだけでも行を書く（3章の17）。ミリ秒が、空で返る（3章の18）。答えの形が、仕様の案にない（書き足した: 断り方。形の全部は、ガイドのほうにある） |
+| [招かれた人へ](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/invited.ja.md) | 仕様の案と、画面の言葉を読んだ | 招いた人は、試しの知らせを送れない（3章の15）。自分の段が、画面に出るかは、見ていない |
 | [Workflow の作例集](../guide/recipes.ja.md) | 17個を、手元で動かした仮の本体に、画面と同じ道で保存し、「過去で試す」にかけた | 断られたものは、ない。手で始めるもの、外から始めるものは、過去では試せない（そういう形）。きっかけを起こして、最後まで動かしては、いない。あわせて、「作ったとき、もう線をこえていたら、次の値で始まる」を確かめた |
 
 動かして見つかった、**ガイドのほうのまちがい**（直した）。
@@ -252,7 +252,7 @@
 | ページ | 書いていたこと | 実際 |
 |---|---|---|
 | [自分のプログラムから使う](../guide/app.ja.md) | 場所は、`<アドレス>/<鍵>` で読める | 最後に `/` が要る。なければ 404 |
-| [クライアントを作る: 端末の側](../guide/client-device.ja.md) | 加わる答えの `wait` は、`true` か `false` | 待つ秒数。待たないときは、付かない |
+| [クライアントを作る: 端末の側](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/client-device.ja.md) | 加わる答えの `wait` は、`true` か `false` | 待つ秒数。待たないときは、付かない |
 | 同 | 404 は、鍵のまちがい | 大きすぎた通も、`POST` でないものも、404 |
 
 ## 11. 見ていないもの
@@ -402,7 +402,7 @@ HubShip に当てはめて、分かること。
 
 ## 14. 使う前のページと、チュートリアルを書いて、分かったこと
 
-2026年12月30日。[HubShip で、できること](../guide/before.ja.md)、[したいことから、要るものを引く](../guide/needs.ja.md)、[手元で、全部を触ってみる](../guide/try.ja.md)、作ってみる3ページ（[暑さ](../guide/make-room.ja.md)、[ボタンと扉](../guide/make-button.ja.md)、[店の画面](../guide/make-screen.ja.md)）を足した。手順は、本物のブラウザーと端末の役でたどり、テストに残した。
+2026年12月30日。[HubShip で、できること](../guide/before.ja.md)、[したいことから、要るものを引く](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/needs.ja.md)、[手元で、全部を触ってみる](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/try.ja.md)、作ってみる3ページ（[暑さ](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-room.ja.md)、[ボタンと扉](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-button.ja.md)、[店の画面](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-screen.ja.md)）を足した。手順は、本物のブラウザーと端末の役でたどり、テストに残した。
 
 仮の本体を、はじめての人の手順でたどって、足りないと分かったもの。4つとも、そのあと小さく作って、動かした（**入れると決めたのではない。** どれも、いまの形の中に、少し足すだけで入った）。
 
@@ -415,4 +415,4 @@ HubShip に当てはめて、分かること。
 
 スケッチ3つは、本物の ESP32 でも動かした（[確かめ 36](check-36-tutorial-sketches.ja.md)）。
 
-確かめていないもの: 部品そのもの（[使い道ごとのページ](../guide/uses.ja.md)と、[センサーを読む](../guide/sensors.ja.md)に挙げたもの。読むプログラムは、組み立てだけ）。`/screen` を、アカウントの上と、本物のタブレットで開くこと。Windows と macOS での、手元のデモ。はじめての人が、実際に読んでたどること。
+確かめていないもの: 部品そのもの（[使い道ごとのページ](../guide/uses.ja.md)と、[センサーを読む](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/sensors.ja.md)に挙げたもの。読むプログラムは、組み立てだけ）。`/screen` を、アカウントの上と、本物のタブレットで開くこと。Windows と macOS での、手元のデモ。はじめての人が、実際に読んでたどること。

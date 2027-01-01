@@ -1,120 +1,88 @@
-# Handling URLs and keys
+# Keep URLs and keys safe
 
-Every way into HubShip is a URL with a random part in it. This page tells you which URLs and keys there are, what each can do, what to do when one gets out, and when to turn authentication on.
+Every entrance of HubShip is **a URL with a long random part**. That way even a small chip connects by writing one URL. In return, treat a URL like the key of your house.
 
-- **For people who use it.** The steps are in chapters 2 "Sign in for the first time" and 9 "Add more, and look after them" of [From beginning to end](tour.md).
-- The page before: [Connecting a board](board.md)
-- The full table is in chapter 16 of the [specification](../spec.md).
+## 1. Strangers see nothing
 
-On this page
+There is no fixed entrance such as `/login`. Every wrong URL gets the same "not found" (404). From outside, nobody can tell what is there.
 
-- [1. The only way in is a URL with a random part](#1-the-only-way-in-is-a-url-with-a-random-part)
-- [2. The kinds of URLs and keys](#2-the-kinds-of-urls-and-keys)
-- [3. How to handle URLs](#3-how-to-handle-urls)
-- [4. When one gets out, regenerate it](#4-when-one-gets-out-regenerate-it)
-- [5. When to turn authentication on](#5-when-to-turn-authentication-on)
-- [6. "Manual only" for what must not move by mistake](#6-manual-only-for-what-must-not-move-by-mistake)
-- [7. What lies outside HubShip](#7-what-lies-outside-hubship)
-- [8. Checklist](#8-checklist)
+What is sent to a wrong URL is refused at the entrance without reading it. It does not reach the place where values and settings are.
 
-## 1. The only way in is a URL with a random part
+What was refused does count towards what you can use for free, though ([What fits for free](costs.md)).
 
-HubShip has no fixed entrance (`/login`, `/api`) at all. Every path begins with a long random text, and **every unknown path gets the same answer: "not there".** From outside, one can tell that a Worker is there, but not what is in it.
+## 2. What each URL can do
 
-A request from outside ends in one of three places. **"Refused" and "does not reach" are different things.**
-
-| Where it ends | What happens | What is counted |
+| URL | Who has it | If someone learns it |
 |---|---|---|
-| **Refused at the entrance** (the URL or key is wrong) | The entrance (the Worker of HubShip) looks only at the URL and answers "not there". It does not read what was sent. **It does not reach the Durable Object inside.** No value or setting is read or written, and nothing stays among the Events | One at the entrance |
-| **Reaches the Durable Object and is refused there** (the URL is right, but a limit you set is passed, and so on) | The Durable Object refuses it. No value goes in | One at the entrance and one at the Durable Object |
-| **Reaches the Durable Object and is taken** | The value goes in. Automations run | One at the entrance, one at the Durable Object, and the rows written |
+| **Console URL** | People who use the console | Everything, unless you added sign-in |
+| **Connection URL** | The program of devices | They can add devices. If they also know an identifier, they can pretend to be that device |
+| **A device's own URL** | One device | They can pretend to be that one. It runs out after a week |
+| **Shared sending URL** | Devices that only send | They can send nonsense values. They cannot read |
+| **API key** | Your own programs | They can read values. If it can "move", they can move devices |
+| **Webhook URL** | Other services | They can start that Automation |
 
-Someone who does not know a URL **can come as far as the entrance, but does not reach the inside.** A request refused at the entrance is still counted at the entrance. On the paid plan it goes onto the bill (chapter 9 of [Money and the free allowance](costs.md)).
+**If one leaks, it does not spread to the others.** So make one for each purpose. You can also have several connection URLs, one for each place.
 
-The rest of how it is made:
+## 3. Where they slip out
 
-- Cloudflare looks after what it all runs on. You look after only your own URLs and keys.
-- There is a separate URL or key for each purpose. One of them can do only what its kind can do (chapter 2).
-- Each can be made anew. The old one stops working at once (chapter 4).
-- You can add authentication with passkeys to the Console and to the page for looking at values (chapter 5).
+- **A sketch on GitHub.** Put the Wi-Fi password and the URL in a separate file (such as `secrets.h`) and list it in `.gitignore`.
+- **Pictures and videos of a screen.** The address bar, and the serial monitor.
+- **Logs pasted into a question.**
 
-> **Why is it in the URL?**
-> Even a small microcontroller can connect with one URL and nothing else. No steps to say who it is, and no login. In return, a URL is something you do not show to people.
+Deleting it leaves it in the history. **Do not delete it: make a new one.**
 
-## 2. The kinds of URLs and keys
+## 4. When one leaked
 
-| URL or key | Who has it | What it can do | How to make it anew |
-|---|---|---|---|
-| **The Console URL** | Everyone who uses the Console (the same one) | While there is no authentication, everything. With authentication on, a passkey is needed as well to get in | Regenerate it in the Console. If it is lost, the Cloudflare account owner takes it back to the first state ([Deploying](install.md)) |
-| **Passkey** (when authentication is on: admins, viewers) | A phone, a computer, a security key | What that person's role can do | An admin removes the person and adds them again. If nobody can get in, go back to the first state |
-| **A Device URL** | The program of the device | As that one device: send values, and receive the desired state and Commands | Regenerate it in the Console |
-| **A Provisioning URL** | The program before you hand it out | Provision devices, up to the number you set | Remove it and make a new one |
-| **A Webhook URL** | The outside service that calls | Trigger that Automation | Regenerate it |
-| **An API key** (for your own program, for an AI) | Your own program, the AI | View that HubShip (and control devices) | Remove it and make a new one |
-| **A Secret** (the key of another service) | Inside HubShip (encrypted) | Use that service | Make a new one at that service |
-| **An invite link** (when a person is added) | The person you add | Once: make a passkey as that person | Make a new one (the old one stops working) |
-
-**Each is shown only once.** HubShip keeps only a mark to check it by (a hash). Secrets are kept encrypted.
-
-## 3. How to handle URLs
-
-- **Do not put a program with a URL or key in it in a public place (such as GitHub).** Keep URLs and keys in a separate file.
-- Do not let a URL appear in screenshots or videos.
-- **Each device has a different Device URL.** The URL of one device can do only what concerns that one device. When you put the same program into many devices, use a Provisioning URL. When a device runs for the first time, it receives a Device URL of its own and remembers it ([More devices](fleet.md)).
-- An API key in the JavaScript of your own page should be one that can only view. Everyone who sees the page can read the key.
-- When you let go of a device, regenerate its Device URL or remove the device.
-- One invite link for one person. Send it to that person directly.
-
-## 4. When one gets out, regenerate it
-
-| What got out | What to do | After that |
-|---|---|---|
-| A Device URL | Regenerate it in the Console. The old one stops working at once | Put the new URL into the device. If strange values went in, you can remove them |
-| A Provisioning URL | Remove it | Look among the Events for devices you do not know that were provisioned. Remove them |
-| An API key (for your own program, for an AI), a Webhook URL | Remove it and make a new one | "Who moved it" among the Events shows what was done with it |
-| The Console URL | Regenerate it in the Console | Give the new URL to everyone |
-| A passkey (a phone or computer was lost) | Sign in with another passkey and remove the lost one. For another person, an admin removes the person and adds them again | — |
-
-- Deleting it where it was published leaves it in the history. **Regenerate it instead of deleting it.**
-- After regenerating, the name, the records and the Automations go on as they were.
-- "Who moved it" (a person, an app, an Automation) stays among the Events for 90 days. The name of a person stays when authentication is on.
-
-## 5. When to turn authentication on
-
-At first there is no authentication. Whoever has the Console URL can do everything. Most of the time this is enough.
-
-Turn authentication on when you want different people to be able to do different things, or when the URL alone should not let anyone in. From then on a passkey is needed to get in, and each person has a role (admin, viewer).
-
-For everything other than people, the range is set from the start.
-
-| Whom | Range |
+| What leaked | What to do |
 |---|---|
-| Your own programs | An API key is only for viewing or controlling. You can set a limit for each day. It cannot add, remove or touch Automations |
-| An AI | With an API key for viewing, everything it wants to move becomes a request to a person |
-| Outside services | A Webhook URL can only trigger its Automation. You can also have the signature of the sender checked |
-| What an Automation calls | Only hosts an admin allowed. Only an admin can make such an Automation |
+| Connection URL | Add a new one, move the devices, then delete the old one. If there are devices you do not know, delete them |
+| Shared sending URL | The same |
+| A device's own URL | Revoke it on the page of the device. The device connects again by itself |
+| API key, Webhook URL | Make a new one. Change the programs and services that use it |
+| Console URL | Make a new one in "Settings". Give the new URL to the people who use it |
+| Wi-Fi password | Change it on the router |
 
-## 6. "Manual only" for what must not move by mistake
+Whichever you renew, values and settings go on as before.
 
-A door lock, heating, a valve, a new program for a device. Give these the mark **"Manual only".**
+## 5. When a device is within reach of others
 
-- Automations, your own programs and AIs can no longer move them. A Webhook URL or an API key alone does not move them.
-- When a person does it, the Console asks once more.
+A board placed where anyone can touch it, in a shop or an exhibition, can be taken away and read. Inside are the Wi-Fi password and the connection URL.
 
-## 7. What lies outside HubShip
+- Use a connection URL for that place only.
+- Use a random text as the identifier, not the MAC address. Anyone nearby can read a MAC address from the radio.
+- Switch off "Accept new devices" and let in only those you registered beforehand.
+- Use a separate Wi-Fi, such as the one for guests, away from the other devices of the house or shop.
 
-- **The Cloudflare account.** Whoever can get into it can do everything. Turn on two-factor authentication.
-- **The device itself.** Its Device URL and the password of the Wi-Fi are in it. Even for a device that anybody can pick up, with one URL for one device you regenerate only that one. When you publish a program, take out the name and password of the Wi-Fi, too.
-- **What is dangerous when it stops.** Make it stop inside the device (chapter 8 of [Making it hard to break](reliable.md)).
+If one is gone, delete that connection URL and the device.
 
-## 8. Checklist
+## 6. Let people in separately
 
-- [ ] Two-factor authentication is on for the Cloudflare account
-- [ ] You bookmarked the Console URL
-- [ ] No program with a URL or key in it is in a public place
-- [ ] Each device has a different Device URL (or gets its own through a Provisioning URL)
-- [ ] What must not move by mistake has the mark "Manual only"
-- [ ] An API key in your own page can only view
-- [ ] If authentication is on, you made passkeys on two or more phones or computers
+At first, everyone who knows the console URL can do everything. To treat them separately, make your own passkey in "Sign-in" of "Settings". You then come in with the fingerprint or face of your phone or computer.
 
-Next: [More devices](fleet.md)
+From then on, everyone needs a passkey. To add a person, choose what they can do, make an **invitation link that works once**, and send it to them directly.
+
+| Role | What they can do |
+|---|---|
+| Administrator | Everything |
+| Viewer | Look at the dashboard |
+
+**Have two or more administrators, or make passkeys on two or more devices.** With only one, you cannot get in after losing it. If nobody can get in, you can go [back to the first state](install.md#back-to-the-first-state).
+
+## 7. Things that must not move by themselves
+
+Mark the lock of the front door, the heating, and water valves **"By hand only"**. Neither Automations, nor API keys, nor an AI can move them. When a person does, they are asked once more.
+
+Even so, this does not prevent a fault of the board itself. What is dangerous unless it stops should be [stopped on the board](automation.md).
+
+## Checklist
+
+- [ ] The Cloudflare account has two-factor authentication
+- [ ] You bookmarked the console URL
+- [ ] There are no URLs or passwords in anything you published
+- [ ] The API key of a page for others can only look
+- [ ] What must not move by itself is marked "By hand only"
+- [ ] If you added sign-in, there are two or more passkeys
+
+---
+
+See also: [Add more devices](fleet.md) / [Keep using it, or stop](operate.md)

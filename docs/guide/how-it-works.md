@@ -1,212 +1,94 @@
-# How it works behind the scenes
+# What happens behind the scenes
 
-This page explains how something like HubShip, deployed to your own Cloudflare account and connected with devices, works behind the scenes. **It explains how it runs, not how to build it.** It is written for people who have never used Cloudflare, and begins with what Cloudflare is.
+What goes on inside HubShip, told with pictures. **You do not need to know it to use HubShip.** It is for those who wonder why there is no server, and why it can be free.
 
-- If you only want the steps for using it, see [From beginning to end](tour.md). If you want to build something like it, see [Building a service like this](build-your-own.md).
-- Technical words are replaced by comparisons. The real names are in the table in chapter 10.
-- The numbers were checked in the official documents on December 25, 2026. The links lead to them.
+## 1. What Cloudflare is
 
-## 1. What kind of service is Cloudflare?
+A company with computers of its own in hundreds of cities around the world. Its first job was to stand in front of websites, to make them faster and stop attacks. Today **you can run your own programs** on those computers, too. That is where HubShip goes.
 
-Cloudflare is a company with computers of its own in hundreds of cities around the world.
+It is not like renting a server. A rented server runs all the time, even with nothing to do. A program placed at Cloudflare **runs only when there is something to do.**
 
-- **Its original job is to stand in front of websites.** The computer in the city nearest to a visitor answers in place of the site. Pages come faster, and attacks stop there.
-- **Today, you can run your own programs on the computers in those cities.** That is the part this page is about.
+![A rented server runs all the time, even with nothing to do. A program placed at Cloudflare runs only when it is needed](img/fig-on-demand.svg)
 
-The idea differs from the usual way, renting a server. A rented computer runs all the time, even with nothing to do. A program handed to Cloudflare runs **only when there is something to do.**
+A thermometer sends once a minute. It runs for that one moment and stands still the rest of the time. That is why the size of a home or a shop fits within what is free.
 
-![A rented server runs all the time even with nothing to do. A program at Cloudflare runs only when there is something to do](img/fig-on-demand.svg)
+## 2. The reception and the room
 
-You pay by how often it runs, and how much. If that is little, it is free. Cloudflare looks after the computers.
+Two parts are used.
 
-**"It runs only when there is something to do" is where everything begins.** A device sends its temperature once a minute. The program runs for that instant and is stopped the rest of the time. That is why a small system for one person fits in the free allowance.
+**The reception** (a Worker) looks at the URL of whoever comes, and lets them through to the room if it is right. It remembers nothing.
 
-## 2. From making an account until it runs
+**The room** (a Durable Object) exists only once in the world. Everything to be remembered is kept here.
 
-1. **Make an account.** Enter [an e-mail address and a password](https://developers.cloudflare.com/fundamentals/account/create-account/). You get an e-mail to confirm it.
-2. **Turn on two-factor authentication.** Whoever gets into this account can change everything you deployed. Protect the sign-in of this account most of all.
-3. **When you deploy a program for the first time, you choose one name for the account:** the `○○` in `○○.workers.dev`. It is in the URL of every program you deploy. People may see it later, so do not use your own name or that of your company.
-4. **Deploy the program** (put it at Cloudflare and set it running). Cloudflare calls a deployed program a **Worker.** It gets a URL like `name.○○.workers.dev`.
-5. **Browsers and devices connect to that URL.** The computer in a nearby city runs your program and answers.
+![Devices, browsers and outside services come to the reception. It looks at the URL and lets them through to the room. The files of the screens are handed out from the shelf](img/fig-parts.svg)
 
-- Nothing so far asked you to pay. You can stay on the free plan. (The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) are an e-mail address and a password; a way to pay does not appear.)
-- You need not buy a domain (a name of your own like `example.com`). The `workers.dev` URL comes free.
-
-## 3. Only two tools are needed
-
-Cloudflare has many tools (services). The core of a system that connects devices needs these two.
-
-**The first is a reception desk** ([Workers](https://developers.cloudflare.com/workers/)). It looks at whoever comes and lets those with the right URL through to a room. **It remembers nothing.** When it is done, it has forgotten. What never changes (the pictures and words of the screen) is handed out from [a shelf](https://developers.cloudflare.com/workers/static-assets/) beside it. Handing things out from the shelf does not count, however often.
-
-**The second is a room** ([Durable Objects](https://developers.cloudflare.com/durable-objects/)). There is only one in the world for each name. Everything that has to be remembered is kept here.
+There are three things in the room.
 
 ![A room has a notebook of its own, an alarm clock, and lines that stay open. With nothing to do it sleeps, with the lines still open](img/fig-room-inside.svg)
 
-## 4. Why two are enough
-
-A system that connects devices needs these three things, and one room has all of them.
-
-| What is needed | What in the room does it |
+| Thing | What it does |
 |---|---|
-| Remember the thermometer, the fan and the Automations together | The notebook |
-| Stay connected and deliver at once | The lines |
-| Act at a set time, or "after 10 minutes" | The alarm clock |
+| A notebook (a database called SQLite) | Holds the records, devices, settings and Automations |
+| Telephone lines (WebSocket) | Reach devices and screens that stay connected, at once |
+| An alarm clock (an alarm) | Wakes it at a set time, or "in ten minutes" |
 
-Add other tools when you want them. Some bring more registering and more effort with them (chapter 7). Which there are, and what they make possible, is in a page for builders: [Adding parts of Cloudflare](cloudflare-parts.md).
+Devices and Automations are in the same room, so everything from "a temperature arrived" to "turn on the light" happens inside it.
 
-## 5. The parts of a system that connects devices
+## 3. Until a temperature arrives
 
-![Devices, browsers and outside services come to the reception desk. It looks at the URL and lets them through to the room. The files of the screen are handed out from the shelf](img/fig-parts.svg)
+1. The board sends the temperature to its own URL.
+2. The reception checks the URL and lets it through to the room.
+3. The room wakes up and writes one row in the notebook.
+4. It looks whether this is the trigger of an Automation. If so, it checks and acts.
+5. It answers with the present settings and the Commands that are waiting.
+6. The room goes back to sleep.
 
-| What | Its job here |
+All of this takes only a moment.
+
+**Putting instructions into the answer** is the basic shape of HubShip. A board in your house cannot be called from outside. Handing things over when the board comes by itself means you never have to change your router.
+
+## 4. While it waits, it does not run
+
+An Automation "if it has been hot for 15 minutes" does not sit and watch for 15 minutes.
+
+![Above 32 degrees the room sets its alarm clock to 15 minutes later and sleeps. If it is still above after 15 minutes, it runs the fan and notifies](img/fig-alarm.svg)
+
+It sets the alarm clock and sleeps. However many hours it waits, it uses almost nothing more.
+
+Even with devices connected over a WebSocket, the room can sleep. Cloudflare holds the line, and wakes the room only when something arrives.
+
+## 5. When it refuses
+
+If the URL is wrong, the reception refuses. **It does not reach the room.** The data inside is neither read nor written.
+
+It did come as far as the reception, though, so it counts as a visit there. If a great many are sent, less is left of what is free.
+
+## 6. Why an update does not cut it off
+
+Place a new program, and the room runs it from the next time it wakes. The notebook stays. So values and settings go on.
+
+If it does not work well, you can go back to the program before. The notebook is kept in a form both can read.
+
+## 7. What it cannot do
+
+- **Run while the Internet is down.** What the board can do by itself, write on the board.
+- **Call a device.** It is always the device that speaks first.
+- **Heavy calculation.** It is not for things like processing video.
+- **Connect tens of thousands.** There is one room, and there is a limit to what it can handle in a second.
+
+## 8. The real names
+
+For when you read the documents.
+
+| On this page | At Cloudflare |
 |---|---|
-| Reception desk | Looks at the URL of what comes and lets **only those with the right URL** through to the room. With a wrong URL, it refuses without waking the room |
-| The room | Holds all devices, values, Automations and Events, who may come in, and the stored Secrets. The lines to the devices end here, too. It has one alarm clock |
-| Files on the shelf | The Console itself |
+| The reception | [Workers](https://developers.cloudflare.com/workers/) |
+| The room | [Durable Objects](https://developers.cloudflare.com/durable-objects/) |
+| The notebook | SQLite in Durable Objects |
+| The alarm clock | Alarms |
+| Sleeping with the lines open | WebSocket Hibernation |
+| The shelf | Static assets |
 
-**One room for one HubShip.** The thermometer, the fan and the Automations keep working with each other. In the same room, that is just a calculation inside it. In different rooms, each exchange counts as one request.
+---
 
-## 6. Following what happens
-
-### A temperature arrives
-
-![The thermometer sends a value every minute. The room wakes for an instant each time and sleeps again. It writes into the notebook once an hour](img/fig-hourly.svg)
-
-1. The thermometer connects once, at the reception desk. It connects to its own Device URL.
-2. The reception desk checks the mark of the URL and joins the line to the room. From here on, nothing passes the reception desk.
-3. The thermometer sends a value over the line every minute. Each time, the room wakes for an instant, takes it and sleeps again.
-4. The room does not write the value into its notebook at once. It keeps the values in a note attached to the line and **writes them together, once an hour,** because writing into the notebook is what runs out first in the free allowance.
-5. The thermometer does not throw away a value until the answer says "persisted" (written into the notebook). Even if the room is started anew in between, no value is lost.
-
-### Looking at a graph
-
-1. You open the Console URL in a browser. The files of the screen are handed out from the shelf.
-2. If authentication is on, you sign in with a passkey (fingerprint or face). The reception desk and the room check it. While it is off, the URL alone lets you in.
-3. The page opens one line to the room. It asks for yesterday's values over this line.
-4. Leave it open, and new values come over the line and are added on the spot. **It does not keep fetching, so the allowance hardly goes down.**
-
-### Run the fan when it is hot
-
-![When it goes above 32 degrees, the room sets its alarm clock 15 minutes ahead and sleeps. If it is still above after 15 minutes, it runs the fan and notifies you](img/fig-alarm.svg)
-
-1. When a temperature arrives, the room compares it with the Automations ("above 32°C for 15 minutes").
-2. If it is above, the room sets its alarm clock 15 minutes ahead and sleeps.
-3. After 15 minutes the alarm wakes it. If it is still above, it sends "run" to the fan, which is connected to the same room.
-4. It sends a notification to the browsers of the people who use the Console.
-
-**While waiting, the room does not run.** It has set its alarm clock and sleeps. However many hours it waits, it costs nothing.
-
-### Switching on the light with a button in the Console
-
-1. The browser sends "switch it on" to the reception desk.
-2. The reception desk passes it to the room, and the room checks that this person may move things.
-3. The room writes into its notebook "the light should be on" (the desired state) and sends it to the light over the line.
-4. If the light is not connected right now, it gets the same when it next connects.
-
-### A night when nothing happens
-
-- The lines of the devices stay connected. The room sleeps.
-- **While it sleeps, no time is charged.** That it can sleep with the lines still connected is the greatest strength of a Durable Object.
-- When it sleeps, what the room had in its head is gone. What must not be lost is in the notebook, or in the notes attached to the lines.
-
-### Changing to a new version
-
-- When you deploy a new program, a sleeping room becomes the new version the next time it wakes.
-- The open lines are not cut. The devices do not notice.
-- If it does not work, you can roll back to the version before.
-
-## 7. Money
-
-### The free allowance
-
-The daily allowance comes back at **00:00 UTC.**
-
-| What is counted | Free allowance | In a system for devices |
-|---|---|---|
-| [Requests to the reception desk](https://developers.cloudflare.com/workers/platform/pricing/) | 100,000 a day | Work in the Console, opening a line, messages from devices without a line (periodic reporting) |
-| Handing out files from the shelf | **Not counted** | However often you open the Console, nothing goes down |
-| [Requests to rooms](https://developers.cloudflare.com/durable-objects/platform/pricing/) | 100,000 a day | Messages over a line: **1 for 20 messages.** An alarm: 1 |
-| Time a room was awake | About enough for one room to be awake all day | Sleep does not count |
-| Rows written into the notebook | 100,000 a day | **This runs out first.** That is why values are written together |
-| Rows read from the notebook | 5 million a day | Read each time you open a graph |
-| Size of the notebooks | 5 GB in total | One value a minute from 30 devices is about 95 MB a year (an estimate) |
-
-### How much it uses (an estimate)
-
-![Twenty thermometers sending over a line every minute use about 1.4 percent of the daily requests to rooms and about 2.9 percent of the daily rows written](img/fig-allowance.svg)
-
-Thermometers that send two values over a line once a minute:
-
-| Devices | Messages over lines (a day) | As requests to rooms | Rows written |
-|---|---|---|---|
-| 1 | 1,440 | 72 | About 140 |
-| 20 | 28,800 | 1,440 | About 2,900 |
-| 100 | 144,000 | 7,200 | About 14,000 |
-
-- Comparing with Automations, alarms, recording Events and work in the Console come on top. Still, several hundred devices fit in the free allowance.
-- **A device that sends each message without a line (periodic reporting) costs far more:** for each message, 1 at the reception desk, 1 at the room, and a few rows in the notebook. Devices that sleep on a battery are like this. If they send less often (every 10 minutes, together), they fit.
-
-### When it is used up
-
-- **It stops** until the allowance comes back. If it is the allowance of the reception desk, Cloudflare refuses without running the program. If it is that of the notebook, the room can no longer wake.
-- You are not charged. On the free plan there is nothing to pay.
-- When refused, a device waits and tries again. It holds on to its values.
-
-### What changes if you pay
-
-| What you pay for | How much | What changes |
-|---|---|---|
-| [The paid plan](https://developers.cloudflare.com/workers/platform/pricing/) | From 5 dollars a month | The daily allowance becomes a monthly one, and larger (10 million requests to the reception desk and 50 million rows written a month). Beyond that you pay for what you use. You can have more devices with the same program |
-| A domain of your own | A yearly price (it depends on the name) | A URL with your own name. Notifications by e-mail. Rules that stop requests before the entrance |
-| R2 | Free up to 10 GB. You must register a way to pay | You can keep many large files |
-
-**Registering and effort are costs, too.** Even with a free service, one more registration is more work for the user. So the core should run with "make an account and deploy it", and whoever wants more adds it.
-
-## 8. Safety
-
-| What to protect | How |
-|---|---|
-| The Console URL | It contains a long random part. Strangers cannot find it. There are no fixed paths (such as `/login`) |
-| People signing in | At first, the Console URL alone. With authentication on, a passkey is needed (fingerprint, face, a security key). There are no passwords, so there is nothing to steal |
-| Devices | One Device URL for each. With a wrong URL, it is refused without waking the room. If one URL is stolen, the other devices are out of reach |
-| Stored Secrets | Encrypted in the notebook. The encryption key that decrypts them is kept elsewhere |
-| Data | All of it is in your own account. Nothing goes to a server of the makers |
-
-**"Refused at the reception desk" and "does not reach the room" are different things.**
-
-- What comes with a wrong URL is refused by the reception desk. The desk looks only at the URL and does not read what was sent. **It does not reach the room,** so no value or setting inside is read or written.
-- Still, it came as far as the desk. It is counted among the requests to the desk (chapter 7). When someone floods it, the free allowance of the desk goes down. Rules that stop requests before the desk need a domain of your own.
-- Even with a right URL, the room refuses some things, such as too many requests. These did reach the room, so they are counted among the requests to the room, too.
-
-**What lies outside HubShip.**
-
-- The Cloudflare account. Whoever can get into it can change everything. That is why you turn on two-factor authentication.
-
-## 9. What it cannot do
-
-- **Work while the internet is down.** That has to happen in the device.
-- **Protect what is dangerous when it stops.** If Cloudflare stops, it stops.
-- **Speak anything but HTTP and WebSocket.** A device with only MQTT needs something in between.
-- **Heavy calculations,** such as working on videos and pictures.
-- **Keep a connection open towards the outside.** The room could no longer sleep.
-
-## 10. Words
-
-| Word | Meaning |
-|---|---|
-| Worker | A program deployed to Cloudflare. The "reception desk" on this page |
-| Durable Object | A small program that runs only once for each name. The "room" on this page |
-| SQLite | A small database. The "notebook" on this page |
-| Alarm | The alarm clock of a Durable Object. One for each room |
-| WebSocket | A line that stays connected, over which both sides can send |
-| Sleep (hibernation) | A Durable Object with nothing to do stops, with its lines still connected |
-| Static assets | Files that do not change, deployed with the program |
-| Deploy | Put a program at Cloudflare |
-| Passkey | Signing in with a secret inside your phone or computer instead of a password |
-| Free allowance | How much you can use without paying. It comes back every day |
-
-## What to read next
-
-- Try it: [From beginning to end](tour.md)
-- Build it yourself: [Building a service like this](build-your-own.md)
-- The research behind it (Japanese): [What suits Cloudflare and what does not](../research/cloudflare.ja.md), [What the standard can do, and what more takes](../research/standard-and-beyond.ja.md)
+If you want to make something like it yourself, go to [Building a service like this](build-your-own.md).

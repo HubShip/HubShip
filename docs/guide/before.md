@@ -120,5 +120,5 @@ The 32°C, the fan and the phone are all your choice, and you can change them at
 ## Next
 
 - Which sensors and devices each use needs → [Uses, and the devices they need](uses.md)
-- What it takes, with money and effort → [From what you want to what you need](needs.md)
-- Touch it on your own computer → [Try all of it on your own computer](try.md)
+- Set it up → [Set up HubShip](install.md)
+- How much fits for free → [What fits for free](costs.md)

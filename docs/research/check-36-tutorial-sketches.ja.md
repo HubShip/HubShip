@@ -6,11 +6,11 @@
 
 | スケッチ | 見たこと | 結果 |
 |---|---|---|
-| [暑くなったら、知らせる](../guide/make-room.ja.md) | センサーがない（本物の、空の I2C） | `sensor` が `no answer` になり、値は1つも送らない |
+| [暑くなったら、知らせる](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-room.ja.md) | センサーがない（本物の、空の I2C） | `sensor` が `no answer` になり、値は1つも送らない |
 | | センサーが答える（`6666`、`8000`） | 25 度、50 %。計算が合う |
 | | 28度をこえる。下がる | `fan` が、ひとりでに `on`、そのあと `off` |
-| [ボタンと扉](../guide/make-button.ja.md) | 扉を閉める、開ける | `door` が、`closed`、`open` |
+| [ボタンと扉](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-button.ja.md) | 扉を閉める、開ける | `door` が、`closed`、`open` |
 | | ボタンを2回押す | できごと `press` が、2つ。離したときは、増えない |
-| [店の画面に、数を並べて出す](../guide/make-screen.ja.md) | 3回押す。0 に戻す | 1、2、3 と届き、`reset` で 0 |
+| [店の画面に、数を並べて出す](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-screen.ja.md) | 3回押す。0 に戻す | 1、2、3 と届き、`reset` で 0 |
 
 ボタンの揺れ（押した瞬間に、細かく入り切りすること）は、起こしていない。`30` ミリ秒と `50` ミリ秒が足りるかは、本物のスイッチで見る。

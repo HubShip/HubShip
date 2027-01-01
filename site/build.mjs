@@ -6,7 +6,7 @@
 import { readFileSync as read, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, inline, cells, esc, slug } from './md.mjs';
+import { render, inline, cells, esc } from './md.mjs';
 import { translate } from './lang/words.mjs';
 import en from './lang/en.mjs';
 import ja from './lang/ja.mjs';
@@ -24,9 +24,9 @@ const allFiles = readdirSync(guide).filter(f => f.endsWith('.md'));
 const langOf = f => LANGS.find(l => l !== en && f.endsWith(l.md)) ?? en;
 const nameOfFile = f => /^https:/.test(f) ? f : f.slice(0, -langOf(f).md.length);
 // the drawings at the top of each guide
-const ART = { uses: ['temp', 'door'], needs: ['board', 'temp'], try: ['pc'], 'make-room': ['temp', 'book'], 'make-button': ['button', 'lamp'], 'make-screen': ['screen'], tour: ['logo', 'board'], install: ['pc', 'logo'], start: ['temp', 'logo'], data: ['temp', 'book'], workflow: ['clock', 'fan'], control: ['phone', 'lamp'], connection: ['antenna', 'logo'], board: ['board', 'pc'], security: ['key'], fleet: ['board', 'board'], 'updating-devices': ['files', 'board'], reliable: ['silent', 'clock'], costs: ['book'], leaving: ['files', 'pc'], operate: ['person', 'clock'], recipes: ['clock', 'phone'], pitfalls: ['silent'], trace: ['book', 'clock'], words: ['files'], sensors: ['soil', 'weight'], library: ['files', 'board'], battery: ['battery', 'clock'], relay: ['antenna', 'antenna'], app: ['pc', 'key'], test: ['board', 'pc'], limits: ['level'], phone: ['phone', 'door'], invited: ['person', 'phone'], 'client-device': ['board'], 'client-app': ['pc'], 'how-it-works': ['clock', 'files'], 'build-your-own': ['pc', 'files'], 'cloudflare-parts': ['files'] };
+const ART = { README: ['temp', 'board'], install: ['pc', 'logo'], send: ['pc', 'temp'], board: ['board', 'temp'], look: ['book'], control: ['phone', 'lamp'], automation: ['clock', 'lamp'], fleet: ['board', 'board'], library: ['files', 'board'], protocol: ['antenna', 'logo'], app: ['pc', 'key'], test: ['board', 'pc'], uses: ['temp', 'door'], battery: ['battery', 'clock'], recipes: ['clock', 'phone'], security: ['key'], costs: ['level'], operate: ['person', 'clock'], pitfalls: ['silent'], words: ['files'], 'how-it-works': ['clock', 'files'], 'build-your-own': ['pc', 'files'], 'cloudflare-parts': ['files'] };
 const WAYS = ['socket', 'battery', 'wifi', 'radio', 'screen'], PAIRS = { A: ['socket', 'wifi'], B: ['battery', 'wifi'], C: ['battery', 'radio'] };
-const HAND = new Set(['README', 'before']);   // the index and the first page are made by hand
+const HAND = new Set(['README', 'before']);   // not in the list of the index: the index itself, and the first page, which is made by hand
 /** The page of a guide, from the root of the site. */
 const pageOf = f => { const l = langOf(f), n = nameOfFile(f); return l.dir + (n === 'before' ? 'index.html' : n === 'README' ? 'guide/index.html' : `guide/${n}.html`); };
 
@@ -51,8 +51,8 @@ function page(l, rest, html) {
   };
   const li = (f, t) => g(f) && `${g(f)}${t}</a></li>`;
   const foot = () => `<footer class="band foot"><div class="in"><div><a class="logo" href="${to('index.html')}">${mark}HubShip</a><p>${l.about}</p></div>
-<div><h2>${l.learn}</h2><ul><li><a href="${to('index.html')}">${l.does}</a></li><li><a href="${to('overview.html')}">${l.glance}</a></li><li><a href="${to('uses.html')}">${l.uses}</a></li>${li('needs', l.needs)}</ul></div>
-<div><h2>${l.use}</h2><ul>${li('try', l.try)}<li><a href="${to('guide/index.html')}">${l.guide}</a></li>${li('sensors', l.sensors)}</ul></div>
+<div><h2>${l.learn}</h2><ul><li><a href="${to('index.html')}">${l.does}</a></li><li><a href="${to('overview.html')}">${l.glance}</a></li><li><a href="${to('uses.html')}">${l.uses}</a></li>${li('costs', l.costs)}</ul></div>
+<div><h2>${l.use}</h2><ul>${li('install', l.install)}<li><a href="${to('guide/index.html')}">${l.guide}</a></li>${li('library', l.library)}</ul></div>
 <div><h2>${l.build}</h2><ul><li><a href="${REPO}">GitHub</a></li>${li('build-your-own', l.own)}<li><a href="${REPO}/blob/main/LICENSE">MIT License</a></li>${others.map(o => `<li>${lang(o, o.name)}</li>`).join('')}</ul></div></div></footer>`;
   const un = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const title = esc(un(html.match(/<title>(.*?)<\/title>/)[1])), desc = esc(un(html.match(/name="description" content="(.*?)"/)[1]));
@@ -108,32 +108,29 @@ for (const l of LANGS) {
     else if ((m = s.match(/^### (.*)/))) groups.push({ title: m[1], items: [] });
     else if (s.startsWith('|') && (m = s.match(/\[([^\]]+)\]\(([\w-]+(?:\.\w+)?\.md|https:[^)]+overview\.html)\)/)) && groups.length) { const c = cells(s), k = c.findIndex(x => x.includes(m[2])); groups.at(-1).items.push({ t: m[1], f: m[2], d: c[k + 1] ?? '' }); }
   }
-  const menu = groups.filter(g => g.items.length && !(l.skip && g.title.startsWith(l.skip)));
+  const menu = groups.filter(g => g.items.length);
   const items = menu.flatMap(g => g.items), listed = new Set(items.map(i => i.f));
   const missing = files.filter(f => !HAND.has(nameOfFile(f)) && !listed.has(f));
   if (missing.length) throw new Error(`${file('README')} does not list: ${missing.join(' ')}`);
-  const side = f => `<ul>${menu.map(g => `<li><details${g.items.some(i => i.f === f) ? ' open' : ''}><summary>${esc(g.title.replace(/（.*?）/, ''))}</summary><ul>${g.items.map(i => `<li><a href="${link(i.f)}"${i.f === f ? ' aria-current="page"' : ''}>${esc(i.t)}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>`;
+  const side = f => `<ul>${menu.map(g => `<li><details${g.items.some(i => i.f === f) || (f === file('README') && g === menu[0]) ? ' open' : ''}><summary>${esc(g.title.replace(/（.*?）/, ''))}</summary><ul>${g.items.map(i => `<li><a href="${link(i.f)}"${i.f === f ? ' aria-current="page"' : ''}>${esc(i.t)}</a></li>`).join('')}</ul></details></li>`).join('')}</ul>`;
   const order = [...listed].filter(f => files.includes(f) && !HAND.has(nameOfFile(f)));
   const nameOf = Object.fromEntries(items.map(i => [i.f, i.t]));
   const plain = s => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '');
   const tpl = hand(l, 'guide.html').replace('<!--more-icons-->', () => src('more-icons.svg'));
-  for (const f of order) {
+  for (const f of [file('README'), ...order]) {
     const text = read(join(guide, f), 'utf8');
     const title = plain(text.match(/^# (.*)/m)[1]);
     const first = plain(text.split('\n').slice(1).find(s => s.trim() && !/^[#>|!\-`]/.test(s.trim())) ?? title).slice(0, l === en ? 200 : 120);
     // The list "On this page" stands at the side, so it is taken out of the text.
     const body = text.replace(/^# .*\n/, '').replace(new RegExp(`\\n${l.onThis}\\n\\n(?:\\s*- .*\\n)+`), '\n');
-    const { html, heads } = render(body, link);
+    // "Previous" and "Next" are for reading on GitHub; the page has its own.
+    const { html, heads } = render(body.replace(new RegExp(`\\n---\\n\\n(?:${l.prev}|${l.next}|前へ|次へ): .*`), ''), link);
     const toc = heads.filter(h => h.n === 2).map(h => `<li><a href="#${h.id}">${esc(plain(h.text))}</a></li>`).join('');
     const k = order.indexOf(f), pn = (x, t, c) => x ? `<a class="${c}" href="${link(x)}"><span>${t}</span>${esc(nameOf[x])}</a>` : '<i></i>';
     const about = plain(items.find(i => i.f === f)?.d ?? '');
     const fill = { title: esc(title), desc: esc(first), about: about ? `<p class="about">${esc(about)}</p>` : '', art: `<svg viewBox="0 0 200 110" aria-hidden="true">${(ART[nameOfFile(f)] ?? ['book']).map((i, n, a) => `<use href="#${i === 'logo' ? 'logo' : 'i-' + i}" x="${a.length === 1 ? 55 : n * 102 + 5}" y="10" width="90" height="90"/>`).join('')}</svg>`, side: side(f), toc: toc ? `<nav class="toc" aria-label="${l.onThis}"><details><summary>${l.onThis}</summary><ul>${toc}</ul></details></nav>` : '', body: html, next: pn(order[k - 1], l.prev, 'prev') + pn(order[k + 1], l.next, 'nxt'), edit: `${REPO}/blob/main/docs/guide/${f}` };
-    page(l, `guide/${nameOfFile(f)}.html`, tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]));
+    page(l, pageOf(f).slice(l.dir.length), tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]));
   }
-  const rows = g => g.items.filter(i => nameOfFile(i.f) !== 'before').map(i => `<li><a href="${link(i.f)}"${langOf(i.f) === l || /^https:/.test(i.f) ? '' : ` hreflang="${langOf(i.f).code}"`}><b>${esc(i.t)}</b><span>${esc(plain(i.d))}</span></a></li>`).join('');
-  const lists = menu.filter(g => !g.title.startsWith(l.makes)), first = lists.filter(g => l.shown.some(t => g.title.startsWith(t)));
-  const sect = lists.map(g => `<details id="${slug(g.title)}"${first.includes(g) ? ' open' : ''}><summary><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${l.groupArt.find(([t]) => g.title.startsWith(t))?.[1] ?? 'book'}"/></svg><h2>${esc(g.title.replace(/（.*?）/, ''))}</h2><span>${l.pages(g.items.filter(i => nameOfFile(i.f) !== 'before').length)}</span></summary><ul class="list">${rows(g)}</ul></details>`).join('');
-  page(l, 'guide/index.html', hand(l, 'guide-index.html').replace('<!--more-icons-->', () => src('more-icons.svg')).replace('<!--sections-->', () => sect));
 
   /* ---- Uses: a page made from the tables of the guide ---- */
   const usesText = read(join(guide, file('uses')), 'utf8'), kinds = [];
@@ -182,7 +179,7 @@ for (const [p, h] of Object.entries(pages)) for (const m of h.matchAll(/\s(?:hre
   else if (a && ids[to] && !ids[to].has(decodeURIComponent(a))) say(`${p}: no such heading: ${u}`);
 }
 // characters that the typeface of the headings does not have
-const need = new Set([...'0123456789:°.%'].concat(...LANGS.flatMap(l => ['index.html', 'overview.html', 'uses.html', 'guide-index.html', 'top.js', 'overview.js', 'uses.js'].map(f => [...hand(l, f)]))));
+const need = new Set([...'0123456789:°.%'].concat(...LANGS.flatMap(l => ['index.html', 'overview.html', 'uses.html', 'top.js', 'overview.js', 'uses.js'].map(f => [...hand(l, f)]))));
 for (const h of Object.values(pages)) for (const m of h.matchAll(/<(h[123]|legend)[ >][\s\S]*?<\/\1>/g)) for (const c of m[0].replace(/<[^>]*>/g, '').replace(/&\w+;/g, '')) need.add(c);
 if (process.env.CHARS) writeFileSync(process.env.CHARS, [...need].filter(c => c > ' ').sort().join(''));
 else { const have = new Set(src('font/chars.txt')), lack = [...need].filter(c => c > '~' && !have.has(c)); if (lack.length) console.error(`not in the typeface of the headings (shown in another one): ${lack.join('')} → site/README.md, "Typeface"`); }

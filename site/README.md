@@ -18,7 +18,7 @@ English is at `/`, Japanese at `/ja/`.
 | `part-whole.html` | The picture “What goes where”, used on both pages above |
 | `uses.html`, `uses.js` and the tables of [the guide to uses](../docs/guide/uses.md) | Uses. **Change the table and the page changes** |
 | `uses-scenes.mjs`, `scenes.svg` | The drawing of each use and what is good about it, and the mark for uses where collecting and looking is enough. The build stops when the order differs from the table |
-| `guide.html`, `guide-index.html` and the [guides](../docs/guide/README.md) | The guides. **Change the text in `docs/guide/`.** The order and the descriptions come from the tables of its README |
+| `guide.html` and the [guides](../docs/guide/README.md) | The guides. **Change the text in `docs/guide/`.** The order and the descriptions come from the tables of its README |
 | `lang/en.mjs`, `lang/ja.mjs` | What the build adds (menu, footer), in each language. `ja.mjs` also has the table from the English of the pages to Japanese |
 | `figures.mjs`, `lang/figures.mjs` | The figures of the guides. The drawings come from `icons.svg` and `more-icons.svg` |
 | `logo.svg` | The logo, from which the icons and the banner are made |

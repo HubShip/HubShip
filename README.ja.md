@@ -62,15 +62,14 @@ node tools/device.mjs http://localhost:8787/<表示されたパス>   # とき�
 
 1〜4の段の文書と、ガイドには、英語もある（`x.md` が英語、`x.ja.md` が日本語）。材料と記録は、日本語だけ。
 
-ガイドは、上の段とは別に、読む人ごとに書いてある（下書き。できあがった姿で書き、決まっていない所は【未定】）。
+ガイドは、上の段とは別に、読む人ごとに書いてある（下書き。できあがった姿で書いてある。いまとの差は、[ガイドが先に書いている所](docs/research/guide-ahead.ja.md)）。
 
 | 読む人 | 入口 |
 |---|---|
 | 全部の入口 | [ガイドの入口](docs/guide/README.ja.md) |
-| 使う前の人 | [HubShip で、できること](docs/guide/before.ja.md)、[使い道ごとに: できることと、要るデバイス](docs/guide/uses.ja.md)、[したいことから、要るものを引く](docs/guide/needs.ja.md) |
-| 使う人 | [手元で、全部を触ってみる](docs/guide/try.ja.md)、[作ってみる](docs/guide/README.ja.md#作ってみる目的ごとのチュートリアル)、[はじめから終わりまで](docs/guide/tour.ja.md)、[はじめての HubShip](docs/guide/start.ja.md)、[運用する](docs/guide/operate.ja.md) |
-| 招かれた人 | [招かれた人へ](docs/guide/invited.ja.md) |
-| クライアントを作る人 | [デバイスの側](docs/guide/client-device.ja.md)、[アプリの側](docs/guide/client-app.ja.md) |
+| 使う前の人 | [HubShip で、できること](docs/guide/before.ja.md)、[使い道ごとに: できることと、要るデバイス](docs/guide/uses.ja.md) |
+| 使う人 | [HubShip を置く](docs/guide/install.ja.md)から、順に読む |
+| 自分で作る人 | [ライブラリ](docs/guide/library.ja.md)、[通信の決まり](docs/guide/protocol.ja.md)、[自分のプログラムから使う](docs/guide/app.ja.md)、[デバイスを自動でテストする](docs/guide/test.ja.md) |
 | しくみを知りたい人 | [裏側は、どう動いているのか](docs/guide/how-it-works.ja.md) |
 | 似たものを作る人 | [同じようなサービスを、新しく作る](docs/guide/build-your-own.ja.md)、[Cloudflare の部品を、足すとき](docs/guide/cloudflare-parts.ja.md) |
 

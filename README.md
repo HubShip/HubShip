@@ -74,16 +74,15 @@ From the top down, each is the source of the next. **If two disagree, the lower 
 | Material (Japanese) | [Use cases](docs/use-case-options.ja.md), [how to make it](docs/vision-options.ja.md), [design](docs/design-options.ja.md) | What was weighed for levels 2, 3 and 4 |
 | Records (Japanese) | [Research notes and checks](docs/research/README.ja.md) | What was looked up, what was run, and the [list of gaps](docs/research/gaps.ja.md) |
 
-The guides are apart from these levels, written for each kind of reader (drafts: they describe the finished product, and mark what is 【Undecided】).
+The guides are apart from these levels, written for each kind of reader (drafts: they describe the finished product; where that is ahead of the present state is [listed in Japanese](docs/research/guide-ahead.ja.md)).
 
 | Reader | Where to start |
 |---|---|
 | All guides | [Index of the guides](docs/guide/README.md) |
-| Before using it | [What you can do with it](docs/guide/before.md), [uses and the devices they need](docs/guide/uses.md), [what it takes](docs/guide/needs.md) |
-| People who use it | [Try it on your own machine](docs/guide/try.md), [build something](docs/guide/README.md#build-something), [from beginning to end](docs/guide/tour.md), [your first HubShip](docs/guide/start.md), [operating it](docs/guide/operate.md) |
-| Invited people | [For people who were invited](docs/guide/invited.md) |
-| People who write a client | [The device](docs/guide/client-device.md), [the app](docs/guide/client-app.md) |
-| People who want to know how it works | [How it works behind the scenes](docs/guide/how-it-works.md) |
+| Before using it | [What you can do with it](docs/guide/before.md), [uses and the devices they need](docs/guide/uses.md) |
+| People who use it | Read in order, from [Set up HubShip](docs/guide/install.md) |
+| People who build their own | [The library](docs/guide/library.md), [the protocol](docs/guide/protocol.md), [use it from your own program](docs/guide/app.md), [test a device automatically](docs/guide/test.md) |
+| People who want to know how it works | [What happens behind the scenes](docs/guide/how-it-works.md) |
 | People who build something like it | [Building a service like this](docs/guide/build-your-own.md), [adding parts of Cloudflare](docs/guide/cloudflare-parts.md) |
 
 ## License

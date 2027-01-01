@@ -1,219 +1,130 @@
-# Connecting a real board
+# Connect a board
 
-From getting an ESP32 to sending one value and turning on its LED from the Console. Also how to find out why it does not connect.
+Now a small board does what your computer just did. At the end, the temperature of the room is recorded every minute, all by itself.
 
-- **For people who use it.** This is step 3, "Connect a device", of [From beginning to end](tour.md).
-- You can try all of this without a board, with **"Simulate the device"** in the Console. There is no hurry to get hardware.
+This guide has in mind an [M5Stack](https://docs.m5stack.com/) board with a temperature unit plugged in by a cable, because that needs no soldering. **With other boards and sensors you do the same things.** What changes with the board and what does not are written apart.
 
-On this page
+## 1. Settle who does what first
 
-- [1. What you need](#1-what-you-need)
-- [2. Prepare your computer](#2-prepare-your-computer)
-- [3. Add the device in the Console](#3-add-the-device-in-the-console)
-- [4. First, send one value](#4-first-send-one-value)
-- [5. Turn on the LED from the Console](#5-turn-on-the-led-from-the-console)
-- [6. Take a one-time Command](#6-take-a-one-time-command)
-- [7. What happened](#7-what-happened)
-- [8. Certificates and the clock](#8-certificates-and-the-clock)
-- [9. When it does not connect](#9-when-it-does-not-connect)
-- [10. Other than an ESP32](#10-other-than-an-esp32)
-- [11. Before it leaves your desk](#11-before-it-leaves-your-desk)
+The work falls into three parts.
 
-## 1. What you need
+![Your program takes care of sensors and lights, the library of sending, holding and trying again, and HubShip of keeping, showing and automating](img/fig-split.svg)
 
-| What | Keep in mind |
+| Who | Does what | With another board |
+|---|---|---|
+| **You** | Read the sensor, turn on the light | You rewrite it |
+| **The library** | Connect, send, receive, try again after a failure | Stays the same |
+| **HubShip** | Keep, show, automate | Stays the same |
+
+How to read a sensor is written in the instructions of that part. How to send is the same for every part. If you do not mix the two, then changing the sensor later means changing one place.
+
+## 2. What to prepare
+
+| Thing | What to check when choosing |
 |---|---|
-| An ESP32 development board | One with an LED and a button on it is easiest to try |
-| A USB cable | **One that carries data.** With a charging cable, the computer does not see the board |
-| A computer | For the Arduino IDE |
-| Wi-Fi | **2.4 GHz.** Most ESP32 boards cannot use 5 GHz. Have the name and the password ready |
-| HubShip | Deployed, and you can sign in to the Console ([Deploying](install.md)) |
+| A board with Wi-Fi | One with an ESP32 inside, certified for radio use in your country |
+| A temperature sensor | One that simply plugs into the board is easiest |
+| A USB cable | **One that carries data.** With a charging-only cable the computer does not see the board |
+| Wi-Fi at 2.4 GHz | Many boards cannot use 5 GHz |
 
-You do not need a sensor yet. The ESP32 has a thermometer inside.
+On your computer, install the [Arduino IDE](https://www.arduino.cc/en/software) and follow the instructions of your board until you can select it. Then find `HubShip` in the "Library Manager" and install it. If it asks whether to install what it depends on, install all of it.
 
-## 2. Prepare your computer
+## 3. First, check the connection with made-up values
 
-1. Install the [Arduino IDE](https://www.arduino.cc/en/software).
-2. Add ESP32 to its boards: search for `esp32` in the Boards Manager and install it, version 3 or later.
-3. Install the HubShip library. Download [hubship-arduino](https://github.com/HubShip/hubship-arduino) as a ZIP, then choose Sketch → Include Library → Add .ZIP Library.
-4. Connect the board, and choose the board type and the port under Tools.
+Do not connect the sensor yet. If you start the sensor and the connection together and something fails, you cannot tell which one it was.
 
-You need no other library. WebSocket and reading JSON are inside the HubShip library.
-
-## 3. Add the device in the Console
-
-1. In the Console, add a device. Name it "ESP32 on my desk".
-2. **Its Device URL is shown once.** Copy the top one, which begins with `wss://`. After you close it, you cannot see it again. If you lose it, use **"Regenerate its Device URL"**.
-
-```text
-wss://<Worker hostname>/<Device URL path>
-```
-
-`<Worker hostname>` is the first part of the URL in which the Console is open (after `https://`, up to the first `/`).
-
-## 4. First, send one value
+Copy the **connection URL** from "Connections" in the console. It is not the shared sending URL of the page before.
 
 ```cpp
 #include <WiFi.h>
-#include <NetworkClientSecure.h>
 #include <HubShip.h>
 
-const char *WIFI_NAME = "name of your Wi-Fi";
-const char *WIFI_PASSWORD = "its password";
-const char *ADDRESS = "wss://<Worker hostname>/<Device URL path>";
+const char *WIFI_SSID = "your-ssid";
+const char *WIFI_PASSWORD = "your-password";
+const char *CONNECT_URL = "https://<address>/<connection>";
 
-NetworkClientSecure net;
-HubShipDevice device(net);
+HubShip hub;
 
+// ---- What changes with the board ----
+void startBoard() {}
+float readTemp() { return 20 + random(50) / 10.0; }   // made up, for now
+
+// ---- From here on, the same for every board ----
 void setup() {
   Serial.begin(115200);
-  WiFi.begin(WIFI_NAME, WIFI_PASSWORD);
-  while (WiFi.status() != WL_CONNECTED) delay(200);
-  net.useBuiltinCACertBundle();           // the certificates that come with the board
-
-  device.onMeasure([] {                   // called whenever it is its turn to report
-    device.measured("temp", temperatureRead());
-  });
-  device.begin(ADDRESS);
+  startBoard();
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  while (WiFi.status() != WL_CONNECTED) delay(500);
+  Serial.println("Wi-Fi: OK");
+  hub.begin(CONNECT_URL);
 }
 
 void loop() {
-  device.loop();                          // connects, sends, receives, reconnects
+  hub.loop();                                  // call it again and again. It returns at once
+
+  static uint32_t last = 0;
+  if (last == 0 || millis() - last >= 60000) { // every minute
+    last = millis();
+    const float temp = readTemp();
+    if (!isnan(temp)) {                        // send only what could be read
+      JsonDocument record;
+      record["temp"] = temp;
+      hub.send("climate", record);
+    }
+  }
 }
 ```
 
-Upload it and look at the list of devices. "ESP32 on my desk" starts to report, and `temp` appears under the values.
+Upload it, and one more entry appears in "Devices" of the console. Name it "Living room thermometer". In "Data", `climate` gets a new point every minute.
 
-- Inside `onMeasure` you only measure and report the value. **You do not write when to send.** The Worker sets the reporting interval, 60 seconds at first.
-- If you cannot wait 60 seconds, set the reporting interval of this device to 10 in the Console. The program stays as it is.
+> **Do not publish the sketch as it is now.** It contains your Wi-Fi password and the connection URL.
 
-## 5. Turn on the LED from the Console
+## 4. Make the temperature real
 
-First, add the number of the LED pin at the top, below the `#include` lines. With the board type "ESP32 Dev Module", `LED_BUILTIN` is not defined and compiling stops (`'LED_BUILTIN' was not declared`). On many development boards it is 2. If yours differs, use its number.
-
-```cpp
-#ifndef LED_BUILTIN
-#define LED_BUILTIN 2
-#endif
-```
-
-Then add this in `setup()`, before `device.begin(ADDRESS);`.
+Connect the sensor, and rewrite only the inside of `startBoard()` and `readTemp()`.
 
 ```cpp
-  pinMode(LED_BUILTIN, OUTPUT);
-  device.onDesired([](const char *json) {            // the desired state has arrived
-    char led[8] = "";
-    HubShipJson::text(json, "led", led, sizeof led);
-    bool on = !strcmp(led, "on");
-    digitalWrite(LED_BUILTIN, on);
-    device.state("led", on ? "on" : "off");          // report what it is like now
-  });
-  device.state("led", "off");
+void startBoard() {
+  // start using the sensor: copy it from the example of the part's own library
+}
+
+float readTemp() {
+  // read with the part's own library and return the value. If it cannot be read, return NAN
+  return NAN;
+}
 ```
 
-On the **"Act"** tab, choose "ESP32 on my desk" as the target and set `led` to `on`. It lights up in about a second, and the Console shows that it is in sync.
+What to write depends on the part. For M5Stack units there are examples on the [product pages](https://docs.m5stack.com/). First check that the example alone shows a temperature, then copy from it.
 
-- What arrives is **the whole desired state as it is now.** It also arrives right after connecting. Even if you cut the power and restore it, the LED goes back to what was set.
-- If you forget `device.state(...)`, the LED lights up but the Console never shows it as in sync.
+- Warm the sensor with your finger. The graph goes up.
+- **Do not return 0 when it could not be read.** Later you could not tell a loose cable from a real 0°C.
+- If it measures humidity too, add `record["humidity"] = …` and send it in the same record.
 
-## 6. Take a one-time Command
+## What is going on
 
-```cpp
-  device.onCommand("blink", [](const char *args) -> const char * {
-    int times = (int)HubShipJson::number(args, "times", 3);
-    for (int i = 0; i < times && i < 20; i++) {
-      digitalWrite(LED_BUILTIN, HIGH); delay(150);
-      digitalWrite(LED_BUILTIN, LOW);  delay(150);
-    }
-    return "blinked";                                // the result, shown in the Console
-  });
-```
+Behind the one line `hub.send`, the library does this.
 
-On the **"Act"** tab, send the Command `blink` with `{"times": 5}`. It blinks five times, and the Console shows that it is done, with `blinked`. If the connection breaks and the same Command arrives again, it still blinks only once.
+![The library sends the identifier to the connection URL and gets a URL of its own, and sends to that from then on. When refused, it connects again and sends what was refused once more](img/fig-connect.svg)
 
-To report that a button was pressed, send an Event.
+- It keeps its own URL where it survives a power cut.
+- While it cannot connect, it holds the values together with the time they were measured, and tries again after a pause.
 
-```cpp
-  if (pressed) { device.event("press"); device.flush(); }   // flush: send now, without waiting for its turn
-```
+If the identifier is the same, HubShip treats it as **the same device**. Rewrite the program or reset the board, and it comes back as "Living room thermometer". If you write nothing, the identifier is the MAC address of the board.
 
-## 7. What happened
+Try switching your router off for a few minutes. When it is back, the points in between are filled in as well.
 
-![When the ESP32 connects, the clock, the reporting interval and desired come back. When it sends the temperature, a point appears on the graph of the open screen. When you set led to on on the screen, it reaches the ESP32, which lights it, and the screen shows that it is in sync](img/fig-board.svg)
+## When it does not connect
 
-1. The ESP32 connects. Its Device URL says which device it is.
-2. It gets the clock, the reporting interval (60 seconds) and the whole desired state.
-3. It sends `temp: 41.2`. HubShip passes it on to every open screen, and the graph gets a point.
-4. You set `led` to `on`. HubShip tells the ESP32 at once: `desired: {"led": "on"}`.
-5. The ESP32 lights the LED and answers `state: {"led": "on"}`. The Console shows that it is in sync.
+Check from the top. If an earlier step has not worked, looking further down finds nothing.
 
-There is no sign-in and no step to identify the device. The path of the Device URL says which device it is.
-
-## 8. Certificates and the clock
-
-- **There is no road without encryption (HTTP).** HubShip takes HTTPS and WSS only. The Device URL is a secret, so without encryption anyone along the way could read it.
-- To check that the other side is genuine, the bundle of certificates inside the ESP32 core is used (`useBuiltinCACertBundle()`). **There is nothing to paste in, and nothing that you have to replace when it expires.**
-- The clock of the device does not have to be right. Values say how many seconds ago they were measured.
-
-> **If you did not**
-> Some programs have the server's certificate pasted in. Certificates are replaced every few months. On that day, every device stops connecting, and you have to reload them one by one, by hand.
-
-## 9. When it does not connect
-
-Printing the problems the library noticed to the Serial Monitor helps to find the cause.
-
-```cpp
-  static const char *said = "";
-  if (device.problem() != said) { said = device.problem(); if (*said) Serial.println(said); }
-```
-
-| What you see | Likely cause |
+| What you see | The usual cause |
 |---|---|
-| No port appears | A charging cable. A missing driver |
-| It stops at Wi-Fi | Wait about 40 seconds first; it usually takes a few seconds, but sometimes over 30. If that does not help: a 5 GHz network, the password, a weak signal |
-| Wi-Fi works, but the device is not in the list | The URL begins with `http://` or `ws://`. The Device URL was copied wrongly (a space before or after, the last character). An old Device URL after you regenerated it |
-| It connects and drops again and again | The same Device URL is on two boards. The USB port gives too little power |
-| Values appear, but the LED does not light | A different name (`led` and `LED`). A different value (`"on"` and `true`). A different LED pin |
-| Trouble where there are several access points | The ESP32 joins the first access point it finds, not the strongest. Write `WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);` before `WiFi.begin()` |
+| The computer does not see the board | A charging-only cable |
+| `Wi-Fi: OK` does not appear | Wi-Fi at 5 GHz only, or a mistyped password. Try the hotspot of your phone |
+| It does not appear in "Devices" | The connection URL was not copied correctly, or it is the shared sending URL |
+| The device is there, but no values come | `readTemp()` returns `NAN`. Does the sensor's own example work? |
+| It says the program is too big | In the settings of the board (Partition Scheme), choose one with more room for the program |
 
-A wrong Device URL gets the same answer as any unknown path: not found. It will not tell you that you were close. If in doubt, regenerate the Device URL and load it again.
+---
 
-## 10. Other than an ESP32
-
-| Where it runs | What to use |
-|---|---|
-| Raspberry Pi, a computer, Node.js, a browser | The JavaScript library (one file) |
-| Raspberry Pi, a computer | The Python library (one file, no other packages) |
-| Another microcontroller | With a `Client` that speaks TLS, the Arduino library should work. Only the ESP32 has been checked |
-| Anything else | If it can POST over HTTPS, it can connect ([How connections work](connection.md), chapter 10) |
-
-The three libraries use the same names for the same things ([Libraries](library.md)).
-
-### The smallest way to send
-
-POST this to the Device URL. You can try it from a computer, too.
-
-```sh
-curl -X POST "https://<Worker hostname>/<Device URL path>" -d '{"now": {"temp": 21.5}}'
-```
-
-| Part | Meaning |
-|---|---|
-| `https://<Worker hostname>` | The hostname of your HubShip Worker. It is set when you deploy |
-| `/<Device URL path>` | Which device it is. Shown once in the Console, when you add the device |
-| `{"now": {"temp": 21.5}}` | "The value named temp, measured now, is 21.5." You choose the name (the field) |
-
-`now` is the simplest way, and one that **can lose values**: what was measured while the connection was down is kept nowhere. The way that loses nothing adds a sequence number and "how many seconds ago" to each value ([Designing values](data.md), [How connections work](connection.md)).
-
-## 11. Before it leaves your desk
-
-- [ ] After you cut the power and restore it, it connects by itself
-- [ ] After you turn Wi-Fi off and on, it comes back by itself, and the values from in between are filled in
-- [ ] After it moves something, it says so in its reported state (the Console shows that it is in sync)
-- [ ] It puts the version of its program in its reported state (`device.state("fw", "1.0")`), so you can tell later which devices are old
-- [ ] You made an Automation for when it goes offline
-- [ ] No program with a Device URL in it is in a public place
-- [ ] If you build many, they use a Provisioning URL and not a Device URL for each ([More devices](fleet.md))
-- [ ] If it goes far away, you can replace its program from afar ([Updating the programs of devices](updating-devices.md))
-
-Next: [Handling URLs and keys](security.md). To build something first: [Collect the temperature of a room](make-room.md)
+Previous: [Send once, and look](send.md) / Next: [Look at what you collected](look.md)

@@ -1,6 +1,6 @@
 # 確かめ 36
 
-「作ってみる」の3つのスケッチ（[暑さ](../../docs/guide/make-room.ja.md)、[ボタンと扉](../../docs/guide/make-button.ja.md)、[店の画面](../../docs/guide/make-screen.ja.md)）を、ページから読み出して、本物の ESP32 に書きこみ、手元の仮の本体につないで動かす。
+「作ってみる」の3つのスケッチ（[暑さ](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-room.ja.md)、[ボタンと扉](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-button.ja.md)、[店の画面](https://github.com/HubShip/HubShip/blob/6babead/docs/guide/make-screen.ja.md)）を、ページから読み出して、本物の ESP32 に書きこみ、手元の仮の本体につないで動かす。
 
     node check.mjs            # 3つとも
     node check.mjs make-room  # 1つだけ

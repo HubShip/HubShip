@@ -18,7 +18,7 @@ node --test test/site.test.mjs  # 組み立てて、本物の Chrome で開い�
 | `part-whole.html` | 「何がどこにあるか」の絵。上の2つのページに入る |
 | `uses.html`、`uses.js` と、[使い道ごとに](../docs/guide/uses.ja.md)の表 | 使い道。**表を直せば、ページも変わる** |
 | `uses-scenes.mjs`、`scenes.svg` | 使い道1つずつの絵と、「うれしいこと」。ためて見るだけで足りるものの印も、ここ。表と並びがずれると、組み立てが止まる |
-| `guide.html`、`guide-index.html` と、[ガイド](../docs/guide/README.ja.md) | ガイド。**文は、`docs/guide/` で直す**。並びと説明は、ガイドの入口の表から取る |
+| `guide.html` と、[ガイド](../docs/guide/README.ja.md) | ガイド。**文は、`docs/guide/` で直す**。並びと説明は、ガイドの入口の表から取る |
 | `lang/en.mjs`、`lang/ja.mjs` | 上と下の帯など、組み立てで足す言葉。`ja.mjs` には、ページの英語から日本語への対応表もある |
 | `figures.mjs`、`lang/figures.mjs` | ガイドの図。絵は `icons.svg` と `more-icons.svg` のものを使う |
 | `logo.svg` | ロゴ。ファビコンと、バナーのもと |

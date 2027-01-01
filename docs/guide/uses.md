@@ -3,8 +3,8 @@
 Home, farm, shop, factory. What you can do with each, and **which devices (small computers with a sensor or the like joined to them) to place, and how many**.
 
 - **For people who have not started yet.** What HubShip is: [What you can do with HubShip](before.md).
-- **Every use also takes:** GitHub and Cloudflare accounts, HubShip, and a phone or a computer to look with ([From what you want to what you need](needs.md)). This page is about what you add to those: the devices of each use.
-- This page does not say how to build them. For how to read each part, see [Reading sensors, moving things](sensors.md). To build one from start to finish, begin with the [tutorials](README.md#build-something).
+- **Every use also takes:** GitHub and Cloudflare accounts, HubShip, and a phone or a computer to look with. This page is about what you add to those: the devices of each use.
+- This page does not say how to build them. For that, begin with [Read in order](README.md#read-in-order). With other parts, you build it in the same way.
 - The names of parts are **examples** that are often used. Anything that measures the same will do. The numbers come from the makers' documents. How many to place is a first estimate: it depends on the size and on how much detail you want.
 
 On this page
@@ -32,8 +32,8 @@ The spot decides the type. "Type" in the tables below means this.
 | Type | What is inside | Suits | Good to know |
 |---|---|---|---|
 | **A Power and Wi-Fi** | An ESP32 and power from USB or the like | Home, shop, factory. Almost everything that moves something | It stays connected, so it acts at once |
-| **B Battery and Wi-Fi** | An ESP32 and a battery. It sleeps, wakes now and then, and sends | No socket, but Wi-Fi reaches it | By [calculation](battery.md), a 2,000 mAh battery lasts about 52 days sending every 10 minutes, about 200 days sending every hour. It moves things only when it next wakes |
-| **C Battery and a long-range radio** | A small microcontroller with LoRa or the like, and **one gateway (a device that forwards what it receives by radio to HubShip) where there is Wi-Fi** | The far end of a field, a hill, the corner of a warehouse | Up to 50 devices behind one gateway. Choose a radio that is certified for your country |
+| **B Battery and Wi-Fi** | An ESP32 and a battery. It sleeps, wakes now and then, and sends | No socket, but Wi-Fi reaches it | The less often it sends, the longer it lasts ([Run on a battery](battery.md)). It moves things only when it next wakes |
+| **C Battery and a long-range radio** | A small microcontroller with LoRa or the like, and **one gateway (a device that forwards what it receives by radio to HubShip) where there is Wi-Fi** | The far end of a field, a hill, the corner of a warehouse | Choose a radio that is certified for your country |
 | **D Screen** | A tablet or computer with a browser | Where numbers or signs are shown | It needs no part that measures |
 | **E A computer you already have** | A small program on a computer or Raspberry Pi | Servers, 3D printers | Sometimes there is nothing to add |
 
@@ -149,4 +149,4 @@ Where neither Wi-Fi, nor a mobile network, nor a gateway reaches, the device kee
 
 Outdoors, think of a waterproof case, sealing the holes for wires, and condensation, too. **Before you buy a radio part, check that it is certified for the country where you use it.** Using one that is not may break the law.
 
-Next: money and effort are in [From what you want to what you need](needs.md)
+Next: to build one, begin with [Set up HubShip](install.md)
