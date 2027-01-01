@@ -117,8 +117,27 @@ SHAPES.tagged = { ...SHAPES.kinddev,
     tagmonth: `SELECT dev,t,body FROM rec WHERE kind='room' AND ${TAG}`,
     allday: `SELECT dev,t,body FROM rec WHERE kind='room' AND dev IN (SELECT id FROM device) AND t>=${LAST - DAY}`,
   } };
+// Worked out when read, against the same number stored beforehand ("vpd"). 20 devices, every 5 minutes, 30 days; "kwh" is a meter that goes back to 0 once.
+const H30 = T0 + 30 * DAY, X = (t, h) => `((217*6.1078*pow(10,7.5*${t}/(${t}+237.3))/(${t}+273.15))*(100-${h})/100)`, V = X(J('temp'), J('hum'));
+const C = (v) => ({
+  graph: `SELECT t,${v} v FROM rec WHERE dev=1 AND t>=${H30 - DAY}`,
+  hourly: `SELECT t/3600 g,avg(${v}) v FROM rec WHERE dev=1 AND t>=${H30 - 7 * DAY} GROUP BY g`,
+  side: `SELECT dev,t/86400 g,max(${v}) v FROM rec GROUP BY dev,g`,
+  over: `SELECT dev,t,${v} v FROM rec WHERE dev IN (${devs} SELECT v FROM d) AND t>=${H30 - 7 * DAY} AND ${v}>12`,
+});
+const P = (o, x) => Object.fromEntries(Object.entries(o).map(([k, q]) => [k + x, q]));
+SHAPES.calc = { make: SHAPES.record.make,
+  fill: () => [`WITH RECURSIVE n(v) AS (SELECT 0 UNION ALL SELECT v+1 FROM n WHERE v < ${30 * 288 - 1}), d(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM d WHERE v < 20), r AS (SELECT d.v dev, ${T0}+n.v*300 t, 18+(n.v+d.v*7)%20 temp, 40+(n.v*31)%30 hum, CASE WHEN n.v<4000 THEN n.v ELSE n.v-4000 END kwh FROM n,d)
+    INSERT INTO rec SELECT dev,t,json_object('temp',temp,'hum',hum,'kwh',kwh,'vpd',${X('temp', 'hum')}) FROM r`],
+  q: { ...P(C(V), '_calc'), ...P(C(J('vpd')), '_stored'),
+    meterday: `SELECT t/86400 g,sum(CASE WHEN k>=p THEN k-p ELSE k END) v FROM (SELECT t,${J('kwh')} k,lag(${J('kwh')}) OVER (ORDER BY t) p FROM rec WHERE dev=1) WHERE p IS NOT NULL GROUP BY g`,
+    twodevices: `SELECT a.t,json_extract(a.body,'$.temp')-json_extract(b.body,'$.temp') v FROM rec a JOIN rec b ON b.dev=2 AND b.t=a.t WHERE a.dev=1 AND a.t>=${H30 - DAY}`,
+    offset: `SELECT t/86400 g,avg(${J('temp')}-CASE WHEN dev=1 AND t>=${H30 - 10 * DAY} THEN 0.5 ELSE 0 END) v FROM rec WHERE dev=1 GROUP BY g`,
+    ofmean: `SELECT ${X('tt', 'hh')} v FROM (SELECT avg(${J('temp')}) tt,avg(${J('hum')}) hh FROM rec WHERE dev=1 AND t>=${H30 - DAY})`,
+    meanof: `SELECT avg(${V}) v FROM rec WHERE dev=1 AND t>=${H30 - DAY}`,
+  } };
 export class Box extends DurableObject {
-  run(q) { const c = this.ctx.storage.sql.exec(q); let n = 0, x = 0; for (const r of c) { n++; x += typeof r.v === 'number' ? r.v : 0; } return { rows: n, sum: Math.round(x), read: c.rowsRead, written: c.rowsWritten }; }
+  run(q) { const c = this.ctx.storage.sql.exec(q); let n = 0, x = 0; for (const r of c) { n++; x += typeof r.v === 'number' ? r.v : 0; } return { rows: n, sum: Math.round(x * 100) / 100, read: c.rowsRead, written: c.rowsWritten }; }
   async fetch(req) {
     const u = new URL(req.url), s = SHAPES[u.searchParams.get('shape')], what = u.searchParams.get('do'), sql = this.ctx.storage.sql;
     if (what === 'make') { for (const q of s.make) sql.exec(q); return Response.json({ n: N, records: N * DEV }); }

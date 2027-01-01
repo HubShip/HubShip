@@ -13,6 +13,10 @@ const ask = async (shape, what, more = '') => { const t = performance.now(), r =
 try {
   for (let i = 0; i < 60 && !/Ready on/.test(log); i++) await new Promise((r) => setTimeout(r, 1000));
   if (!/Ready on/.test(log)) throw new Error(log.slice(-800));
+  await ask('calc', 'make'); await ask('calc', 'fill', '&a=0&b=0');
+  console.log('\n## calc');
+  for (const q of ['graph', 'hourly', 'side', 'over'].flatMap((k) => [k + '_stored', k + '_calc']).concat(['meterday', 'twodevices', 'offset', 'ofmean', 'meanof'])) { const all = []; for (let i = 0; i < 7; i++) all.push(await ask('calc', q)); const v = all[0]; console.log(`${q.padEnd(14)} rows ${String(v.rows).padStart(5)}  sum ${String(v.sum).padStart(10)}  read ${String(v.read).padStart(7)}  ${all.map((x) => x.ms).sort((a, b) => a - b)[3]} ms`); }
+  if (process.argv[2] === 'calc') { process.exitCode = 0; } else {
   for (const s of ['mixed', 'mixedindex', 'mixedkey']) {
     await ask(s, 'make'); await ask(s, 'fill', '&a=0&b=0');
     console.log(`\n## ${s}  ${Math.round((await ask(s, 'size')).size / 1e5) / 10} MB`);
@@ -37,6 +41,7 @@ try {
     o.del = await ask(s, 'del');
     console.log(`\n## ${s}  ${o.sizeMB} MB`);
     for (const [k, v] of Object.entries(o)) if (v?.read !== undefined) console.log(`${k.padEnd(9)} rows ${String(v.rows).padStart(6)}  sum ${String(v.sum).padStart(9)}  read ${String(v.read).padStart(8)}  written ${String(v.written).padStart(4)}  ${v.ms} ms`);
+  }
   }
   }
 } finally { try { process.kill(-dev.pid); } catch {} await new Promise((r) => setTimeout(r, 1000)); rmSync(store, { recursive: true, force: true }); }
