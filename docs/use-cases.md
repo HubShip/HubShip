@@ -11,7 +11,7 @@ The document right below the [concept](concept.md). It chooses the uses and sepa
 | First see how far the standard (only the Worker of HubShip placed) goes; extensions come after that. Cost is looked at in five kinds | Chapter 2, "The standard, and extensions" |
 | HubShip is installed and updated by deploying from the repository | Chapter 2, "The standard, and extensions" |
 | Which uses are taken and which are not | Chapter 3 |
-| Values belong not to a device but to "where they are stored" | 4.1 |
+| Values are stored in channels, one for each kind. Devices narrow down inside them | 4.1 |
 | Who uses HubShip | 4.2 |
 
 ## 1. This document, and the ones below
@@ -33,7 +33,7 @@ The five "typical ways to use it" of the [concept](concept.md), in more detail s
 
 | Way to use it | What is in it | What corresponds to it in Sandbox |
 |---|---|---|
-| **Collect** | Stores values, states and Events together with the time they were measured. What happened out of reach comes later, together | Channels, events |
+| **Collect** | Stores values, states and events. The time is when they arrived. What happened out of reach comes later, together, with the time it was measured | Channels, events |
 | **Use** | In a browser, you choose a place and a day and look at what is stored in a graph, and compare (see "The screen for looking at values" below). Sums it up. Takes it out as a file. Programs and devices read the results | Summaries, shared variables |
 | **Automate** | Started by a value, an Event, a summed-up result, the time, or a call from an outside service, notifies people and moves devices and outside services. Also notices that a device is silent. Also waits, and takes back | Rules, schedules, notices of a break, messages |
 | **Operate** | Moves devices from a screen in a browser or from your own program. One device, or many together | States, commands |
@@ -127,14 +127,16 @@ All five ask for something different. If it can be used without strain in these 
 
 ## 4. Forms that are settled
 
-### 4.1 Whom values belong to (settled: B)
+### 4.1 How values are stored (settled 2027-01-01)
 
-| Form | Good | Trouble |
-|---|---|---|
-| A. To the device | Easy to understand. Enough with one device | When the device is replaced, the record breaks off. Values of many devices cannot be brought into one |
-| **B. To where they are stored (the form of Sandbox)** | Even when the device is replaced, "the temperature of greenhouse 3" goes on. Many devices can send into one. How long to keep, and whom to show, can be decided for each | One more thing to decide |
+Values are stored in **channels** (one for each kind: temperature, presence, logs). One sending is a **record**, and the items in it are **fields** ([Terms](guide/words.md)).
 
-Of the five typical cases, the farm, the shops and the factory ask for B. The effort at home does not grow if one place to store is made by itself when a device is added. It is called a dataset ([Terms](guide/words.md)). "Channel" is not used (chapter 7 of [What it should be](vision.md)).
+- To look at them, you choose a channel first, then narrow down by device, tag, value and period. The same kind of thing from many devices can be looked at together. Unrelated kinds of things from one device do not mix.
+- A channel is made by itself when something arrives. There is nothing to decide before sending.
+- A place is shown by a tag on the device. With the tag "greenhouse 3", the record of that place can be followed even when the device is replaced. Tags may be left out.
+- Changing a tag also changes how the past is seen. If that is a problem, reset the ID of the device, and it goes on as a new device.
+
+Of the five typical cases, the farm, the shops and the factory ask for looking at many devices together and for separating by place. At home, sending is all there is to do.
 
 ### 4.2 Who uses HubShip (settled 2026-12-31)
 

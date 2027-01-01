@@ -19,7 +19,10 @@ The concept that meets the eye is kept small. On top of it there is learning mat
 - **It runs only inside the Cloudflare account of whoever uses it.** What is placed is the Worker of HubShip. What can be used with only that placed in a free account is called "the standard" (chapter 2 of [Use cases and range](use-cases.md)).
 - **One HubShip has one store.** One Durable Object holds all the devices, values, files, automations and records. Differences of place or role are told apart with tags. For a wholly separate environment, put one more HubShip in place. The numbers that were compared are in the [Material for the design](design-options.ja.md) (Japanese).
 - **HubShip sets no limits of its own.** The only limits are those of Cloudflare. Whoever wants to cap a count or a rate sets a limit of their own.
-- **Values belong not to a device but to "where they are stored".** Even when a device is replaced, the record goes on. Many devices can send into one (4.1 of [Use cases and range](use-cases.md)).
+- **Values are stored in channels, one for each kind.** Devices are used to narrow down inside a channel. One device can send to several channels, and many devices can send to one. When a device is replaced, its past and new records can be looked at together by rewriting its identifier, or by giving both the same tag (4.1 of [Use cases and range](use-cases.md)).
+- **There are two ways to connect.** To only send, one HTTP request to the shared URL is enough. To tell devices apart, or to receive operations, a device first calls "connect" and is given a URL of its own. The same identifier is always treated as the same device.
+- **There are two kinds of operation.** An instruction for one time (a command), and the state something should be in (sync). Sync keeps only the last state, and always sends the whole of it.
+- **Everything that runs by itself has one form.** A trigger, a check (may be left out), then actions. Summaries at a set time and removing old records have this form too.
 - **What is moved is not limited to one device.** One device, a tag and all of them are pointed at in the same form.
 - **There are two screens:** the screen for managing (devices, settings, moving things) and the screen for looking at values (graphs). Both come from the Worker of HubShip.
 - **What is dangerous when it stops is protected on the side of the device** ("What it does not provide" of the concept).
@@ -63,7 +66,7 @@ Only the words of the concept, said in a form that can be checked.
 
 | What it protects | The condition to check |
 |---|---|
-| Before everything: it is safe | Whoever does not have a right URL gets no answer but "not there". How far one leaked URL reaches is set by the kind of URL, and it goes no further (a device URL: that one device. The console URL: everything, while there is no authentication). A leaked URL can be made anew, which stops it |
+| Before everything: it is safe | Whoever does not have a right URL gets no answer but "not there". How far one leaked URL reaches is set by the kind of URL, and it goes no further (the shared sending URL: sending values. The own URL of a device: that one device. A connection URL: adding devices, and posing as a device whose identifier is also known. The console URL: everything, while there is no authentication). A leaked URL can be made anew, which stops it |
 | 1. It is yours | It runs only inside the account of whoever uses it. Neither values nor operations pass through a server of the people who hand it out. Everything can be written out, and removed without leaving anything |
 | 2. You can go on using it | Connected devices are not cut off by an update. Nothing breaks when a device is not connected, and it can go on when it next comes |
 | 3. You can see inside | What moved stays on record, and so does why something did not |
@@ -72,7 +75,7 @@ Only the words of the concept, said in a form that can be checked.
 
 How to run it is theirs. HubShip does not decide it.
 
-- **How long records are kept.** They may be removed after a time, or go on being stored. What goes beyond the free allowance (5 GB in total) can go on being stored if they pay.
+- **How long records are kept.** Nothing is removed unless they set it to be. What goes beyond the free allowance can go on being stored if they pay.
 - **Whether to stay within the free allowance or to pay and widen it.**
 - **Whether to use things that cost something.**
 
