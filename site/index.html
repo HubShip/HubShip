@@ -121,7 +121,7 @@
 <section class="band six" id="six"><div class="in">
   <h2>What you can do with it</h2>
   <p class="lead">Five typical uses. Use collecting alone, or combine them.</p>
-  <ol class="uses6"><li><a href="#collect"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-temp"/></svg><b>Collect</b><span>Keep values and states</span></a></li><li><a href="#use"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-screen"/></svg><b>Use</b><span>See graphs, sum up, take out files</span></a></li><li><a href="#toyD"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-fan"/></svg><b>Automate</b><span>On a condition or a time: tell, move</span></a></li><li><a href="#toyB"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-button"/></svg><b>Operate</b><span>Move equipment from a browser</span></a></li><li><a href="#toyM"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-pc"/></svg><b>Manage</b><span>Check your devices, send out settings</span></a></li></ol>
+  <ol class="uses6"><li><a href="#collect"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-temp"/></svg><b>Collect</b><span>Keep values and states</span></a></li><li><a href="#use"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-screen"/></svg><b>Use</b><span>See graphs, sum up, take out files</span></a></li><li><a href="#toyA"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-fan"/></svg><b>Automate</b><span>On a condition or a time: tell, move</span></a></li><li><a href="#toyB"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-button"/></svg><b>Operate</b><span>Move equipment from a browser</span></a></li><li><a href="#toyM"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-pc"/></svg><b>Manage</b><span>Check your devices, send out settings</span></a></li></ol>
   <p class="demo">The drawings below are demos you can try.</p>
 
   <div class="toy big" id="collect">
@@ -138,18 +138,6 @@
 
   <h3 class="then">More ways to use it</h3>
   <div class="pair">
-    <div class="toy" id="toyC">
-      <div class="pic tv"><div class="screen"><p>Visitors today</p><ol id="rank"></ol></div></div>
-      <p class="k"><i>2</i>Use</p><h3>Count up, and show the result</h3><p>Visitors counted at each door are summed up and put in order. A screen in the shop reads the result. Send some in.</p><div class="adds" id="adds"></div>
-    </div>
-    <div class="toy" id="toyD">
-      <div class="pic doorbox"><svg viewBox="0 0 560 330" role="img" aria-label="A door that opens and closes">
-        <path fill="#ffd23f" d="M0 0h560v330H0z"/><path fill="#e5b31c" d="M0 262h560v68H0z"/><path fill="#20242c" d="M196 28h168v234H196z"/><path fill="#9ed8ee" d="M208 40h144v222H208z"/><path fill="#6da78f" d="M208 210q70-40 144 0v52H208z"/><circle cx="318" cy="84" r="17" fill="#fff"/>
-        <g id="leaf"><path fill="#f04e2e" d="M208 40h144v222H208z"/><path fill="#c6340f" d="M226 60h48v80h-48zM286 60h48v80h-48zM226 158h48v86h-48zM286 158h48v86h-48z"/><circle cx="340" cy="152" r="7" fill="#fff"/></g>
-        <path fill="#fff" d="M368 40h16v30h-16z"/></svg><p class="pop" id="popD" hidden><b>The front door is open</b><span>For 10 minutes now</span></p></div>
-      <p class="k"><i>3</i>Automate</p><h3>Notice a door left open</h3><p>Close it soon and nothing happens. Leave it for 10 minutes and you are told. Here, 10 minutes take 5 seconds.</p>
-      <p class="state row"><button class="btn two" id="door" type="button">Open the door</button><span id="stD" role="status">It is closed.</span></p>
-    </div>
     <div class="toy" id="toyA">
       <div class="pic hot" id="roomA"><svg viewBox="0 18 640 377" role="img" aria-label="A thermometer and a fan in a room">
       <path fill="#f7b267" d="M0 0h640v420H0z" id="wall"/><path fill="#7c4a2d" d="M0 340h640v80H0z"/><path fill="#5c341e" d="M0 340h640v10H0z"/>
@@ -158,7 +146,7 @@
       <g transform="translate(500 130)"><circle r="96" fill="#d9dde2"/><circle r="84" fill="#20242c"/><g class="blades" id="fanA"><path transform="scale(2)" fill="#9ed8ee" d="M0 0Q-18-18-7-38 14-35 0 0zM0 0Q18-18 38-7 35 14 0 0zM0 0Q18 18 7 38-14 35 0 0zM0 0Q-18 18-38 7-35-14 0 0z"/></g><circle r="15" fill="#f04e2e"/></g>
       <g id="wind" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M390 250q-40 22-80 0t-80 0M400 285q-46 22-92 0t-92 0"/></g>
       <g transform="translate(400 236)"><rect width="196" height="86" rx="16" fill="#20242c"/><text id="tA" x="98" y="61" text-anchor="middle" fill="#fff" font-size="50" font-weight="800">26.0°</text></g></svg><p class="pop" id="popA" hidden><b>It is hot</b><span></span></p></div>
-      <p class="k"><i>3</i>Automate</p><h3>Hot, so the fan turns</h3><p>Move the temperature. Past the point you set, the fan turns.</p>
+      <p class="k"><i>3</i>Automate</p><h3>Hot, so the fan turns</h3><p>Move the temperature. Past the point you set, the fan turns, and you are told.</p>
       <label for="deg">Room temperature <b id="degv">26.0°C</b></label><input id="deg" type="range" min="15" max="40" step="0.5" value="26">
       <label for="lim">Fan starts above <b id="limv">30°C</b></label><input id="lim" type="range" min="20" max="38" step="1" value="30">
       <p class="state" id="stA" role="status">The fan is off.</p>

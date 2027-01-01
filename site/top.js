@@ -138,27 +138,6 @@ $('deg').oninput = $('lim').oninput = heat; heat();
 /* ---- 4 The distant lamp ---- */
 $('push').onclick = () => { const lit = $('far').classList.toggle('lit'); $('stB').textContent = lit ? 'The lamp is on.' : 'The lamp is off.'; };
 
-/* ---- 2 Left open ---- */
-let left = 0, timer = 0;
-$('door').onclick = () => {
-  const open = $('toyD').classList.toggle('open');
-  clearInterval(timer); $('popD').hidden = true; $('door').textContent = open ? 'Close the door' : 'Open the door';
-  if (!open) { $('stD').textContent = 'It is closed.'; return; }
-  left = 0; $('stD').textContent = 'It is open.';
-  timer = setInterval(() => { left += 1; $('stD').textContent = `Open for ${left} min.`; if (left >= 10) { clearInterval(timer); $('popD').hidden = false; $('stD').textContent = '10 minutes. You have been told.'; } }, 500);
-};
-
-/* ---- 5 The screen that reorders ---- */
-const shops = [['Station', 42], ['Harbour', 38], ['Hillside', 35], ['Main St.', 29]];
-$('rank').innerHTML = shops.map(s => `<li><span>${s[0]}</span><div class="bar"></div></li>`).join('');
-$('adds').innerHTML = shops.map((s, i) => `<button class="btn two" type="button" data-i="${i}">${s[0]} +3 visitors</button>`).join('');
-function rank() {
-  const max = Math.max(...shops.map(s => s[1])), order = shops.map((s, i) => i).sort((a, b) => shops[b][1] - shops[a][1]);
-  order.forEach((i, k) => { const li = $('rank').children[i], bar = li.querySelector('.bar'); li.style.transform = `translateY(${k * 54}px)`; li.className = k ? '' : 'first'; bar.style.width = shops[i][1] / max * 100 + '%'; bar.textContent = shops[i][1]; });
-}
-$('adds').onclick = e => { const b = e.target.closest('button'); if (b) { shops[b.dataset.i][1] += 3; rank(); } };
-rank();
-
 /* ---- 6 Which one has stopped ---- */
 const devs = [['temp', 'Greenhouse 1', '24.6°'], ['temp', 'Greenhouse 2', '23.1°'], ['soil', 'The south field', '31%'], ['lamp', 'Lights at home', 'On'], ['temp', 'Shop fridge', '3.8°'], ['screen', 'Screen in the shop', 'Showing']];
 const off = new Set();

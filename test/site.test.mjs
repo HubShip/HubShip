@@ -63,7 +63,7 @@ test('はじめのページは、触ると動く', async t => {
   // コンセプトの順: はじめに「自分専用のしくみ」、使い方は「集める」から
   assert.deepEqual(await p.$$eval('main>section', l => l.slice(0, 3).map(e => e.id)), ['hero', 'what', 'six']);
   assert.match(await p.textContent('#what h2'), /自分の Cloudflare に置いて使う、自分専用のしくみ/);
-  assert.deepEqual(await p.$$eval('#six .k', l => l.map(e => e.textContent)), ['1集める', '2活用する', '2活用する', '3自動で動かす', '3自動で動かす', '4操作する', '5管理する']);
+  assert.deepEqual(await p.$$eval('#six .k', l => l.map(e => e.textContent)), ['1集める', '2活用する', '3自動で動かす', '4操作する', '5管理する']);
   assert.match(await p.textContent('#stG'), /4:40は、2.1度。/);
   await p.click('#beside [data-b=g2]'); assert.match(await p.textContent('#stG'), /2号ハウスのほうが、3.1度高い/); assert.ok(await p.isVisible('#k2'));
   await p.click('#beside [data-b=wk]'); await p.fill('#when', '720'); assert.match(await p.textContent('#stG'), /1週間前より、9.4度高い/);
@@ -75,10 +75,6 @@ test('はじめのページは、触ると動く', async t => {
   await p.fill('#deg', '25'); assert.ok(!await p.isVisible('#popA'));
   await p.click('#push'); assert.match(await p.textContent('#stB'), /点きました/);
   await p.click('#push'); assert.match(await p.textContent('#stB'), /消えています/);
-  await p.click('#door'); await p.waitForSelector('#popD:not([hidden])', { timeout: 9000 });
-  await p.click('#door'); assert.ok(!await p.isVisible('#popD'));
-  for (let i = 0; i < 5; i++) await p.click('#adds button:last-child');
-  assert.match(await p.textContent('#rank li.first'), /本町44/);
   await p.click('#whens button:nth-child(5)'); await p.click('#dos button:nth-child(8)');
   assert.equal(await p.textContent('#sentence'), '水もれしたら、水を止める。');
   await p.click('#dice'); assert.notEqual(await p.textContent('#sentence'), '水もれしたら、水を止める。');
@@ -143,7 +139,7 @@ test('英語のページには、日本語が出ない', async t => {
   assert.equal(await p.getAttribute('html', 'lang'), 'en'); await none('はじめ');
   for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
   await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); assert.match(await p.textContent('#stA'), /The fan is on/);
-  await p.click('#push'); await p.click('#door'); await p.click('#adds button'); for (const b of await p.$$('#beside button, #devs button')) { await b.click(); await none('並べたあと'); } await none('触ったあと');
+  await p.click('#push'); for (const b of await p.$$('#beside button, #devs button')) { await b.click(); await none('並べたあと'); } await none('触ったあと');
   for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
   assert.match(await p.textContent('#sentence'), /^When .+, .+\.$/); assert.deepEqual(p.errors, []);
   for (const path of pages().filter(f => !f.startsWith('ja/'))) { await p.goto(pathToFileURL(join(out, path)).href); assert.equal(await p.getAttribute('html', 'lang'), 'en', path); await none(path); }
@@ -158,7 +154,7 @@ test('日本語のページには、英語の文が残らない', async t => {
   const none = async what => assert.deepEqual((await seen()).filter(s => !JA.test(s) && /[a-z]{2,} [a-z]{2,}/i.test(s)), [], what);
   assert.equal(await p.getAttribute('html', 'lang'), 'ja'); await none('はじめ');
   for (let m = 0; m < 1440; m += 60) { await p.$eval('#hour', (e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, m); await none(`${m}分`); }
-  await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); await p.click('#push'); await p.click('#door'); for (const b of await p.$$('#beside button, #devs button')) { await b.click(); await none('並べたあと'); } await none('触ったあと');
+  await p.$eval('#deg', e => { e.value = 38; e.dispatchEvent(new Event('input')); }); await p.click('#push'); for (const b of await p.$$('#beside button, #devs button')) { await b.click(); await none('並べたあと'); } await none('触ったあと');
   for (const b of await p.$$('#whens button, #dos button')) { await b.click(); await none('組み合わせ'); }
   await p.goto(pathToFileURL(join(out, 'ja/uses.html')).href); for (const id of ['p0', 'w0', 'p1', 'w1']) { await p.click('#' + id); await none(id); }
   await p.close();
