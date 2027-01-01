@@ -59,7 +59,7 @@ test('the two settings files describe the same Objects', () => {
   const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n'));
   const top = read('wrangler.jsonc'), dev = read('core/wrangler.jsonc');
   for (const part of ['compatibility_date', 'durable_objects', 'migrations', 'workers_dev', 'preview_urls']) assert.deepEqual(top[part], dev[part], part);
-  assert.deepEqual([top.main, top.vars], ['core/src/index.js', { SELF_MADE: '1', LATEST: 'https://raw.githubusercontent.com/hubship/hubship/main/version.json' }]);
+  assert.deepEqual([top.main, top.vars], ['core/src/index.js', { SELF_MADE: '1', LATEST: 'https://raw.githubusercontent.com/HubShip/HubShip/main/version.json' }]);
   assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.build.includes('--dry-run'), true, 'what the screen suggests as the build command must do no harm');
 });
 

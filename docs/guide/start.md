@@ -2,7 +2,7 @@
 
 Why HubShip has the shape it has. One picture for each chapter. There are no steps and no programs here. Read this first, and new features will not confuse you later.
 
-- If you want to grasp the whole in pictures first, see [HubShip at a glance](https://hubship.github.io/hubship/overview.html).
+- If you want to grasp the whole in pictures first, see [HubShip at a glance](https://hubship.github.io/HubShip/overview.html).
 - **For people who begin to use it.** The steps are in [From beginning to end](tour.md). This page is the "why" behind them.
 - From here on, a small computer with sensors or the like connected to it is called a **device.** Other terms are in [Terms](words.md).
 

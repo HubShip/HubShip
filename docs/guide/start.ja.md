@@ -2,7 +2,7 @@
 
 HubShip が、なぜこの形をしているのか。1章に、図が1枚ずつ。手順もプログラムも、出てこない。先にここを読んでおくと、あとで新しい機能が出てきても迷わない。
 
-- 絵で全体をつかむのが先なら、[ひと目でわかる HubShip](https://hubship.github.io/hubship/ja/overview.html)。
+- 絵で全体をつかむのが先なら、[ひと目でわかる HubShip](https://hubship.github.io/HubShip/ja/overview.html)。
 - **使いはじめる人向け。** 手順は、[はじめから終わりまで](tour.ja.md)。ここは、その手順の「なぜ」。
 - ここから先は、センサーなどをつないだ小さなコンピューターのことを**デバイス**と呼ぶ。ほかの用語は、[用語の一覧](words.ja.md)で引ける。
 

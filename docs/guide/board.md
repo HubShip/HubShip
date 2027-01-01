@@ -36,7 +36,7 @@ You do not need a sensor yet. The ESP32 has a thermometer inside.
 
 1. Install the [Arduino IDE](https://www.arduino.cc/en/software).
 2. Add ESP32 to its boards: search for `esp32` in the Boards Manager and install it, version 3 or later.
-3. Install the HubShip library. Download [hubship-arduino](https://github.com/hubship/hubship-arduino) as a ZIP, then choose Sketch → Include Library → Add .ZIP Library.
+3. Install the HubShip library. Download [hubship-arduino](https://github.com/HubShip/hubship-arduino) as a ZIP, then choose Sketch → Include Library → Add .ZIP Library.
 4. Connect the board, and choose the board type and the port under Tools.
 
 You need no other library. WebSocket and reading JSON are inside the HubShip library.

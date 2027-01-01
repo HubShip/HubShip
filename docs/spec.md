@@ -393,7 +393,7 @@ So that something that does not work does not reach all at once, it can be widen
 - After it has reached all, it has the same form as if it had been set for all from the start.
 - It need not be a file (it can be an interval, a setting and so on). One item at a time. Only people can do it.
 
-**Replacing the program of a device** (ESP32. [HubShipUpdate.h](https://github.com/hubship/hubship-arduino/blob/main/src/HubShipUpdate.h) of the library)
+**Replacing the program of a device** (ESP32. [HubShipUpdate.h](https://github.com/HubShip/hubship-arduino/blob/main/src/HubShipUpdate.h) of the library)
 
 1. The device reports the name of the program it is running in `program` of its reported state.
 2. When a different one is handed out, it receives it while running, checks that it is not broken, sends what it has not sent yet, and starts anew with the new one.

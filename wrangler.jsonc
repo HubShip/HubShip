@@ -13,7 +13,7 @@
   "workers_dev": true,
   "preview_urls": false,
   // LATEST: where the newest version number is read from, to tell the owner that there is a newer one (version.json).
-  "vars": { "SELF_MADE": "1", "LATEST": "https://raw.githubusercontent.com/hubship/hubship/main/version.json" },
+  "vars": { "SELF_MADE": "1", "LATEST": "https://raw.githubusercontent.com/HubShip/HubShip/main/version.json" },
   "durable_objects": { "bindings": [{ "name": "HOME", "class_name": "Home" }, { "name": "PLACE", "class_name": "Place" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }]
 }

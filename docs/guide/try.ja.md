@@ -27,7 +27,7 @@
 | パソコン | 確かめたのは Linux。Windows と macOS では、まだ試していない |
 | [Node.js](https://nodejs.org/) | 22 以降 |
 | Chrome などのブラウザー | パスキーが使えるもの |
-| HubShip のソース | [配っている所](https://github.com/hubship/hubship)から、ZIP で落として開く |
+| HubShip のソース | [配っている所](https://github.com/HubShip/HubShip)から、ZIP で落として開く |
 
 黒い画面（ターミナル）を、**3つ**使う。1つめは HubShip、2つめと3つめは、デバイスの役。どれも、開いたソースのフォルダの中で動かす。
 

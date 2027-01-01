@@ -18,7 +18,7 @@ function shape(text) {
     const head = line.match(/^#{1,4} (?:(\d+(?:\.\d+)?)\.? )?/); if (head) { chapter = head[1] ?? 'without a number'; out.chapters.push(chapter); }
     if (line.startsWith('|')) out.rows.push(`${chapter}: ${line.replace(/\\\|/g, '').split('|').length - 2} columns`);
     for (const [, , to] of line.matchAll(/(!?)\[(?:[^\]\\]|\\.)*\]\(([^)\s]+)\)/g)) {
-      const plain = to.replace(/\.ja(\.\w+)/, '$1').replace('/hubship/ja/', '/hubship/').replace(/#.*/, '');
+      const plain = to.replace(/\.ja(\.\w+)/, '$1').replace('/HubShip/ja/', '/HubShip/').replace(/#.*/, '');
       if (plain && !/^https?:/.test(plain)) (/\.(png|svg)$/.test(plain) ? out.pictures : out.links).push(plain);
     }
   }

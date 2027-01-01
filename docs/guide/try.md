@@ -27,7 +27,7 @@ On this page
 | A computer | Checked on Linux. Windows and macOS have not been tried yet |
 | [Node.js](https://nodejs.org/) | Version 22 or later |
 | A browser such as Chrome | One that can use passkeys |
-| The source of HubShip | Download the ZIP from [its repository](https://github.com/hubship/hubship) and unpack it |
+| The source of HubShip | Download the ZIP from [its repository](https://github.com/HubShip/HubShip) and unpack it |
 
 You will use **three** terminal windows. The first is HubShip; the second and third play devices. Run all of them in the folder of the source.
 

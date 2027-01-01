@@ -25,7 +25,7 @@ There are two ways to deploy it. What gets deployed is the same.
 
 ### A. Fork, and connect Cloudflare
 
-1. On GitHub, open [hubship/hubship](https://github.com/hubship/hubship) and press "Fork". A copy is made in your account.
+1. On GitHub, open [HubShip/HubShip](https://github.com/HubShip/HubShip) and press "Fork". A copy is made in your account.
 2. In the Cloudflare dashboard, open "Workers & Pages" → "Create application" → "Import a repository" (or the items that correspond to them, when the dashboard is in another language).
 3. If you are asked to connect GitHub, connect it. Allowing only the fork you have just made is enough.
 4. Choose the fork and press "Deploy" without changing anything. After a while, it is deployed.
@@ -35,7 +35,7 @@ If you change nothing, the name is `hubship`.
 ### B. Clone, and deploy from the command line
 
 ```sh
-git clone https://github.com/hubship/hubship
+git clone https://github.com/HubShip/HubShip
 cd hubship
 npx wrangler login     # a browser opens; allow it. Only the first time
 npx wrangler deploy

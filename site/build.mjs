@@ -15,8 +15,8 @@ import SCENES from './uses-scenes.mjs';
 const LANGS = [en, ja];
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..'), guide = join(root, 'docs/guide');
 const out = process.env.SITE_OUT || join(root, 'build/site');
-const REPO = 'https://github.com/hubship/hubship';
-const SITE = (process.env.SITE_URL || 'https://hubship.github.io/hubship').replace(/\/$/, '').replace(/^http:/, 'https:');
+const REPO = 'https://github.com/HubShip/HubShip';
+const SITE = (process.env.SITE_URL || 'https://hubship.github.io/HubShip').replace(/\/$/, '').replace(/^http:/, 'https:');
 const src = f => read(join(here, f), 'utf8');
 
 /* ---- Guides: which file is in which language ---- */

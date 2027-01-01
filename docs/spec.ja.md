@@ -393,7 +393,7 @@ wss://<Worker のホスト名>/<共有の URL>/<名前>
 - 全部に届いたあとは、はじめから全部に設定したのと、同じ形になる。
 - ファイルでなくてもよい（間隔、設定など）。1度に1つの項目。人だけができる。
 
-**デバイスのプログラムを替える**（ESP32。ライブラリの [HubShipUpdate.h](https://github.com/hubship/hubship-arduino/blob/main/src/HubShipUpdate.h)）
+**デバイスのプログラムを替える**（ESP32。ライブラリの [HubShipUpdate.h](https://github.com/HubShip/hubship-arduino/blob/main/src/HubShipUpdate.h)）
 
 1. デバイスは、いま動いているプログラムの名前を、報告された状態の `program` で報告する。
 2. 違うものを配られたら、動きながら受け取り、壊れていないことを確かめ、まだ送っていないものを送ってから、新しいほうで動き直す。

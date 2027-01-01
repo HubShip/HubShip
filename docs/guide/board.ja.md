@@ -37,7 +37,7 @@ ESP32 を用意してから、値を1つ送り、管理画面から LED を点�
 
 1. [Arduino IDE](https://www.arduino.cc/en/software) を入れる。
 2. ボードの一覧に、ESP32 を足す（「ボードマネージャ」で `esp32` を探して入れる。バージョン 3 以降）。
-3. HubShip のライブラリを入れる。[hubship-arduino](https://github.com/hubship/hubship-arduino) を ZIP で落とし、「スケッチ → ライブラリをインクルード → .ZIP 形式のライブラリをインストール」。
+3. HubShip のライブラリを入れる。[hubship-arduino](https://github.com/HubShip/hubship-arduino) を ZIP で落とし、「スケッチ → ライブラリをインクルード → .ZIP 形式のライブラリをインストール」。
 4. ボードをつなぎ、「ツール」で、ボードの種類と、ポートを選ぶ。
 
 ほかのライブラリは、要らない。WebSocket も、JSON の読み取りも、HubShip のライブラリの中に入っている。

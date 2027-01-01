@@ -20,7 +20,7 @@ The guides of HubShip are divided into **six kinds, by reader and purpose.** The
 
 | Page | What is in it |
 |---|---|
-| [HubShip at a glance](https://hubship.github.io/hubship/overview.html) | Start here. What goes where and what you need, in one picture that fills in as you read |
+| [HubShip at a glance](https://hubship.github.io/HubShip/overview.html) | Start here. What goes where and what you need, in one picture that fills in as you read |
 | [What you can do with HubShip](before.md) | For people who do not know HubShip. Only what it can do, place by place |
 | [Uses, and the devices they need](uses.md) | Home, farm, shop, factory, hills: what you can do, which parts, how many, which power and connection. Tables to look up by part |
 | [From what you want to what you need](needs.md) | Devices, parts, effort and money. What it is not suited to. A checklist before you decide |

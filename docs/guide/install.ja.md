@@ -25,7 +25,7 @@
 
 ### A. フォークして、Cloudflare につなぐ
 
-1. GitHub で、[hubship/hubship](https://github.com/hubship/hubship) を開き、「Fork」を押す。自分のアカウントに、写しができる。
+1. GitHub で、[HubShip/HubShip](https://github.com/HubShip/HubShip) を開き、「Fork」を押す。自分のアカウントに、写しができる。
 2. Cloudflare のダッシュボードで、「Workers & Pages」→「Create application」→「Import a repository」を開く（画面が日本語のときは、それに当たる項目）。
 3. GitHub とつなぐよう求められたら、つなぐ。許すリポジトリは、いま作ったフォークだけでよい。
 4. フォークを選び、何も変えずに「Deploy」を押す。しばらくすると、デプロイされる。
@@ -35,7 +35,7 @@
 ### B. クローンして、コマンドラインでデプロイする
 
 ```sh
-git clone https://github.com/hubship/hubship
+git clone https://github.com/HubShip/HubShip
 cd hubship
 npx wrangler login     # ブラウザーが開くので、許す。はじめの1回だけ
 npx wrangler deploy

@@ -1,8 +1,8 @@
 # HubShip
 
-[![HubShip。山のふもとの、ビニールハウスと家と店の絵](site/img/banner.ja.png)](https://hubship.github.io/hubship/ja/)
+[![HubShip。山のふもとの、ビニールハウスと家と店の絵](site/img/banner.ja.png)](https://hubship.github.io/HubShip/ja/)
 
-はじめての人は、**[HubShip の紹介ページ](https://hubship.github.io/hubship/ja/)** へ。
+はじめての人は、**[HubShip の紹介ページ](https://hubship.github.io/HubShip/ja/)** へ。
 
 [English](README.md)
 
@@ -79,7 +79,7 @@ node tools/device.mjs http://localhost:8787/<表示されたパス>   # とき�
 | `docs/` | 上の文書 |
 | `core/` | 本体。Cloudflare にデプロイするもの。ほかの人のライブラリは、入っていない |
 | `wrangler.jsonc`、`version.json` | このリポジトリからそのままデプロイするときの設定と、バージョンの番号 |
-| `clients/` | デバイスの側のライブラリ。`js/`、`python/`。Arduino は、別のリポジトリ [hubship-arduino](https://github.com/hubship/hubship-arduino) |
+| `clients/` | デバイスの側のライブラリ。`js/`、`python/`。Arduino は、別のリポジトリ [hubship-arduino](https://github.com/HubShip/hubship-arduino) |
 | `samples/` | 使う人の側のプログラムの見本。`called/` は、オートメーションから呼ばれる側 |
 | `test/` | 手元で通す確かめ。`npm test`（Cloudflare のアカウントは使わない）。`test/stage.mjs` は、ライブラリの確かめが相手にする本体を起動する |
 | `tools/` | 手元で触るためのもの。デモと、デバイスのまねをするプログラム |
