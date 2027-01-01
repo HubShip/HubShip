@@ -38,7 +38,7 @@ If you are about to write a program that reads every 10 seconds and acts when so
 
 ## 3. Making an API key
 
-In "This Workspace" in the Console, make an API key (only an admin can). You decide two things.
+In "Settings" in the Console, make an API key (only an admin can). You decide two things.
 
 | What | How to choose |
 |---|---|
@@ -55,7 +55,7 @@ What an API key can do is kept narrow, **on the assumption that someone will get
 
 | It can | It cannot |
 |---|---|
-| Read the devices, reported state, values and Boards of that one Workspace | Reach other Workspaces |
+| Read the devices, reported state, values and Boards of that HubShip | Reach another HubShip |
 | Set desired state and send Commands (with an API key for "control") | Add or remove devices. Make URLs and keys. Make or change Automations |
 | See how many are in sync | See Events, who moved something, or Automations |
 | | Move what has the mark "Manual only" (refused with 403) |
@@ -66,7 +66,7 @@ What an API key can do is kept narrow, **on the assumption that someone will get
 ```sh
 A="https://<Worker hostname>/<API key>"
 
-curl "$A"                                   # The Workspace: time zone, number of devices, tags
+curl "$A"                                   # The HubShip: time zone, number of devices, tags
 curl "$A/devices"                           # The devices: reported state, online or not, when last seen
 curl "$A/devices/<ID of the device>"        # One device: reported state, the desired state that holds, Commands
 curl "$A/datasets"                          # The Datasets
@@ -144,11 +144,11 @@ show(); setInterval(show, 60000);
 |---|---|---|
 | A program on your own computer, a program on a server | You | Control |
 | An HTML file on your side that only you open | Whoever can open that file | Control (with care) |
-| A page on the web that anyone can open | **Everyone** (anyone can look into a page) | **View** only, and only for the values of a Workspace that may be seen |
+| A page on the web that anyone can open | **Everyone** (anyone can look into a page) | **View** only, and only in a HubShip whose values may all be seen |
 | An app on a phone | Whoever gets the app (they can take it out) | View only. To move things, go through a server of your own |
 | A public place such as GitHub | Everyone | None |
 
-- If values you want to show are mixed with values you do not, **make separate Workspaces.** An API key is for one Workspace.
+- If values you want to show are mixed with values you do not, **put them in separate HubShips.** An API key reaches everything in its HubShip.
 - If it leaks, remove it and make a new one. What was done with it in the meantime is among the Events as "an app moved it".
 - What has the mark "Manual only" does not move, even if the API key leaks.
 

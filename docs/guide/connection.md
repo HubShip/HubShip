@@ -40,7 +40,7 @@ It connects to `wss://<Worker hostname>/<Device URL path>` with a WebSocket.
 - When a second line connects with the same Device URL, the first is cut. If the same Device URL is in two devices, they keep cutting each other off.
 - Moving HubShip to a new version does not cut the lines.
 
-While nothing is sent, the Workspace inside the Worker sleeps. **The line stays connected even while it sleeps.** The device cannot tell the difference. Send something, and it wakes and answers.
+While nothing is sent, the Durable Object inside the Worker sleeps. **The line stays connected even while it sleeps.** The device cannot tell the difference. Send something, and it wakes and answers.
 
 ## 3. Periodic reporting (sending now and then)
 
@@ -60,7 +60,7 @@ The Device URL path and the form of the messages are the same. You change from o
 |---|---|---|
 | Until a desired state or a Command arrives | About a second | Until it next comes |
 | Power | The Wi-Fi stays on | Only while sending |
-| Free allowance (one device reporting every minute) | At the entrance, 1 when it connects. Requests to the Workspace: **1 for 20 messages** (about 72 a day) | Each message counts 1 at the entrance and 1 at the Workspace (**1,440 of each a day**) |
+| Free allowance (one device reporting every minute) | At the entrance, 1 when it connects. Requests to the Durable Object: **1 for 20 messages** (about 72 a day) | Each message counts 1 at the entrance and 1 at the Durable Object (**1,440 of each a day**) |
 | How often values are persisted | Together, once an hour | Each time it comes |
 | Suits | Devices with mains power. Devices that are moved. Screens | Devices that sleep on a battery. Devices that only measure |
 
@@ -92,7 +92,7 @@ Why two? If each value of a device that stays connected were persisted as it arr
 
 ![Send value 41, and the answer says acknowledged 41, persisted 40. After an hour they are persisted together, the answer says persisted up to 100, and the device lets go up to 100](img/fig-kept.svg)
 
-Now and then, the part of the Worker that runs the Workspace is suddenly restarted and forgets the values it had in hand. Even then nothing is lost, because the device still has them.
+Now and then, the Durable Object inside the Worker is suddenly restarted and forgets the values it had in hand. Even then nothing is lost, because the device still has them.
 
 | What happens | What comes of it |
 |---|---|
@@ -127,7 +127,6 @@ The Worker sometimes cuts a device off. A number says why.
 |---|---|---|
 | 4000 | A new connection came with the same Device URL | If it did not connect again itself, the same Device URL is in two devices |
 | 4001, 4002 | The Device URL was regenerated, the device was removed | Connecting again is refused, too. A person puts in the new Device URL |
-| 4003 | It was moved to another Workspace | Connect again to the same URL. It leads to the new Workspace |
 | 4008 | It sends too much (more than 100 messages in 10 seconds) | Wait, then connect again |
 | 1009 | A message is too large (more than 16,000 characters) | Split it |
 

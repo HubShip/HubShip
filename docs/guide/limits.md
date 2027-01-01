@@ -1,6 +1,6 @@
 # What it cannot do, and its limits
 
-HubShip has three kinds of limits: fixed upper limits, Cloudflare's free allowance, and what it does not do on purpose. This page shows how you notice each one, and what to do instead.
+HubShip sets no upper limits of its own. What limits you is the limits of Cloudflare, the limits you set yourself, and what it does not do on purpose. Cloudflare's free allowance is a guide that changes with the plan. This page shows how you notice each one, and what to do instead.
 
 - **For people who use it.** Open it when you need it.
 - See also: [Money and the free allowance](costs.md), [When things go wrong](pitfalls.md)
@@ -9,7 +9,7 @@ HubShip has three kinds of limits: fixed upper limits, Cloudflare's free allowan
 On this page
 
 - [1. Three kinds of limits](#1-three-kinds-of-limits)
-- [2. Fixed upper limits](#2-fixed-upper-limits)
+- [2. Limits you set yourself](#2-limits-you-set-yourself)
 - [3. How long things stay](#3-how-long-things-stay)
 - [4. Cloudflare's free allowance](#4-cloudflares-free-allowance)
 - [5. Limits that come from how it is built](#5-limits-that-come-from-how-it-is-built)
@@ -21,54 +21,49 @@ On this page
 
 | Kind | For example | Can it be changed? |
 |---|---|---|
-| **Fixed upper limits** | 500 devices in one Workspace | Not by the user. If you need more, make another Workspace |
-| **Cloudflare's free allowance** | 100,000 a day | It grows with the paid plan |
-| **Not done on purpose** | Automations across Workspaces | No. There is a reason |
+| **Limits of Cloudflare** | The store of one HubShip holds 10 GB | No. If you need more, put one more HubShip in place |
+| **Limits you set yourself** | How fast a device may send, how deep Automations may trigger each other | Yes, in the Console |
+| **Not done on purpose** | Automations across HubShips | No. There is a reason |
 
-## 2. Fixed upper limits
+Cloudflare's free allowance (100,000 a day and so on) is not an upper limit. It is a guide that changes with the plan and with how often you send (chapter 4).
 
-### Workspaces and devices
+## 2. Limits you set yourself
 
-| What | Limit | If you need more |
+Whoever wants to cap a count or a rate sets it. Where there is a value at first, it is there to stop a runaway. You change them in "Settings" in the Console.
+
+### Counts
+
+| What | At first | Once you set it |
 |---|---|---|
-| Workspaces | 50 | Use another Cloudflare account |
-| Devices in one Workspace | 500 | Make another Workspace |
-| Tags of a device | 20 | — |
-| Tags in a target | 5 | — |
-| Datasets in one Workspace | 1,000 | Put several devices into one |
-| Expiry of a Provisioning URL | Up to a year (24 hours at first) | Make a new one |
-| Child devices behind one gateway | 50 | Add a gateway |
+| The number of devices, Datasets, Automations, files | None (nothing is stopped) | Nothing can be added beyond it |
+| Expiry of a Provisioning URL | 24 hours | You can also choose no expiry |
 
 ### Messages
 
-| What | Limit | What happens |
+| What | At first | What happens |
 |---|---|---|
 | One message of a device | 16,000 characters | It is cut off (code 1009). Split it |
 | Fields in one message | 16 | The 17th and later do not go in |
-| The name of a field | 24 characters, beginning with a small letter | It does not go in |
 | Events in one message | 20 | Send the rest in the next |
 | All of the reported state | 4,000 characters | It does not go in. Do not put long texts into the reported state |
 | How fast it may send | 100 messages in 10 seconds | It is cut off (code 4008). With POST, 429 |
-| The offline timeout | 30 seconds to 30 days | — |
-| How exact values are | 12 digits (with the Arduino library normally 7; 12 if you choose the store for long numbers) | The last digits are rounded |
+
+Rules of a message (not limits): the name of a field has 24 characters and begins with a small letter. Values are exact to 12 digits (with the Arduino library normally 7; 12 if you choose the store for long numbers).
 
 ### Moving things
 
-| What | Limit |
+| What | At first |
 |---|---|
-| Expiry of a Command | 60 seconds at first. Up to 7 days |
-| Files you can put there | 50 in one Workspace, 4 MB each |
-| Files a device hands in | 300 KB. For each name, the last 10 |
-| Boards, API keys | 50 of each in one Workspace |
-| Requests a day with an API key | 1,000 at first (can be changed) |
+| Expiry of a Command | 60 seconds |
+| Files a device hands in | 300 KB each. For each name, the last 10 |
+| Requests a day with an API key | 1,000 |
 
 ### Automations
 
-| What | Limit |
+| What | At first |
 |---|---|
-| Automations in one Workspace | 200 |
 | Actions | 30. Branches inside branches, 3 levels |
-| Waiting (`wait`) | Up to 7 days. It always needs a time limit |
+| Waiting (`wait`) | It always needs a time limit |
 | Calls from outside (Webhooks) | 500 a day. 64,000 characters each |
 | Automations triggering Automations | 5 deep |
 | Trying another service again | 3 times |
@@ -90,15 +85,24 @@ On this page
 
 ## 4. Cloudflare's free allowance
 
+Not an upper limit: it is what the free plan gives you. It grows with the paid plan. How many devices fit depends on how often they send.
+
 | Part | A day | What happens |
 |---|---|---|
 | Requests at the entrance | 100,000 | Cloudflare refuses them earlier. The Console does not open either (it may take a while to stop: on a day when twice as many were sent, it had not stopped after 30 minutes) |
-| Requests to the Workspace | 100,000 | The Workspace cannot wake up |
+| Requests to the Durable Object | 100,000 | The Durable Object cannot wake up |
 | Rows written | 100,000 | The same |
 | Rows read | 5,000,000 | The same |
 | Storage (not per day) | 5 GB in total | Nothing more can be written |
 
 It comes back at 00:00 UTC. More in [Money and the free allowance](costs.md).
+
+Limits of Cloudflare that stay the same on any plan:
+
+| What | Limit | If you need more |
+|---|---|---|
+| The store of one HubShip | 10 GB | Keep values for a shorter time. Put one more HubShip in place |
+| How fast one HubShip takes requests | About 1,000 a second (a guide) | Put one more HubShip in place |
 
 ## 5. Limits that come from how it is built
 
@@ -118,7 +122,7 @@ It comes back at 00:00 UTC. More in [Money and the free allowance](costs.md).
 
 | What | Why |
 |---|---|
-| **Automations or aggregates across Workspaces** | People are invited to a Workspace, and it is removed as a whole. Reaching across would tell people about Workspaces they were not shown |
+| **Automations or aggregates across HubShips** | People are invited to a HubShip, and it is removed as a whole. Reaching across would tell people about a HubShip they were not shown |
 | **Passwords, sign-in by e-mail** | It keeps nothing that can leak or be forgotten. Passkeys only |
 | **Showing a URL or key again** | It has only a mark to check it by. There is nothing to show |
 | **Waiting without a time limit** | Runs that wait for what never comes would pile up |
@@ -139,7 +143,7 @@ It comes back at 00:00 UTC. More in [Money and the free allowance](costs.md).
 | You cannot save in the Console | The number of actions, a `wait` without a time limit, an Automation that moves only what has the mark |
 | Values do not go in | The rules for field names, something that is not a number, the 17th field and later |
 | Old graphs are coarse | The retention of raw data is over. Only the hourly aggregate is left |
-| Admins get a notification | The estimate, one Workspace, or the storage is at 80% |
+| Admins get a notification | The estimate or the storage is at 80% |
 
 ## 8. What it suits, and what it does not
 

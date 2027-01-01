@@ -31,12 +31,11 @@ Deploy one HubShip Worker to your own Cloudflare account. There are two ways ([D
 
 This is the **Console**. Devices, settings and operations are handled here.
 
-## 3. Make a Workspace and connect a device
+## 3. Connect a device
 
-1. Make a Workspace. Call it "Greenhouse 1".
-2. Add a device and call it "Thermometer A". Its Device URL is shown once.
-3. Load a sample program onto the device. All you fill in is the Device URL. There are samples for microcontrollers (Arduino), JavaScript and Python.
-4. When the device starts to report, it appears in the list.
+1. Add a device. Call it "Thermometer A" and give it the tag "Greenhouse 1". Its Device URL is shown once.
+2. Load a sample program onto the device. All you fill in is the Device URL. There are samples for microcontrollers (Arduino), JavaScript and Python.
+3. When the device starts to report, it appears in the list.
 
 - Without a device, you can send values with "Simulate the device" in the Console.
 - To add many of the same kind, make one Provisioning URL. The devices then register themselves (auto-provisioning).
@@ -45,7 +44,7 @@ This is the **Console**. Devices, settings and operations are handled here.
 
 Open the **Dashboard**. It is separate from the Console.
 
-1. Choose the Workspace "Greenhouse 1".
+1. Choose the tag "Greenhouse 1".
 2. Today's graph appears. Leave it open, and new values are added as they arrive.
 
    ![The Dashboard: two greenhouses, yesterday](img/view.png)
@@ -99,7 +98,7 @@ Open the **Dashboard**. It is separate from the Console.
   ![The list of connected things](img/devices.png)
 - When a device breaks, replace it and regenerate only its Device URL. Its name, its records and its Automations go on.
 - Settings can be changed for many at once. They also hold for devices added later.
-- You can invite people. For each Workspace, choose whether they may view, control, or control and change. Only an admin can invite.
+- You can invite people. When you invite, choose whether they may view, control, or control and change. Only an admin can invite.
 
 ## 10. What to do with the records
 

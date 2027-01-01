@@ -9,7 +9,7 @@ Checking by hand in the Console each time you change the program of a device doe
 On this page
 
 - [1. The shape: ask, wait, compare](#1-the-shape-ask-wait-compare)
-- [2. Keep a separate Workspace for trials](#2-keep-a-separate-workspace-for-trials)
+- [2. Keep a separate HubShip for trials](#2-keep-a-separate-hubship-for-trials)
 - [3. First, write it without hardware](#3-first-write-it-without-hardware)
 - [4. How to wait](#4-how-to-wait)
 - [5. Run it on the real device](#5-run-it-on-the-real-device)
@@ -42,12 +42,12 @@ The test does not communicate with the device directly. With an **API key** it a
 | Wait | How many are in sync (`progress`), the result of the Command, the reported state of the device |
 | Compare | Reported state, values, the result of the Command |
 
-## 2. Keep a separate Workspace for trials
+## 2. Keep a separate HubShip for trials
 
-Tests switch devices on and off many times, and put made-up values in. **Do not do that in the Workspace you normally use.**
+Tests switch devices on and off many times, and put made-up values in. **Do not do that in the HubShip you normally use.**
 
-- Make a Workspace called "trial" and add the device on your desk there.
-- Make the API key in that Workspace, too. An API key belongs to one Workspace, so the test can never move anything in your normal Workspace.
+- Put one more HubShip in place for trials and add the device on your desk there.
+- Make the API key there, too. An API key belongs to one HubShip, so the test can never move anything in your normal one.
 - Raise the limit of requests a day of that API key (the 1,000 at first are soon used up by asking while waiting).
 - If you test an installed device, the test cannot move what is marked "Manual only". That is as it should be.
 
@@ -194,7 +194,7 @@ Run them all together at night. After each change, the first two (it connects, t
 
 ## 10. Checklist
 
-- [ ] There is a separate Workspace and API key for trials
+- [ ] There is a separate HubShip and API key for trials
 - [ ] The tests pass with the fake device
 - [ ] You wait "until it is so", with an upper limit
 - [ ] You undo the state from before once, and then wait

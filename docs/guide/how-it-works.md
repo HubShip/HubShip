@@ -56,16 +56,15 @@ Add other tools when you want them. Some bring more registering and more effort 
 
 ## 5. The parts of a system that connects devices
 
-![Devices, browsers and outside services come to the reception desk. It looks at the URL and lets them through to the room of their Workspace. The files of the screen are handed out from the shelf](img/fig-parts.svg)
+![Devices, browsers and outside services come to the reception desk. It looks at the URL and lets them through to the room. The files of the screen are handed out from the shelf](img/fig-parts.svg)
 
 | What | Its job here |
 |---|---|
 | Reception desk | Looks at the URL of what comes and lets **only those with the right URL** through to the room. With a wrong URL, it refuses without waking the room |
-| A room for each Workspace | Holds all devices, values, Automations and Events of that Workspace. The lines to the devices end here, too. It has one alarm clock |
-| The room for everything | Who may come in, the list of Workspaces, stored Secrets |
+| The room | Holds all devices, values, Automations and Events, who may come in, and the stored Secrets. The lines to the devices end here, too. It has one alarm clock |
 | Files on the shelf | The Console itself |
 
-**One room for one Workspace.** The thermometer, the fan and the Automations keep working with each other. In the same room, that is just a calculation inside it. In different rooms, each exchange counts as one request.
+**One room for one HubShip.** The thermometer, the fan and the Automations keep working with each other. In the same room, that is just a calculation inside it. In different rooms, each exchange counts as one request.
 
 ## 6. Following what happens
 
@@ -74,7 +73,7 @@ Add other tools when you want them. Some bring more registering and more effort 
 ![The thermometer sends a value every minute. The room wakes for an instant each time and sleeps again. It writes into the notebook once an hour](img/fig-hourly.svg)
 
 1. The thermometer connects once, at the reception desk. It connects to its own Device URL.
-2. The reception desk checks the mark of the URL and joins the line to the room of that Workspace. From here on, nothing passes the reception desk.
+2. The reception desk checks the mark of the URL and joins the line to the room. From here on, nothing passes the reception desk.
 3. The thermometer sends a value over the line every minute. Each time, the room wakes for an instant, takes it and sleeps again.
 4. The room does not write the value into its notebook at once. It keeps the values in a note attached to the line and **writes them together, once an hour,** because writing into the notebook is what runs out first in the free allowance.
 5. The thermometer does not throw away a value until the answer says "persisted" (written into the notebook). Even if the room is started anew in between, no value is lost.
@@ -82,8 +81,8 @@ Add other tools when you want them. Some bring more registering and more effort 
 ### Looking at a graph
 
 1. You open the Console URL in a browser. The files of the screen are handed out from the shelf.
-2. If authentication is on, you sign in with a passkey (fingerprint or face). The reception desk and the room for everything check it. While it is off, the URL alone lets you in.
-3. The page opens one line to the room of the Workspace. It asks for yesterday's values over this line.
+2. If authentication is on, you sign in with a passkey (fingerprint or face). The reception desk and the room check it. While it is off, the URL alone lets you in.
+3. The page opens one line to the room. It asks for yesterday's values over this line.
 4. Leave it open, and new values come over the line and are added on the spot. **It does not keep fetching, so the allowance hardly goes down.**
 
 ### Run the fan when it is hot
@@ -100,7 +99,7 @@ Add other tools when you want them. Some bring more registering and more effort 
 ### Switching on the light with a button in the Console
 
 1. The browser sends "switch it on" to the reception desk.
-2. The reception desk and the room for everything check that this person may move things, and pass it to the room of the Workspace.
+2. The reception desk passes it to the room, and the room checks that this person may move things.
 3. The room writes into its notebook "the light should be on" (the desired state) and sends it to the light over the line.
 4. If the light is not connected right now, it gets the same when it next connects.
 

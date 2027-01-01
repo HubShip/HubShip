@@ -25,9 +25,9 @@ A request from outside ends in one of three places. **"Refused" and "does not re
 
 | Where it ends | What happens | What is counted |
 |---|---|---|
-| **Refused at the entrance** (the URL or key is wrong) | The entrance (the Worker of HubShip) looks only at the URL and answers "not there". It does not read what was sent. **It does not reach the Workspace.** No value or setting is read or written, and nothing stays among the Events | One at the entrance |
-| **Reaches the Workspace and is refused there** (the URL is right, but there are too many requests, the number of devices is full, and so on) | The Workspace refuses it. No value goes in | One at the entrance and one at the Workspace |
-| **Reaches the Workspace and is taken** | The value goes in. Automations run | One at the entrance, one at the Workspace, and the rows written |
+| **Refused at the entrance** (the URL or key is wrong) | The entrance (the Worker of HubShip) looks only at the URL and answers "not there". It does not read what was sent. **It does not reach the Durable Object inside.** No value or setting is read or written, and nothing stays among the Events | One at the entrance |
+| **Reaches the Durable Object and is refused there** (the URL is right, but a limit you set is passed, and so on) | The Durable Object refuses it. No value goes in | One at the entrance and one at the Durable Object |
+| **Reaches the Durable Object and is taken** | The value goes in. Automations run | One at the entrance, one at the Durable Object, and the rows written |
 
 Someone who does not know a URL **can come as far as the entrance, but does not reach the inside.** A request refused at the entrance is still counted at the entrance. On the paid plan it goes onto the bill (chapter 9 of [Money and the free allowance](costs.md)).
 
@@ -50,7 +50,7 @@ The rest of how it is made:
 | **A Device URL** | The program of the device | As that one device: send values, and receive the desired state and Commands | Regenerate it in the Console |
 | **A Provisioning URL** | The program before you hand it out | Provision devices, up to the number you set | Remove it and make a new one |
 | **A Webhook URL** | The outside service that calls | Trigger that Automation | Regenerate it |
-| **An API key** (for your own program, for an AI) | Your own program, the AI | View that Workspace (and control devices) | Remove it and make a new one |
+| **An API key** (for your own program, for an AI) | Your own program, the AI | View that HubShip (and control devices) | Remove it and make a new one |
 | **A Secret** (the key of another service) | Inside HubShip (encrypted) | Use that service | Make a new one at that service |
 | **An invite link** (when a person is added) | The person you add | Once: make a passkey as that person | Make a new one (the old one stops working) |
 
@@ -89,7 +89,7 @@ For everything other than people, the range is set from the start.
 
 | Whom | Range |
 |---|---|
-| Your own programs | An API key is for one Workspace only, and only for viewing or controlling. It has a limit for each day. It cannot add, remove or touch Automations |
+| Your own programs | An API key is only for viewing or controlling. You can set a limit for each day. It cannot add, remove or touch Automations |
 | An AI | With an API key for viewing, everything it wants to move becomes a request to a person |
 | Outside services | A Webhook URL can only trigger its Automation. You can also have the signature of the sender checked |
 | What an Automation calls | Only hosts an admin allowed. Only an admin can make such an Automation |

@@ -85,7 +85,7 @@ If you put something that must not move by itself (a door lock, a valve) behind 
 | How many | The memory of the gateway decides. With the Arduino library, about 3 KB for each |
 | How long to hold their values | The gateway holds them while the Wi-Fi is down: devices × values a minute × how long it may be cut off |
 | If the gateway stops | All of them stop. For what matters, use two gateways, or be notified at once when the gateway goes offline |
-| Moving a child device to another gateway | A gateway and its child devices cannot be moved to another Workspace. Behind a new gateway, a device with the same name appears as an unknown name |
+| Moving a child device to another gateway | Behind a new gateway, a device with the same name appears as an unknown name |
 
 ## 7. When it does not work
 

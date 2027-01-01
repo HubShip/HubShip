@@ -20,7 +20,7 @@ On this page
 The problem is usually in one of three spots.
 
 ```text
- device ──(1)──▶ entrance ──(2)──▶ Workspace (values, reported state) ──(3)──▶ Automations, Console
+ device ──(1)──▶ entrance ──(2)──▶ inside HubShip (values, reported state) ──(3)──▶ Automations, Console
 ```
 
 | Spot | What to look at | If it is wrong here |
@@ -125,7 +125,7 @@ Once it is mounted, you cannot see the output. **Let it send how it is as values
 ## 7. What does not stay
 
 - **There is no record of each message.** Keeping every message of the devices would use up the "rows written" of the free allowance by itself. What stays is what changed (reported state, Events) and the values (gathered by the hour).
-- Requests with a wrong Device URL stay nowhere, because they are refused without waking the Workspace. The Console does not say "wrong Device URL".
+- Requests with a wrong Device URL stay nowhere, because they are refused without waking the Durable Object inside. The Console does not say "wrong Device URL".
 - The output (serial) of a device does not reach HubShip. Send what you want to see as an Event or as reported state.
 - Runs before the last 50, and Events older than 90 days.
 

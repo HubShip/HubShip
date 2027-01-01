@@ -86,8 +86,8 @@ On the side of the device, print the last trouble (`problem()`) of the library a
 
 ### The highest of the day is cut at a strange hour
 
-- **Why:** The time zone of the Workspace does not match where you are.
-- **How to prevent it:** Set the time zone first when you make a Workspace.
+- **Why:** The time zone of your HubShip does not match where you are.
+- **How to prevent it:** Set the time zone first, right after you put HubShip in place.
 
 ### The last digits of a long number change
 

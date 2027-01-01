@@ -60,7 +60,7 @@ With "Simulate the device" in the Console you send values, store them, look at t
 | 5 | [How connections work](connection.md) | Staying connected and visiting. "Acknowledged" and "persisted". When you are cut off |  |
 | 6 | [Connecting a real board](board.md) | Send one value from an ESP32 and turn on its LED from the Console. When it does not connect | Chapter 3 |
 | 7 | [Handling URLs and keys](security.md) | The kinds of URLs and keys, how to handle them, what to do when one gets out, when to turn authentication on | Chapters 2 and 4 |
-| 8 | [More devices](fleet.md) | Workspaces and tags, Provisioning URLs, replacing and moving, inviting people | Chapter 9 |
+| 8 | [More devices](fleet.md) | Sorting with tags, Provisioning URLs, replacing and letting go, inviting people | Chapter 9 |
 | 9 | [Updating the programs of devices](updating-devices.md) | Updates that can be rolled back, staged rollout | Chapter 9 |
 | 10 | [Making it hard to break](reliable.md) | Cut off, no answer, a wrong clock, a restart, refused. Breaking it on purpose |  |
 
@@ -96,7 +96,7 @@ In no order. Open them when you are in trouble or use that function.
 - **Watch the allowance yourself.** The free allowance is for a day. When it is used up, nothing runs until 00:00 UTC. Do not leave something that has to be stopped to HubShip alone.
 - **A Device URL is a secret.** Do not let a Device URL get into photos or posts.
 - **Nobody guarantees storage or running.** What runs it is your own account. Make your own backups.
-- **You may make mistakes.** URLs and keys can be regenerated. Workspaces can be made again. You can go back up to 30 days.
+- **You may make mistakes.** URLs and keys can be regenerated. A HubShip can be put in place again. You can go back up to 30 days.
 
 ## How it works
 

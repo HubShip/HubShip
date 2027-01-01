@@ -40,17 +40,17 @@ The daily allowance comes back at **00:00 UTC.**
 | Part | A day | What uses it |
 |---|---|---|
 | **Requests at the entrance** | 100,000 | Working in the Console. Each message of a device that reports periodically (now and then). Making a connection. Calls from outside. **Floods with a wrong URL or key count, too** |
-| **Requests to the Workspace** | 100,000 | For messages over a persistent connection (one that stays open), **1 for 20 messages.** Each message of a device that reports periodically. The clock of Automations |
+| **Requests to the Durable Object** | 100,000 | For messages over a persistent connection (one that stays open), **1 for 20 messages.** Each message of a device that reports periodically. The clock of Automations |
 | **Rows written** | 100,000 | Values written together (every hour). Events. The runs of Automations. Changes to settings. **Usually this one runs out first** |
 | **Rows read** | 5,000,000 | Opening a graph. Opening a list. Exporting |
 
 Besides these there is storage (5 GB in total). It is not per day; it fills up over time.
 
-There are also limits on how long one computation may take (10 milliseconds on the free plan) and on the time a Workspace is awake (13,000 GB-seconds a day on the free plan). A Workspace sleeps while it waits, so by our estimate ordinary use does not reach these before the four above.
+There are also limits on how long one computation may take (10 milliseconds on the free plan) and on the time the Durable Object is awake (13,000 GB-seconds a day on the free plan). It sleeps while it waits, so by our estimate ordinary use does not reach these before the four above.
 
 ## 3. What uses which part
 
-| What happens | Entrance | Workspace | Rows written |
+| What happens | Entrance | Durable Object | Rows written |
 |---|---|---|---|
 | A device that stays connected reports once | 0 | 1/20 | Almost 0 (together, every hour: for one device, 4 rows an hour with one field, 6 with two; the row of a new hour counts as 2) |
 | A device that reports periodically sends once | 1 | 1 | About the number of fields plus 1 |
@@ -60,7 +60,7 @@ There are also limits on how long one computation may take (10 milliseconds on t
 | Opening the Console | A few | A few | 0 |
 | Leaving the Console open | 0 (it listens over a line) | A little | 0 |
 | Changing the time span on the Dashboard | 0 (it listens over a line) | A little | 0 (it uses rows read) |
-| A request with a wrong URL or key | 1 | **0** (refused without waking the Workspace) | 0 |
+| A request with a wrong URL or key | 1 | **0** (refused without waking the Durable Object) | 0 |
 
 What this tells you:
 
@@ -74,9 +74,9 @@ For devices that send two values. (The numbers for one device were measured: 300
 
 | Kind | One device uses, a day | About how many fit |
 |---|---|---|
-| Persistent connection (stays connected) | 72 requests to the Workspace, 144 rows written | About 600 (rows written run out first). One Workspace takes up to 500 devices |
-| Periodic reporting, every 10 minutes, sending together | 144 at the entrance, 144 to the Workspace, about 430 rows written | About 200 (rows written) |
-| Periodic reporting, every minute | 1,440 at the entrance, 1,440 to the Workspace, about 4,300 rows written | About 20 (rows written) |
+| Persistent connection (stays connected) | 72 requests to the Durable Object, 144 rows written | About 600 (rows written run out first) |
+| Periodic reporting, every 10 minutes, sending together | 144 at the entrance, 144 to the Durable Object, about 430 rows written | About 200 (rows written) |
+| Periodic reporting, every minute | 1,440 at the entrance, 1,440 to the Durable Object, about 4,300 rows written | About 20 (rows written) |
 
 Events, Automations and work in the Console come on top. **Use half of these numbers,** and you will not be in trouble.
 
@@ -104,13 +104,13 @@ One value a minute from 30 devices takes about 95 MB of storage a year (an estim
 | What | Meaning |
 |---|---|
 | **The estimate** | If the settings stay as they are (devices, reporting interval, Automations), what percentage of the allowance a day uses |
-| **Used today and yesterday** | What HubShip counted itself, for each Workspace |
+| **Used today and yesterday** | What HubShip counted itself |
 | **The devices that use the most** | Finds a device that sends too much |
 
 Notifications come as well (only to admins, each said once).
 
 - The estimate went above 80%.
-- One Workspace alone has already used 80% of today's allowance.
+- 80% of today's allowance is already used.
 - The storage is 80% full.
 
 What HubShip counts does not match Cloudflare's numbers exactly (other things in the same account are not included). The correct numbers are on Cloudflare's own pages.
@@ -124,7 +124,7 @@ What HubShip counts does not match Cloudflare's numbers exactly (other things in
 | Used up | What happens |
 |---|---|
 | The entrance | Cloudflare refuses without running HubShip. The Console does not open either |
-| Requests to the Workspace, rows written, rows read | The Workspace cannot wake up. It receives no values, and no Automation runs |
+| Requests to the Durable Object, rows written, rows read | The Durable Object cannot wake up. It receives no values, and no Automation runs |
 
 - When refused, a device waits and tries again. **The device holds on to its values.** When the allowance is back, what is still in its store fills the gap. What did not fit into the store is lost.
 - Automations do not run in that time. **No notifications come either.** Do not leave what is dangerous unless it stops to an Automation alone.
@@ -150,16 +150,16 @@ With Cloudflare's paid plan (from 5 dollars a month), **the daily allowance beco
 | Part | Free | Paid (included in 5 dollars a month) | Beyond that |
 |---|---|---|---|
 | Entrance | 100,000 a day | 10 million a month | 0.30 dollars per million |
-| Requests to the Workspace | 100,000 a day | 1 million a month | 0.15 dollars per million |
+| Requests to the Durable Object | 100,000 a day | 1 million a month | 0.15 dollars per million |
 | Rows written | 100,000 a day | 50 million a month | 1.00 dollar per million |
 | Rows read | 5 million a day | 25 billion a month | 0.001 dollars per million |
 | Storage | 5 GB | 5 GB | 0.20 dollars per GB a month |
 | Time computing | 10 milliseconds at a time | 30 million milliseconds a month | 0.02 dollars per million milliseconds |
-| Time a Workspace is awake | 13,000 GB-seconds a day | 400,000 GB-seconds a month | 12.50 dollars per million GB-seconds |
+| Time the Durable Object is awake | 13,000 GB-seconds a day | 400,000 GB-seconds a month | 12.50 dollars per million GB-seconds |
 
 An example (an estimate): 300 devices stay connected and report every minute.
 
-- Requests to the Workspace: 21,600 a day, 650,000 a month. Included.
+- Requests to the Durable Object: 21,600 a day, 650,000 a month. Included.
 - Rows written: about 43,000 a day, 1.3 million a month. Included.
 - **It stays at 5 dollars a month.**
 
@@ -205,7 +205,7 @@ So if you pay, decide beforehand.
 | Refuse random paths without running the Worker | Possible with the free URL. As a mechanism of Cloudflare, it was checked and works | It changes the form of the URL. It does not help against someone who knows the random beginning of the URL |
 
 - **Limiting the number inside HubShip does not make the bill smaller,** because the Worker runs to do the limiting. The owner in the case above also limited inside the Worker.
-- HubShip refuses requests with a wrong URL or key without waking the Workspace inside. So a flood raises only the number at the entrance (not the requests to the Workspace, not the rows written). Still, the number at the entrance is billed.
+- HubShip refuses requests with a wrong URL or key without waking the Durable Object inside. So a flood raises only the number at the entrance (not the requests to the Durable Object, not the rows written). Still, the number at the entrance is billed.
 - Set up the billing e-mails and the spending limit, **knowing that they take time to work.**
 - The owner in the case above later rebuilt the site to answer for unknown paths without running the Worker. Whether that also works at the free URL was checked with a small Worker. It does ([check 31](../research/check-31-assets-in-front.ja.md), Japanese).
 

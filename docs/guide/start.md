@@ -46,12 +46,12 @@ In return, **the allowance, and the secret URLs and keys, are yours to look afte
 
 ## 3. Three words to remember
 
-![A Workspace holds devices and Datasets. The values a device sends go into the Dataset. Replace the device, and the graph goes on](img/fig-three-words.svg)
+![A HubShip holds devices and Datasets. The values a device sends go into the Dataset. Replace the device, and the graph goes on](img/fig-three-words.svg)
 
 | Word | What it is | For example |
 |---|---|---|
-| **Workspace** | Holds devices, values and Automations together. It is also the unit for inviting people, exporting, and removing | Greenhouse 1, home, the second shop |
-| **Device** | One thing that reports. It has a name, tags and a Device URL (chapter 5) | Thermometer A, the fan, the screen at the entrance |
+| **A HubShip** | One deployed instance in your own Cloudflare account. It holds all the devices, values and Automations. One is usually enough | The HubShip of the farm, the HubShip of your home |
+| **Device** | One thing that reports. It has a name, tags (labels that tell places and roles apart) and a Device URL (chapter 5) | Thermometer A, the fan, the screen at the entrance |
 | **Dataset** | Where values are stored. One is made when you add a device | The temperature of Greenhouse 1 |
 
 **Values go into the Dataset, not into the device.** If a thermometer breaks and is replaced, the graph of Greenhouse 1 goes on. Several thermometers can share one Dataset; which one a value came from is kept.
@@ -143,7 +143,7 @@ It makes more sense once you have tried things. The pages go with the steps of [
 
 | Step (From beginning to end) | Read |
 |---|---|
-| 3. Make a Workspace and connect a device | This page, [Connecting a real board](board.md), [Reading sensors, moving things](sensors.md) |
+| 3. Connect a device | This page, [Connecting a real board](board.md), [Reading sensors, moving things](sensors.md) |
 | 4. Look at the values | [Designing values](data.md) |
 | 5. Be notified, 6. Let it move by itself | [Building Automations](workflow.md) |
 | 7. Operate it, 8. Show things on a screen | [Four ways to move things](control.md), [How connections work](connection.md) |

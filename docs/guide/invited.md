@@ -21,8 +21,8 @@ On this page
 
 HubShip is for seeing and moving devices, such as sensors and switches, in one place. The person who invited you (the admin) deployed it and runs it. It is not the service of a company.
 
-- You see **only the Workspaces you were invited to** (a home, a field, a shop). You cannot even see that there are others.
-- The admin decides, for each Workspace, what you can do (chapter 3).
+- You see **only the HubShip you were invited to.** If the admin runs others, you cannot even see that they exist.
+- The admin decides what you can do (chapter 3).
 - It costs you nothing. If it costs anything, whoever invited you pays.
 
 ## 2. Getting in
@@ -43,7 +43,7 @@ From then on, open the bookmark and sign in with your fingerprint or face.
 
 ## 3. What you can do
 
-For each Workspace, the admin chooses one of three roles. Yours is shown **at the top of the Console, beside your name** (like "Kai · control").
+The admin chooses one of three roles. Yours is shown **at the top of the Console, beside your name** (like "Kai · control").
 
 | Role | What you can do | What you cannot do |
 |---|---|---|
@@ -51,7 +51,7 @@ For each Workspace, the admin chooses one of three roles. Yours is shown **at th
 | **Control** | Also move devices (desired state, Commands) | Add, change or remove devices and Automations |
 | **Control and change** | Also add, change and remove devices, Datasets, Automations and Boards | What only the admin can do (below) |
 
-Only the admin can do these: invite people, make and remove Workspaces, export records, store Secrets, make Automations that call other services, set and remove the mark "Manual only", make API keys.
+Only the admin can do these: invite people, export records, store Secrets, make Automations that call other services, set and remove the mark "Manual only", make API keys.
 
 If you need more, or less, tell the admin. The admin can change it later.
 
@@ -65,7 +65,7 @@ Notifications such as "it got hot" or "a device went offline" can go to your pho
 
 - **On an iPhone or iPad, first add the page to the Home Screen** (the share button → "Add to Home Screen"). Open it from that icon and begin at step 1.
 - Notifications are **for each phone or computer and each browser.** If you want them on your phone and your computer, allow both.
-- You get only the notifications of the Workspaces you were invited to.
+- You get only the notifications of the HubShip you were invited to.
 - To stop them, turn them off in the same spot.
 - If they do not arrive, look at "Do Not Disturb" on your phone or computer and the notification settings of the browser. "Notifications" in the Console also shows the ones that did not arrive.
 
@@ -101,7 +101,6 @@ People with "control and change" can also change Automations and the settings of
 | The bookmark says that there is nothing | The URL changed (the admin moved), or you were removed. Ask the admin |
 | No passkey appears when signing in | Another phone or computer, or another browser, than where you made it |
 | You lost all your passkeys | Ask the admin for a new invite link. You cannot restore them yourself |
-| A Workspace you used to see is gone | The admin changed which Workspaces you reach |
 | You cannot move things (there are no buttons) | Your role is "view" (see beside your name at the top). Tell the admin |
 | The page looks old | Open it again. If the line is broken, the page says so |
 | The values stand still | The device is offline. Tell the admin |

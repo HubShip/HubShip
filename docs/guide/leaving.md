@@ -24,7 +24,7 @@ On this page
 | When | What to use |
 |---|---|
 | You want to look at the values in a spreadsheet or another tool | CSV (for each Dataset) |
-| You want a backup. You want to give a Workspace to someone | An export (one Workspace, or everything) |
+| You want a backup. You want to give the content to someone | An export |
 | You want to move to another Cloudflare account | An export of everything, and restoring it |
 | You removed or broke something by mistake | Going back to an earlier moment |
 
@@ -34,7 +34,7 @@ An export is one file. Each line holds one JSON object. People can read it.
 
 | What is in it | What is not | Why not |
 |---|---|---|
-| Workspaces, devices (name, tags, reported state) | **Device URLs, Provisioning URLs, Webhook URLs, API keys** | HubShip does not have the URLs and keys themselves (only a mark to check them by). The mark belongs to the account it is deployed to |
+| Settings, devices (name, tags, reported state) | **Device URLs, Provisioning URLs, Webhook URLs, API keys** | HubShip does not have the URLs and keys themselves (only a mark to check them by). The mark belongs to the account it is deployed to |
 | Datasets and values (raw data, hourly aggregates) | **Passkeys** | They belong to the Worker URL. They do not work at another URL |
 | Desired state, Automations, Boards | **Secrets** | So that the keys of other services do not leak if the file does |
 | Events, notifications | Which browsers get notifications | That belongs to a browser and a Worker URL together |
@@ -44,8 +44,8 @@ An export is one file. Each line holds one JSON object. People can read it.
 
 ## 3. Making a backup
 
-- "Export everything" in "Settings" in the Console. For one Workspace only, export it in "This Workspace". When authentication is on, only an admin can do it.
-- When: before a large change (removing many devices, removing a Workspace, moving to a new version). Besides that, regularly, for example once a month.
+- "Export everything" in "Settings" in the Console. When authentication is on, only an admin can do it.
+- When: before a large change (removing many devices, moving to a new version). Besides that, regularly, for example once a month.
 - Keep the backup outside Cloudflare, in case you can no longer get into the account.
 
 > **What a backup does not bring back**
@@ -53,13 +53,13 @@ An export is one file. Each line holds one JSON object. People can read it.
 
 ## 4. When you removed something by mistake
 
-Each Workspace can **go back to any moment of the last 30 days.** You do not need a backup for that. It uses the record that Cloudflare keeps for each storage.
+You can **go back to any moment of the last 30 days.** You do not need a backup for that. It uses the record that Cloudflare keeps for each storage.
 
 | | Going back to an earlier moment | Restoring a backup |
 |---|---|---|
 | Do you need a backup? | No | Yes |
 | Device URLs | **They go on working** | New ones are needed |
-| Where it goes | The same Workspace. Values that came after that moment are gone | Into a new Workspace |
+| Where it goes | The same HubShip. Values that came after that moment are gone | Into another HubShip, just put in place |
 | How far back | 30 days | The day of the backup |
 | If you cannot get into the account | It cannot be used | It can |
 
@@ -70,7 +70,6 @@ When you notice a mistake, **first export how it is now,** then go back. You may
 | What | When it is possible | Why |
 |---|---|---|
 | **Everything** | Only into a newly deployed HubShip with nothing in it | So that two histories do not mix |
-| **One Workspace** | Any time. It is added as a new Workspace | The original stays as it is |
 
 - A file that is cut short or out of order is refused, and nothing is left behind. It is never restored by half.
 - What a newer version exported cannot be restored into an older one.

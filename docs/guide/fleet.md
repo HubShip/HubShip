@@ -8,12 +8,12 @@ With one device you need not think about anything. With ten, how you name them, 
 On this page
 
 - [1. Three things that tell devices apart](#1-three-things-that-tell-devices-apart)
-- [2. Separate by Workspace, or by tag?](#2-separate-by-workspace-or-by-tag)
+- [2. Separate by tag, or by another HubShip?](#2-separate-by-tag-or-by-another-hubship)
 - [3. How to give tags](#3-how-to-give-tags)
 - [4. Choosing how to add](#4-choosing-how-to-add)
 - [5. The Provisioning URL](#5-the-provisioning-url)
 - [6. The same program for all](#6-the-same-program-for-all)
-- [7. Replacing, moving, letting go](#7-replacing-moving-letting-go)
+- [7. Replacing, letting go](#7-replacing-letting-go)
 - [8. Inviting people](#8-inviting-people)
 - [9. The free allowance and the number of devices](#9-the-free-allowance-and-the-number-of-devices)
 - [10. When it does not work](#10-when-it-does-not-work)
@@ -29,22 +29,22 @@ On this page
 
 **Do not write the whole location into the name.** With "shop 2 - entrance - screen - 03", you have to correct the name each time you move it. Make the location and the job into tags.
 
-## 2. Separate by Workspace, or by tag?
+## 2. Separate by tag, or by another HubShip?
 
 You have several shops, or several greenhouses. There are two ways to separate them.
 
 | How | What you can do | What you cannot do |
 |---|---|---|
-| **One Workspace, separated by tags** ("shop 2") | Move them all at once. Compare them side by side. Watch all with one Automation | Show each shop to different people |
-| **Separate Workspaces** | Invite people Workspace by Workspace. Export and remove Workspace by Workspace. Different time zones | An Automation across Workspaces (the thermometer in shop 1, the fan in shop 2). Meaning them all at once |
+| **One HubShip, separated by tags** ("shop 2") | Move them all at once. Compare them side by side. Watch all with one Automation | Show each shop to different people |
+| **One more HubShip** | Invite people to each HubShip. Export and remove each HubShip. Different time zones | An Automation across HubShips (the thermometer in shop 1, the fan in shop 2). Meaning them all at once. Seeing them all in one Console |
 
-**What decides is: do the same people see them?** People are invited to a Workspace; a Workspace is exported and removed as a whole. Nothing reaches across Workspaces.
+**Usually, put them in one HubShip and separate them by tags.** Put one more in place when you want a wholly separate environment. People are invited to a HubShip; a HubShip is exported and removed as a whole. Nothing reaches across HubShips.
 
-- Your home and your parents' home: separate Workspaces (your parents see only theirs).
-- Three greenhouses on your own farm: one Workspace, separated by tags.
-- Equipment you install for customers: a Workspace for each customer.
+- Your home and your parents' home: one more HubShip, if your parents should see only theirs.
+- Three greenhouses on your own farm: one HubShip, separated by tags.
+- Equipment you install for customers: a HubShip for each customer.
 
-A Workspace holds up to 500 devices. There can be up to 50 Workspaces.
+To put one more in place, deploy under another name ("Deploying one more" in [Deploying](install.md)).
 
 ## 3. How to give tags
 
@@ -100,18 +100,15 @@ Do not write into the program what differs from device to device.
 
 Then there is only one program. For a new version, you give one file to the tag ([Updating the programs of devices](updating-devices.md)). **Let each device report the version of its program in its reported state.** The list then shows which devices are old.
 
-## 7. Replacing, moving, letting go
+## 7. Replacing, letting go
 
 | What you want | What to do | What goes on |
 |---|---|---|
 | **Replace a broken device** | "Regenerate its Device URL" in the Console. Put the new Device URL into the new device | Name, tags, the record of values, Automations. The graph goes on without a break |
-| **Move it to another Workspace** | Choose the other Workspace in the Console. **Nothing changes on the device** (same Device URL) | Name, tags, state, the mark "Manual only". The values so far stay in the old Workspace; in the new one they go on in a new Dataset |
 | **Remove it** | Remove it in the Console. Its Device URL stops working at once | The values stay (they belong to the Dataset, not to the device) |
 | **Give it away, throw it away** | First remove it in the Console. Then delete the Device URL and the Wi-Fi password inside the device | — |
 
-- Only someone with "control and change" in both Workspaces can move a device.
-- If you remove the old Workspace, the devices moved from it need a new Device URL.
-- So you can rearrange Workspaces without fetching devices from a mountain or a factory.
+- To move a device to another HubShip, add it there and put the new Device URL into the device. The values so far stay in the old HubShip.
 
 ## 8. Inviting people
 
@@ -123,13 +120,13 @@ Only an admin can invite. Send an invite link (works once, within a week), and t
 | **Control** | Also move things (desired state, Commands) | People who look after it with you |
 | **Control and change** | Also add, change and remove devices, Datasets and Automations | People you trust with it |
 
-Only an admin can do these: Automations that call other services, the mark "Manual only", API keys, making, removing and exporting Workspaces, inviting people.
+Only an admin can do these: Automations that call other services, the mark "Manual only", API keys, exporting, inviting people.
 
 ## 9. The free allowance and the number of devices
 
 | Kind of device | About how many fit in the free allowance |
 |---|---|
-| Persistent connection, every minute | Several hundred (by the allowance alone about 600; one Workspace holds up to 500) |
+| Persistent connection, every minute | About 600 |
 | Periodic reporting, every 10 minutes | About 200 (144 of each a day for one device) |
 | Periodic reporting, every minute | About 20 (1,440 of each a day for one device. Not recommended) |
 
@@ -147,7 +144,7 @@ Only an admin can do these: Automations that call other services, the mark "Manu
 
 ## 11. Before you have ten
 
-- [ ] You decided between Workspaces and tags by who sees them
+- [ ] You decided between tags and one more HubShip
 - [ ] You decided on the questions for tags (location, job, kind)
 - [ ] What differs from device to device is outside the program
 - [ ] Devices can be added by auto-provisioning (with a Provisioning URL)

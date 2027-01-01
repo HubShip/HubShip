@@ -86,7 +86,7 @@ Three questions decide.
 2. **Should they have the same retention?** Retention is set for each Dataset.
 3. **Should it go on when the device is replaced?** A Dataset goes on.
 
-**A Dataset does not limit who can see it.** People are invited to a Workspace. If different people should see different things, make separate Workspaces ([More devices](fleet.md)).
+**A Dataset does not limit who can see it.** People you invite see everything in that HubShip. If different people should see different things, put one more HubShip in place ([More devices](fleet.md)).
 
 ## 5. Time is sent as "how many seconds ago"
 
@@ -114,7 +114,7 @@ A device that was cut off for 30 minutes sends all 30 minutes at once when it is
 
 One message can carry many values. You just put them side by side, as above.
 
-Why does it pay? In one message, the effort of connecting is larger than the values. A temperature is a few bytes, but waking the Wi-Fi and agreeing on encryption takes seconds and kilobytes. **A device that reports periodically also uses the free allowance each time** (once at the entrance, once at the Workspace).
+Why does it pay? In one message, the effort of connecting is larger than the values. A temperature is a few bytes, but waking the Wi-Fi and agreeing on encryption takes seconds and kilobytes. **A device that reports periodically also uses the free allowance each time** (once at the entrance, once at the Durable Object).
 
 ![Sending one value every minute makes 10 messages in 10 minutes. Measuring every minute and sending 10 together makes one](img/fig-batch.svg)
 
@@ -140,7 +140,7 @@ When you look:
 | Up to 3 days | Raw data |
 | Longer | The hourly aggregate. It can also be summed up by day |
 
-- Where a day begins depends on the time zone of the Workspace. Set it to where you are. Otherwise "the highest of the day" is cut at midnight UTC, which may be the middle of your morning.
+- Where a day begins depends on the time zone of your HubShip. Set it to where you are. Otherwise "the highest of the day" is cut at midnight UTC, which may be the middle of your morning.
 - Besides values, you can draw **the sum over a time** and **how much a counting number rose**. Use them for rain, electricity and visitors.
 - You can compare several, lay the time before or last year faintly underneath, and export a CSV.
 
@@ -167,7 +167,7 @@ If one value is wrong, the message is not thrown away. What can go in goes in, a
 | Not in the graph | "last seen" in the list of devices. The Events | The Device URL is wrong (the answer is "not there"). The number arrives as text. The field name is against the rules |
 | Values pile up at one spot | The message you send | You sent several together without "how many seconds ago". You send with `now` |
 | The graph splits into two lines | The list of fields | Devices use different field names |
-| "The highest of the day" is cut at a strange hour | The time zone of the Workspace | It does not match where you are |
+| "The highest of the day" is cut at a strange hour | The time zone, in "Settings" | It does not match where you are |
 | The last digits changed | The number of digits | More than 7. Send how much it grew |
 | An Automation did not run | The runs of the Automation | The value was older than 15 minutes (it had been stored up). It is kept but starts nothing |
 
@@ -177,7 +177,7 @@ If one value is wrong, the message is not thrown away. What can go in goes in, a
 - [ ] Numbers that count up are sent as how much they grew
 - [ ] What is watched as one goes into one Dataset
 - [ ] You decided the retention of raw data
-- [ ] The time zone of the Workspace is that of where you are
+- [ ] The time zone is that of where you are
 - [ ] You separated what is urgent from what can be sent together
 - [ ] Devices that store up values add "how many seconds ago" and a sequence number (the libraries do)
 

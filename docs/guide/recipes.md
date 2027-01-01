@@ -50,7 +50,7 @@ On this page
 | When a device goes offline | 2 | Yes |
 | When a reported state lasts | 4, 12 | Yes |
 | When a device reports "it happened" | 5 | Yes |
-| At a set time | 6, 7, 8 | Yes (for 7, enter where the Workspace lies) |
+| At a set time | 6, 7, 8 | Yes (for 7, enter where you are) |
 | The sum of a time span, how much it rose, how far it moved | 9, 10, 11 | Yes |
 | A person starts it | 14 | Yes |
 | Started from outside | 15 | Yes (the sending side has to be set up) |
@@ -84,7 +84,7 @@ On this page
 
 - The one to make first. Without it, nobody notices that no values come.
 - The offline timeout is set for each device. If you set nothing, it is 5 times its reporting interval (at least 10 minutes). It does not call a device offline after 10 minutes when it reports once an hour.
-- When all go offline at once, in a power cut or without a line, it rings once for each device. In a Workspace with many devices, use only the tag of the important ones (`"of": ["important"]`).
+- When all go offline at once, in a power cut or without a line, it rings once for each device. With many devices, use only the tag of the important ones (`"of": ["important"]`).
 
 ## 3. Run the fan when it is hot, stop it when it is over
 
@@ -141,10 +141,10 @@ On this page
         "else": [ { "command": { "to": ["watering"], "name": "water", "args": { "sec": 120 }, "ttl": 600 } } ] } } ] }
 ```
 
-- The time is **by the clock of the Workspace.** Set its time zone first.
+- The time is **by the clock of your HubShip.** Set its time zone first.
 - Watering is **something done once,** so it is a Command. Make `ttl` (the expiry) longer than the reporting interval of the device (if it reports every 10 minutes, a `ttl` of 60 ends before it arrives).
 - `read` reads an aggregate of past values (up to 7 days). `how` is `mean`, `sum`, `rise` or `spread`.
-- People trip up here: a Command goes only to the devices in the Workspace at that moment. Devices added later do not get it.
+- People trip up here: a Command goes only to the devices registered at that moment. Devices added later do not get it.
 
 ## 7. Switch the lights on before sunset
 
@@ -154,7 +154,7 @@ On this page
   "steps": [ { "desired": { "to": ["outdoor lights"], "set": { "light": "on" } } } ] }
 ```
 
-- First enter where the Workspace lies (degrees north and east) in its settings. Without that, you cannot save it. The position is kept rounded to about a kilometre.
+- First enter where you are (degrees north and east) in "Settings". Without that, you cannot save it. The position is kept rounded to about a kilometre.
 - Make another Automation to switch them off (`{"at": "23:00"}` with `"light": "off"`). `after` goes only with something that lasts.
 - `sunrise` and `after` work, too (`{"at": "sunrise", "after": "1h"}`).
 
@@ -183,7 +183,7 @@ On this page
 ```
 
 - The value of a meter counts up. **`rise`** (last minus first) gives how much it grew in that time.
-- `today` is from midnight by the clock of the Workspace. At midnight it returns to 0.
+- `today` is from midnight by the clock of your HubShip. At midnight it returns to 0.
 - People trip up here: when the meter goes back to 0 (replaced, restarted), `rise` becomes negative.
 
 ## 10. When a value stops moving (a stuck sensor)
@@ -419,9 +419,9 @@ It uses the action that asks a person (`ask`). You answer on the "Overview" page
         "else": [ { "notify": { "text": "Water level at {{device}}: {{value}} cm" } } ] } } ] }
 ```
 
-- By day, everyone who can enter the Workspace. At night, only the phone of the admin.
-- In `to` you can write `"owner"` (the admin) and the IDs of invited people (they begin with `p` and are in the admin's list of people). Up to 10. If you write someone who cannot enter the Workspace, they are not notified.
-- **It narrows down only the notifications on phones.** In the list of notifications of the Workspace in the Console, everyone who may look sees it. It is not for hiding.
+- By day, everyone who can enter the Console. At night, only the phone of the admin.
+- In `to` you can write `"owner"` (the admin) and the IDs of invited people (they begin with `p` and are in the admin's list of people). Up to 10. If you write someone who cannot enter the Console, they are not notified.
+- **It narrows down only the notifications on phones.** In the list of notifications in the Console, everyone who may look sees it. It is not for hiding.
 - There is no role "on duty". When the duty changes, you rewrite the IDs.
 
 ## 25. If nobody answers, notify everyone
@@ -437,10 +437,10 @@ It joins the action that asks a person (`ask`) with `to`, which narrows down who
     { "notify": { "text": "Water level at {{device}}: {{value}} cm. Nobody has looked yet" } } ] }
 ```
 
-- First, only the phone of the admin. If they answer yes within 10 minutes, it ends there. Without an answer, or with a no, everyone who can enter the Workspace is notified.
+- First, only the phone of the admin. If they answer yes within 10 minutes, it ends there. Without an answer, or with a no, everyone who can enter the Console is notified.
 - There is no separate way to say "seen" and no separate mechanism to pass it on. **It uses the action that asks a person for the question "Have you seen it?".**
 - To pass it on in two or three stages, repeat the pair of `ask` and `check` with other people.
-- **On the "Overview" page of the Console, everyone who may use the Workspace sees the question.** `to` narrows down only the notifications on phones. If someone else says yes first, it stops, too.
+- **On the "Overview" page of the Console, everyone who may use the Console sees the question.** `to` narrows down only the notifications on phones. If someone else says yes first, it stops, too.
 
 ## 26. Add up a part for each day (accumulated warmth)
 
@@ -472,7 +472,7 @@ It joins the action that asks a person (`ask`) with `to`, which narrows down who
 ```
 
 - Notifications that need not wake you wait until 7 in the morning. Those waiting for the same time arrive on the phone **together, as one** ("(3) Battery of A … / Battery of B … / Battery of C …").
-- In the list of notifications of the Workspace in the Console, they appear at once. Only the notification on the phone waits.
+- In the list of notifications in the Console, they appear at once. Only the notification on the phone waits.
 - Keep urgent notifications in a separate Automation without `later`.
 - With `to` (24), they are gathered for each person.
 - One gathered notification holds up to 300 characters. What goes beyond is cut (all of it is in the list).

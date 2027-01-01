@@ -46,7 +46,7 @@ https://<Worker hostname>/<API key>/<path>
 | What | |
 |---|---|
 | API key | In the path of the URL. No headers and no cookies are needed |
-| Reach | The one Workspace where the API key was made |
+| Reach | The HubShip where the API key was made |
 | What it may do | "View" or "control". Decided when it is made |
 | Methods | Only `GET` and `POST` |
 | Body | JSON. Up to 8,000 characters |
@@ -78,7 +78,7 @@ An API key for "view" is enough.
 
 | Path | What comes back |
 |---|---|
-| (only the API key; a `/` after it makes no difference) | The Workspace: time zone, clock, number of devices, how many are offline (`silent`), tags, size in use |
+| (only the API key; a `/` after it makes no difference) | The HubShip: time zone, clock, number of devices, how many are offline (`silent`), tags, size in use |
 | `/devices` | The list of devices |
 | `/devices/<ID>` | One device. What is in the list, plus its Commands and the desired state that holds |
 | `/desired` | What has been set (desired state) |
@@ -89,16 +89,16 @@ An API key for "view" is enough.
 | `/datasets/<ID>/points?name=…&from=…&to=…` | Values |
 | `/boards` | The Boards and what is on them |
 
-> For reading the Workspace, `https://<Worker hostname>/<API key>` and `https://<Worker hostname>/<API key>/` give the same answer.
+> For reading the HubShip, `https://<Worker hostname>/<API key>` and `https://<Worker hostname>/<API key>/` give the same answer.
 
-### The Workspace
+### The HubShip
 
 ```json
 { "id": "n…", "zone": "Asia/Tokyo", "where": null, "time": 1798210855, "clock": "15:00",
   "devices": 2, "silent": 0, "tags": ["fan"], "bytes": 204800 }
 ```
 
-`time` is the clock of the Worker. It tells you how far off your own is. `bytes` is the size the Workspace uses.
+`time` is the clock of the Worker. It tells you how far off your own is. `bytes` is the size the HubShip uses.
 
 ### Devices
 
@@ -219,7 +219,7 @@ One call uses this much in the user's account.
 | What | For each call |
 |---|---|
 | Requests at the entrance (Worker) | 1 |
-| Requests to the Workspace (Durable Object) | 1 |
+| Requests to the Durable Object | 1 |
 | Rows written | 1 (to count the number a day of that API key. Even reading writes) |
 | Rows read | As many as you read |
 
@@ -240,10 +240,10 @@ Even a `GET` that only reads writes one row. **How often you read goes straight 
 - After a 429, **that API key can do nothing** for `retry` seconds (not even move things). Use separate API keys for moving and for reading all the time.
 - If you want to know of a change at once, do not read more often. Have `call` in an Automation call you when it happens (chapter 9).
 - There is also **a way to stay connected and hear only what changed.** Open `wss://<Worker hostname>/<API key>/live`, and one message comes for each value that arrives (`{"device", "dataset", "name", "t", "v"}`) and for each change of the reported state, or of online and offline (`{"device", "state"}`, `{"device", "online"}`).
-  - It uses 1 request at the entrance and 1 at the Workspace when connecting. While you listen, nothing more.
+  - It uses 1 request at the entrance and 1 at the Durable Object when connecting. While you listen, nothing more.
   - What happened before you connected, or while you were cut off, does not come. **Once connected, first read once.** Then correct it with what arrives.
-  - Notifications, requests, and who did what do not come. If the API key is regenerated, the line is cut with 4001. Up to 20 lines for one Workspace.
-  - A line can die without a word. Send the text `ping` every 50 seconds. If no `pong` comes back, connect again. Cloudflare answers it without waking the part of the Worker that runs the Workspace, so it is not counted.
+  - Notifications, requests, and who did what do not come. If the API key is regenerated, the line is cut with 4001.
+  - A line can die without a word. Send the text `ping` every 50 seconds. If no `pong` comes back, connect again. Cloudflare answers it without waking the Durable Object inside the Worker, so it is not counted.
   - If the line is down when the API key is regenerated, the 4001 does not reach you. If the line does not open, read `https://<Worker hostname>/<API key>/devices` once. With 404, the API key no longer works. Do not keep connecting.
   - A part that does all this was built for JavaScript (`clients/js/listen.js`) and Python (`Listener` in `hubship.py`). `onAll` gets everything when connected, `onChange` gets the changes after that.
 
@@ -258,7 +258,7 @@ new Listener('wss://<Worker hostname>/<API key>')
 
 ## 7. Where to keep the API key
 
-An API key is made on the assumption that **someone will take it out.** That is why it can do little (that Workspace only, view or control, a number a day).
+An API key is made on the assumption that **someone will take it out.** That is why it can do little (view or control only, a number a day).
 
 | What you write | Where the API key goes | Which API key |
 |---|---|---|
@@ -408,9 +408,8 @@ node test/stage.mjs local
 It is signed in as an admin. Give it one JSON object for each line, and it does what can be done in the Console.
 
 ```text
-← {"path":"namespaces","body":{"name":"Home"}}                         Make a Workspace → {"id":"n…"}
-← {"path":"namespaces/<workspace>/devices","body":{"name":"fan A","tags":["fan"]}}   Add a device → {"id","key"}
-← {"path":"namespaces/<workspace>/apps","body":{"name":"trial","can":"use","perDay":50}}  An API key → {"id","key"}
+← {"path":"devices","body":{"name":"fan A","tags":["fan"]}}   Add a device → {"id","key"}
+← {"path":"apps","body":{"name":"trial","can":"use","perDay":50}}  An API key → {"id","key"}
 ```
 
 `curl` is enough to play the device (`curl -X POST http://127.0.0.1:8895/<Device URL path> -d '{"state":{"fan":"off"},"now":{"temp":21.5}}'`).

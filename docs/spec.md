@@ -1,6 +1,6 @@
 # Specification (draft)
 
-The specification of the product itself, brought down from the [concept](concept.md) and [Use cases and range](use-cases.md). **A draft.** What is settled is "one Object for one workspace" and what the two documents above call settled. The rest was built in the forms recommended in the [Material for the design](design-options.ja.md) (Japanese). It can be replaced.
+The specification of the product itself, brought down from the [concept](concept.md) and [Use cases and range](use-cases.md). **A draft.** What is settled is "one HubShip has one store", "HubShip sets no limits of its own" and what the two documents above call settled. The rest was built in the forms recommended in the [Material for the design](design-options.ja.md) (Japanese). It can be replaced.
 
 - **What goes in is not decided yet.** What is here "turned out to be buildable"; it was not "decided to go in". The [body](../core/) is a provisional one for checking whether it can be built. It is neither the implementation of the product nor a prototype.
 - What has no mark runs in the provisional body. **(on trial)** marks what turned out to be missing when the uses and the guides were widened, and was built in a small form and run. **(not yet)** marks what has not been built. Chapter 18 lists both.
@@ -30,7 +30,7 @@ Which chapter of this document each word of the documents above was brought down
 | | Runs with the standard alone | 17 (only standard parts were chosen) |
 | Use cases and range, ch. 4 | Values belong to "where they are stored" (the Dataset) | 5 |
 | What it should be, ch. 3 | Who uses it (the owner of the Cloudflare account, people who use the console, devices) | 3, 10.1 |
-| What it should be, ch. 2 | One Object for one workspace | 1, 2, 13 |
+| What it should be, ch. 2 | One HubShip has one store. HubShip sets no limits of its own | 1, 2, 13 |
 
 **What has no source in the documents above.** These are ideas added here, not brought down from above. To include them, write them into the documents above first.
 
@@ -38,13 +38,13 @@ Which chapter of this document each word of the documents above was brought down
 |---|---|---|
 | API keys (reading and moving things from your own programs) | 10.2 | "A program is one of the devices, too" (Use cases and range, 3.2). But here it is an API key, separate from a Device URL. It is not in the table "Who uses it" in chapter 3 of What it should be |
 | The admin's AI | 10.4 | None |
-| The region where a Workspace is kept (nearby, only within the EU) | 2 | None |
+| The region where the data is kept (nearby, only within the EU) | 2 | None |
 | A person writing down, putting right and removing values | 11 | "The data belongs to the people who use it" (Concept, ch. 4) |
 
 ## 1. The whole
 
 ```text
- people who use the Console      ─▶ /<Console URL>/…      ─▶ Home ─▶ Place (one for each Workspace)
+ people who use the Console      ─▶ /<Console URL>/…      ─▶ Home ─▶ Place
  device                          ─▶ /<Device URL>         ─▶ Place
  auto-provisioned device         ─▶ /<Provisioning URL>   ─▶ Place
  device that only says its name  ─▶ /<shared URL>/<name>  ─▶ Place   (on trial)
@@ -53,44 +53,36 @@ Which chapter of this document each word of the documents above was brought down
  anything else, HTTP without encryption                   ─▶ always the same "not there" (404)
 ```
 
-There are two kinds of Object.
+There are two kinds of Object (whether Home and Place become one, to match "one store" of What it should be, is not decided. The provisional body has two).
 
 | Object | How many | What it holds |
 |---|---|---|
-| **Place** | One for each Workspace | Devices, values, desired states, Commands, Automations, Boards, Events, notifications, API keys, requests from an AI. Also the one clock of that Workspace |
-| **Home** | One for everything | Who may come in, the list of Workspaces, settings, entrusted Secrets, allowed hosts, where notifications go, what happened to the installation itself |
+| **Place** | One | Devices, values, desired states, Commands, Automations, Boards, Events, notifications, API keys, requests from an AI. Also the one clock |
+| **Home** | One for everything | Who may come in, settings, entrusted Secrets, allowed hosts, where notifications go, what happened to the installation itself |
 
 - Devices, values and Automations keep interacting with each other. Inside the same Object, that is just calculation.
 - A Place asks Home for only two things: sending notifications to phones and the like, and calling another service with a Secret. Only Home can open Secrets.
 - There is not one fixed path (`/api`, `/login` and so on). Every path begins with a long random text.
 
-## 2. Workspaces
+## 2. One HubShip
 
-- A home, a field, a shop and so on (`namespaces` in the API). `main` is there from the start. An admin adds others (up to 50).
-- **Nothing spans Workspaces.** An Automation can point only at devices in the same Workspace. How far people, URLs and keys reach, exporting and removing everything go by Workspace, too.
-- Each Workspace has a time zone (such as `Asia/Tokyo`). What runs at a time follows it.
-- **One value can be looked at side by side for all Workspaces** (on trial. `GET across?name=guests&hours=24`: for each Workspace, the count, sum, mean, lowest and highest. Up to a week). It asks each Workspace you may enter, so each look uses as many requests as there are Workspaces. An Automation does not span Workspaces (calling the URL of your own Worker with `call` is refused, too).
-- The Object of a Workspace comes into being near where it was called from when it was made, and does not move from there. Because an admin makes it in the Console, it is made near that admin. When making it, the region can be chosen (on trial). It cannot be changed later.
+- One deployed HubShip holds all the devices, values, files, Automations and records. There is no unit that divides its inside further (the earlier form had "Workspaces"; the provisional body still has them as `namespaces`).
+- **Differences of place or role are told apart with tags.** For a wholly separate environment, put one more HubShip in place (deploy under another name).
+- **Nothing spans HubShips.** An Automation can point only at devices in the same HubShip. How far people, URLs and keys reach, exporting and removing everything go by HubShip, too.
+- It has one time zone (such as `Asia/Tokyo`). What runs at a time follows it.
+- The Object comes into being near where it was first called from, and does not move from there. Because an admin makes it in the Console, it is made near that admin. When making it, the region can be chosen (on trial). It cannot be changed afterwards.
 
 | How to choose | How to write it | Rule |
 |---|---|---|
 | Near this region | `near` (nine regions) | A request, not a promise. South America, Africa and the Middle East were made on another continent ([check 32](research/check-32-where-a-place-lives.ja.md), Japanese) |
-| Only within the EU | `within: "eu"` | The ID of the Workspace begins with `e`. From Japan, one round trip takes 285 ms (38 ms for a Workspace nearby). It does not run on your computer, so there it is refused, with the reason ([check 35](research/check-35-headed-on-account.ja.md), Japanese) |
+| Only within the EU | `within: "eu"` | The ID begins with `e`. From Japan, one round trip takes 285 ms (38 ms when kept nearby). It does not run on your computer, so there it is refused, with the reason ([check 35](research/check-35-headed-on-account.ja.md), Japanese) |
 
-| In one Workspace | Limit |
-|---|---|
-| Devices | 500 |
-| Datasets | 1,000 |
-| Automations | 200 |
-| Boards, API keys | 50 each |
-| Files | 50, up to 4 MB each |
+**HubShip sets no limits of its own.** The only limits are those of Cloudflare (the store of one Object holds 10 GB; about 1,000 requests a second is the guide; on the free plan, 5 GB for the whole account).
 
-With several shops, there are two ways to divide them.
-
-| How to divide | When it suits |
-|---|---|
-| Put them into one Workspace and tell them apart by tags ("shop 2") | Moving all shops together, comparing them side by side |
-| A Workspace for each shop | Keeping apart who may see which shop |
+- Whoever wants to cap a count or a rate sets a limit of their own (the number of devices, Datasets, Automations, files; there is no value at first).
+- The numbers that stop a runaway (how fast a device may send, how deep Automations trigger each other, how often a day a Webhook or an API key is used, the size of one message) have a value at first, and an admin can change them.
+- Where other chapters of this document say "up to", the number is that of the provisional body. Which of them stay as limits, and with what value at first, is not decided.
+- The provisional body still has the limits of the earlier form (500 devices, 1,000 Datasets, 200 Automations, 50 Boards and 50 API keys, 50 files of 4 MB each, 50 Workspaces).
 
 ## 3. Devices
 
@@ -143,16 +135,11 @@ https://<Worker hostname>/<workspace>.<ID>.<random text>.<mark>
 ```
 
 - The first letter of the ID is the kind (`d` for a device, `j` for provisioning and shared, `f` Webhook of an Automation, `a` API key). A device that only says its name puts `/<name>` after it (up to 60 characters).
-- The mark is made from a secret only that Worker has. A URL whose mark does not match is refused at the entrance. The mark alone does not let anyone in. The Object of the Workspace holds the hash of the present URL and lets only what matches it pass. The URL itself is not stored; it is shown once, when it is issued.
+- The mark is made from a secret only that Worker has. A URL whose mark does not match is refused at the entrance. The mark alone does not let anyone in. Place holds the hash of the present URL and lets only what matches it pass. The URL itself is not stored; it is shown once, when it is issued.
 
 ### 3.3 Replacing, removing
 
 - **Replacing a broken device:** regenerate its Device URL and put the new one into the new device. The name, tags, records and Automations go on as they are. The old URL stops working at once.
-- **Moving it to another Workspace:** nothing changes on the side of the device. Its Device URL goes on working. Only a sign, "it is over there now", stays in the earlier Workspace, and the entrance passes requests on to where it moved. You need not fetch a device placed on a mountain or in a factory.
-  - What moves with it: the name, tags, reported state, what was set for that device alone, and the marks "manual only" (of marks on a tag, the part for that device moves, too; moving does not make it possible to move it automatically).
-  - What stays: the values and Events so far. In the new Workspace they go on in a new Dataset. Values that point to files, and Automations that name that device, do not move either.
-  - Only someone with "control and change" in both Workspaces can move it. A gateway, and its child devices, cannot be moved.
-  - Removing the earlier Workspace removes the sign, too, so the devices that moved then need new Device URLs.
 - **Removing:** the device is gone, but the stored values stay, because the records do not belong to the device.
 
 ### 3.4 The reporting interval, and going offline
@@ -253,7 +240,6 @@ Every part may be left out. Unknown parts are skipped. One message holds up to 1
 |---|---|---|
 | 4000 | Another connected with the same Device URL | If it was not itself connecting again, the same Device URL is in two devices |
 | 4001, 4002 | The Device URL was regenerated, the device was removed | It is refused even if it connects again |
-| 4003 | It was moved to another Workspace | Connect again to the same URL. It then connects to where it moved |
 | 4008 | More than 100 messages in 10 seconds | Leave some time, connect again |
 | 1009 | One message is too large | Divide it |
 
@@ -262,7 +248,7 @@ Every part may be left out. Unknown parts are skipped. One message holds up to 1
 - A message that is only the text `ping` gets `pong` without waking the Object.
 - **When being cut off because another connected with the same Device URL (4000) goes on, it stays among the Events** (`same key twice`), so that the Console shows that the same Device URL may be in two devices. Three times within 30 minutes make it stay. Once an hour for each device. The count is handed from the connection that was cut to the one that took its place (it survives sleeping and writes no row). A device with a weak signal that connects again before the old connection is seen to be broken adds to the count, too, so the words of the Event ask, "Is the same URL in two devices?"
 - **A device cut off with 4000 does not connect again at once** (all three libraries). With the same Device URL in two devices, each new connection cuts off the other, and it goes on and on. After 4000 it leaves a minute (somewhere from 30 to 90 seconds) and doubles that each time it goes on (at most an hour). When a connection that lasted an hour is cut, it begins with a minute again. The device says the reason: "another device has the same Device URL, too".
-- **If the Device URL is right but the message is too large, answer 413** (not yet; not decided). At present it is 404, as for a wrong Device URL, and the device cannot tell them apart. Checking before refusing adds one request to the Workspace.
+- **If the Device URL is right but the message is too large, answer 413** (not yet; not decided). At present it is 404, as for a wrong Device URL, and the device cannot tell them apart. Checking before refusing adds one request to the Object.
 
 Sometimes Cloudflare refuses before the HubShip Worker runs. A device leaves some time and tries again even when the refusal has another form. It keeps its values.
 
@@ -299,7 +285,7 @@ wss://<Worker hostname>/<shared URL>/<name>
 
 ### 4.8 Receiving files
 
-(There is also a way in the other direction, for a device to send a small file (on trial): send the content as it is to `POST /<Device URL path>/file?name=visitor`. Up to 300 KB. It stays as a file of the Workspace, and `visitor` in the reported state points to the newest. An Event `file` stays. Of the same name, the last 10 are kept.)
+(There is also a way in the other direction, for a device to send a small file (on trial): send the content as it is to `POST /<Device URL path>/file?name=visitor`. Up to 300 KB. It stays as a file of the HubShip, and `visitor` in the reported state points to the newest. An Event `file` stays. Of the same name, the last 10 are kept.)
 
 What a device should have arrives as a value of `desired` (6.5). The `x…` in `{"image": "x…"}` is the name of the file. It is the device that fetches it.
 
@@ -376,7 +362,7 @@ An admin puts a mark on **what must not move by itself,** such as the lock of th
 
 ### 6.5 Handing out files
 
-Small files, such as pictures and sounds for screens or programs of devices, are put into the Workspace and handed out (up to 4 MB each).
+Small files, such as pictures and sounds for screens or programs of devices, are put into the HubShip and handed out (no limit on the size is set; in the provisional body, up to 4 MB each).
 
 - **Handing out, too, is `desired`.** You set `{"image": "x…"}` for one device, a tag or all. It also arrives at devices that get the tag later. It can be cleared. You see how many have it. An Automation can also change it, triggered by a time or an Event.
 - You decide the names of the items (`image`, `program` and so on) together with the device.
@@ -427,14 +413,14 @@ Not a program but **settings:** one trigger (`when`); a row of actions (`steps`)
 | A value is beyond a threshold | `{of or in, point, above or below, back}` |
 | The reported state is like this | `{of, state, is / not / above / below}` |
 | A device is offline | `{of, silent: true}` |
-| The values of a time span are beyond a threshold (on trial) | `{of or in, point, over: "1h", how: "sum", above or below}`. `how` is the mean (`mean`, also if left out), the sum (`sum`), how much it rose (`rise`: last minus first) or how far it moved (`spread`: highest minus lowest). `over` is from 1 minute to 1 day, or `"today"` (from midnight in the time zone of the Workspace) |
+| The values of a time span are beyond a threshold (on trial) | `{of or in, point, over: "1h", how: "sum", above or below}`. `how` is the mean (`mean`, also if left out), the sum (`sum`), how much it rose (`rise`: last minus first) or how far it moved (`spread`: highest minus lowest). `over` is from 1 minute to 1 day, or `"today"` (from midnight in the time zone of the HubShip) |
 
 | Things that happen | How to write it |
 |---|---|
 | An Event of a device | `{of, event}`. With `person: true` it means "a person pressed it", and it is not held back by the manual override even right after something was moved by hand (on trial. 6.3) |
 | A time | `{every: "1h"}`, `{at: "07:30", days: ["mon", …]}` |
 | A day of the month (on trial) | `{at: "09:00", dates: [1, 15, "last"]}`. `"last"` is the last day of that month. With 31, only months that have a 31st. It cannot be written together with `days` |
-| Sunrise, sunset (on trial) | `{at: "sunset", before: "30m"}`. `sunrise`, too. `before` or `after` moves it by up to 6 hours. The Workspace needs degrees north and east (`where: [35.68, 139.77]` in `POST settings`. Two decimals are kept) |
+| Sunrise, sunset (on trial) | `{at: "sunset", before: "30m"}`. `sunrise`, too. `before` or `after` moves it by up to 6 hours. It needs degrees north and east (`where: [35.68, 139.77]` in `POST settings`. Two decimals are kept) |
 | By hand (on trial) | `{hand: true}`. A button in the Console, or `POST flows/<ID>/start`, starts it. From "control" up. `data` can be handed over |
 | From outside (Webhook) | `{hook: true}`. POST to the Webhook URL of this Automation alone (up to 64,000 characters). With an `id`, the same thing counts once. `take` chooses what to keep. `signed` checks who sent it (below) |
 | A phone arrived or left | `{hook: "automation" or "owntracks", place, event}`. The position itself is not kept |
@@ -482,7 +468,7 @@ If the time is off by more than 5 minutes either way, it is refused. It does not
 
 | Action | What it does |
 |---|---|
-| `notify` | Notifies people (chapter 9). With `later`, delivery to phones waits until a time, and those waiting for the same time are put into one (on trial. `"later": "07:00"`). With `to`, it narrows down whose phones it reaches (on trial. `["owner", "<ID of a person>"]`. In the list of that Workspace in the Console, everyone who may look sees it) |
+| `notify` | Notifies people (chapter 9). With `later`, delivery to phones waits until a time, and those waiting for the same time are put into one (on trial. `"later": "07:00"`). With `to`, it narrows down whose phones it reaches (on trial. `["owner", "<ID of a person>"]`. In the list in the Console, everyone who may look sees it) |
 | `desired`, `command` | Moves things (chapter 6) |
 | `wait` | Waits. **A time limit (`limit`, up to 7 days) is always needed.** It can also wait until something happens (`until`). You write whether to go on or stop when it happens and when the limit comes |
 | `check` | Goes on if the condition is met, stops if not. The reported state, whether a device is online, the present value, the time of day (`between`), the answer of a `call` (`answer`), what the trigger brought with it (`data`. On trial. `{"data": "long", "is": true}`) |
@@ -539,14 +525,14 @@ Puts several values in order and hands them to the screens of devices.
 
 ## 9. Notifications and Events
 
-- **A notification** first stays in the Workspace, then arrives at open Consoles and registered browsers: those of admins and of the people invited to that Workspace.
+- **A notification** first stays in the HubShip, then arrives at open Consoles and registered browsers: those of admins and of the invited people.
 - That a notification failed to arrive stays beside the notification.
 - **Invited people can also send a test notification to their own browser.** A test notification arrives only at the browser of whoever pressed: neither at an admin's nor at other invited people's.
 - **Of what concerns the HubShip Worker itself,** only admins are notified. It looks for itself once a day. Each thing is said once.
   - A new version is out (chapter 15: the body only says that there is one).
   - The version went back to the earlier one (looked at right after the version changed).
   - The estimate for the free allowance went beyond 80% (it is not said again until it falls below 70%).
-  - One Workspace alone has already used 80% of today's free allowance (once a day. How it is counted is in chapter 13).
+  - 80% of today's free allowance is already used (once a day. How it is counted is in chapter 13).
 - **Events** stay for 90 days. What devices reported, what HubShip detected and what people did are kept apart. **Who moved something** (an admin, an invited person, a program, an Automation) stays, too.
 - Notifications: the last 200. Commands: 30 days after their expiry.
 
@@ -580,22 +566,22 @@ Not decided.
 
 - **Which roles.** There may be more than two. Which ones is not decided. What a viewer is shown is not decided either.
 - **What a person may do in each Workspace** (view, control, control and change). In the earlier form it was given to invited people Workspace by Workspace. It is still in the provisional body, and API keys (10.2) and the AI (10.4) use it now. How it goes together with roles is not decided.
-- What the earlier form kept "only for the owner" (Automations that call other services, Secrets, the mark "manual only", API keys, the name, export and removal of a Workspace, settings, people) is the admin's now. It will be divided again when roles are added.
+- What the earlier form kept "only for the owner" (Automations that call other services, Secrets, the mark "manual only", API keys, export and removal, settings, people) is the admin's now. It will be divided again when roles are added.
 
 ### 10.2 API keys
 
 Keys for your own programs. **They are assumed to be taken out,** so what they can do is kept narrow.
 
-- One Workspace only. Only "view" (`see`) or "control" (`use`). A limit on how often a day (1,000 if nothing is set).
+- Only "view" (`see`) or "control" (`use`). A limit on how often a day (1,000 at first; it can be changed).
 - Automations, Events and who did what cannot be seen. Nor can it start an Automation, answer what people are asked, or stop a staged rollout.
 - For a target with even one device that has the mark "manual only" (6.4), it cannot clear what was set either (clearing moves the device, too).
 - It can be called from a browser on another site, too.
 - How it refuses: 400 if the form is wrong, 403 if what the API key may do is not enough, 429 beyond the number a day (`retry` has the seconds until it comes back). If the API key is right but there is no such path, a 404 in JSON. With a wrong API key, a method other than `GET` and `POST`, or a body beyond 8,000 characters, the entrance answers the same 404 as for any unknown path (not JSON).
 - The forms of the answers are in chapters 3 and 4 of [Writing a client: the app](guide/client-app.md).
 - After something was moved with an API key, too, the manual override holds: an Automation leaves that device alone for 15 minutes (everything but an Automation counts as done by a person. Not decided).
-- **The path that reads the Workspace answers even without the `/` after the API key.** `/<API key>` and `/<API key>/` give the same answer.
+- **The path that reads the HubShip answers even without the `/` after the API key.** `/<API key>` and `/<API key>/` give the same answer.
 - **It does not write a row for counting with every call** (on trial). While awake it counts in memory and writes for each 50th of the daily number, after a minute, and when the limit is reached. What could not be written before sleeping is not counted (at most one 50th for each sleep). It does not help with programs that read with time in between (it sleeps after about 10 seconds and writes each time it wakes). API keys with up to 50 a day are written each time.
-- **Changes can be listened to while staying connected** (on trial): `wss://…/<API key>/live`. When a value, a reported state, or whether a device is online changes, one message arrives for each. Notifications and requests do not. When the API key is regenerated, it is cut off with 4001. Up to 20 lines for a Workspace. Messages leaving the Object are not charged, so it is lighter than reading again and again. What happened while it was cut off does not arrive, so read once first after connecting. The JavaScript and Python libraries have the listening part (it keeps reading and changes in order, notices a dead line, and ends when the API key was regenerated).
+- **Changes can be listened to while staying connected** (on trial): `wss://…/<API key>/live`. When a value, a reported state, or whether a device is online changes, one message arrives for each. Notifications and requests do not. When the API key is regenerated, it is cut off with 4001. Messages leaving the Object are not charged, so it is lighter than reading again and again. What happened while it was cut off does not arrive, so read once first after connecting. The JavaScript and Python libraries have the listening part (it keeps reading and changes in order, notices a dead line, and ends when the API key was regenerated).
 - **Times that look like milliseconds are refused.** When `from` or `to` is too large for seconds (beyond 100 billion), it returns 400 and the reason, "write it in seconds". Otherwise an empty answer would come back and the mistake would go unnoticed.
 
 ### 10.3 Entrusted Secrets
@@ -607,7 +593,7 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 
 **Everything works without it.** An AI is only one more entrance.
 
-- Make an API key as "for an AI" and give the URL you get (`/<API key>/mcp`) to an AI that speaks MCP. One Workspace only. There is a limit for a day, too.
+- Make an API key as "for an AI" and give the URL you get (`/<API key>/mcp`) to an AI that speaks MCP. A limit for a day can be set.
 - It sees almost what people see in the Console (Automations, Events and notifications, too). It does not see URLs and keys, invited people and Secrets.
 - **What it cannot do becomes a request.** They are listed first in the Console, with the reason and the content. When a person says yes, it is done as something that person did.
 
@@ -625,13 +611,13 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 
 ## 11. API
 
-The paths the Console uses are under `/<Console URL path>/api/`. What is inside a Workspace is under `namespaces/<workspace>/`. With an API key they are under `/<API key>/` in the same form (only those with ○).
+The paths the Console uses are under `/<Console URL path>/api/`. In the provisional body, still in the earlier form, what is inside is under `namespaces/<workspace>/` (with one HubShip, this level is not needed). With an API key they are under `/<API key>/` in the same form (only those with ○).
 
-| Path inside a Workspace | What it does | Needs | API key |
+| Path inside | What it does | Needs | API key |
 |---|---|---|---|
-| `GET` (the Workspace itself) | Time zone, number of devices, tags, amounts | View | ○ |
+| `GET` (the HubShip itself) | Time zone, number of devices, tags, amounts | View | ○ |
 | `GET devices`, `devices/<ID>` | Devices. Reported state, Commands, Events, whose setting applies | View | ○ |
-| `POST devices`, `devices/<ID>`, `…/key`, `…/approve`, `…/try`, `…/move`, `…/remove` | Add (the Device URL is returned once), change, regenerate the Device URL, approve, simulate the device, move to another Workspace (`to`), remove | Control and change | |
+| `POST devices`, `devices/<ID>`, `…/key`, `…/approve`, `…/try`, `…/remove` | Add (the Device URL is returned once), change, regenerate the Device URL, approve, simulate the device, remove | Control and change | |
 | `GET joining`, `POST joining`, `joining/<ID>/remove` | Provisioning URLs | View; control and change | |
 | `GET desired`, `POST desired`, `desired/unsay` | Desired states (`to`, `set`, `keep`, `gradually`), clearing | View; control | ○ (except `gradually`) |
 | `GET rollouts`, `rollouts/<ID>/stop` | Staged rollouts, stopping one | View; control | |
@@ -649,25 +635,22 @@ The paths the Console uses are under `/<Console URL path>/api/`. What is inside 
 | `POST flows`, `flows/<ID>`, `…/enable`, `…/cancel`, `…/key`, `…/remove`, `flows/try` | Add, change, switch on and off, stop a run, the Webhook URL, remove, backtest | Control and change | |
 | `POST flows/<ID>/start` | Starts an Automation that is started by hand (on trial) | Control | |
 | `GET flows/asked`, `POST flows/<ID>/answer` | What people are asked, answering (`run`, `yes`. On trial. People only) | View; control | |
-| `GET across?name=&hours=` | The aggregate of one value for this Workspace (on trial) | View | |
 | `POST flows/<ID>/back` | Returns an Automation to the settings before (on trial). With each change, the settings before are kept, one set only (`before` in `GET flows/<ID>`). When you return, the present settings become "before" (once more, and you are back). The earlier settings are checked like new ones (refused if a device they name is not there) | Control and change | |
 | `GET boards`, `POST boards`, `boards/<ID>`, `…/remove` | Boards | View; control and change | ○ viewing only |
 | `GET events?before=`, `GET notices` | Events, notifications | View | |
 | `POST settings` | Time zone (`zone`), degrees north and east (`where`. On trial) | Control and change | |
 | `GET asks`, `asks/<number>/yes`, `…/no` | Requests from an AI, answering | View; control and change | |
 | `GET apps`, `POST apps`, `apps/<ID>/key`, `…/remove` | API keys (with `ai`, an API key for an AI) | Admin | |
-| `GET export` | Exports this Workspace only | Admin | |
+| `GET export` | Exports | Admin | |
 | `GET moment`, `GET moments`, `POST moments`, `POST back` | Get the name of the present moment, the list of noted moments, note one (`why`), go back (`moment` or `ago`) (chapter 14. On trial) | Admin | |
 | `live` (WebSocket) | Changes arrive at open pages (the Console, the Dashboard) at once. Over this line a page can ask only for the list of Datasets and for values (`{"id":1,"sets":true,"read":[{"set":…,"name":…,"from":…,"to":…}]}`). It can ask for nothing else and change nothing | View | |
 
-For everything (invited people can use only signing in, notifications to themselves, the list of Workspaces they were invited to, and looking at them side by side):
+For everything (invited people can use only signing in, and notifications to themselves):
 
 | Path | What it does |
 |---|---|
 | `GET state`, `POST signin/…`, `passkey/…`, `signout` | Signing in, signing out, passkeys |
-| `GET namespaces`, `POST namespaces`, `namespaces/<workspace>`, `…/remove` | The list of Workspaces, adding (`name`, `zone`. On trial `near`, `within`), the name, removing with everything in it |
-| `GET across?name=&hours=` | One value side by side for each Workspace you may enter (on trial. Invited people, too) |
-| `GET people`, `POST people`, `people/<ID>`, `…/invite`, `…/remove` | Invite, change how far they reach and what they may do, make a new invite link, take someone out. On trial, a time limit (`until`: seconds since 1970; `null` removes it): when it is over, the person can enter no Workspace and gets no notifications. How far they reach stays, and extending it brings it back. In the list it appears as `ended` |
+| `GET people`, `POST people`, `people/<ID>`, `…/invite`, `…/remove` | Invite, change how far they reach and what they may do, make a new invite link, take someone out. On trial, a time limit (`until`: seconds since 1970; `null` removes it): when it is over, the person cannot enter and gets no notifications. How far they reach stays, and extending it brings it back. In the list it appears as `ended` |
 | `GET updates` | Whether the main branch of the original repository has a newer version (chapter 15) |
 | `GET secrets`, `POST secrets`, `secrets/remove`, `hosts`, `hosts/remove` | Secrets (only the names are returned), allowed hosts |
 | `GET push`, `POST push/subscribe`, `push/unsubscribe`, `push/test` | Notifications to this browser |
@@ -676,7 +659,7 @@ For everything (invited people can use only signing in, notifications to themsel
 
 ## 12. The Console and the Dashboard
 
-- The Console has nine tabs for each Workspace: Overview, Devices, Values, Act, Automations, Show, Events, This Workspace, Settings ("Settings" is the admin's).
+- The Console has eight tabs: Overview, Devices, Values, Act, Automations, Show, Events, Settings ("Settings" is the admin's).
 - **One device, a tag and all are chosen in the same field.**
 - **Graphs are looked at on the Dashboard** (below; settled in chapter 2 of [Use cases and range](use-cases.md)). The provisional body still has graphs under "Values" and "Devices" of the Console. That does not agree with the document above. To make it agree, they would be taken out of the Console.
 - A graph of values can lay several Datasets over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
@@ -706,8 +689,8 @@ While nothing happens, the Object sleeps, and what is in its memory is gone. Now
 | Rows | What changed | Not lost |
 
 - The values of a device on a persistent connection collect in the attachment of its connection and are persisted when the hour changes, when there are 240, or when the connection is cut. With one a minute, that is 24 writes a day (as the allowance counts, 96 rows for one value and about 144 for two).
-- There is one clock (alarm) for a Workspace. **What to do next is not remembered but worked out each time.**
-- **A failure inside the clock does not stop the clock.** Cloudflare tries a failed alarm up to 6 times and, when they are used up, rings no more. Failures inside are caught and stay among the Events (`clock failed`: where, and what. For each Workspace and part once an hour), and the next time is set by itself. The failure of one Automation does not stop other Automations or the watch for devices going offline. After a failure, it leaves at least a minute before the next ring (so that something that fails is not tried again and again).
+- There is one clock (alarm). **What to do next is not remembered but worked out each time.**
+- **A failure inside the clock does not stop the clock.** Cloudflare tries a failed alarm up to 6 times and, when they are used up, rings no more. Failures inside are caught and stay among the Events (`clock failed`: where, and what. For each part once an hour), and the next time is set by itself. The failure of one Automation does not stop other Automations or the watch for devices going offline. After a failure, it leaves at least a minute before the next ring (so that something that fails is not tried again and again).
 - Once a day it removes what is old.
 
 How the free allowance (100,000 a day) is used is in chapter 2 of the [Material for the design](design-options.ja.md) (Japanese). "Settings" in the Console shows an estimate for the present settings and the numbers used today and yesterday.
@@ -715,8 +698,8 @@ How the free allowance (100,000 a day) is used is in chapter 2 of the [Material 
 **When it is used up, it cannot be used until the allowance comes back (00:00 UTC).** How it behaves in between is not promised. When it is used up, Cloudflare sends an e-mail to the Cloudflare account owner.
 
 - The HubShip Worker counts for itself what was used. No Cloudflare API token is needed. SQLite returns the number of rows written with each write.
-- **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The four spots that are written often (the hourly table of values, the notes of the Workspace, what Automations make of things, what was set) do it that way.
-- **No rows are added for counting.** What belongs to a device goes together with rows written anyway (visits) and with the attachment of the connection (messages on a persistent connection). Only what belongs to no device (what people do, the clock, Automations) is collected for a while and written as one row. How often an API key was used is added from the row of the API key (when it was collected, the part of a program that reads only once a minute was lost each time the Object of the Workspace slept).
+- **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The four spots that are written often (the hourly table of values, the notes of Place, what Automations make of things, what was set) do it that way.
+- **No rows are added for counting.** What belongs to a device goes together with rows written anyway (visits) and with the attachment of the connection (messages on a persistent connection). Only what belongs to no device (what people do, the clock, Automations) is collected for a while and written as one row. How often an API key was used is added from the row of the API key (when it was collected, the part of a program that reads only once a minute was lost each time Place slept).
 - So the numbers for each device are known, too. You can find the device that sends too much.
 - It does not match Cloudflare's numbers exactly. Requests with a URL or key that does not match, files of the Console, looking at "Settings", and other things in the same account are not included. How far it is off has not been compared yet.
 
@@ -726,7 +709,7 @@ What is counted, and what is not:
 |---|---|---|
 | Rows written | 100,000 a day | Counted. Also estimated |
 | Rows read | 5 million a day | Counted and shown in the Console (on trial). Read each time a graph is opened |
-| Size of the storage | 1 GB for a Workspace, 5 GB in total | For each Workspace, notifies at 80% of 1 GB (on trial) |
+| Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | Notifies at 80% (on trial; the provisional body, at 80% of 1 GB) |
 | Time awake | 13,000 GB-seconds a day | Not estimated. An Object that can sleep [is not charged for the wait before it sleeps either](https://developers.cloudflare.com/durable-objects/platform/pricing/). If something that stays connected to the outside, waits with `setTimeout` or uses the ordinary form of WebSocket is added, it will have to be counted |
 
 - The estimate for devices is close to the rows really counted (for a device that comes every 10 minutes, 461 estimated and 480 real; for a device on a persistent connection, 144 both. With two values. [Check 35](research/check-35-headed-on-account.ja.md), Japanese).
@@ -735,7 +718,7 @@ What is counted, and what is not:
 ## 14. Export and restore
 
 - One JSON for each line. Something cut off halfway or in a wrong order is refused, and nothing of it stays.
-- **Everything** can be restored only into an installation with nothing in it yet, so that two histories do not mix. **One Workspace** can be restored at any time, as a new Workspace.
+- **Everything** can be restored only into an installation with nothing in it yet, so that two histories do not mix.
 - Files are included.
 - Not included: passkeys, all URLs and keys, Secrets, where notifications go. All of these are tied to the original URL of the Worker.
 - After restoring, devices need new Device URLs. Devices that were auto-provisioned go back to their earlier entry by themselves with a new Provisioning URL.
@@ -743,18 +726,17 @@ What is counted, and what is not:
 
 ### Going back to an earlier moment (on trial)
 
-When something was removed or broken by mistake, one Workspace can be taken back to any moment of the last 30 days. Cloudflare keeps this for the storage of each Object, so no export is needed. Admins only. It does not run on your computer, so there it is refused, with the reason.
+When something was removed or broken by mistake, it can be taken back to any moment of the last 30 days. Cloudflare keeps this for the storage of each Object, so no export is needed. Admins only. It does not run on your computer, so there it is refused, with the reason.
 
 | What to do | Path |
 |---|---|
-| Get the name of the present moment, note it | `GET namespaces/<workspace>/moment`, `POST …/moments` |
-| Go back | `{"moment": "<name>"}` or `{"ago": <seconds>}` to `POST namespaces/<workspace>/back` |
+| Get the name of the present moment, note it | `GET moment`, `POST …/moments` |
+| Go back | `{"moment": "<name>"}` or `{"ago": <seconds>}` to `POST back` |
 
 - **To a moment noted by name it goes back as intended. Asked for by time, it points 1–2 minutes before the time asked for.** So note the name of the moment before large operations (restoring everything, removing).
 - The answer has the name of the moment just before going back (`undo`). Going back can be undone, too.
 - Values that came in and devices that were added after that moment are gone.
-- Devices that had moved elsewhere, and those that had come from elsewhere, are compared with the list from before and set to where they are now (their names are in `moved`).
-- It takes a little under 6 seconds for a Workspace of about 950 MB, and about 2 seconds for a Workspace with 20,000 small rows ([check 33](research/check-33-core-back-on-account.ja.md) and [35](research/check-35-headed-on-account.ja.md), Japanese).
+- It takes a little under 6 seconds for about 950 MB, and about 2 seconds for 20,000 small rows ([check 33](research/check-33-core-back-on-account.ja.md) and [35](research/check-35-headed-on-account.ja.md), Japanese).
 
 ## 15. Updating
 
@@ -784,12 +766,12 @@ Safety comes from how it is built.
 | Stage | What is refused | How far it has come | What is counted |
 |---|---|---|---|
 | 1. Before Cloudflare lets it in | After the free allowance is used up. What the protection of Cloudflare stopped | The Worker does not run | — |
-| 2. The entrance (the Worker) | Not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach the Object of a Workspace** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
-| 3. The Object of the Workspace | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as the Object of the Workspace | One request to the Worker, one request to the Object, the rows read |
+| 2. The entrance (the Worker) | Not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach Place** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
+| 3. Place | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as Place | One request to the Worker, one request to the Object, the rows read |
 
 - Stages 2 and 3 were counted on a local machine ([test/flood.test.mjs](../test/flood.test.mjs)). A made-up URL 200 times: 0 requests to the Object, 0 rows written. A Provisioning URL whose number of devices is full, 200 times: one request to the Object each, 0 rows written. A Device URL past its number for a day: 0 rows written, too.
-- **What is refused at the entrance is still counted as a request to the Worker.** How it is built protects what is inside and the allowance of the Workspaces. It does not protect the allowance at the entrance (the first row of the table below).
-- When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, `/` wakes it, too. The Object of a Workspace is woken in none of these cases.
+- **What is refused at the entrance is still counted as a request to the Worker.** How it is built protects what is inside and the allowance of the Object. It does not protect the allowance at the entrance (the first row of the table below).
+- When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, `/` wakes it, too. Place is woken in none of these cases.
 
 How far each kind of URL reaches:
 
@@ -803,7 +785,7 @@ How far each kind of URL reaches:
 | A shared URL (only saying a name; on trial) | Pretend to be any device that came in by that URL. Add new names, as far as there is room | Only the devices that came in by that shared URL. Room. Approval for each can be asked. Closing it ends it at once. **It is not "one leak does not spread". The choice is with the people who use it** |
 | The Device URL of a gateway | Pretend to be the child devices behind it | Only child devices behind that gateway. Unknown child devices wait for approval |
 | A Webhook URL | Trigger that Automation falsely | That is all it can do. Up to 500 a day. With `signed`, the URL alone cannot trigger it. Make what matters "manual only" |
-| An API key | View that Workspace, move things | It can be made an API key for "view" only. A number a day. It cannot add, remove, or do anything with Automations (view, start). Nor can it move what is "manual only", or clear that |
+| An API key | View that HubShip, move things | It can be made an API key for "view" only. A number a day. It cannot add, remove, or do anything with Automations (view, start). Nor can it move what is "manual only", or clear that |
 | Text the AI is given to read (reported states of devices, Events) | Trick the AI into moving things | With an API key for "view", everything becomes a request. What is "manual only", and changes of the mechanism, always wait for a person's yes. With an API key for "control", moving what has no mark **cannot be prevented** |
 | The invite link for adding a person | Use it first and become that person | Once, a week. If it was used, the real person cannot get in and notices |
 | The passkey of an admin or a viewer | What that role can do. An admin: everything | Only what the role covers. When the person is removed, Consoles that are open end at once, too |
@@ -815,7 +797,7 @@ How far each kind of URL reaches:
 | Whoever hands it out (whoever can write to the repository) | Hand a bad version to everyone | It is deployed only when the Cloudflare account owner brings it in (Sync fork, `git pull`). No signature is checked. **If the repository is broken into, it cannot be prevented** |
 | The Cloudflare account | Everything | The product cannot protect against it. When deploying, people are asked to check that two-step sign-in is on |
 
-- **Deploy it with the setting that keeps no logs at Cloudflare (Workers Logs)** (on trial: in the trial repository, switching them off in the settings was seen to work, [check 39](research/check-39-base-path-at-deploy.ja.md), Japanese; it is not yet in the settings of the body). The secret is in the path of the URL. If logs are kept, the URL stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a secret URL. What to look at in trouble should be covered by the Events and runs inside the Workspace. If a form that keeps logs is chosen, a way to keep the path out of them is needed. In the live log of a real account, the random part of the Console URL and the last part of a Device URL were masked, and the first parts and the value of a query came out as they were. Run once more, a Device URL came out whole, as it was (2026-12-31).
+- **Deploy it with the setting that keeps no logs at Cloudflare (Workers Logs)** (on trial: in the trial repository, switching them off in the settings was seen to work, [check 39](research/check-39-base-path-at-deploy.ja.md), Japanese; it is not yet in the settings of the body). The secret is in the path of the URL. If logs are kept, the URL stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a secret URL. What to look at in trouble should be covered by the Events and runs. If a form that keeps logs is chosen, a way to keep the path out of them is needed. In the live log of a real account, the random part of the Console URL and the last part of a Device URL were masked, and the first parts and the value of a query came out as they were. Run once more, a Device URL came out whole, as it was (2026-12-31).
 
 ## 17. Functions that were chosen, and ones that were not
 
@@ -823,10 +805,10 @@ How far each kind of URL reaches:
 |---|---|---|
 | Workers | Chosen. The entrance | |
 | Durable Objects (SQLite) | Chosen. Home and Place | Connections, the clock and the data are in one spot. While it sleeps, no time is charged even if things stay connected |
-| D1 | Not chosen | It would be somewhere other than the processing. For now, the inside of the Object of a Workspace is enough |
+| D1 | Not chosen | It would be somewhere other than the processing. For now, the inside of Place is enough |
 | Workflows | Not chosen | It took 2–3 seconds to start ([check 03](research/check-03-flow-as-settings.ja.md), Japanese). Inside an Object, you write one row and wait |
 | Analytics Engine | Not chosen | Gone after 3 months. It samples when written fast |
-| R2 | Not chosen | It has a free allowance but needs signing up. Small files fit into rows of the Object of a Workspace. It will be considered again for large things |
+| R2 | Not chosen | It has a free allowance but needs signing up. Small files fit into rows of Place. It will be considered again for large things |
 | Access | Not chosen | A way to pay has to be registered before using it. People get into the Console with passkeys |
 | Email | Not chosen | It needs a domain of your own. For notifying people, notifications in the browser are enough |
 
@@ -835,11 +817,11 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | Function of Cloudflare | Kind of effort | What it makes possible | How it is done now |
 |---|---|---|---|
 | Static assets | Standard | Opening the Console does not use the allowance at the entrance | The Worker returns them as text (chapter 12 has three forms). They can also be used to refuse unknown paths without running the Worker |
-| Cron Triggers | Standard (5 for an account) | Looking at every Workspace at set times even if none is awake | Not used. The only clock is the one of each Workspace. Nothing sets a stopped clock going again |
+| Cron Triggers | Standard (5 for an account) | Looking round at set times even if Place is not awake | Not used. The only clock is the one of Place. Nothing sets a stopped clock going again |
 | Service bindings | Standard | Putting functions only some people add into a separate Worker | Everything is in one |
 | KV | Added inside Cloudflare | The entrance reads without waking the Object (public pages, the list of versions) | Not used |
-| Queues | Added inside Cloudflare | Gathering work to send outside. A program outside comes to fetch it | Not used. Retries use the rows and the clock of the Object of the Workspace |
-| The Rate Limiting binding | Added inside Cloudflare | Thinning out masses before they wake the Object | Not used. URLs whose mark does not match are refused at the entrance. For URLs that match, the Object of the Workspace counts who sends too much |
+| Queues | Added inside Cloudflare | Gathering work to send outside. A program outside comes to fetch it | Not used. Retries use the rows and the clock of Place |
+| The Rate Limiting binding | Added inside Cloudflare | Thinning out masses before they wake the Object | Not used. URLs whose mark does not match are refused at the entrance. For URLs that match, Place counts who sends too much |
 | Workers AI | Added inside Cloudflare | Telling what is on a picture that was sent. Leaving a judgement to it without registering with an outside AI | Not used. Judgements are asked for outside with `call` |
 | Browser Run | Added inside Cloudflare | Sending a graph as a picture or PDF | Not used |
 | Client certificates | Registration or money (a domain of your own) | The secret is not in the path of the URL | The secret is in the path |
@@ -862,7 +844,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 
 | Chapter | What |
 |---|---|
-| 2 | Looking at Workspaces side by side. Choosing the region (nearby, only within the EU) |
+| 2 | Choosing the region (nearby, only within the EU) |
 | 3.1, 4.7 | Devices that only say a name (shared URL). A Provisioning URL with no expiry. A device that is listed already comes back by itself |
 | 6, 12 | Definitions of what can be operated (written by people at the Worker, or reported by the device itself) and the operating screen drawn from them. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 4.8 | A device sends a small file |
@@ -887,9 +869,9 @@ There is no hurry. All of it runs in "the present form" for now.
 | What to decide | The present form | Other choices |
 |---|---|---|
 | How long raw data is kept if nothing is set | 90 days. Hourly aggregates for ever | 1 year (comparing finely across seasons). 30 days (saving space) |
-| How long the manual override lasts after a person moved something | 15 minutes. One for everything | Choosing it for each Workspace or each Automation |
+| How long the manual override lasts after a person moved something | 15 minutes. One for everything | Choosing it for each Automation |
 | How far "Show" goes | Only putting values in order and handing them out. The device draws | The Console's side also makes the page that is shown |
-| Which roles, and what a viewer is shown | Admin and viewer. A viewer: only the Dashboard | More roles (one that may only operate, for example). Dividing by Workspace |
+| Which roles, and what a viewer is shown | Admin and viewer. A viewer: only the Dashboard | More roles (one that may only operate, for example) |
 | How strict the entrances are by default | A Provisioning URL: 24 hours, 20 devices, no approval. The Console: no authentication | Approval by default. No expiry by default, and so on |
 | Whether an issued URL can be shown again | It cannot (shown once; only the hash is stored) | Store it encrypted and show it to admins |
 | Whether to hold pairing and devices that do not say who they are | Not held | 3.1 |
@@ -920,9 +902,9 @@ The condition for the end of stage 0 (chapter 11 of [Ideas for how to make it](v
 ### Shops
 
 - Devices have the tags "screen" and "shop 2". The screens of all shops are `["screen"]`; those of shop 2 are `["shop 2", "screen"]`.
-- Pictures are put into the Workspace as files, and changing them is a desired state (`desired`). Shops that are not in sync are known by name. An exception for shop 2 alone can stay with "Keep overrides" (`keep`).
+- Pictures are put into the HubShip as files, and changing them is a desired state (`desired`). Shops that are not in sync are known by name. An exception for shop 2 alone can stay with "Keep overrides" (`keep`).
 - The number of visitors of each shop is put in order by a Board, largest first, and shown on the screens of all shops.
-- The manager of a shop is invited, with "control" for that Workspace only.
+- The manager of a shop is invited, with "control".
 
 ### Factory
 

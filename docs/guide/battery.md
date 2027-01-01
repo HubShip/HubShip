@@ -142,7 +142,7 @@ In the Console, both look "offline".
 
 ## 8. In the free allowance
 
-A device that sleeps reports periodically. **Each message counts 1 at the entrance and 1 at the Workspace** ([Money and the free allowance](costs.md)).
+A device that sleeps reports periodically. **Each message counts 1 at the entrance and 1 at the Durable Object** ([Money and the free allowance](costs.md)).
 
 | How often it sends | One device, a day | 100 devices |
 |---|---|---|

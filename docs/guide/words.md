@@ -48,12 +48,12 @@ response   200
 | Term | Meaning |
 |---|---|
 | **HubShip Worker** | The program of HubShip, deployed to your own Cloudflare account. Devices and people connect to it |
-| **Workspace** | Holds devices, data and Automations together. The unit for exporting and deleting. Nothing crosses from one Workspace to another |
+| **A HubShip** | One deployed instance in your own Cloudflare account. It holds all the devices, data and Automations. For a wholly separate environment, put one more in place. Nothing crosses from one to another |
 | **Device** | One thing that reports: a microcontroller, a small computer, a program |
-| **Tag** | A label on a device, used to address several devices at once |
+| **Tag** | A label on a device. It tells places and roles apart, and addresses several devices at once |
 | **Dataset** | Where values are stored. It continues when a device is replaced |
 | **Event** | A record of something that happened: what a device reported, what HubShip detected, what a person did. Kept for 90 days |
-| **Notification** | A message to people. It is kept in the Workspace and reaches the Console and every browser that allowed push notifications |
+| **Notification** | A message to people. It is kept in HubShip and reaches the Console and every browser that allowed push notifications |
 | **Board** | Several values, sorted, and sent to devices that have a display |
 | **Console** | The web page where you manage devices, settings and operations |
 | **Dashboard** | A separate web page, only for viewing charts |
@@ -75,7 +75,7 @@ response   200
 | **Acknowledged** (`ack`), **persisted** (`kept`) | The Worker's response. A device keeps its values until they are persisted |
 | **Raw data** | The values one by one. Kept for 90 days by default |
 | **Hourly aggregate** | For each hour: count, minimum, maximum, sum. Kept permanently |
-| **Time zone** | The time zone of a Workspace (`Asia/Tokyo`). It decides where a day begins, and when scheduled Automations run |
+| **Time zone** | The time zone of your HubShip (`Asia/Tokyo`). It decides where a day begins, and when scheduled Automations run |
 | **Reporting interval** (`every`) | How many seconds between messages of a device. The Worker sets it |
 | **Offline timeout** | When a device has not reported for longer than this, it counts as offline |
 | **Online, offline** | Whether a device keeps reporting or has stopped. Decided from the time it was last seen |
@@ -130,7 +130,7 @@ response   200
 | **Provisioning** | Registering a device. Covers manual provisioning (you create the device in the Console and write its Device URL into it), auto-provisioning and pairing |
 | **Provisioning URL** | The URL used for auto-provisioning: a device calls it once and receives its own Device URL |
 | **Webhook URL** | A URL that triggers one Automation from outside |
-| **API key** | With it, your own program reads a Workspace, or controls devices in it |
+| **API key** | With it, your own program reads the values in HubShip, or controls its devices |
 | **Secret** | The key of another service, stored in HubShip. Kept encrypted and never shown again |
 | **Allowed hosts** | The outside services that an Automation may call. An admin allows them |
 | **Regenerate** | Issue a new URL or key. The old one stops working at once. Names and data continue |
@@ -164,7 +164,6 @@ For reading the documents of other IoT services, or for moving from one to the o
 | Value | Telemetry, data point |
 | Event | Event |
 | Dataset | Channel, feed, time series |
-| Workspace | Project, tenant, namespace |
 | Tag | Group, attribute |
 | Automation | Rule, rules engine, workflow |
 | OTA update | FOTA |

@@ -125,7 +125,7 @@ The other values did go in. What is in `dropped` does not go in however often yo
 | `kept` (persisted) | Remove everything with a number up to `kept` from the store |
 
 > **`ack` can go back**
-> The Worker keeps the values of a device that stays connected in hand and persists them once an hour. Now and then it forgets what it had in hand (when the part of the Worker that runs the Workspace is restarted). Then `ack` comes back smaller than before. **Do not write "take the larger one".** Put the number you got into `heard` as it is, and send again from there. The values are still in the store (because `kept` has not come).
+> The Worker keeps the values of a device that stays connected in hand and persists them once an hour. Now and then it forgets what it had in hand (when the Durable Object inside the Worker is restarted). Then `ack` comes back smaller than before. **Do not write "take the larger one".** Put the number you got into `heard` as it is, and send again from there. The values are still in the store (because `kept` has not come).
 
 ### When the store is full
 
@@ -222,7 +222,7 @@ Connect to `wss://<Worker hostname>/<Device URL path>` with a WebSocket. The mes
 ```
 
 - **Always watch for the answer.** When the Wi-Fi breaks silently, the line looks open. Do not wait for the operating system to notice.
-- If you only want to know whether the line is alive, send a message with just the text `ping`. `pong` comes back. It does not wake the part of the Worker that runs the Workspace, so it uses none of the allowance.
+- If you only want to know whether the line is alive, send a message with just the text `ping`. `pong` comes back. It does not wake the Durable Object inside the Worker, so it uses none of the allowance.
 - Right after connecting, the Worker sends `time`, `every`, all of `desired`, and the Commands not yet done. The device need not remember what was before.
 - When the reporting interval changes (`every` in the answer), count by the new one from then on.
 - One line for each Device URL. When a second one connects, the first is closed with 4000.
@@ -254,7 +254,6 @@ On a microcontroller without a WebSocket part, write it yourself. You need the f
 |---|---|---|
 | 4000 | A new connection came with the same Device URL | If you did not connect again yourself, another device has the same Device URL. **Do not connect again at once** (then the other one is cut, and you keep cutting each other off). The three libraries wait a minute (somewhere from 30 to 90 seconds) and double it each time (up to an hour). If a connection that lasted an hour is cut, they begin at a minute again. They print the reason ("another device has the same Device URL"). If it goes on, the Worker also leaves it among the Events (3 times in 30 minutes: "the same Device URL keeps reconnecting") |
 | 4001, 4002 | The Device URL was regenerated, the device was removed | Connecting again is refused, too. Slow down to once an hour |
-| 4003 | It was moved to another Workspace | Connect again to the same URL |
 | 4008 | It sends too much | Wait, then connect again. Look at where you send |
 | 1009 | A message is too large | Split it |
 | Others | The line, something replaced | Wait, then connect again |
@@ -336,7 +335,6 @@ Put the part of each child device into `from` of your message, under its name. T
 
 - For each child device, keep what stages 2 to 4 need separately (store, numbers, reported state, Commands done).
 - If not everything fits into one message, send what does, and the rest in the next.
-- Up to 50 devices.
 
 ### What to show on a screen
 

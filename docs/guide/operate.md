@@ -41,7 +41,7 @@ In return, the values are with you, there is no monthly price, and it does not e
 | Where | What you see | When |
 |---|---|---|
 | **"Settings" in the Console** (only admins, when authentication is on) | The estimate for the free allowance, how much was used today and yesterday, the devices that use the most, new versions, people, Secrets, allowed hosts | Once a week. Before adding devices |
-| **The pages of each Workspace** | "Overview" (offline devices, devices not in sync), Events, notifications, runs of Automations | When a notification comes |
+| **The other pages of the Console** | "Overview" (offline devices, devices not in sync), Events, notifications, runs of Automations | When a notification comes |
 | **Cloudflare's own pages** | The real usage, bills, who can get into the account, two-factor authentication, whether something is down | Once a month. When something is odd |
 
 There are also **things you keep on your side.**
@@ -61,7 +61,7 @@ There are also **things you keep on your side.**
 | Keep it apart from an account that holds other important things | An account has one free allowance. Other Workers compete for it. It also keeps the risks apart |
 | Bookmark the Console URL | Nothing else leads there |
 | If you turn authentication on, have two or more admins | With only one admin, when that person cannot get in, the only way is going back to the first state |
-| Set the time zone of the Workspace | It decides where a day begins, and when scheduled Automations run |
+| Set the time zone | It decides where a day begins, and when scheduled Automations run |
 | Allow notifications in the browser. **Send a test notification and see it arrive** | The worst case is that notifications do not arrive and you do not know |
 | Make an Automation that notifies you when a device goes offline | Chapter 4 |
 | Check that Cloudflare's e-mails about usage go to an e-mail address you read | HubShip cannot notify you that the allowance is used up |
@@ -72,12 +72,11 @@ There are also **things you keep on your side.**
 
 | What happens | How you are told | What to prepare |
 |---|---|---|
-| A device went offline | An Automation (trigger: offline) | One in each Workspace, with all devices as the target |
+| A device went offline | An Automation (trigger: offline) | One, with all devices as the target |
 | A value is odd | An Automation (trigger: a value) | One for each value you want to watch |
 | The battery is low, the signal is weak | An Automation (trigger: the values `battery`, `rssi`) | Let the device send them |
 | Replacing a program on devices stopped | The staged rollout notifies you | Nothing |
 | The estimate for the free allowance went above 80% | HubShip notifies you in the Console | Nothing |
-| One Workspace used 80% of today's allowance | The same | Nothing |
 | The storage is 80% full | The same | Nothing |
 | A new version is out | The same | Nothing |
 | A request from an AI came | It is first in the Console | Nothing |
@@ -86,7 +85,7 @@ There are also **things you keep on your side.**
 
 - Notifications arrive in browsers that allowed them. **If you change your phone or computer, allow them again.** That registration is not in a backup either.
 - If there are too many notifications, you stop looking. When one comes many times a week, look at the threshold and the duration again ([Building Automations](workflow.md)).
-- The last 200 notifications stay in the Workspace, and beside each, whether it failed to arrive.
+- The last 200 notifications stay, and beside each, whether it failed to arrive.
 
 > **That no notification comes does not tell you that it is running**
 > When the allowance is used up, the Automations stop, too, and no notifications come. You cannot tell whether it is quiet because nothing happens or because it has stopped. That is why you **look yourself once a week** (chapter 5). You can also make an Automation that notifies you "I am running" at a set time every morning. You notice the morning it does not come.
@@ -99,9 +98,9 @@ There are also **things you keep on your side.**
 |---|---|
 | How much was used, in "Settings" | How much of the allowance yesterday took. Did it suddenly grow? |
 | The devices that use the most, in "Settings" | Is one of them far above the others? |
-| "Overview" of the Workspace | Devices still offline. Devices not in sync |
+| "Overview" | Devices still offline. Devices not in sync |
 | The list of notifications | Any that failed to arrive? |
-| "Events" of the Workspace | Any of these four: "the same Device URL keeps reconnecting", "values dropped", "the value was too old to trigger an Automation", "clock failed". None of them becomes a notification; they are only here (chapter 3 of [Reading runs and Events](trace.md)) |
+| "Events" | Any of these four: "the same Device URL keeps reconnecting", "values dropped", "the value was too old to trigger an Automation", "clock failed". None of them becomes a notification; they are only here (chapter 3 of [Reading runs and Events](trace.md)) |
 
 ### Once a month (15 minutes)
 
@@ -145,22 +144,22 @@ The rules:
 - The form of the data is only added to, never removed. Rolling back to the version before works.
 
 > **You can stay on the same version for a long time**
-> The only way in from outside is a URL with a random part, and requests with a wrong URL or key are refused at the entrance and do not reach a Workspace. Cloudflare repairs what it runs on. You do not have to keep moving HubShip to new versions to look after it. The Console shows when a new version is out.
+> The only way in from outside is a URL with a random part, and requests with a wrong URL or key are refused at the entrance and do not reach the Durable Object inside. Cloudflare repairs what it runs on. You do not have to keep moving HubShip to new versions to look after it. The Console shows when a new version is out.
 
 ## 7. Backups, and practising to restore them
 
 | What you have | What it helps with | What it does not help with |
 |---|---|---|
-| Going back to an earlier moment (up to 30 days, for each Workspace; you can keep a moment and go back to it in the settings of the Workspace) | You removed something by mistake, or broke a setting | You can no longer get into the account. More than 30 days ago. Values that came after that moment. **Going back "to just now" by time** (you get what was there 1–2 minutes before the time you asked for. If you keep the name of a moment before a large change, it goes back to exactly that) |
+| Going back to an earlier moment (up to 30 days; you can keep a moment and go back to it in "Settings") | You removed something by mistake, or broke a setting | You can no longer get into the account. More than 30 days ago. Values that came after that moment. **Going back "to just now" by time** (you get what was there 1–2 minutes before the time you asked for. If you keep the name of a moment before a large change, it goes back to exactly that) |
 | An export (kept outside Cloudflare) | You can no longer get into the account. Moving | Values from after it. **Device URLs** (they are not in it) |
 
 **Practise restoring it at least once.** A backup is only a backup if you can restore it.
 
-1. Make a Workspace called "trial" and add one device and one Automation.
-2. Export that Workspace.
-3. Restore the file as a new Workspace. See whether the content is the same.
+1. Put one more HubShip in place for the trial, and add one device and one Automation.
+2. Export it.
+3. Restore the file into another HubShip that you have just put in place. See whether the content is the same.
 4. See for yourself that the device needs a new Device URL.
-5. When you are done, remove both Workspaces.
+5. When you are done, remove both trial HubShips.
 
 Write down how long it took. If you had 50 devices, how many hours would it be? If that is too long, add devices with a Provisioning URL instead (auto-provisioning; after a restore they return by themselves).
 
@@ -209,9 +208,9 @@ It is hard to change the Device URL of a device far away (you have to go there).
 | What to look at | What it tells you |
 |---|---|
 | Does the Console open? | If not, see above |
-| Used today, in "Settings" | The requests to the Workspace or the rows written are used up |
+| Used today, in "Settings" | The requests to the Durable Object or the rows written are used up |
 | Are the devices on the same Wi-Fi, the same line? | Your own line. The access point |
-| Did you just move to a new version, regenerate a Device URL, put a Workspace back to an earlier moment? | Something you did yourself |
+| Did you just move to a new version, regenerate a Device URL, go back to an earlier moment? | Something you did yourself |
 
 ### The free allowance is used up
 
@@ -235,8 +234,8 @@ It is hard to change the Device URL of a device far away (you have to go there).
 ### You removed something by mistake
 
 1. **Do nothing else. First export how it is now.**
-2. Put the Workspace back to a moment before you removed it (up to 30 days ago). You can keep a moment and go back to it in the settings of the Workspace (just before something is removed, it keeps one by itself; the last 5). To a moment whose name was kept, it goes back for certain. When asked for "so many minutes ago", it can be 1–2 minutes off for a moment ago. Devices that moved between Workspaces after that moment are set right to the Workspace they are in now. Devices added later are gone. If you want to rely on it, keep a backup for step 3 as well.
-3. If you removed the whole Workspace, restore the backup as a new Workspace. The devices need new Device URLs.
+2. Go back to a moment before you removed it (up to 30 days ago). You can keep a moment and go back to it in "Settings" (just before something is removed, it keeps one by itself; the last 5). To a moment whose name was kept, it goes back for certain. When asked for "so many minutes ago", it can be 1–2 minutes off for a moment ago. Devices added later are gone. If you want to rely on it, keep a backup for step 3 as well.
+3. If you removed the whole HubShip, put a new one in place and restore the backup into it. The devices need new Device URLs.
 
 ### A URL or key has leaked
 

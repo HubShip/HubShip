@@ -11,8 +11,8 @@ export default {
   '外から呼ぶと': 'Called from outside', '家の入口で、止められる': 'stopped at the door of the house', 'デバイスからつなぐと': 'When the device connects first', '「34度です」': '“It is 34°”', '返事に「回して」': 'the answer: “run”',
   '運営されたサービスは、みんなの記録が会社の中にある。HubShip は、自分の記録が自分の場所にある。その代わり、世話も自分でする': 'With a service someone runs, the records of everybody are in the company. With HubShip, your records are in a place of your own. In return, you look after it yourself',
   '運営されたサービス': 'A service someone runs', 'みんなの記録が、会社に': 'all records in the company', '会社がやめたら、終わり': 'ends when the company stops', '世話は、会社がする': 'the company looks after it', '自分の記録が、自分の所に': 'your records in your place', '置いたものは、動き続ける': 'what you installed keeps on', '世話は、自分でする': 'you look after it',
-  'ワークスペースの中に、デバイスと、データセットがある。デバイスが送った値は、データセットに入る。デバイスを替えても、グラフは続く': 'A Workspace holds devices and Datasets. The values a device sends go into the Dataset. Replace the device, and the graph goes on',
-  '温度計': 'Thermometer', '温度計@short': 'Heat', 'つなぐ@road': 'Connect', '10分ごと@short': 'Every 10 min', '換気扇': 'Fan', 'ワークスペース': 'Workspace', '例: 1号ハウス': 'e.g. Greenhouse 1', 'データセット': 'Dataset', '1号ハウスの温度': 'Heat in Greenhouse 1',
+  'HubShip の中に、デバイスと、データセットがある。デバイスが送った値は、データセットに入る。デバイスを替えても、グラフは続く': 'A HubShip holds devices and Datasets. The values a device sends go into the Dataset. Replace the device, and the graph goes on',
+  '温度計': 'Thermometer', '温度計@short': 'Heat', 'つなぐ@road': 'Connect', '10分ごと@short': 'Every 10 min', '換気扇': 'Fan', '例: 畑の HubShip': 'e.g. the farm', 'データセット': 'Dataset', '1号ハウスの温度': 'Heat in Greenhouse 1',
   'デバイスごとに、専用の URL が1つ。1つが漏れても、開くのはそのデバイスの扉だけ': 'Each device has a URL of its own. If one leaks, it opens the door of that device only',
   '漏れたら、\nここだけ再生成': 'If it leaks,\nregenerate only this', 'ほかの URL では、\n開かない': 'No other URL\nopens it',
   '送る間隔を長くすると、電池は長くもち、置ける数は増える。1分ごとで約6日と20台ほど、10分ごとで約52日と200台ほど': 'Send less often, and the battery lasts longer and more devices fit: every minute, about 6 days and 20 devices; every 10 minutes, about 52 days and 200 devices',
@@ -21,7 +21,7 @@ export default {
   '眠っている': 'asleep', '起きた': 'awake', '貼り紙: 目標の状態': 'A note on the door: desired state', '例: 換気扇は、回っていてほしい': 'e.g. the fan should be running', '読んで、回す': 'reads it, runs', '呼び鈴: 1回だけ、して': 'A doorbell: do this once', '例: ブザーを、1回鳴らして': 'e.g. sound the buzzer once', '期限切れ。しない': 'too late: does not',
   // behind the scenes
   '部屋には、自分のノート、目覚まし時計、つないだままの電話線がある。用がなければ、線をつないだまま眠る': 'A room has a notebook of its own, an alarm clock, and lines that stay open. With nothing to do it sleeps, with the lines still open',
-  '部屋（ワークスペース1つに、1つ）': 'A room (one for each Workspace)', 'ノート': 'Notebook', '値、イベント、\nオートメーション': 'values, Events,\nAutomations', '目覚まし': 'Alarm clock', '「15分後に、\n起こして」': '“wake me in\n15 minutes”', 'することがなければ、眠る': 'With nothing to do, it sleeps', '線はつないだまま。眠る間は、数えない': 'The lines stay open. Sleep is not counted',
+  '部屋（HubShip 1つに、1つ）': 'A room (one for each HubShip)', 'ノート': 'Notebook', '値、イベント、\nオートメーション': 'values, Events,\nAutomations', '目覚まし': 'Alarm clock', '「15分後に、\n起こして」': '“wake me in\n15 minutes”', 'することがなければ、眠る': 'With nothing to do, it sleeps', '線はつないだまま。眠る間は、数えない': 'The lines stay open. Sleep is not counted',
   '温度計が20台、1分ごとに線で送るとき。1日に使えるうち、部屋への要求は約1.4パーセント、ノートに書く行は約2.9パーセントを使う': 'Twenty thermometers sending over a line every minute use about 1.4 percent of the daily requests to rooms and about 2.9 percent of the daily rows written',
   '温度計20台で、1日に使う量': 'What 20 thermometers use in a day', '部屋への要求': 'Requests to rooms', '1,440 / 100,000回': '1,440 of 100,000', 'ノートに書く行': 'Rows written', '2,900 / 100,000行': '2,900 of 100,000',
   // before you decide
@@ -55,7 +55,7 @@ export default {
   'どちらも、ない': 'Neither', '遠くまで届く無線で、ゲートウェイへ': 'A long-range radio to a gateway', '無線': 'radio', 'ゲートウェイから、Wi-Fi': 'gateway, by Wi-Fi',
   // alts
   '借りたサーバーは、用がなくてもずっと動いている。Cloudflare に置いたプログラムは、用があるときだけ動く': 'A rented server runs all the time even with nothing to do. A program at Cloudflare runs only when there is something to do',
-  'デバイス、ブラウザー、外のサービスは、受付に来る。受付が URL を見て、ワークスペースごとの部屋へ通す。画面のファイルは、棚から渡す': 'Devices, browsers and outside services come to the reception desk. It looks at the URL and lets them through to the room of their Workspace. The files of the screen are handed out from the shelf',
+  'デバイス、ブラウザー、外のサービスは、受付に来る。受付が URL を見て、部屋へ通す。画面のファイルは、棚から渡す': 'Devices, browsers and outside services come to the reception desk. It looks at the URL and lets them through to the room. The files of the screen are handed out from the shelf',
   '温度計は1分ごとに値を送り、部屋はそのたびに一瞬だけ起きて、また眠る。ノートに書くのは、1時間に1回': 'The thermometer sends a value every minute. The room wakes for an instant each time and sleeps again. It writes into the notebook once an hour',
   '32度をこえると、部屋は目覚ましを15分後に合わせて眠る。15分後もこえていれば、換気扇を回し、通知する': 'When it goes above 32 degrees, the room sets its alarm clock 15 minutes ahead and sleeps. If it is still above after 15 minutes, it runs the fan and notifies you',
   'デバイスは、値、報告された状態、イベント、済ませたコマンドを送る。返事には、どこまで受信済みか、時計と送信間隔、目標の状態、まだのコマンドが入る': 'The device sends values, its reported state, Events and the Commands it has done. The answer holds how far it was acknowledged, the clock and the reporting interval, the desired state, and the Commands still to do',
@@ -110,10 +110,8 @@ export default {
   'URL が正しいものだけを、通す': 'lets through only those with a right URL',
   '棚のファイル': 'The shelf',
   '画面そのもの\n（静的アセット）': 'files of the screen\n(static assets)',
-  'ワークスペースごとの部屋': 'A room for each Workspace',
-  '家、畑、店に1つずつ\n（Durable Object）': 'one each: home, field, shop\n(Durable Object)',
-  '全体の部屋': 'For everything',
-  '入ってよい人、\n設定、秘密': 'who may come in,\nsettings, secrets',
+  '部屋（Durable Object）': 'The room (Durable Object)',
+  'デバイス、値、オートメーション、\n入ってよい人、秘密を、全部持つ': 'devices, values, Automations,\nwho may come in, Secrets: all here',
   // hourly
   '温度計は、1分ごとに送る': 'The thermometer sends every minute',
   '部屋は、そのたびに一瞬起きて、また眠る': 'The room wakes for an instant and sleeps again',

@@ -96,7 +96,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 
 - **What it is:** a database of SQLite. A Worker reads and writes it with SQL. From outside (from the command line, by an HTTP API) it can be looked at with the same SQL.
 - **Money and effort (kind 1):** free, 5 million rows read a day, 100,000 rows written, 5 GB in total (500 MB each, up to 10). Paid, 25 billion rows read a month (0.001 dollars per million), 50 million rows written (1.00 dollar per million), 5 GB (0.75 dollars per GB a month). You can go back 7 days on the free plan and 30 on the paid one. [Prices](https://developers.cloudflare.com/d1/platform/pricing/)
-- **What it makes possible:** **adding up across Objects.** Questions such as finding a device of any Workspace in one table, or the total of each month. The Cloudflare account owner can also look at the content and export it from the command line on their computer. Copies for reading (read replicas) cost nothing extra.
+- **What it makes possible:** **adding up across Objects.** Questions such as finding a device held by any Object in one table, or the total of each month. The Cloudflare account owner can also look at the content and export it from the command line on their computer. Copies for reading (read replicas) cost nothing extra.
 - **How it differs from Durable Objects:** the database is somewhere other than the processing. Each question goes there and back. It can hold neither lines nor a clock. Writes to one database happen in order, so you do not get writing divided by group. Rows are counted in the same way as those of Durable Objects; the allowance is listed separately.
 - **When to choose it:** tables that are mostly read and span groups (lists, registers, summaries). Do not put it where something is written each time a value arrives (there and back each time, and the order leaves the Object).
 - **Together:** write values into the Object, and once a day copy only a summary to D1. For totals and reports, ask D1.
@@ -106,7 +106,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **What it is:** a store of files. You can communicate with it the way you do with S3.
 - **Money and effort (kind 2):** free, 10 GB a month, 1 million writing operations, 10 million reading operations. **Data going out costs nothing.** Beyond that, 0.015 dollars per GB a month (0.0185 from January 2027 for new sign-ups), 4.50 dollars per million writing operations, 0.36 dollars per million reading operations. **Even within the free allowance, you have to sign up (register a way to pay) before using it.** [Prices](https://developers.cloudflare.com/r2/pricing/)
 - **What it makes possible:** large files (pictures from cameras, long sounds, large programs, exported files, raw data of many years). Giving the store a public URL and handing files out. Telling Queues when a file was added or removed ([Event notifications](https://developers.cloudflare.com/r2/buckets/event-notifications/)).
-- **How it differs from Durable Objects:** small files fit into rows of an Object, too (the size of a row is limited. HubShip takes up to 4 MB each, within the 5 GB in total). R2 is of another order in size and amount. But then the file and the row that points to it are in separate stores. If only one of them is gone, you have to tidy up yourself.
+- **How it differs from Durable Objects:** small files fit into rows of an Object, too (the size of a row is limited, so HubShip cuts a file into several rows. On the free plan, within the 5 GB in total). R2 is of another order in size and amount. But then the file and the row that points to it are in separate stores. If only one of them is gone, you have to tidy up yourself.
 - **When to choose it:** one file is larger than a few MB, the total goes beyond GBs, or much of it goes out. Otherwise rows of an Object are enough.
 - **Mind:** you ask users to register a way to pay. It cannot be part of the standard.
 
@@ -318,7 +318,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 |---|---|---|---|
 | Open the screen as often as I like without using the allowance | If you ask over the line, values use none. The files are a few requests each time it is opened | Static assets | 0 |
 | Show a page to anyone | A Worker can return it, but each opening counts | Static assets (the content from KV, or written out from the Object now and then) | 0–1 |
-| Add up all Workspaces together | Going round the Objects one by one (as many requests as Objects) | Copy a summary to D1 | 1 |
+| Add up all Objects together | Going round the Objects one by one (as many requests as Objects) | Copy a summary to D1 | 1 |
 | Keep what was used in detail | Writing it into rows uses the rows written | Analytics Engine | 1 |
 | Deal with large files (pictures, programs, exports) | They fit into rows (up to a few MB each, within 5 GB in total) | R2 | 2 |
 | Keep the raw data of many years | Within 5 GB, yes. On the paid plan, 0.20 dollars per GB a month | Write the old part out to R2 | 2 |

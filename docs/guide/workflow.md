@@ -118,7 +118,7 @@ HubShip can trigger an Automation when **a device has gone offline.**
 
 | Action | Suits | Take care |
 |---|---|---|
-| Notify (`notify`) | Telling people | It stays in the Workspace and reaches every open Console and every browser that allowed notifications, of the people who use the Console |
+| Notify (`notify`) | Telling people | It stays in HubShip and reaches every open Console and every browser that allowed notifications, of the people who use the Console |
 | Desired state (`desired`) | Lights, fans, displays | The result is the same however often it is set. A sleeping device gets it when it wakes |
 | Command (`command`) | A buzzer, opening a valve for 5 minutes | A device that does not come before the expiry does not execute it. If a late one would be a nuisance, keep the expiry short |
 | Wait (`wait`) | "After 5 minutes", "until the window is closed" | It always needs a time limit (up to 7 days) |
@@ -153,7 +153,7 @@ You can also wait until something happens. "Set the window to open, and wait a m
 - What happened before the wait is not remembered. But if the reported state you wait for is already so, it goes on at once.
 - When you change the settings of an Automation, runs in progress stop.
 
-You can check the time of day, too: "only between 10 at night and 6 in the morning". The time zone of the Workspace counts.
+You can check the time of day, too: "only between 10 at night and 6 in the morning". The time zone of your HubShip counts.
 
 ## 8. When it collides with a person
 

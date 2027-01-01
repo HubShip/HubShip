@@ -2,7 +2,7 @@
 
 From getting an ESP32 to sending one value and turning on its LED from the Console. Also how to find out why it does not connect.
 
-- **For people who use it.** This is step 3, "Make a Workspace and connect a device", of [From beginning to end](tour.md).
+- **For people who use it.** This is step 3, "Connect a device", of [From beginning to end](tour.md).
 - You can try all of this without a board, with **"Simulate the device"** in the Console. There is no hurry to get hardware.
 
 On this page
@@ -42,7 +42,7 @@ You need no other library. WebSocket and reading JSON are inside the HubShip lib
 
 ## 3. Add the device in the Console
 
-1. Open the Workspace and add a device. Name it "ESP32 on my desk".
+1. In the Console, add a device. Name it "ESP32 on my desk".
 2. **Its Device URL is shown once.** Copy the top one, which begins with `wss://`. After you close it, you cannot see it again. If you lose it, use **"Regenerate its Device URL"**.
 
 ```text

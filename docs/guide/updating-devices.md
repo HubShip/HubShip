@@ -40,7 +40,7 @@ A device you cannot reach from afar **runs the program of the day you installed 
 
 ## 3. What you hand out is a desired state
 
-1. In "Act" in the Console, put the file of the program into the Workspace (up to 4 MB each).
+1. In "Act" in the Console, put the file of the program into HubShip.
 2. Choose the target (one device, a tag, all) and set: "this item (`program`) should be this file".
 3. A device reports the name of the program it is running in `program` of its reported state. If it differs, the device comes to fetch the file.
 4. After replacing it, the device reports the new name. The Console shows how many of how many devices are in sync.
@@ -114,7 +114,7 @@ Pictures for the screen at the entrance and sounds to play work the same way. Yo
 - Set it for a tag, and once is enough for any number of devices. Screens you add later get it, too.
 - An Automation can change it, triggered by a time of day or by an Event ("the opening picture at 9 in the morning").
 - You cannot remove a file that is still handed out or named in an Automation.
-- Up to 50 files in a Workspace, up to 4 MB each. Large ones such as videos do not fit.
+- Files go into the same store as the values. Many large files fill the store (5 GB in all on the free plan). It does not suit large things such as videos.
 
 ## 9. When it does not work
 
@@ -124,7 +124,7 @@ Pictures for the screen at the entrance and sounds to play work the same way. Yo
 | `program-failed` appeared | The Events of that device | The new program crashed, or could not connect within 5 minutes. The old program is running |
 | The staged rollout stopped at the first one | The reason (shown in the Console) | The first device was asleep and did not make it in time. Begin with one that is awake |
 | It does not try, although you set it again | — | It does not try the same file again. A corrected program has other content, so its name differs, too. Hand that out |
-| You cannot put a file | The size, the number | It is over 4 MB. There are 50 already |
+| You cannot put a file | The room left in the store, a limit you set | The store is full. The number you set is reached |
 
 ## 10. Checklist
 
