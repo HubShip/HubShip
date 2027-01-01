@@ -208,7 +208,7 @@ export default {
     'A computer, a small one like a Raspberry Pi, or a microcontroller: a bare board, or one in a case like an M5Stack. One that takes sensors easily is handy.': 'パソコン、Raspberry Pi のような小さなパソコン、マイコン。マイコンは、基板だけのものでも、M5Stack のようなケース入りでも。センサーを足しやすいものが便利です。',
     'The program: three ways': 'プログラムは、3通り',
     'Use a sample as it is. Write your own with the library. Or connect directly through the API, without the library.': 'サンプルを、そのまま使う。ライブラリを使って、自分用に書く。ライブラリを使わず、API で直接つなぐ。',
-    'With the API, your own app can send information up and be operated from somewhere else, as an extension of VS Code might. HubShip also serves as a general base for linking things.': 'API を使えば、自分のアプリから情報を上げて、離れた所から操作することもできます（VS Code の拡張機能など）。連携のための土台としても使えます。',
+    'A device need not be hardware. Your own app or program connects too, with the library or the API (an extension of VS Code, for example): it sends information up and is operated from somewhere else. HubShip also serves as a general base for linking things.': '端末は、機器でなくてもかまいません。自分のアプリやプログラムも、ライブラリや API でつなげます（VS Code の拡張機能など）。情報を上げて、離れた所から操作する、連携のための土台としても使えます。',
     'See a list for one greenhouse': 'ハウス1つ分の一覧を見る',
     'A microcontroller board with Wi-Fi': 'Wi-Fi の付いた、マイコンの基板',
     'A sensor joined with a few wires': '数本の線でつなぐセンサー',
