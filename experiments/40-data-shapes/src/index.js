@@ -106,6 +106,17 @@ const order = (key) => { const each = key !== 'kind,t,dev', devs = each ? `AND d
     newestday: `SELECT dev,t,body FROM rec WHERE kind='work' ${devs} AND t>=${LAST - DAY} ORDER BY t DESC LIMIT 50`,
   } }; };
 SHAPES.devkind = order('dev,kind,t'); SHAPES.kinddev = order('kind,dev,t'); SHAPES.kindtime = order('kind,t,dev');
+// The same 100 devices, with tags on the device: 10 of them have the tag "1F".
+const TAG = `dev IN (SELECT device.id FROM device, json_each(device.tags) g WHERE g.value='1F')`;
+SHAPES.tagged = { ...SHAPES.kinddev,
+  make: [...SHAPES.kinddev.make, 'CREATE TABLE device (id INTEGER PRIMARY KEY, tags TEXT)'],
+  fill: () => [...SHAPES.kinddev.fill(), `${D100} INSERT INTO device SELECT v, CASE WHEN v%10=0 THEN '["1F","north"]' ELSE '["2F"]' END FROM d`],
+  q: {
+    tagday: `SELECT dev,t,body FROM rec WHERE kind='room' AND ${TAG} AND t>=${LAST - DAY}`,
+    joinday: `SELECT r.dev,r.t,r.body FROM device d, json_each(d.tags) g, rec r WHERE g.value='1F' AND r.kind='room' AND r.dev=d.id AND r.t>=${LAST - DAY}`,
+    tagmonth: `SELECT dev,t,body FROM rec WHERE kind='room' AND ${TAG}`,
+    allday: `SELECT dev,t,body FROM rec WHERE kind='room' AND dev IN (SELECT id FROM device) AND t>=${LAST - DAY}`,
+  } };
 export class Box extends DurableObject {
   run(q) { const c = this.ctx.storage.sql.exec(q); let n = 0, x = 0; for (const r of c) { n++; x += typeof r.v === 'number' ? r.v : 0; } return { rows: n, sum: Math.round(x), read: c.rowsRead, written: c.rowsWritten }; }
   async fetch(req) {

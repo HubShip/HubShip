@@ -23,6 +23,9 @@ try {
     console.log(`\n## ${s}  ${Math.round((await ask(s, 'size')).size / 1e5) / 10} MB`);
     for (const q of ['one', 'alldev', 'onedev', 'onemonth', 'now', 'newest', 'newestday']) { const v = await ask(s, q); console.log(`${q.padEnd(9)} rows ${v.rows ?? '-'}  read ${v.read}  written ${v.written}`); }
   }
+  await ask('tagged', 'make'); await ask('tagged', 'fill', '&a=0&b=0');
+  console.log('\n## tagged');
+  for (const q of ['tagday', 'joinday', 'tagmonth', 'allday']) { const v = await ask('tagged', q); console.log(`${q.padEnd(9)} rows ${v.rows}  read ${v.read}`); }
   if (process.argv[2] === 'kinds') process.exitCode = 0; else {
   const out = {};
   for (const s of ['record', 'value', 'hour', 'sums']) {
