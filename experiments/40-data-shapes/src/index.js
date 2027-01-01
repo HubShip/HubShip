@@ -1,0 +1,91 @@
+// Check 40: the same records, kept in four shapes in one SQLite. How many rows are written and read for the same questions.
+import { DurableObject } from 'cloudflare:workers';
+const DEV = 20, STEP = 300, DAYS = 90, T0 = 1767225600, N = DAYS * 86400 / STEP, END = T0 + N * STEP, DAY = 86400;
+// one record: temp, hum, co2, door (0/1), lot (text, changes every 6 hours)
+const REC = `SELECT d.v dev, ${T0} + n.v*${STEP} t,
+  round(20 + 8*sin(n.v*6.28318/288) + (d.v%5) + (n.v*7919 % 100)/50.0, 1) temp, 40 + (n.v*31 % 30) hum, 400 + (n.v*17 % 600) co2,
+  (n.v % 24 < 2) door, 'L' || (n.v/72) lot FROM n, d`;
+const SEQ = (a, b) => `WITH RECURSIVE n(v) AS (SELECT ${a} UNION ALL SELECT v+1 FROM n WHERE v < ${b - 1}), d(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM d WHERE v < ${DEV}), r AS (${REC})`;
+const BODY = `json_object('temp',temp,'hum',hum,'co2',co2,'door',door,'lot',lot)`;
+const J = (k) => `json_extract(body,'$.${k}')`, E = (k) => `json_extract(e.value,'$.${k}')`;
+const NAMES = ['temp', 'hum', 'co2', 'door', 'lot'], ser = (k, d = 'dev') => `(${d}*10+${NAMES.indexOf(k)})`;
+const day = END - DAY, week = END - 7 * DAY, month = END - 30 * DAY;
+const devs = `WITH RECURSIVE d(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM d WHERE v < ${DEV})`;
+const SHAPES = {
+  // one send = one row
+  record: {
+    make: ['CREATE TABLE rec (dev INT, t INT, body TEXT, PRIMARY KEY (dev,t)) WITHOUT ROWID'],
+    fill: (a, b) => [`${SEQ(a, b)} INSERT INTO rec SELECT dev,t,${BODY} FROM r`],
+    one: [`INSERT INTO rec VALUES (1,${END},'{"temp":21.5,"hum":40,"co2":500,"door":0,"lot":"L9"}')`],
+    q: {
+      line: `SELECT t,${J('temp')} v FROM rec WHERE dev=1 AND t>=${day}`,
+      days: `SELECT t/86400 g,avg(${J('temp')}) v FROM rec WHERE dev=1 GROUP BY g`,
+      side: `SELECT dev,t/3600 g,avg(${J('temp')}) v FROM rec WHERE dev IN (${devs} SELECT v FROM d) AND t>=${day} GROUP BY dev,g`,
+      now: `${devs} SELECT v,(SELECT body FROM rec WHERE dev=d.v ORDER BY t DESC LIMIT 1) b FROM d`,
+      over: `SELECT dev,t,${J('temp')} v FROM rec WHERE dev IN (${devs} SELECT v FROM d) AND t>=${week} AND ${J('temp')}>32`,
+      withdoor: `SELECT t,${J('temp')} v FROM rec WHERE dev=1 AND t>=${month} AND ${J('door')}=1`,
+      lot: `SELECT dev,t,${J('temp')} v FROM rec WHERE ${J('lot')}='L100'`,
+      all: `SELECT dev,t/86400 g,avg(${J('temp')}) v FROM rec GROUP BY dev,g`,
+    },
+    del: `DELETE FROM rec WHERE dev=1 AND t>=${END - 3600} AND t<${END}`,
+  },
+  // one value = one row
+  value: {
+    make: ['CREATE TABLE val (s INT, t INT, v, PRIMARY KEY (s,t)) WITHOUT ROWID'],
+    fill: (a, b) => NAMES.map((k) => `${SEQ(a, b)} INSERT INTO val SELECT ${ser(k)},t,${k} FROM r`),
+    one: [`INSERT INTO val VALUES (10,${END},21.5),(11,${END},40),(12,${END},500),(13,${END},0),(14,${END},'L9')`],
+    q: {
+      line: `SELECT t,v FROM val WHERE s=10 AND t>=${day}`,
+      days: `SELECT t/86400 g,avg(v) v FROM val WHERE s=10 GROUP BY g`,
+      side: `SELECT s,t/3600 g,avg(v) v FROM val WHERE s IN (${devs} SELECT v*10 FROM d) AND t>=${day} GROUP BY s,g`,
+      now: `${devs} SELECT d.v,k.value,(SELECT v FROM val WHERE s=d.v*10+k.value ORDER BY t DESC LIMIT 1) b FROM d, json_each('[0,1,2,3,4]') k`,
+      over: `SELECT s,t,v FROM val WHERE s IN (${devs} SELECT v*10 FROM d) AND t>=${week} AND v>32`,
+      withdoor: `SELECT a.t,a.v FROM val b JOIN val a ON a.s=10 AND a.t=b.t WHERE b.s=13 AND b.t>=${month} AND b.v=1`,
+      lot: `SELECT a.s,a.t,a.v FROM val b JOIN val a ON a.s=b.s-4 AND a.t=b.t WHERE b.s IN (${devs} SELECT v*10+4 FROM d) AND b.v='L100'`,
+      all: `SELECT s,t/86400 g,avg(v) v FROM val WHERE s IN (${devs} SELECT v*10 FROM d) GROUP BY s,g`,
+    },
+    del: `DELETE FROM val WHERE s BETWEEN 10 AND 14 AND t>=${END - 3600} AND t<${END}`,
+  },
+  // one hour of one device = one row (the row is written again with each send)
+  hour: {
+    make: ['CREATE TABLE hr (dev INT, h INT, body TEXT, PRIMARY KEY (dev,h)) WITHOUT ROWID'],
+    fill: (a, b) => [`${SEQ(a, b)} INSERT INTO hr SELECT dev,t/3600,json_group_array(json_object('t',t,'temp',temp,'hum',hum,'co2',co2,'door',door,'lot',lot)) FROM r GROUP BY dev,t/3600`],
+    one: [`INSERT INTO hr VALUES (1,${END / 3600},'[{"t":${END},"temp":21.5}]') ON CONFLICT DO UPDATE SET body=json_insert(body,'$[#]',json('{"t":1,"temp":21.5,"hum":40,"co2":500,"door":0,"lot":"L9"}'))`],
+    q: {
+      line: `SELECT ${E('t')} t,${E('temp')} v FROM hr, json_each(hr.body) e WHERE dev=1 AND h>=${day / 3600}`,
+      days: `SELECT h/24 g,avg(${E('temp')}) v FROM hr, json_each(hr.body) e WHERE dev=1 GROUP BY g`,
+      side: `SELECT dev,h g,avg(${E('temp')}) v FROM hr, json_each(hr.body) e WHERE dev IN (${devs} SELECT v FROM d) AND h>=${day / 3600} GROUP BY dev,h`,
+      now: `${devs} SELECT v,(SELECT json_extract(body,'$[#-1]') FROM hr WHERE dev=d.v ORDER BY h DESC LIMIT 1) b FROM d`,
+      over: `SELECT dev,${E('t')} t,${E('temp')} v FROM hr, json_each(hr.body) e WHERE dev IN (${devs} SELECT v FROM d) AND h>=${week / 3600} AND ${E('temp')}>32`,
+      withdoor: `SELECT ${E('t')} t,${E('temp')} v FROM hr, json_each(hr.body) e WHERE dev=1 AND h>=${month / 3600} AND ${E('door')}=1`,
+      lot: `SELECT dev,${E('t')} t,${E('temp')} v FROM hr, json_each(hr.body) e WHERE ${E('lot')}='L100'`,
+      all: `SELECT dev,h/24 g,avg(${E('temp')}) v FROM hr, json_each(hr.body) e GROUP BY dev,g`,
+    },
+    del: `DELETE FROM hr WHERE dev=1 AND h=${END / 3600 - 1}`,
+  },
+};
+// one send = one row, and the hourly sums of the numbers beside it; and an index on one chosen field
+SHAPES.sums = {
+  ...SHAPES.record,
+  make: [...SHAPES.record.make, 'CREATE TABLE sum (dev INT, k TEXT, h INT, n INT, lo REAL, hi REAL, s REAL, PRIMARY KEY (k,dev,h)) WITHOUT ROWID', `CREATE INDEX lot ON rec(${J('lot')}) WHERE ${J('lot')} IS NOT NULL`],
+  fill: (a, b) => [...SHAPES.record.fill(a, b), ...['temp', 'hum', 'co2', 'door'].map((k) => `${SEQ(a, b)} INSERT INTO sum SELECT dev,'${k}',t/3600,count(*),min(${k}),max(${k}),sum(${k}) FROM r GROUP BY dev,t/3600`)],
+  one: [...SHAPES.record.one, `INSERT INTO sum SELECT 1,key,${END / 3600},1,value,value,value FROM json_each('{"temp":21.5,"hum":40,"co2":500,"door":0}') WHERE true ON CONFLICT DO UPDATE SET n=n+1,lo=min(lo,excluded.lo),hi=max(hi,excluded.hi),s=s+excluded.s`],
+  q: { ...SHAPES.record.q,
+    days: `SELECT h/24 g,sum(s)/sum(n) v FROM sum WHERE k='temp' AND dev=1 GROUP BY g`,
+    side: `SELECT dev,h g,s/n v FROM sum WHERE k='temp' AND dev IN (${devs} SELECT v FROM d) AND h>=${day / 3600}`,
+    lot: `SELECT dev,t,${J('temp')} v FROM rec WHERE ${J('lot')}='L100'`,
+    all: `SELECT dev,h/24 g,sum(s)/sum(n) v FROM sum WHERE k='temp' GROUP BY dev,g` },
+};
+export class Box extends DurableObject {
+  run(q) { const c = this.ctx.storage.sql.exec(q); let n = 0, x = 0; for (const r of c) { n++; x += typeof r.v === 'number' ? r.v : 0; } return { rows: n, sum: Math.round(x), read: c.rowsRead, written: c.rowsWritten }; }
+  async fetch(req) {
+    const u = new URL(req.url), s = SHAPES[u.searchParams.get('shape')], what = u.searchParams.get('do'), sql = this.ctx.storage.sql;
+    if (what === 'make') { for (const q of s.make) sql.exec(q); return Response.json({ n: N, records: N * DEV }); }
+    if (what === 'fill') { for (const q of s.fill(+u.searchParams.get('a'), +u.searchParams.get('b'))) this.run(q); return Response.json({}); }
+    if (what === 'size') return Response.json({ size: sql.databaseSize });
+    if (what === 'one') return Response.json(s.one.map((q) => this.run(q)).reduce((a, b) => ({ written: a.written + b.written, read: a.read + b.read })));
+    if (what === 'del') return Response.json(this.run(s.del));
+    return Response.json(this.run(s.q[what]));
+  }
+}
+export default { fetch(req, env) { const u = new URL(req.url); return env.BOX.get(env.BOX.idFromName(u.searchParams.get('shape'))).fetch(req); } };
