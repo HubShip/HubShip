@@ -20,7 +20,7 @@ export class Jobs {
           else if (j.what === 'push') await this.h.outside.push(def);
           else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, ...(await this.h.outside.call(def)) });
         } catch (e) {
-          if (j.what !== 'push' && j.tries + 1 < WAITS.length) { later(WAITS[j.tries + 1]); end = false; } else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { error: e.message }); else console.error('job', j.what, e.message);
+          if (j.what !== 'push' && j.tries + 1 < WAITS.length) { later(WAITS[j.tries + 1]); end = false; } else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, error: e.message }); else console.error('job', j.what, e.message);
         }
         if (end) this.h.run('DELETE FROM job WHERE id = ?', j.id);
       }

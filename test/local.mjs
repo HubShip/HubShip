@@ -28,13 +28,14 @@ function there(file) {
   const url = new URL(readFileSync(file, 'utf8').trim()), hub = { origin: url.origin, log: () => '', stop: async () => {} };
   return dress(hub, url.pathname === '/' ? (console_) => writeFileSync(file, console_ + '\n', { mode: 0o600 }) : url.href);
 }
-async function here({ vars = {}, store = mkdtempSync(join(tmpdir(), 'hubship-')), port, lan = false } = {}) {
+async function here({ vars = {}, store = mkdtempSync(join(tmpdir(), 'hubship-')), port, lan = false, main } = {}) {
   port ??= await free();
-  const child = spawn(process.execPath, [join(root, 'node_modules/wrangler/bin/wrangler.js'), 'dev', '--port', String(port), '--inspector-port', String(await free()), '--persist-to', store, ...(lan ? ['--ip', '0.0.0.0'] : []),
+  const child = spawn(process.execPath, [join(root, 'node_modules/wrangler/bin/wrangler.js'), 'dev', ...(main ? [main] : []), '--port', String(port), '--inspector-port', String(await free()), '--persist-to', store, ...(lan ? ['--ip', '0.0.0.0'] : []),
     ...Object.entries({ LOCAL: '1', ...vars }).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
   { cwd: join(root, 'core'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = ''; for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { log += d; });
-  const kill = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } };
+  let meant = false; const kill = () => { meant = true; try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } };
+  child.on('exit', (code, signal) => { if (!meant) console.error(`HubShip stopped by itself (${code ?? signal}):\n` + log.slice(-3000).replace(/\/[pcsdawf][\w-]{44}/g, '/…')); }); // says why, if it ever happens in the middle of a test
   running.push(() => { kill(); rmSync(store, { recursive: true, force: true }); });
   const origin = `http://127.0.0.1:${port}`;
   for (const end = Date.now() + 120_000; ; await sleep(200)) {

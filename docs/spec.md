@@ -827,7 +827,7 @@ There is no hurry. "The present form" is the one written in this document; some 
 
 ## 20. The five typical uses, written in these words
 
-The condition for the end of stage 0 (chapter 11 of [Ideas for how to make it](vision-options.ja.md), Japanese). They are written in the form of chapters 1 to 6 and have not been run yet.
+The condition for the end of stage 0 (chapter 11 of [Ideas for how to make it](vision-options.ja.md), Japanese). They are written in the form of chapters 1 to 6. What came of running them in the provisional body, and what is written here but could not be done, is in [check 42](research/check-42-five-uses.ja.md) (Japanese).
 
 ### Home
 

@@ -52,7 +52,7 @@ export class Automations {
   back(device) { for (const a of this.#on('stopped')) if (this.waiting.get(`${a.id} ${device}`)?.fired) { this.#unwait(a, device); this.h.arm(Date.now() + a.def.when.minutes * MINUTE); } }
 
   #checked(a, now) {
-    const c = a.def.if ?? {}, why = this.#why(c, now);
+    const c = a.def.if ?? {}, why = this.#why(c.for || c.none ? { all: c.all } : c, now); // what has to last may begin at any hour: the hours count when it is time to act (tick)
     if (c.none) { // waits until nothing came for that long
       if (!why) { const w = this.waiting.get(`${a.id} ${now.device}`); if (!w || c.all?.length) this.#wait(a, now.device, now.time + c.none * MINUTE, false, now); }
       return;
@@ -66,12 +66,18 @@ export class Automations {
     this.#go(a, now);
   }
   /** null when the check fits, else what did not. */
-  #why(c, { data }) {
+  #why(c, { data }, now = Date.now()) {
     for (const x of c.all ?? []) { const v = at(data, x.field); if (!fits(v, x)) return { field: x.field, value: v ?? null, op: x.op, wanted: x.value }; }
-    const now = Date.now(), zone = this.h.zone;
+    const { zone } = this.h;
     if (c.days?.length && !c.days.includes(clock.weekday(now, zone))) return { day: clock.weekday(now, zone) };
     if (c.between) { const m = clock.minuteOfDay(now, zone), [f, t] = c.between.map((x) => { const [h, mi] = x.split(':').map(Number); return h * 60 + mi; }); if (!(f <= t ? m >= f && m < t : m >= f || m < t)) return { time: clock.show(now, zone).slice(11, 16) }; }
     return null;
+  }
+
+  /** The next moment at which the days and hours of a check fit. */
+  #fitting({ days, between }, now) {
+    for (let i = 0, t = now; i < 20; i++) { t = Math.min(clock.next({ at: '00:00' }, t, this.h.zone), between ? clock.next({ at: between[0] }, t, this.h.zone) : Infinity); if (!this.#why({ days, between }, {}, t)) return t; }
+    return now + 86_400_000;
   }
 
   /** What is due now. Returns when to look again. */
@@ -88,9 +94,10 @@ export class Automations {
       const c = a.def.if ?? {}, what = JSON.parse(w.what); let due = w.due;
       if (c.none && !c.all?.length) { const ch = this.h.data.channels.get(what.channel), last = ch && this.h.data.last(ch.id, w.device); if (last) due = Math.max(due, last + c.none * MINUTE); }
       if (due > now) { again = Math.min(again, due); continue; }
-      if (c.none) this.#unwait(a, w.device); else this.#wait(a, w.device, due, true, what); // "for": once, until it does not fit any more
       const why = this.#why({ days: c.days, between: c.between }, what);
-      if (why) this.#history(a, w.device, 'check', why); else this.#go(a, what);
+      if (why) { const then = this.#fitting(c, now); this.#wait(a, w.device, then, false, what); this.#history(a, w.device, 'check', why); again = Math.min(again, then); continue; } // still so when the hours come: then
+      if (c.none) this.#unwait(a, w.device); else this.#wait(a, w.device, due, true, what); // "for": once, until it does not fit any more
+      this.#go(a, what);
     }
     for (const a of this.#on('stopped')) for (const { id } of this.h.all('SELECT id FROM device WHERE guest = 0')) {
       if (!this.#covers(a.def.when.of, id) || this.waiting.get(`${a.id} ${id}`)?.fired) continue;
@@ -113,7 +120,7 @@ export class Automations {
   }
   #to(x, now) { if (x.to === undefined || x.to === 'it') { if (!now.device) throw new Bad('there is no device it began with: say which one'); return [now.device]; } return this.h.devices.whom(x.to); }
   #act(a, x, i, now) {
-    const by = `automation:${a.name}`, fill = (v) => this.fill(v, now);
+    const by = `automation:${a.name}`, fill = (v) => this.value(v, now);
     if (x.do === 'set') {
       const list = this.#to(x, now); let changed = 0;
       for (const n of list) {
@@ -139,6 +146,8 @@ export class Automations {
     if (x.do === 'call') { this.h.jobs.add('call', { automation: a.id, device: now.device, key: crypto.randomUUID(), url: x.url, method: x.method ?? 'POST', headers: x.headers, body: deep(x.body, fill) }); return { host: new URL(x.url).host }; }
     throw new Bad('not an action');
   }
+  /** "{temp}" and nothing else is the value itself: a number stays a number. */
+  value(text, now) { const k = /^\{([^{}"\s]+)\}$/.exec(text)?.[1], v = k && at(now.data, k); return ['number', 'boolean'].includes(typeof v) ? v : this.fill(text, now); }
   /** {temp}, {device}, {time}, {channel}: what it began with. A name that is not there stays as it is written. */
   fill(text, { device, channel, time, data }) {
     return String(text).replace(/\{([^{}"\s]+)\}/g, (all, k) => {
@@ -159,7 +168,12 @@ export class Automations {
     this.h.tell({ automation: a.id });
   }
   /** How a call to the outside ended; it is known only later. */
-  called(id, device, ended) { const a = this.all.find((x) => x.id === id); if (a) this.#history(a, device, ended.error ? 'failed' : 'called', { did: [{ do: 'call', ...ended }] }); }
+  called(id, device, ended) {
+    const a = this.all.find((x) => x.id === id); if (!a) return;
+    const k = `told ${a.id} call ${ended.host}`; // given up: told once, until it works again
+    if (!ended.error) { if (this.h.setting(k)) this.h.set(k, false); } else if (!this.h.setting(k)) { this.h.set(k, true); this.h.outside.notify({ device, say: ['callFailed', a.name, ended.host, ended.error] }); }
+    this.#history(a, device, ended.error ? 'failed' : 'called', { did: [{ do: 'call', ...ended }] });
+  }
   runs = (id) => this.h.all('SELECT * FROM run WHERE automation = ? ORDER BY id DESC LIMIT 100', id).map((r) => ({ id: r.id, at: r.at, device: this.h.devices.name(r.device), what: r.what, ...JSON.parse(r.detail) }));
 
   // ---- for the screen ----
