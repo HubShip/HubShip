@@ -171,6 +171,15 @@ export class Box extends DurableObject {
       out['key without a number, the same time twice'] = [no(`INSERT INTO plain VALUES (1,0,5,'{}')`), no(`INSERT INTO plain VALUES (1,0,5,'{}')`)];
       const add = `INSERT INTO num SELECT 1,0,5,coalesce(max(n)+1,0),1,'{}' FROM num WHERE ch=1 AND dev=0 AND t=5`;
       out['key with a number, the same time twice'] = [no(add), no(add)]; w('ours: record with the number looked up', add);
+      // rows read by an insert that finds its own number, in a table that already holds 20,000 records
+      sql.exec(`DELETE FROM num`); sql.exec(`WITH RECURSIVE n(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM n WHERE v<20000) INSERT INTO num SELECT 1,1,v,0,1,'{}' FROM n`);
+      const io = (q) => { const c = sql.exec(q); c.toArray(); return `read ${c.rowsRead} written ${c.rowsWritten}`; };
+      const sum = (f, t) => `INSERT INTO num SELECT 1,1,${t},${f},1,'{}' FROM num WHERE ch=1 AND dev=1 AND t=${t}`, UP = 'coalesce(max(n)+1,0)', DOWN = 'coalesce(min(n),0)-1';
+      const last = (t) => `INSERT INTO num SELECT 1,1,${t},coalesce((SELECT n FROM num WHERE ch=1 AND dev=1 AND t=${t} ORDER BY n LIMIT 1),0)-1,1,'{}'`;
+      out.numbers = { 'plain insert, number given': io(`INSERT INTO num VALUES (1,1,30000,0,1,'{}') ON CONFLICT DO NOTHING`), 'the same again (dropped)': io(`INSERT INTO num VALUES (1,1,30000,0,1,'{}') ON CONFLICT DO NOTHING`),
+        'max+1, new time': io(sum(UP, 30001)), 'max+1, 1 there': io(sum(UP, 30001)), 'min-1, new time': io(sum(DOWN, 30002)), 'min-1, 1 there': io(sum(DOWN, 30002)) };
+      for (let i = 0; i < 50; i++) sql.exec(sum(UP, 30003)).toArray(); out.numbers['max+1, 50 there'] = io(sum(UP, 30003));
+      for (let i = 0; i < 50; i++) sql.exec(last(30004)).toArray(); out.numbers['first by order, new time'] = io(last(30005)); out.numbers['first by order, 50 there'] = io(last(30004));
       return Response.json(out);
     }
     if (what === 'functions') { // small data with known answers
