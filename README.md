@@ -11,6 +11,8 @@ What to connect, how to judge, and what to set in motion is for you to decide.
 
 HubShip is two things: a finished product that you put on your own Cloudflare account and use, and learning material for people who want to build something like it themselves. The ideas behind it are on one page, the [concept](docs/concept.md).
 
+Technically, it puts the standard features of Cloudflare (Workers, Durable Objects, static files) together and arranges what connecting things usually needs, over REST and WebSocket, so that it is easy to use. Libraries for the calling side (Arduino, JavaScript, Python) and worked examples come with it. It only arranges these so that they are easy and safe to use: you can build the same by using Cloudflare directly.
+
 The name is hub + the -ship of ownership. It will be distributed through GitHub Pages.
 
 > The guides, the concept, the use cases and the draft specification are in English and Japanese. The working material behind them (options that were weighed, research notes, records of checks) is in Japanese only. The screen of the product is in English and Japanese, and the comments in the source are in English.

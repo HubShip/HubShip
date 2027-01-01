@@ -11,6 +11,8 @@
 
 自分の Cloudflare にデプロイして使う完成品と、似たものを自作する人のための教材。考え方は [コンセプト](docs/concept.ja.md) に、1ページでまとめた。
 
+技術的には、Cloudflare の標準の機能（Workers、Durable Objects、静的なファイル）を組み合わせて、物をつなぐときによく使う機能を、REST と WebSocket で使いやすくまとめたもの。呼び出す側のライブラリ（Arduino、JavaScript、Python）と、使い方の例もそろえてある。かんたんに、安全に使えるように整えてあるだけなので、同じことは、Cloudflare を直接使っても作れる。
+
 名前は、hub（ハブ）＋ ownership（自分のものであること）の -ship。配る場所は、GitHub Pages。
 
 ## いまの状態
