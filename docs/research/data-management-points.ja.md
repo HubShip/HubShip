@@ -135,6 +135,8 @@
 
 ## 9. 1つの形にすると（案。私の読み）
 
+> **持ち主（同じ日）: 「まだ仕様をまとめるのには早すぎる」「絞り方とかもユーザーがある程度コントロールできるべき」「値での絞り込みはないの？」。** この章は、まとめるのが早かった。材料として残すが、案としては使わない。抜けていたのは、絞り方（12章）。この章は「値の名前ごとの線」だけを考えていて、「一緒に送った値の組」と「値での絞り込み」を落としている。
+
 8章の12点を、「覚えるものが少ない」「探し方が1つ」「長く使っても切れない」で選ぶと、こうなる。
 
 1. **見える1件は、デバイス。** 測っている所に置いた1台ぶんの登録で、ものそのものではない。
@@ -155,6 +157,71 @@
 - デバイスを登録しないで、名前だけで送ること（入れ物の名前が、手がかりになる形）。
 - 1つの値を、2つのまとまりに、別々の記録として入れること（タグを2つ付ければ、どちらからも引ける）。
 
+## 12. 絞り方の洗い出し（同じ日に足した）
+
+探し方から考え直すための材料。ほかのサービスで、何で絞れるかを読んだ（文書）。
+
+### 12.1 絞るもの
+
+| # | 絞るもの | 例 | あったサービス |
+|---|---|---|---|
+| 1 | 期間、直近の N 件 | 先週。最後の100件 | 全部 |
+| 2 | デバイス | この1台 | 全部 |
+| 3 | 人が付けた属性（タグ、キーと値） | `tags.location.region = 'US'` | Azure IoT Hub（タグは、自由な形の JSON）、AWS IoT（属性、グループ）、Losant（タグのキーと値。キーだけでも）、Ubidots（`tags__contains`）、Home Assistant（フロア、エリア、ラベル） |
+| 4 | 値の名前を選ぶ | 温度の線 | TagoIO（`variable`）、InfluxDB（`_field`）、Prometheus（名前）、Home Assistant（エンティティ） |
+| 5 | その名前の値を、持っているか | 位置を送っているデバイス | Azure（`is_defined(...)`）、AWS（`shadow.reported.location:*`）、Losant（`attributeName`）、Prometheus（ラベルがあるか） |
+| 6 | 数の条件（ためた値） | 30度をこえた値だけ | ThingSpeak（`min`、`max`）、Prometheus（比べて、当たらない値を落とす） |
+| 7 | 数の条件（いまの値で、デバイスを選ぶ） | いま30度をこえている所 | ThingsBoard（キーフィルター。**いちばん新しい値だけ。ためた値には効かない**）、AWS IoT（`shadow.reported.…`、範囲 `[75 TO 80]`）、Azure（`>=` など） |
+| 8 | 文字の一致 | 名前が `tv` で始まる。製造番号の範囲 | AWS（`*`、`?`、文字の範囲）、Prometheus（正規表現）、Azure（`=`、`IN`） |
+| 9 | つながっているか | 切れているデバイス | AWS（`connectivity.connected`）、Azure（`connectionState`） |
+| 10 | 位置 | ここから 15 km | AWS（`geo_distance`） |
+| 11 | 種類 | センサーだけ | Home Assistant（種類、連携）、AWS（型） |
+| 12 | だれが起こしたか（できごと） | 人か、自動か | Home Assistant（「だれが起こしたか」） |
+| 13 | 送るときに付けた値で、分ける | ロットごと、実験ごと | TagoIO（値1件ずつの `group`）、Prometheus（`by`）、InfluxDB（`group`）、Grafana（「Filter and Group by」） |
+
+### 12.2 絞った結果、何が選ばれるか
+
+| 選ばれるもの | 例 | あったサービス |
+|---|---|---|
+| デバイス（当たる所の一覧） | いま30度をこえている部屋 | AWS、Azure、ThingsBoard、Losant |
+| 値（当たらない値を落とす） | 30度をこえた時刻だけ | ThingSpeak、Prometheus |
+| 一緒に送った組（ほかの値も返す） | ドアが開いていたときの温度 | ThingSpeak（1回の送信が、フィールド1〜8を持つ1件で返る。`min`・`max` がどのフィールドに効くかは、読めず）、Losant（表の行） |
+
+### 12.3 何で絞れるかを、だれが決めるか
+
+| 決める人 | 例 | あったサービス |
+|---|---|---|
+| サービスが決めた項目だけ | 期間、件数、最小・最大 | ThingSpeak |
+| 人が、自分でキーを決めて付ける | `場所=リビング`、`階=1` | Azure、AWS、Losant、TagoIO（キーと値のタグ） |
+| デバイスが送ったものなら、何でも | 報告された状態の、どの項目でも | AWS（シャドウ）、Azure（報告されたプロパティ）、ThingsBoard（キー） |
+
+### 12.4 利用者が動かせる範囲
+
+| できること | あったサービス |
+|---|---|
+| 条件を組み合わせる（かつ、または、でない） | AWS（12個まで）、Azure、ThingsBoard（入れ子にできる）、Ubidots（打ち消し） |
+| 見ている人が、画面の上で条件を変える | ThingsBoard（フィルターを「編集できる」にすると、見るだけの人が値を変えられる）、Grafana（変数: 一覧から選ぶ、文字を打つ、キーと値のフィルター。選んだものは URL に入る）、Home Assistant（フロア、エリア、デバイス、ラベル、期間を選ぶ。次に開いたときも覚えている）、Losant（タグを、ダッシュボードの選択肢にする） |
+| 絞りながら、まとめる | ThingSpeak（合計、平均、中央。時間の幅ごと）、Prometheus（合計、平均、最小、最大、個数、上位 k。ラベルごと）、Azure（個数、`GROUP BY`）。AWS の検索は、まとめも並べ替えも、できない |
+
+### 12.5 書いてあった注意
+
+- ThingsBoard: フィルターは、いちばん新しい値だけ。ためた値は、絞れない。
+- Azure: 検索の結果は、最大30分、遅れる。
+- Prometheus: 線が数千になると、遅い。Grafana: 値の種類が多いものは、一覧ではなく、文字で打たせる。
+- AWS: 条件は12個まで。あいまいな一致、正規表現は、ない。
+
+### 12.6 絞り方と、残し方のつながり（私の読み）
+
+| 絞り方 | 残し方に要ること |
+|---|---|
+| ためた値を、数の条件で絞る | 値そのものが残っていること（時間ごとのまとめだけでは、最小・最大の当たりしか分からない） |
+| いまの値で、デバイスを選ぶ | デバイスごとに、いちばん新しい値を引けること |
+| 一緒に送ったほかの値で絞る | 1回の送信を、1つの組として残すこと。名前ごとの線に分けてしまうと、できない |
+| 送るときに付けた値で、分ける | 数でない値（文字）を、組の中に残すこと |
+| 人が決めたキーで絞る | タグが、ただの言葉か、キーと値か |
+
+**探し方を先に決めないと、残し方（1回の送信を組で残すか、名前ごとの線にするか）が決まらない。**
+
 ## 10. まだ薄い所
 
 - 替える、移すは、ほかのサービスの文書に手本がなく、7章と9章の扱いは、私の考え。動かして確かめていない。
@@ -162,6 +229,8 @@
 - Ambient、Arduino Cloud、TDengine、Machinist は、読めなかった。
 - InfluxDB と、Adafruit IO・ThingsBoard の一部は、ページの要約からで、原文の引用ではない。
 - 見せる範囲と、残す期間は、読めたサービスが少ない。
+- 絞り方（12章）: InfluxDB は、ページの要約からで、値の条件は読めていない。TagoIO の細かい検索（グループ、値での検索）と、Losant の細かい条件は、別のページで、読んでいない。
+- 使い道の一覧を、「どう絞りたいか」で洗うことは、まだしていない。
 
 ## 11. 読んだページ（足した分）
 
@@ -176,3 +245,4 @@
 - Blynk: docs.blynk.io/en/concepts/device
 - SORACOM: users.soracom.io/ja-jp/docs/harvest/visualize
 - InfluxDB: docs.influxdata.com/influxdb/v2/write-data/best-practices/schema-design
+- 絞り方: mathworks.com/help/thingspeak/readdata、docs.tago.io/docs/tagoio/devices/getting-data、thingsboard.io/docs/user-guide の dashboards・filters、docs.aws.amazon.com/iot/latest/developerguide の query-syntax・example-queries、learn.microsoft.com の iot-hub-devguide-query-language、docs.ubidots.com/reference/field-filters、docs.influxdata.com/flux/v0/get-started/query-basics、prometheus.io/docs/prometheus/latest/querying の basics・operators、grafana.com/docs/grafana/latest/dashboards/variables、home-assistant.io の integrations/history・logbook、dashboards/history-graph、docs.losant.com の devices/device-queries・data-tables/overview
