@@ -3,10 +3,10 @@
 The specification of the product itself, brought down from the [concept](concept.md) and [Use cases and range](use-cases.md). **A draft.** What is settled is "one HubShip has one store", "HubShip sets no limits of its own" and what the two documents above call settled. The rest was built in the forms recommended in the [Material for the design](design-options.ja.md) (Japanese). It can be replaced.
 
 - **What goes in is not decided yet.** What is here "turned out to be buildable"; it was not "decided to go in". The [body](../core/) is a provisional one for checking whether it can be built. It is neither the implementation of the product nor a prototype.
-- What has no mark runs in the provisional body. **(on trial)** marks what turned out to be missing when the uses and the guides were widened, and was built in a small form and run. **(not yet)** marks what has not been built. Chapter 18 lists both.
+- **Chapters 1 to 6 were rewritten with what was decided on 2027-01-01** ([list of what was decided](research/data-policy.ja.md), Japanese). The provisional body still has the earlier form and does not match yet. The names in the JSON and the layout of the URLs are provisional.
+- **The chapters from 7 on are based on the earlier form.** Only the words and what did not fit the new decisions were put right. What has no mark runs in the provisional body. **(on trial)** marks what was built in a small form and run. **(not yet)** marks what has not been built. Chapter 18 lists them.
 - When and how something was checked is not written here. It is in the [list of research notes and checks](research/README.ja.md) (Japanese).
 - The words are those of the list of [Terms](guide/words.md). Names inside the provisional body (JSON keys, paths, names of events) are still the earlier ones and are shown in code font.
-- **What concerns the ways in and registration (the figure of chapter 1, 3.1, 3.2, 4.7, 10.1, part of chapter 16) was rewritten along the line of 2026-12-31** (the material is [The ways in and registration](research/entry-variations.ja.md), Japanese). In the rewritten parts, **what the specification holds** and **the shape in the provisional body** (numbers, the form of the JSON, the layout of a URL; not the specification, and free to change later) are written apart. **The other chapters are not divided.** Which functions go in is not decided yet, so the whole of each of those chapters is the shape in the provisional body.
 - What the owner of the project is asked to decide is in chapter 19.
 
 ## How it corresponds to the documents above
@@ -19,18 +19,19 @@ Which chapter of this document each word of the documents above was brought down
 | | Tell | 7 (thresholds, going offline), 9 |
 | | Move by itself | 7 |
 | | Move by hand | 6, 12 |
-| | Show | 8, 6.5 (handing out pictures) |
-| | Manage | 3, 6.5 (handing out settings and programs), 12 |
-| Concept, ch. 4 | Before everything: safe | 3.2, 6.4, 10, 16 |
+| | Show | 8, 6.5 (handing out files) |
+| | Manage | 3, 6.4, 6.5 (handing out programs and files), 12 |
+| Concept, ch. 4 | Before everything: safe | 3.2, 6.3, 10, 16 |
 | | 1. It is yours | 10.1, 14 |
-| | 2. You can go on using it | 4.4, 4.6, 13, 15 |
+| | 2. You can go on using it | 4.5, 4.6, 13, 15 |
 | | 3. You can see inside | 7.4, 9 |
 | Use cases and range, ch. 2 | One device, a tag and all in the same form | 6.1 |
 | | The screen for looking at values is separate from the one for managing | 12 |
 | | Runs with the standard alone | 17 (only standard parts were chosen) |
-| Use cases and range, ch. 4 | Values belong to "where they are stored" (the Dataset) | 5 |
+| Use cases and range, ch. 4 | Values are stored in channels, one for each kind | 5 |
 | What it should be, ch. 3 | Who uses it (the owner of the Cloudflare account, people who use the console, devices) | 3, 10.1 |
-| What it should be, ch. 2 | One HubShip has one store. HubShip sets no limits of its own | 1, 2, 13 |
+| What it should be, ch. 2 | Two ways to connect. Two kinds of operation. One form for what runs by itself | 3, 4, 6, 7 |
+| | One HubShip has one store. HubShip sets no limits of its own | 1, 2, 13 |
 
 **What has no source in the documents above.** These are ideas added here, not brought down from above. To include them, write them into the documents above first.
 
@@ -45,9 +46,9 @@ Which chapter of this document each word of the documents above was brought down
 
 ```text
  people who use the Console      ─▶ /<Console URL>/…      ─▶ Home ─▶ Place
- device                          ─▶ /<Device URL>         ─▶ Place
- auto-provisioned device         ─▶ /<Provisioning URL>   ─▶ Place
- device that only says its name  ─▶ /<shared URL>/<name>  ─▶ Place   (on trial)
+ device (only sends)             ─▶ /<shared sending>/<channel> ─▶ Place
+ device (connects)               ─▶ /<connection>               ─▶ Place   receives a Device URL
+ device (after connecting)       ─▶ /<device>/…                 ─▶ Place
  outside service, phone          ─▶ /<Webhook URL>        ─▶ Place
  your own program                ─▶ /<API key>/…          ─▶ Place
  anything else, HTTP without encryption                   ─▶ always the same "not there" (404)
@@ -57,7 +58,7 @@ There are two kinds of Object (whether Home and Place become one, to match "one 
 
 | Object | How many | What it holds |
 |---|---|---|
-| **Place** | One | Devices, values, desired states, Commands, Automations, Boards, Events, notifications, API keys, requests from an AI. Also the one clock |
+| **Place** | One | Devices, channels and records, sessions (settings), Commands, files, Automations, Boards, Events, notifications, API keys, requests from an AI. Also the one clock |
 | **Home** | One for everything | Who may come in, settings, entrusted Secrets, allowed hosts, where notifications go, what happened to the installation itself |
 
 - Devices, values and Automations keep interacting with each other. Inside the same Object, that is just calculation.
@@ -77,319 +78,262 @@ There are two kinds of Object (whether Home and Place become one, to match "one 
 | Near this region | `near` (nine regions) | A request, not a promise. South America, Africa and the Middle East were made on another continent ([check 32](research/check-32-where-a-place-lives.ja.md), Japanese) |
 | Only within the EU | `within: "eu"` | The ID begins with `e`. From Japan, one round trip takes 285 ms (38 ms when kept nearby). It does not run on your computer, so there it is refused, with the reason ([check 35](research/check-35-headed-on-account.ja.md), Japanese) |
 
-**HubShip sets no limits of its own.** The only limits are those of Cloudflare (the store of one Object holds 10 GB; about 1,000 requests a second is the guide; on the free plan, 5 GB for the whole account).
+**HubShip sets no limits of its own.** The only limits are those of Cloudflare (the store of one Object holds 10 GB; about 1,000 requests a second is the guide; for the free plan, the documents of Cloudflare give two sizes: 5 GB for the whole account, and 1 GB for one Object).
 
-- Whoever wants to cap a count or a rate sets a limit of their own (the number of devices, Datasets, Automations, files; there is no value at first).
+- Whoever wants to cap a count or a rate sets a limit of their own (the number of devices, channels, Automations, files; there is no value at first).
 - The numbers that stop a runaway (how fast a device may send, how deep Automations trigger each other, how often a day a Webhook or an API key is used, the size of one message) have a value at first, and an admin can change them.
 - Where other chapters of this document say "up to", the number is that of the provisional body. Which of them stay as limits, and with what value at first, is not decided.
-- The provisional body still has the limits of the earlier form (500 devices, 1,000 Datasets, 200 Automations, 50 Boards and 50 API keys, 50 files of 4 MB each, 50 Workspaces).
+- The provisional body still has the limits of the earlier form (500 devices, 1,000 places to store, 200 Automations, 50 Boards and 50 API keys, 50 files of 4 MB each, 50 Workspaces).
 
 ## 3. Devices
 
-### 3.1 How devices come in
+### 3.1 How devices connect
 
-There are four ways for a device to get into the list. The people who use it choose which. **Which entrances are open is decided by the URLs that were issued.** An entrance for which nothing was issued is not there. Closing one stops that entrance.
-
-| Way in | When it suits | What to do |
+| How | When it suits | What to do |
 |---|---|---|
-| **Registered one by one** (manual provisioning) | A few devices. Each should be stoppable by itself | Name it and add it in the Console. The Device URL of that device is shown once |
-| **The device registers itself** (auto-provisioning) | Many devices. One kind of program is enough | Issue one Provisioning URL. A device sends the ID of its chip there and receives a Device URL of its own (4.7) |
-| **Only saying a name** (on trial) | No setting for each device is wanted. No registration beforehand is wanted | Issue one shared URL. A device sends to it with its own name after it. A name that is new gets into the list just by sending (4.7) |
-| **Behind a gateway** | Devices that cannot connect to the internet directly | When the device that is the gateway delivers something for a child device whose name is not known, it appears in the list. No values go in until a person approves it |
+| **Only send** | Sending values is all there is. Devices need not be told apart | Send once by HTTP to the shared sending URL |
+| **Connect first** | You want to tell devices apart, or to operate them | Call a connection URL and receive a **Device URL** of its own. Everything sent and received after that uses this URL |
 
-What is decided when a Provisioning URL or a shared URL is issued.
+Whether an **identifier** is sent when connecting decides how a device is treated.
 
-| What is decided | What it is | Value in the provisional body |
+| | Registered device | Unregistered device |
 |---|---|---|
-| Room | How many devices can come in by that URL | 1 to 500 (default 20) |
-| Expiry | With a time limit, or with none | In hours (default 24, up to a year). None is (on trial) |
-| Tags to give, the offline timeout | Given as they are to the devices that come in | |
-| Approval for each | With it, a device that came in waits for approval, and no values go in until a person approves it | Off by default |
-| Whether a device that is listed already may come back by itself (Provisioning URLs only) | With it, what comes saying it is the same device is given a new Device URL (4.7) | (on trial) Off by default |
+| Identifier | Sent | Not sent (a device that only sends to the shared URL is one of these) |
+| Device ID | Always the same for the same identifier | None |
+| How long the Device URL lasts | 1 week from when it was received (can be changed) | While connected, and some time after that (how long is not decided) |
+| The last state and Commands | Stay. They can be set while the device is away | Go when the time is over |
+| Name, tags, a page for the device | Yes | No |
 
-- A device has a **name, tags** (up to 20), **a Dataset** and an offline timeout.
-- Adding it makes one Dataset by itself. Change where values go only when you want to bring many devices into one. It can also be changed for each field.
-- **How strict the defaults are, and the upper limits, are not decided.** They are adjusted later. The right column holds provisional values.
-- Ways in that were not built: pairing (the device shows a code and a person types it into the Console). A device that does not say who it is (it only sends values) comes to the same, by POST, as several devices using one Device URL.
-- What is not held (the reasons are in chapter 3 of [The ways in and registration](research/entry-variations.ja.md), Japanese): taking in devices of an unspecified many. Signing in for the people on the far side of a device. Client certificates (they need a domain of one's own). Taking MQTT, CoAP, TCP or UDP as they are.
+- **An identifier is only a string.** A MAC address, the ID of a disk, a random string and so on. It can be rewritten on the screen. Two devices cannot have the same one.
+- **An unknown identifier gets a new device ID.** This can be switched off; then only identifiers that were registered beforehand are accepted.
+- Registering beforehand means registering the identifier beforehand. It is not another mechanism.
+- Whether to support proving it with a certificate or the signature of a key is not decided.
 
 ### 3.2 URLs
 
-What the specification holds.
+- **Every way in is a URL with a secret part,** a random string too long to guess (chapter 5 of What it should be). Any wrong URL gets the same answer, "not there".
+- **There can be several connection URLs.** They are added and removed on the screen. To change one, add a new one, move the devices over, then remove the old one.
+- **A Device URL is made anew each time the device connects, and the one before stops working.** Using it does not make it last longer. An open WebSocket is not cut when the time is over.
+- **When refused, a device connects again and sends once more what was refused.** If it is refused even then, it waits. The library takes care of this.
+- How far one leaked URL reaches is set by its kind (chapter 16). With the settings at first, whoever knows both a connection URL and an identifier can pose as that device. To prevent this, use a random string for each device as its identifier.
 
-- **Every entrance is a URL that was issued.** The Device URL, the Provisioning URL, the shared URL, the Webhook URL, the API key (used in the form of a URL). The secret part is in the path of the URL. It is random text too long to guess (chapter 5 of What it should be).
-- **A URL that is not known always gets the same "not there".** If made-up URLs are sent in masses, no Object is woken. Only requests at the entrance are used up.
-- **URLs can be stopped one by one.** The others go on working.
-- How far one leaked URL reaches is decided by the kind of URL (chapter 16). A Device URL: one device. A shared URL: every device that came in by it.
-
-What is not decided.
-
-- Whether a URL that was issued can be shown again.
-- Which is the main form: a URL for each device, or a shared URL and a name. That both can be held was checked (the trials of 3.1).
-- How the random part of a URL is written. Cloudflare's logs mask the parts of a URL that look like IDs. A single run of 32 or more hex digits was masked (the wording of the rule, and the live log of a real account). A random run of mixed letters and digits is not masked, depending on what is in it (about 14% at 22 characters; counted). It is hard to change after URLs have been given to devices, so it is looked at when the shape is decided (4.2 of [Methods for each function](research/methods-by-function.ja.md), Japanese).
-
-The shape in the provisional body (not the specification).
+Examples of URLs (names and order are provisional).
 
 ```text
-https://<Worker hostname>/<workspace>.<ID>.<random text>.<mark>
+https://<host name of the Worker>/<shared sending>/<channel>
+https://<host name of the Worker>/<connection>
+https://<host name of the Worker>/<device>
 ```
 
-- The first letter of the ID is the kind (`d` for a device, `j` for provisioning and shared, `f` Webhook of an Automation, `a` API key). A device that only says its name puts `/<name>` after it (up to 60 characters).
-- The mark is made from a secret only that Worker has. A URL whose mark does not match is refused at the entrance. The mark alone does not let anyone in. Place holds the hash of the present URL and lets only what matches it pass. The URL itself is not stored; it is shown once, when it is issued.
+### 3.3 Replacing, starting over, removing
 
-### 3.3 Replacing, removing
+- **Replacing a broken device:** to go on as one device, rewrite the identifier of the old entry to that of the new device. The ID, name, tags, records and settings go on. If that is not needed, give the new device the same tag and narrow down by the tag.
+- **Resetting the ID:** gives the same identifier a new device ID. Use it to keep apart from the past, for example when moving a device to another place. The records of the earlier device stay.
+- **Removing:** the device goes, the records stay.
 
-- **Replacing a broken device:** regenerate its Device URL and put the new one into the new device. The name, tags, records and Automations go on as they are. The old URL stops working at once.
-- **Removing:** the device is gone, but the stored values stay, because the records do not belong to the device.
+### 3.4 What is known about a device
 
-### 3.4 The reporting interval, and going offline
-
-- The reporting interval (how many seconds apart it reports; `every`, 60 if nothing is set) is **decided by the HubShip Worker.** It is one of the desired states, so it can be changed for one device, a tag or all. The device need not be rewritten.
-- The offline timeout is **5 times the reporting interval, at least 10 minutes,** if nothing is set. It can be changed for each device (30 seconds to 30 days). When it is over, "went offline" (`silent`) stays among the Events and can trigger an Automation.
-- A cut connection alone does not count as offline, because it often comes back at once.
-
-## 4. Messages with devices
-
-### 4.1 Two kinds of connection
-
-Both use the same Device URL path and the same form. You may change over at any time.
-
-| Kind of connection | How to use it | What it suits |
+| Kind | Examples | How it is held |
 |---|---|---|
-| Persistent connection | WebSocket to `wss://<Worker hostname>/<Device URL path>` | Devices with power. Commands arrive at once |
-| Periodic reporting | POST to `https://<Worker hostname>/<Device URL path>` | Devices that sleep on a battery. The answer holds what was waiting |
+| Known by itself | When something last arrived, whether it is connected | HubShip shows it. The device does nothing |
+| Hardly changes | Model, version of the program | Sent when connecting. Held in the row of the device, written only when it changed |
+| Metrics | Battery, signal strength, free memory | Sent to a channel with a reserved name (`_device` for now). It is treated like any other channel. Opening the page of the device shows graphs of it |
 
-### 4.2 What a device sends
+The time after which a device counts as silent can be changed for each device. A cut connection alone does not make it silent, since it often comes back at once.
 
-Every part may be left out. Unknown parts are skipped. One message holds up to 16,000 characters.
+## 4. Talking with devices
+
+The names in the JSON of this chapter are all provisional.
+
+### 4.1 Connecting
+
+```text
+POST /<connection>
+{"id": "a4:cf:12:a3:f2:00", "model": "esp32-s3", "version": "1.2.0"}
+```
 
 ```json
 {
-  "msg": 12,
-  "boot": 834112, "n": 41, "have": 41, "spoke": 600,
-  "rows": { "ago": [300, 0], "temp": [21.5, 21.7], "hum": [40, null] },
-  "state": { "window": "open" },
-  "events": [{ "type": "press", "id": 7, "ago": 12, "data": { "long": true } }],
-  "done": [{ "id": 3, "result": "opened" }]
+  "url": "https://<host name of the Worker>/<device>",
+  "expires": "2027-01-08T09:00:00+09:00",
+  "time": "2027-01-01T09:00:00+09:00",
+  "settings": {"interval": 60},
+  "commands": []
 }
 ```
 
-| Part | Meaning |
-|---|---|
-| `msg` | The number of the message. It comes back in the answer as it is |
-| `rows` | The table of values. `ago` is **how many seconds ago** it was measured. The other columns are values (field names of up to 24 characters beginning with a small letter, up to 16 columns in a message). `null` where nothing was measured |
-| `n` | The sequence number of the first row of the table. It goes up by one for each row |
-| `have` | The number of the oldest row the device still has |
-| `boot` | The boot ID. A number that changes when it begins to count from 1 again |
-| `full` | `true` when it can hold no more. The Object persists at once |
-| `spoke` | How many seconds since it last got an answer (by the clock of the device). Used to correct a clock that runs slow |
-| `now` | `{"temp": 21.5}`. Values measured now, without number or time. The simplest way to send. They may be lost |
-| `state` | The reported state of the device. Only what changed is enough. `null` removes. Up to 4,000 characters in total |
-| `events` | Events (what happened). Up to 20. The same `boot` and `id` count once, even if they arrive twice |
-| `done` | The numbers of finished Commands, and the results |
-| `want` | Only on a persistent connection. "Give me the next part of the file" (4.8). `{"file": "x…", "from": 0, "size": 1440, "parts": 8}` |
-| `from` | Gateways only. `{"name of the child device": {…a message of the same form…}}`. Up to 50 devices |
+`id` is the identifier. Without it, the device is an unregistered one. `time` can be used to set the clock.
 
-### 4.3 What a device receives
+### 4.2 Sending data
+
+```text
+POST /<device>/<channel>        (the same form for the shared sending URL)
+{"temp": 23.5, "humidity": 41}
+```
+
+- **The body is all fields.** No name is treated specially.
+- **The time is when it arrived.** If two fall on the same millisecond, HubShip shifts one by 1 millisecond and keeps both.
+- **Only when a time is attached, an array is sent.** One or many, the form is the same.
+
+```json
+[
+  {"time": "2027-01-01T09:00:00+09:00", "data": {"temp": 23.5}},
+  {"time": "2027-01-01T09:05:00+09:00", "data": {"temp": 23.7}}
+]
+```
+
+- A time is attached for past data, and when sending again must not double a record.
+- The time carries its offset (`+09:00`, `+0900`, `Z`). A device whose clock was set in UTC sends it as UTC. Without an offset it is read in the time zone of the HubShip, and the answer says so. Epoch seconds are accepted, too.
+
+### 4.3 Receiving operations
+
+| How it is connected | How it receives | Suits |
+|---|---|---|
+| WebSocket | At once when something changes. Data can be sent over this line, too | Devices with power |
+| HTTP | **In the answer to data sent to the Device URL.** With nothing to send, a GET of the Device URL | Devices that send and sleep |
 
 ```json
 {
-  "msg": 12, "ack": 42, "kept": 40,
-  "time": 1798000000, "every": 60,
-  "desired": { "fan": "on" },
-  "commands": [{ "id": 3, "name": "open", "args": { "sec": 5 }, "expires": 1798000060 }],
-  "show": { "guests": [["Shop 2", 40], ["Shop 3", 25]] }
+  "settings": {"light": "on", "interval": 60},
+  "program": {"version": "1.2.0", "url": "https://…"},
+  "commands": [{"id": 3, "name": "open", "args": {"sec": 5}, "expires": "2027-01-01T09:01:00+09:00"}]
 }
 ```
 
-| Part | Meaning | When it is there |
+- `settings` is always the whole. The device replaces all it has with it. An item that is not in it is "not set".
+- A device that does not need the answer need not read it. Commands it did not read time out.
+- The answer of the shared sending URL holds no operations.
+
+### 4.4 What a device gives back
+
+Sent to the Device URL without a channel. Only devices that use these send them.
+
+| What | Example | Meaning |
 |---|---|---|
-| `ack` | Acknowledged up to here (number of the row) | When sent with `n` |
-| `kept` | **Persisted** up to here. The device may let go up to here | The same |
-| `every`, `desired` | The reporting interval, and all desired states. **A device that got a `desired` different from before and corrected its reported state reports that state without waiting for its reporting interval** (all three libraries. If it only got the same `desired` again, it does not hurry) | When it connects, when it changes, in the answer to a POST |
-| `commands` | Commands. They always have an expiry | When given, when it connects, in the answer to a POST |
-| `show` | What to put on the screen (chapter 8). `null` stops it | When it changes, when it connects, in the answer to a POST |
-| `time` | The clock of the Worker (seconds since 1970) | When it connects, in the answer to a POST |
-| `from` | The answers for each child device behind a gateway | When a gateway sent something |
-| `part` | Part of a file (4.8). It arrives as a message apart from the answer | When `want` was sent |
-| `dropped` | The fields of values that did not go in, and why (chapter 5) | When there are any |
-| `error`, `retry` | Why it was refused, and how many seconds to wait | When refused |
+| The result of a Command | `{"done": [{"id": 3, "ok": true}]}` | It is finished, and whether it succeeded |
+| A change of the settings | `{"change": {"light": "off"}}` | Changed with a button on the device or the like. **Only the items that changed.** Treated like a change on the screen |
+| The present state | `{"state": {"light": "on", "interval": 300}}` | What it is like now. The settings do not change. Sent as a whole |
 
-### 4.4 The agreement that no value is lost
+### 4.5 Not losing values, not doubling them
 
-**A device does not let go of a value until `kept` comes.** `ack` means "acknowledged", `kept` means "persisted" (stored in rows). There is time in between because the Object persists the values of devices on a persistent connection together once an hour (chapter 13).
+- **A device does not let go of a value until the answer comes.** If no answer comes, it sends again.
+- Sent again with its time, it is not doubled, because there is **one record for the same channel, device and time**. The later one replaces the whole record before it.
+- Sent again without a time, it may be doubled. Where that does no harm, no time is needed.
+- When sending more than once a second with a time, give the time down to milliseconds. With seconds only, the later one replaces the earlier.
+- If unregistered devices attach times, records of theirs with the same time may replace each other.
 
-| What happens | What follows |
+### 4.6 When refused
+
+- A wrong URL, and a URL whose time is over: always the same "not there" (404).
+- Cloudflare may refuse, too (when the free allowance of the day is used up, for example). A device keeps its values even for a refusal in another form, waits, and tries again.
+- If two devices have the same identifier, each makes the URL of the other invalid whenever it connects. When they change places many times in a short while, the screen says so.
+
+### 4.7 Relaying
+
+For devices that do not reach the internet, a relaying device **connects with the identifier of each child and sends with the Device URL of each child**. Operations for a child arrive in the answer to it. There is no separate mechanism for relaying.
+
+## 5. Data
+
+### 5.1 Units
+
+| Name | What it is |
 |---|---|
-| The answer does not arrive, and the device sends the same rows again | The numbers show it. They do not go in twice |
-| The Object is suddenly started anew and forgets values it had acknowledged but not persisted | The number of the next message shows a gap. The Object takes nothing in and answers "acknowledged up to here". The device sends again from there |
-| It is more than the device can hold | It throws away the oldest and moves `have` on. The Object does not wait for anything before that |
-| The device starts anew and loses its numbers | The boot ID (`boot`) changes. It counts from 1 again |
+| **Channel** | A kind (temperature, presence, logs and so on). Where you start looking at data |
+| **Record** | One sending. Each is kept as one row |
+| **Field** | An item in a record. A number, text, or yes and no |
 
-### 4.5 Times
+- **Everything that comes from devices is a record,** events and logs, too. What HubShip itself writes down (who changed a setting, which automation ran) is held apart.
+- **A channel is made by itself when something arrives.** It can also be made beforehand. Making them by themselves can be switched off; then sending to a channel that is not there is refused.
+- **Each channel has a list of its fields.** A new name is added when it first arrives. A name to show and a unit can be given later.
 
-- **Because it sends "how many seconds ago", the clock of the device need not be set.** Even something from days ago goes in at the time it was measured.
-- After sleeping, the clock of a device runs slow or fast. `spoke` is compared with the real time the Object saw, and an error of up to about 20% is corrected.
-- Values older than 15 minutes, and Events, are only stored. They start no Automation.
-- **The time of a value goes down to the second.** Values within the same second are kept in the order they arrived. Values sent again after a line was cut may come after values of the same second that were sent later (found by running it. Each value goes in once). The order within a second cannot be relied on in the present form.
-- **That an Automation did not start because something was too old stays among the Events** (`too old to start`, with how many seconds old the value was). Otherwise, with devices that store and send later, the reason why "it did not run" would appear nowhere. Only when there is an Automation watching that value. Once an hour for each device.
+### 5.2 Narrowing down
 
-### 4.6 Cutting off and refusing
+- Choose a channel, then narrow down by **period** (always there), device, tag, and the value of a field. Any field can be used.
+- That a search is heavy is no reason to stop it. What is looked at again and again can be worked out beforehand by a summary at a set time (chapter 7).
+- **Tags are on devices.** They may be left out. Changing one changes how the past is seen, too.
 
-| Closing code of the WebSocket | Meaning | What the device does |
+### 5.3 Working on data as it arrives
+
+For each channel, work to be done before storing can be set: adding a field (a fixed value, a calculation, the tags of that moment), changing, removing or renaming one, dropping the record, putting it into another channel. **What to do is for the people who use it to decide.** With nothing set, it stays as it arrived. A value that was overwritten does not come back.
+
+### 5.4 Time
+
+- Stored in UTC. The screens, reports, CSV, where a day begins, and automations at a set time all follow the one time zone of the HubShip. CSV carries the offset, too.
+- They do not follow the clock of the browser of whoever looks. There is no time zone for each device.
+- Changing the time zone does not change the records. Daily summaries made before keep the days they were made with.
+
+### 5.5 How long data is kept
+
+**Nothing is removed unless it is set to be.** Removing old records is an automation at a set time (chapter 7). Choosing "remove what is older than 1 year" makes one.
+
+### 5.6 Tables
+
+| Table | One row |
+|---|---|
+| Channels | One kind |
+| List of fields | One item in a channel |
+| Records | One sending. The primary key is "channel, device, time". For unregistered devices the device is 0 |
+| Devices | Name, tags, identifier, model, version of the program |
+| Sessions | The Device URL (its hash), when it ends, the whole of the settings, the whole of the present state the device gave back |
+| Commands | One instruction. Belongs to a session |
+
+A registered device has one session row, which stays until the device is removed. The rows of unregistered devices are cleaned up by HubShip itself when their time is over.
+
+## 6. Operating
+
+### 6.1 Targets
+
+Pointed at in the same form everywhere: one device, a tag, all.
+
+**Setting many at once means writing to each device that matches at that moment.** A tag holds no settings. For devices that come later, use "a device was registered" as a trigger (chapter 7).
+
+### 6.2 Commands and sync
+
+| | Command | Sync |
 |---|---|---|
-| 4000 | Another connected with the same Device URL | If it was not itself connecting again, the same Device URL is in two devices |
-| 4001, 4002 | The Device URL was regenerated, the device was removed | It is refused even if it connects again |
-| 4008 | More than 100 messages in 10 seconds | Leave some time, connect again |
-| 1009 | One message is too large | Divide it |
+| What it is | An instruction for one time | The state something should be in |
+| Examples | Sound the buzzer, open the valve for 5 minutes | The light is on, the interval is 60 seconds |
+| How they collect | Many can wait; they arrive in the order they were sent | Only the last state |
+| Until when | Not delivered after its timeout | No end. It stays until the device connects |
+| How it ends | Success, failure, timeout | If the device gives its present state back, you can see whether it took effect (may be left out) |
 
-- Messages that still arrive after cutting off a device that sends too much are thrown away unread. It stays among the Events once an hour for each device, so that a device running wild does not use up the rows of the free allowance.
-- Refusing a POST: 429 for sending too much, 503 when the free allowance is used up. Both have the seconds to wait in `retry`. A wrong Device URL gets 404, the same as any unknown path.
-- A message that is only the text `ping` gets `pong` without waking the Object.
-- **When being cut off because another connected with the same Device URL (4000) goes on, it stays among the Events** (`same key twice`), so that the Console shows that the same Device URL may be in two devices. Three times within 30 minutes make it stay. Once an hour for each device. The count is handed from the connection that was cut to the one that took its place (it survives sleeping and writes no row). A device with a weak signal that connects again before the old connection is seen to be broken adds to the count, too, so the words of the Event ask, "Is the same URL in two devices?"
-- **A device cut off with 4000 does not connect again at once** (all three libraries). With the same Device URL in two devices, each new connection cuts off the other, and it goes on and on. After 4000 it leaves a minute (somewhere from 30 to 90 seconds) and doubles that each time it goes on (at most an hour). When a connection that lasted an hour is cut, it begins with a minute again. The device says the reason: "another device has the same Device URL, too".
-- **If the Device URL is right but the message is too large, answer 413** (not yet; not decided). At present it is 404, as for a wrong Device URL, and the device cannot tell them apart. Checking before refusing adds one request to the Object.
+- A timeout does not always mean "it was not done". The answer alone can be lost after it was done.
+- Even when one item is changed on the screen, HubShip rewrites the whole and sends the whole to the device.
+- **The change that reached HubShip last applies,** whether it came from the screen, the device or an automation. Times of the clock in the device are not compared.
 
-Sometimes Cloudflare refuses before the HubShip Worker runs. A device leaves some time and tries again even when the refusal has another form. It keeps its values.
+### 6.3 Manual only
 
-The libraries tell them apart by the number of the answer alone (they do not read the content, so that small devices can do the same): **a 429 without seconds to wait** means the allowance is used up. **A 403** means it was not let in. In both cases it leaves an hour. The 429 HubShip itself returns has the seconds to wait (`retry`), and it waits as told. The JavaScript library cannot see the number of a refusal on a persistent connection (a rule of WebSocket). If the line fails to open three times in a row, it sends one ordinary request and looks at the number.
+An admin marks **what must not move by itself**, such as the lock of the front door, heating or a valve. Automations and API keys cannot move what is marked. A person is asked once more before moving it. That a device itself moves cannot be stopped.
 
-| Refusal | When | What the device does |
-|---|---|---|
-| Error 1027 (an answer that is not JSON) | The free allowance of the day at the entrance is used up. **The real one has not been seen yet** (it did not appear even on the day twice the allowance was sent, [check 35](research/check-35-headed-on-account.ja.md), Japanese) | Wait for long, until the allowance comes back (00:00 UTC). Do not try more often than once an hour |
-| Error 1010 (403; the body is `error code: 1010`. The real one was seen) | The check for looking like a browser that is always on for the free URL (workers.dev) | The device gives a name of its own (`User-Agent: HubShip-<kind>/<version>`. Inside a browser it cannot be changed). It does not send the bare name of a tool. If refused, it leaves an hour |
+### 6.4 Handing out programs
 
-### 4.7 Auto-provisioning, only saying a name
-
-The form of the JSON and the numbers below are those of the provisional body. What the specification holds is the behaviour in bold.
-
-**Auto-provisioning.** A device sends **something only that device has** (the ID of its chip, for example) to the Provisioning URL, and **receives a Device URL of its own and stores it.** In the provisional body, POST `{"chip": "…", "name": "…"}` and it comes in `key` of the answer.
-
-- If a device with the same `chip` is listed already and has a Device URL, by default **none is given,** because otherwise just claiming to be it would be enough to take its place. "It asks to come back" stays among the Events, and a person regenerates its Device URL.
-- A Provisioning URL with "may come back by itself" gives one (on trial). A device that was flashed anew comes back without a person. Its earlier URL stops at once. It stays the same row in the list and takes no room. "Came back by itself" stays among the Events, once a day. It also means that whoever knows the Provisioning URL and the ID of a chip can replace the Device URL of that device.
-- In the form that waits for approval, a Device URL is given, but it gets 404 until a person approves.
-
-**Only saying a name** (on trial). The shared URL with a name after it is used like a Device URL, by periodic reporting (POST) or on a persistent connection. What is sent and what is received (4.2, 4.3) is the same.
-
-```text
-https://<Worker hostname>/<shared URL>/<name>
-wss://<Worker hostname>/<shared URL>/<name>
-```
-
-- A name that is new gets into the list as a device of that name. When there is no room left, a new name gets 404. The names that are in go on.
-- In the form that waits for approval, a new name gets into the list waiting for approval, and the answer is `{"wait": 60}`. No values go in until it is approved.
-- Whoever has the shared URL can send as any name. What a leak reaches is every device that came in by that shared URL.
-- A device in the list can be given a Device URL of its own. Then it is the same as a device registered one by one.
-- Closing the shared URL means nobody can send by it any more. The values collected and the rows in the list stay.
-- Receiving files (4.8) and sending a small file do not work. A device removed from the list gets in again the next time it sends.
-
-### 4.8 Receiving files
-
-(There is also a way in the other direction, for a device to send a small file (on trial): send the content as it is to `POST /<Device URL path>/file?name=visitor`. Up to 300 KB. It stays as a file of the HubShip, and `visitor` in the reported state points to the newest. An Event `file` stays. Of the same name, the last 10 are kept.)
-
-What a device should have arrives as a value of `desired` (6.5). The `x…` in `{"image": "x…"}` is the name of the file. It is the device that fetches it.
-
-| Kind of connection | How to fetch |
-|---|---|
-| Persistent connection | With `want` it says from where, how many bytes at a time, and how many. That many `part` follow: `{"file": "x…", "from": 0, "of": 100000, "data": "<base64>"}`. Up to 8,000 bytes each, 16 at a time. For a file that is gone, `{"file": "x…", "gone": true}` |
-| Periodic reporting | GET `https://<Worker hostname>/<Device URL path>/<name of the file>`. With `Range: bytes=<from here>-` it fetches only the rest |
-
-- If the line is cut, it fetches on from where it had got to.
-- Once it has the file, it reports the same name in its reported state (`{"image": "x…"}`). That is how "how many of how many are in sync" in the Console is decided.
-- The name is `x` and the MD5 of the content. **If the content is the same, so is the name.** A device can check for itself that what arrived is not broken, and can work out the name of the program it is running.
-
-## 5. Datasets
-
-- Values go into a Dataset by field (`temp`, `hum` and so on). Even if many devices put values into one, it stays known which device each came from.
-- One field, one device, one hour is one row. The row holds the hourly aggregate (count, lowest, highest, sum) and the raw data (6 bytes each). **Only a row with a number that does not fit into 7 digits uses 10 bytes each and keeps up to 12 digits** (on trial. One byte is added in front, so the length of the row is odd, and that tells them apart. The table and rows that were there before stay as they are). The Arduino library usually keeps 7 digits. If you choose its store for long numbers (`HubShipKeepLong`), it sends 12 (run on real hardware. It uses twice the memory for a value).
-- **Raw data is removed after 90 days; the hourly aggregates stay for ever.** The retention can be changed for each Dataset ("for ever" can be chosen, too).
-- Reading: up to 3 days, the raw data; beyond that, the hourly aggregates. Values not persisted yet are added. They can be taken out as CSV, too.
-- Values are only numbers. Send texts and yes/no as reported state.
-- **A field can be given a name to show and a unit** (on trial). For each Dataset, `shown: {"temp": {"label": "Temperature", "unit": "°C"}}` in `POST datasets/<ID>` (`null` stops it). It comes back in `shown` of `GET datasets`. The name the device sends (`temp`) and the stored values do not change. Units are not converted. For now it appears in two spots in the Console (the overview, the list of values), and not in graphs, texts of Automations or CSV.
-- **Values that did not go in, and why, stay in the answer and among the Events.** In the answer, in the form `"dropped": {"Temp": "not a name", "hum": "not a number"}` (only when there are any. Up to 20). There are four reasons: the field name does not follow the rules (`not a name`), it is not a number (`not a number`), it is not a column (`not a list`), it is the 17th or later in a message (`more than 16 names`). `null` means "not measured" and does not count. The values that fit go in as usual. Among the Events (`values dropped`) once an hour for each device.
-
-## 6. Moving things
-
-### 6.1 The target
-
-It is written in the same form everywhere.
-
-| How to write it | Target |
-|---|---|
-| `"all"` | All |
-| `["shop 2", "screen"]` | The devices that have **all** the tags written (up to 5) |
-| `"d…"` | One device |
-| `"this"` | Inside an Automation only. The device that triggered it |
-
-### 6.2 Two ways to move things
-
-| | Desired state (`desired`) | Command |
-|---|---|---|
-| For example | The light is on; what is shown is this picture | Sound the buzzer, open the valve for 5 minutes |
-| A device it did not reach | It gets in sync when it next comes | Not executed once the expiry (60 seconds if nothing is set, up to 7 days) is over |
-| A device that gets the tag later | It gets in sync | Not executed |
-| What you see | How many of how many are in sync. Which ones are not yet | For each device, whether it is done and with what result |
-
-- A desired state for a tag is one row, however many devices there are.
-- "In sync" compares with the same name in the reported state of the device. If a device does not report its state, it cannot be known.
-
-### 6.3 When they disagree
-
-**What was set last wins.** Whether it was set for one device or for a tag does not matter. Two rules soften this.
-
-| Rule | What it is |
-|---|---|
-| Keep overrides (`keep`) | You can set, "All screens to the autumn picture, but leave the ones that were set separately" |
-| Manual override | For 15 minutes after a person moved something, an Automation does not change that item of that device. It sends no Command either. That it did not stays in the run. Only an Automation whose trigger has `person: true` (a button) is not held back by the manual override (on trial). Even that cannot get past the mark "manual only" (6.4) |
-
-- Targets that had been set to something different are returned on the spot when you set it. Nothing is changed without telling you.
-- What was set can be cleared. Then what had been set before applies again.
-
-### 6.4 Manual only
-
-An admin puts a mark on **what must not move by itself,** such as the lock of the front door, the heating or a valve. The mark holds the target (written as in 6.1) and the name of the Command or of the item of the desired state.
-
-| Who | Moving something that has the mark |
-|---|---|
-| People (an admin, invited people from "control" up) | Can. The Console asks once more before that |
-| Automation | Cannot. "Only a person may do this, so it was not done" stays in the run. It does it to the other targets |
-| API key | Cannot. If the target is only things with the mark, it is refused (403) |
-
-- It is looked at when something is moved. It works for devices that get the same tag later, too.
-- An Automation that moves only things with the mark cannot be saved.
-- Putting the mark on or taking it off does not move anything.
-- That a device moves by its own doing cannot be stopped.
+- **Handed out in the same form as sync.** "It should be this version" is written for each device and arrives apart from the settings (`program` in 4.3). Only the last one stays. Naming an earlier version goes back.
+- A device whose version differs fetches it from the URL, replaces its program, and tells its version when it connects after starting.
+- You can name one device first and, when that went well, go on to a tag or all.
+- If the new program cannot connect to HubShip, the device goes back to the earlier one and does not try that version again. The library takes care of this.
 
 ### 6.5 Handing out files
 
-Small files, such as pictures and sounds for screens or programs of devices, are put into the HubShip and handed out (no limit on the size is set; in the provisional body, up to 4 MB each).
+**Write the URL into a value of the settings.** When the URL changes, the device fetches it again. Where the file is can be chosen.
 
-- **Handing out, too, is `desired`.** You set `{"image": "x…"}` for one device, a tag or all. It also arrives at devices that get the tag later. It can be cleared. You see how many have it. An Automation can also change it, triggered by a time or an Event.
-- You decide the names of the items (`image`, `program` and so on) together with the device.
-- Putting and removing files takes "control and change". Handing out takes "control" or more. Put the mark on what should be manual only, such as replacing programs (6.4).
-- What is still being handed out, or is written in an Automation, cannot be removed.
+| Where | How to put it there | Suits |
+|---|---|---|
+| Inside HubShip (the standard) | On the screen. Large ones are divided into rows | Most files |
+| Static files | Together with the deploy (up to 25 MiB each; a limit of Cloudflare) | What hardly changes and is fetched many times. Fetching does not count as a request of the Worker |
+| Outside (releases of GitHub, R2 and so on) | Put it there yourself | Large files, and what is already looked after there |
 
-**Staged rollout** (`gradually`)
-
-So that something that does not work does not reach all at once, it can be widened: **first one device, then a tenth, then all.** In the Console, this is already chosen when you hand out a program.
-
-- It goes on when every device it reached reports in its reported state that it has it, and then keeps running for 10 minutes.
-- It **stops** when one of the devices it reached reports "it failed" with an Event `…-failed`, goes offline, or is not in time (an hour plus the offline timeout). The devices it reached are set again to what had been set before (rolled back), and people are notified.
-- If something else is set for the same thing on the way, what was set last wins, and the staged rollout ends. It can also be stopped by hand.
-- After it has reached all, it has the same form as if it had been set for all from the start.
-- It need not be a file (it can be an interval, a setting and so on). One item at a time. Only people can do it.
-
-**Replacing the program of a device** (ESP32. [HubShipUpdate.h](https://github.com/HubShip/hubship-arduino/blob/main/src/HubShipUpdate.h) of the library)
-
-1. The device reports the name of the program it is running in `program` of its reported state.
-2. When a different one is handed out, it receives it while running, checks that it is not broken, sends what it has not sent yet, and starts anew with the new one.
-3. **The new program is taken for good only once it could connect to the HubShip Worker.** If it stops before that, or cannot connect for a set time (5 minutes if nothing is set), the device goes back to the earlier program by itself and leaves an Event `program-failed`. It does not try the same one again. Set it once more, and it tries once more.
-
-- Do not hand out under the same item name to devices of different kinds. A device refuses the program of another microcontroller, but it cannot tell the program of another machine with the same microcontroller. Use a different item name for each kind (`pump-program` and so on).
+Static files put into a forked repository can be seen by anyone. Put files that hold secrets inside HubShip.
 
 ## 7. Automations
 
-Not a program but **settings:** one trigger (`when`); a row of actions (`steps`); and a row of actions on clear (`after`). They can be taken out and given to others, and an AI can be asked to write them.
+Not a program but **settings**. They have one form: **trigger → check (may be left out) → actions** (decided). They can be taken out and given to others, and an AI can be asked to write them.
+
+- **Summaries at a set time, and removing old records, have this form, too.** The trigger is a time, and the action is "write the result of a query into another channel" or "remove old records". There is an easy way to make these two; what it makes is the same as what you make yourself.
+- **A Webhook received from an outside service is a trigger.** It does not go into a channel directly. To keep it, write it into a channel with an action.
+- Work on data as it arrives (5.3) happens before storing, so it is not part of this.
+- **Which triggers, checks and actions there are is not decided.** What is below is of the earlier form. `point` in the JSON stands for a field, and `{{dataset}}` for the name of a channel.
+
+To look at when deciding: whether past data sent together may move things now. Whether replacing a record of the same time starts it again. How data that arrives late gets into a summary already made (written again with the same time, it is replaced).
 
 ```json
 {
@@ -411,13 +355,13 @@ Not a program but **settings:** one trigger (`when`); a row of actions (`steps`)
 | Things that last (begin once, end once) | How to write it |
 |---|---|
 | A value is beyond a threshold | `{of or in, point, above or below, back}` |
-| The reported state is like this | `{of, state, is / not / above / below}` |
+| The present state a device gave back is like this | `{of, state, is / not / above / below}` |
 | A device is offline | `{of, silent: true}` |
 | The values of a time span are beyond a threshold (on trial) | `{of or in, point, over: "1h", how: "sum", above or below}`. `how` is the mean (`mean`, also if left out), the sum (`sum`), how much it rose (`rise`: last minus first) or how far it moved (`spread`: highest minus lowest). `over` is from 1 minute to 1 day, or `"today"` (from midnight in the time zone of the HubShip) |
 
 | Things that happen | How to write it |
 |---|---|
-| An Event of a device | `{of, event}`. With `person: true` it means "a person pressed it", and it is not held back by the manual override even right after something was moved by hand (on trial. 6.3) |
+| An Event of a device | `{of, event}`. With `person: true` it means "a person pressed it", and it is not held back by the manual override even right after something was moved by hand (on trial) |
 | A time | `{every: "1h"}`, `{at: "07:30", days: ["mon", …]}` |
 | A day of the month (on trial) | `{at: "09:00", dates: [1, 15, "last"]}`. `"last"` is the last day of that month. With 31, only months that have a 31st. It cannot be written together with `days` |
 | Sunrise, sunset (on trial) | `{at: "sunset", before: "30m"}`. `sunrise`, too. `before` or `after` moves it by up to 6 hours. It needs degrees north and east (`where: [35.68, 139.77]` in `POST settings`. Two decimals are kept) |
@@ -430,7 +374,7 @@ Not a program but **settings:** one trigger (`when`); a row of actions (`steps`)
 - `for` (duration): it begins when it has lasted this long. Being beyond the threshold for a moment does not ring.
 - `calm` (cooldown): it ends when it has been over this long.
 - `back` (hysteresis): how far it must return from the threshold to count as over.
-- When many devices put values into the same Dataset, the highest (lowest) value counts. Different Datasets are looked at separately.
+- When many devices send to the same channel, whether each is looked at by itself or all together is not decided.
 - When it ends, runs that were waiting stop, and the actions on clear (`after`) run.
 - "The values of a time span" are looked at when a value arrives. `rise` and `spread` are looked at for each device, and only those count that have values from before the middle of that time (so that a device just connected does not ring).
 
@@ -471,9 +415,9 @@ If the time is off by more than 5 minutes either way, it is refused. It does not
 | `notify` | Notifies people (chapter 9). With `later`, delivery to phones waits until a time, and those waiting for the same time are put into one (on trial. `"later": "07:00"`). With `to`, it narrows down whose phones it reaches (on trial. `["owner", "<ID of a person>"]`. In the list in the Console, everyone who may look sees it) |
 | `desired`, `command` | Moves things (chapter 6) |
 | `wait` | Waits. **A time limit (`limit`, up to 7 days) is always needed.** It can also wait until something happens (`until`). You write whether to go on or stop when it happens and when the limit comes |
-| `check` | Goes on if the condition is met, stops if not. The reported state, whether a device is online, the present value, the time of day (`between`), the answer of a `call` (`answer`), what the trigger brought with it (`data`. On trial. `{"data": "long", "is": true}`) |
+| `check` | Goes on if the condition is met, stops if not. The present state a device gave back, whether a device is online, the present value, the time of day (`between`), the answer of a `call` (`answer`), what the trigger brought with it (`data`. On trial. `{"data": "long", "is": true}`) |
 | `branch` | With the same conditions, to one of two rows of actions |
-| `keep` | Puts what came from outside (what the trigger brought with it, the answer of a `call`) in **as if a device had reported it.** `{"as": ID of a device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {…}}`. The way to bring values held by a network service or another cloud into a Dataset (on trial) |
+| `keep` | Puts what came from outside (what the trigger brought with it, the answer of a `call`) in **as if a device had reported it.** `{"as": ID of a device or {"name": "data.dev"}, "values": {"level": "data.level"}, "state": {…}}`. The way to bring values held by a network service or another cloud into a channel (on trial) |
 | `read` | Reads the mean, the sum, how much it rose or how far it moved in a time span, and adds it to the answers (on trial). `{"of": …, "point": "rain", "over": "1d", "how": "sum", "as": "rain"}`. In later texts and in the body of a `call`, `{{answer.rain}}`; in `check`, `{"answer": "rain", "above": 10}`. Up to 7 days. Three more ways to read were added on trial: `last` (the newest value), `min`, `max` |
 | `calc` | Works out one number from several and adds it to the answers (on trial). `{"as": "left", "is": "200 - answer.made"}`. Plus, minus, times, divided by, brackets, numbers, `data.name`, `answer.name`, functions (min, max, abs, round, sqrt, exp, ln, pow, or. `or(answer.was, 0)` means "0 if there is none"). What is written is only read character by character; it is not run as a program. If a part is missing or something is divided by 0, the result is "nothing". Mistakes in the formula are refused when saving |
 | `ask` | Asks a person and waits for the answer (on trial). `{"text": "Switch the heating on?", "limit": "30m", "as": "heat", "needs": 1}`. It notifies people and waits for `{"run": …, "yes": true}` at `POST flows/<ID>/answer`. The answer becomes `true` (`needs` people said yes), `false` (one said no) or "nothing" (the limit came), and a later `check` or `branch` looks at it. Only people can answer (from "control" up. API keys of programs and AIs are refused). What is being asked is in `GET flows/asked`. It appears under "Overview" in the Console, too, and can be answered there. Notifications on phones also get "Yes" and "No", and can be answered without opening the Console (as the person signed in in that browser. If that fails, the Console opens. In browsers that show no buttons, it is an ordinary notification) |
@@ -481,7 +425,7 @@ If the time is off by more than 5 minutes either way, it is refused. It does not
 
 - Up to 30 actions. `branch` can be nested 3 deep.
 - **Parts with an unknown name are refused when saving** (an Automation can have `name`, `when`, `steps` and `after`. The same goes for the inside of the trigger, of actions and of conditions). Otherwise a mistyped part (another word meant as `after`) would stay without a word and do nothing (found by running it).
-- **The judgement can be left to others.** Call your own program or an AI with `call` and look at the answer with `check` or `branch`. Moving what has the mark "manual only" (6.4) is still not possible.
+- **The judgement can be left to others.** Call your own program or an AI with `call` and look at the answer with `check` or `branch`. Moving what has the mark "manual only" (6.3) is still not possible.
 
 ```json
 { "call": { "url": "https://judge.example/look", "body": { "temp": "{{value}}" }, "keep": { "ok": "result.ok", "why": "result.reason" } } },
@@ -497,7 +441,7 @@ If the time is off by more than 5 minutes either way, it is refused. It does not
 |---|---|
 | The same Event arrives twice | It starts once |
 | What it waits for does not come | It ends at the limit. A `wait` without a limit cannot be saved |
-| It is too early | What happened before the wait is not kept. But if the reported state it waits for is so already, it does not wait |
+| It is too early | What happened before the wait is not kept. But if the present state it waits for is so already, it does not wait |
 | An old Event (more than 15 minutes ago) | Only stored. It does not start |
 | Automations form a circle | What an Automation caused has a depth (the chain depth). At 5 it stops |
 | Another service does not answer | It tries 3 more times with time in between; if that fails, it stops and notifies people. It adds a mark that shows a repeat (`Idempotency-Key`) |
@@ -518,10 +462,10 @@ Puts several values in order and hands them to the screens of devices.
 { "name": "guests", "of": ["entrance"], "point": "guests", "how": "last", "order": "high", "top": 10, "to": ["screen"] }
 ```
 
-- A device gets rows of a name and a value (`show` in 4.3). How to draw them is for the device to decide.
+- A device gets rows of a name and a value (by the same way as operations; the form is not decided). How to draw them is for the device to decide.
 - The order: largest first, smallest first, by name. It can also give only one total.
 - When a value changes, it is handed out again. At most once every 5 seconds (can be changed).
-- **Making a browser the screen as it is** (on trial). `GET /<Device URL path>/screen` returns a page that becomes that device. It shows the `show` that arrives in large letters. No signing in is needed (the secret is in the URL). When returning the page, only the mark of the URL is looked at, and the Object is not woken. Each opening uses the entrance 4 times (page, program, style, line). After that it is like any device on a persistent connection.
+- **Making a browser the screen as it is** (on trial). `GET /<device>/screen` returns a page that becomes that device. It shows the `show` that arrives in large letters. No signing in is needed (the secret is in the URL). When returning the page, only the mark of the URL is looked at, and the Object is not woken. Each opening uses the entrance 4 times (page, program, style, line). After that it is like any device on a persistent connection.
 
 ## 9. Notifications and Events
 
@@ -556,7 +500,7 @@ The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.j
 - **Adding a person:** choose a role, and an invite link that works once is shown. The person opens it and registers a passkey of their own.
 - The list of people shows name, role and when they last signed in. The last admin cannot be removed.
 - **Back to no authentication:** an admin does it, in the Console. All passkeys and the list of people are removed.
-- **Nobody can get in, the URL was lost, the URL of the Worker changed:** the Cloudflare account owner adds a Secret named `RESET` to the Worker and opens `/` once. A new Console URL is shown, and all passkeys and the list of people are removed. Devices, values, settings and Device URLs stay. The same value of the Secret never does it a second time.
+- **Nobody can get in, the URL was lost, the URL of the Worker changed:** the Cloudflare account owner adds a Secret named `RESET` to the Worker and opens `/` once. A new Console URL is shown, and all passkeys and the list of people are removed. Devices, values, settings, connection URLs and Device URLs stay. The same value of the Secret never does it a second time.
 - A passkey is bound to the URL of the Worker. If the Worker is renamed, the earlier passkeys do not work. Nothing special is built for that; the way back above is what the guide tells.
 - For a team, it is covered by practice: the Cloudflare account owner is registered as an admin, too.
 - Authentication is passkeys only for now. Passwords are not decided. There are no e-mails.
@@ -581,7 +525,7 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 - After something was moved with an API key, too, the manual override holds: an Automation leaves that device alone for 15 minutes (everything but an Automation counts as done by a person. Not decided).
 - **The path that reads the HubShip answers even without the `/` after the API key.** `/<API key>` and `/<API key>/` give the same answer.
 - **It does not write a row for counting with every call** (on trial). While awake it counts in memory and writes for each 50th of the daily number, after a minute, and when the limit is reached. What could not be written before sleeping is not counted (at most one 50th for each sleep). It does not help with programs that read with time in between (it sleeps after about 10 seconds and writes each time it wakes). API keys with up to 50 a day are written each time.
-- **Changes can be listened to while staying connected** (on trial): `wss://…/<API key>/live`. When a value, a reported state, or whether a device is online changes, one message arrives for each. Notifications and requests do not. When the API key is regenerated, it is cut off with 4001. Messages leaving the Object are not charged, so it is lighter than reading again and again. What happened while it was cut off does not arrive, so read once first after connecting. The JavaScript and Python libraries have the listening part (it keeps reading and changes in order, notices a dead line, and ends when the API key was regenerated).
+- **Changes can be listened to while staying connected** (on trial): `wss://…/<API key>/live`. When a value, the present state of a device, or whether a device is online changes, one message arrives for each. Notifications and requests do not. When the API key is regenerated, it is cut off with 4001. Messages leaving the Object are not charged, so it is lighter than reading again and again. What happened while it was cut off does not arrive, so read once first after connecting. The JavaScript and Python libraries have the listening part (it keeps reading and changes in order, notices a dead line, and ends when the API key was regenerated).
 - **Times that look like milliseconds are refused.** When `from` or `to` is too large for seconds (beyond 100 billion), it returns 400 and the reason, "write it in seconds". Otherwise an empty answer would come back and the mistake would go unnoticed.
 
 ### 10.3 Entrusted Secrets
@@ -599,38 +543,38 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 
 | What the AI wants to do | With an API key for "view" | With an API key for "control" |
 |---|---|---|
-| Desired states, Commands | A request | Done at once |
+| Settings of devices, Commands | A request | Done at once |
 | Moving what has the mark "manual only" | A request | A request |
-| Automations (add, change, switch on and off), names and tags of devices, Boards, names and retention of Datasets | A request | A request |
+| Automations (add, change, switch on and off), names and tags of devices, Boards, names and settings of channels | A request | A request |
 | Adding, removing, URLs and keys, taking marks off, people, Secrets | Not possible. Not even a request | Not possible. Not even a request |
 
 - Content that makes no sense is returned to the AI before people see it.
 - People with "control and change" can say yes. For Automations that call other services, only an admin.
 - Up to 20 requests can wait for an answer. They run out after 7 days.
-- Names and reported states of devices are also text that came from outside. The AI is told not to read them as instructions. **But that is no promise.** What protects is giving an API key only for "view", and the mark "manual only".
+- Names of devices and what they send are also text that came from outside. The AI is told not to read them as instructions. **But that is no promise.** What protects is giving an API key only for "view", and the mark "manual only".
 
 ## 11. API
 
-The paths the Console uses are under `/<Console URL path>/api/`. In the provisional body, still in the earlier form, what is inside is under `namespaces/<workspace>/` (with one HubShip, this level is not needed). With an API key they are under `/<API key>/` in the same form (only those with ○).
+The paths the Console uses are under `/<Console URL path>/api/`. In the provisional body, still in the earlier form, what is inside is under `namespaces/<workspace>/` (with one HubShip, this level is not needed). The paths for devices and data will be made again to fit chapters 1 to 6. With an API key they are under `/<API key>/` in the same form (only those with ○).
 
 | Path inside | What it does | Needs | API key |
 |---|---|---|---|
 | `GET` (the HubShip itself) | Time zone, number of devices, tags, amounts | View | ○ |
-| `GET devices`, `devices/<ID>` | Devices. Reported state, Commands, Events, whose setting applies | View | ○ |
-| `POST devices`, `devices/<ID>`, `…/key`, `…/approve`, `…/try`, `…/remove` | Add (the Device URL is returned once), change, regenerate the Device URL, approve, simulate the device, remove | Control and change | |
-| `GET joining`, `POST joining`, `joining/<ID>/remove` | Provisioning URLs | View; control and change | |
-| `GET desired`, `POST desired`, `desired/unsay` | Desired states (`to`, `set`, `keep`, `gradually`), clearing | View; control | ○ (except `gradually`) |
+| The list of devices, one device | Name, tags, identifier, model, version of the program, when something last arrived, settings and present state | View | ○ |
+| Adding, changing, removing devices | Registering and rewriting identifiers, resetting the ID, making a Device URL invalid, simulating the device | Control and change | |
+| Connection URLs | List, add, remove. Whether an unknown identifier gets a new ID | View; control and change | |
+| Settings of devices | Read, change (one, a tag, all; written to each that matches at that moment) | View; control | ○ |
 | `GET rollouts`, `rollouts/<ID>/stop` | Staged rollouts, stopping one | View; control | |
 | `GET commands`, `commands/<number>`, `POST commands` | Commands (`to`, `name`, `args`, `ttl`) | View; control | ○ |
 | `GET guards`, `POST guards`, `guards/remove` | The marks "manual only" (`to`, `name`) | View; admin | |
 | `GET files`, `files/<name>`, `POST files?name=`, `files/<name>/remove` | Files: list, content, put (send the content as it is), remove | View; control and change | |
 | `GET progress?to=` | How many of how many are in sync | View | ○ |
-| `GET datasets`, `datasets/<ID>/points?name=&from=&to=` | Datasets and values. `by=hour` gives aggregates by the hour, `by=day&east=<seconds>` by the day (`east` says where a day begins: how many seconds east of UTC) | View | ○ |
-| `GET datasets/<ID>/csv?name=` | CSV | View | |
-| `POST datasets`, `datasets/<ID>`, `…/remove` | Add, name and retention (on trial, names and units to show for fields, `shown`), remove (not possible while a device still puts values in) | Control and change | |
-| `POST datasets/<ID>/forget` | Removes the values of one field in a time span (`name`, `from`, `to`. On trial) | Control and change | |
-| `POST datasets/<ID>/adjust` | Multiplies all values of one field in a time span by `times` and adds `add` (on trial. Puts a sensor right that was off. The original values are not kept) | Control and change | |
-| `POST datasets/<ID>/write` | A person writes one value down (`name`, `value`, and if wanted `time`, `note`. On trial). It is a line apart from the values of devices. With `device`, it goes in as a value of that device. No Automation starts | Control and change | |
+| Channels, lists of fields, records | Read, narrowed down by period, device, tag and values of fields. Read as a summary | View | ○ |
+| CSV | What was narrowed down, with times that carry their offset | View | |
+| Adding, changing, removing channels | Name, names and units to show for fields, work as data arrives, whether channels are made by themselves | Control and change | |
+| Removing records | Those narrowed down by channel, period, device and so on (on trial) | Control and change | |
+| Putting records right | Multiplies and adds to all values in a time span (on trial. For a sensor that was off. The original values are not kept) | Control and change | |
+| A person writes one record down | A time can be attached. No Automation starts (on trial) | Control and change | |
 | `GET flows`, `flows/<ID>` | Automations and runs | View | |
 | `POST flows`, `flows/<ID>`, `…/enable`, `…/cancel`, `…/key`, `…/remove`, `flows/try` | Add, change, switch on and off, stop a run, the Webhook URL, remove, backtest | Control and change | |
 | `POST flows/<ID>/start` | Starts an Automation that is started by hand (on trial) | Control | |
@@ -643,7 +587,7 @@ The paths the Console uses are under `/<Console URL path>/api/`. In the provisio
 | `GET apps`, `POST apps`, `apps/<ID>/key`, `…/remove` | API keys (with `ai`, an API key for an AI) | Admin | |
 | `GET export` | Exports | Admin | |
 | `GET moment`, `GET moments`, `POST moments`, `POST back` | Get the name of the present moment, the list of noted moments, note one (`why`), go back (`moment` or `ago`) (chapter 14. On trial) | Admin | |
-| `live` (WebSocket) | Changes arrive at open pages (the Console, the Dashboard) at once. Over this line a page can ask only for the list of Datasets and for values (`{"id":1,"sets":true,"read":[{"set":…,"name":…,"from":…,"to":…}]}`). It can ask for nothing else and change nothing | View | |
+| `live` (WebSocket) | Changes arrive at open pages (the Console, the Dashboard) at once. Over this line a page can ask only for the list of channels and for values (`{"id":1,"sets":true,"read":[{"set":…,"name":…,"from":…,"to":…}]}`). It can ask for nothing else and change nothing | View | |
 
 For everything (invited people can use only signing in, and notifications to themselves):
 
@@ -662,12 +606,12 @@ For everything (invited people can use only signing in, and notifications to the
 - The Console has eight tabs: Overview, Devices, Values, Act, Automations, Show, Events, Settings ("Settings" is the admin's).
 - **One device, a tag and all are chosen in the same field.**
 - **Graphs are looked at on the Dashboard** (below; settled in chapter 2 of [Use cases and range](use-cases.md)). The provisional body still has graphs under "Values" and "Devices" of the Console. That does not agree with the document above. To make it agree, they would be taken out of the Console.
-- A graph of values can lay several Datasets over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
-- What has the mark "manual only" (6.4) brings up a window that asks before it moves.
+- A graph of values can lay several fields or devices over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
+- What has the mark "manual only" (6.3) brings up a window that asks before it moves.
 - Files are put in under "Act" and handed out by choosing the target in the same field. As a value they appear with their original file name.
 - An Automation can be made from common shapes by filling in fields (the shape that switches with each press was added on trial. Its target is one device). What comes out is exactly the settings of chapter 7. What does not fit a shape is written as JSON.
 - Even without a device, you can send from the Console what it would send ("Simulate the device").
-- **The Dashboard is a separate page** (`view/` after the Console URL). You sign in with the same passkey, and you can only look. What to show and the time span are chosen there and stay in the URL (the document above says that "the screen for deciding what to show comes from the same Worker, too"; a form that decides and keeps it is not there yet). Besides values it can draw the total of a time span, and how much a number that counts up has grown (worked out from the hourly aggregates that are kept). After it is opened it asks over the open line, so requests at the entrance do not grow ([the screen for looking at values](research/view-page.ja.md), Japanese. How to open it and how to decide are provisional).
+- **The Dashboard is a separate page** (`view/` after the Console URL). You sign in with the same passkey, and you can only look. What to show and the time span are chosen there and stay in the URL (the document above says that "the screen for deciding what to show comes from the same Worker, too"; a form that decides and keeps it is not there yet). Besides values it can draw the total of a time span, and how much a number that counts up has grown. After it is opened it asks over the open line, so requests at the entrance do not grow ([the screen for looking at values](research/view-page.ja.md), Japanese. How to open it and how to decide are provisional).
 - While it is open, changes appear at once. Japanese and English. It can be used on a phone, too.
 - It loads not one file from outside.
 - **Handing out the files of the Console in a form that is not counted** (not yet; the form is not decided). Cloudflare does not count files that do not change and were deployed with the Worker (static assets), however often they are handed out. At present the Worker returns them as text, and each opening uses the entrance 3–4 times. There are three forms. With the second and the third, "whoever does not have a right URL gets no answer but 'not there'" in chapter 6 of [What it should be](vision.md) no longer holds for the files of the Console. To choose one of them, begin by looking again at how the document above says it.
@@ -685,10 +629,10 @@ While nothing happens, the Object sleeps, and what is in its memory is gone. Now
 | Where | What | When it is lost |
 |---|---|---|
 | Memory | Only what can be made again from the two below | With each sleep |
-| The attachment of a connection | When that device was last seen, values not persisted yet | With the connection |
+| The attachment of a connection | Which session that device is | With the connection |
 | Rows | What changed | Not lost |
 
-- The values of a device on a persistent connection collect in the attachment of its connection and are persisted when the hour changes, when there are 240, or when the connection is cut. With one a minute, that is 24 writes a day (as the allowance counts, 96 rows for one value and about 144 for two).
+- **A record that arrived is written at once, one row for one sending.** Measured, one record wrote one row. With 20 devices sending every 5 minutes for 90 days, the size was about 38 MB ([rethinking how data is managed](research/data-from-zero.ja.md), Japanese. Measured on a local machine).
 - There is one clock (alarm). **What to do next is not remembered but worked out each time.**
 - **A failure inside the clock does not stop the clock.** Cloudflare tries a failed alarm up to 6 times and, when they are used up, rings no more. Failures inside are caught and stay among the Events (`clock failed`: where, and what. For each part once an hour), and the next time is set by itself. The failure of one Automation does not stop other Automations or the watch for devices going offline. After a failure, it leaves at least a minute before the next ring (so that something that fails is not tried again and again).
 - Once a day it removes what is old.
@@ -698,8 +642,8 @@ How the free allowance (100,000 a day) is used is in chapter 2 of the [Material 
 **When it is used up, it cannot be used until the allowance comes back (00:00 UTC).** How it behaves in between is not promised. When it is used up, Cloudflare sends an e-mail to the Cloudflare account owner.
 
 - The HubShip Worker counts for itself what was used. No Cloudflare API token is needed. SQLite returns the number of rows written with each write.
-- **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The four spots that are written often (the hourly table of values, the notes of Place, what Automations make of things, what was set) do it that way.
-- **No rows are added for counting.** What belongs to a device goes together with rows written anyway (visits) and with the attachment of the connection (messages on a persistent connection). Only what belongs to no device (what people do, the clock, Automations) is collected for a while and written as one row. How often an API key was used is added from the row of the API key (when it was collected, the part of a program that reads only once a minute was lost each time Place slept).
+- **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The spots that are written often (in the provisional body, the table of values, the notes of Place, what Automations make of things, what was set) do it that way.
+- **No rows are added for counting.** What belongs to a device goes together with rows written anyway and with the attachment of the connection. Only what belongs to no device (what people do, the clock, Automations) is collected for a while and written as one row. How often an API key was used is added from the row of the API key (when it was collected, the part of a program that reads only once a minute was lost each time Place slept).
 - So the numbers for each device are known, too. You can find the device that sends too much.
 - It does not match Cloudflare's numbers exactly. Requests with a URL or key that does not match, files of the Console, looking at "Settings", and other things in the same account are not included. How far it is off has not been compared yet.
 
@@ -712,7 +656,7 @@ What is counted, and what is not:
 | Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | Notifies at 80% (on trial; the provisional body, at 80% of 1 GB) |
 | Time awake | 13,000 GB-seconds a day | Not estimated. An Object that can sleep [is not charged for the wait before it sleeps either](https://developers.cloudflare.com/durable-objects/platform/pricing/). If something that stays connected to the outside, waits with `setTimeout` or uses the ordinary form of WebSocket is added, it will have to be counted |
 
-- The estimate for devices is close to the rows really counted (for a device that comes every 10 minutes, 461 estimated and 480 real; for a device on a persistent connection, 144 both. With two values. [Check 35](research/check-35-headed-on-account.ja.md), Japanese).
+- A device that sends every minute writes 1,440 rows a day. The free allowance (100,000 rows a day) is enough for about 70 of them (worked out).
 - On a day when nothing happens, 2 rows are written. An Automation that runs every hour writes about 190 rows a day even if it does nothing. Every minute, it is expected to go beyond 10,000 rows a day.
 
 ## 14. Export and restore
@@ -721,7 +665,7 @@ What is counted, and what is not:
 - **Everything** can be restored only into an installation with nothing in it yet, so that two histories do not mix.
 - Files are included.
 - Not included: passkeys, all URLs and keys, Secrets, where notifications go. All of these are tied to the original URL of the Worker.
-- After restoring, devices need new Device URLs. Devices that were auto-provisioned go back to their earlier entry by themselves with a new Provisioning URL.
+- After restoring, devices need a new connection URL. Their identifiers are the same, so each goes on as the same device.
 - What a new version wrote is not restored into an old version.
 
 ### Going back to an earlier moment (on trial)
@@ -769,7 +713,7 @@ Safety comes from how it is built.
 | 2. The entrance (the Worker) | Not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach Place** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
 | 3. Place | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as Place | One request to the Worker, one request to the Object, the rows read |
 
-- Stages 2 and 3 were counted on a local machine ([test/flood.test.mjs](../test/flood.test.mjs)). A made-up URL 200 times: 0 requests to the Object, 0 rows written. A Provisioning URL whose number of devices is full, 200 times: one request to the Object each, 0 rows written. A Device URL past its number for a day: 0 rows written, too.
+- Stages 2 and 3 were counted on a local machine ([test/flood.test.mjs](../test/flood.test.mjs)). A made-up URL 200 times: 0 requests to the Object, 0 rows written. (Counted with the URLs of the earlier form. Not counted yet with connection URLs.)
 - **What is refused at the entrance is still counted as a request to the Worker.** How it is built protects what is inside and the allowance of the Object. It does not protect the allowance at the entrance (the first row of the table below).
 - When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, `/` wakes it, too. Place is woken in none of these cases.
 
@@ -780,13 +724,13 @@ How far each kind of URL reaches:
 | Nothing | Send masses to guessed names and use up the requests at the entrance | Names are random. Every unknown path is the same "not there". The Object is not woken. **If the URL is known, sending masses itself cannot be stopped** |
 | The Console URL (while there is no authentication) | Everything | The URL is long random text. If it leaks, regenerate it from the Console. With authentication on, the URL alone does not let anyone in. **Going without authentication is the choice of the people who use it** |
 | The Console URL (with authentication) | See the page for signing in. Have questions for signing in made again and again | A passkey is needed to get in. Only the 15 newest questions are remembered |
-| One Device URL | Pretend to be that device and send false values. Read the desired state and the Commands for that device and the files handed to it | Other devices can be neither seen nor changed. Only files whose name is known can be had. The screen for that device (chapter 8) can be opened. Sending too much is cut off. Regenerating the Device URL ends it at once |
-| A Provisioning URL | Add false devices, as far as there is room. With "may come back by itself", replace the URL of a device whose chip ID is known | Room and expiry. Approval for each can be asked. By default it cannot take the place of a device that is there already. No expiry and "may come back by itself" are the choice of the people who use it |
-| A shared URL (only saying a name; on trial) | Pretend to be any device that came in by that URL. Add new names, as far as there is room | Only the devices that came in by that shared URL. Room. Approval for each can be asked. Closing it ends it at once. **It is not "one leak does not spread". The choice is with the people who use it** |
-| The Device URL of a gateway | Pretend to be the child devices behind it | Only child devices behind that gateway. Unknown child devices wait for approval |
+| The shared sending URL | Send false values. If channels are made by themselves, make more channels | Only sending. Nothing can be read and no operations received. Making channels by themselves can be switched off |
+| One Device URL | Pretend to be that device and send false values. Read the settings and Commands for that device, and change its settings | Only that one device. It ends 1 week after it was received. It ends at once when the device connects again or when it is made invalid on the screen |
+| A connection URL | Add false devices. With an identifier known as well, pose as that device | Wide, because it is put into all devices. Without new IDs for unknown identifiers, none can be added. Posing is prevented with random strings as identifiers. With several URLs, each can be removed by itself. **With the settings at first, it is not "one leak does not spread". How far to protect is the choice of the people who use it** |
+| A relaying device | It holds the identifiers of its children and a connection URL | The same as when a connection URL leaked |
 | A Webhook URL | Trigger that Automation falsely | That is all it can do. Up to 500 a day. With `signed`, the URL alone cannot trigger it. Make what matters "manual only" |
 | An API key | View that HubShip, move things | It can be made an API key for "view" only. A number a day. It cannot add, remove, or do anything with Automations (view, start). Nor can it move what is "manual only", or clear that |
-| Text the AI is given to read (reported states of devices, Events) | Trick the AI into moving things | With an API key for "view", everything becomes a request. What is "manual only", and changes of the mechanism, always wait for a person's yes. With an API key for "control", moving what has no mark **cannot be prevented** |
+| Text the AI is given to read (what devices send) | Trick the AI into moving things | With an API key for "view", everything becomes a request. What is "manual only", and changes of the mechanism, always wait for a person's yes. With an API key for "control", moving what has no mark **cannot be prevented** |
 | The invite link for adding a person | Use it first and become that person | Once, a week. If it was used, the real person cannot get in and notices |
 | The passkey of an admin or a viewer | What that role can do. An admin: everything | Only what the role covers. When the person is removed, Consoles that are open end at once, too |
 | A page on another site | Make an admin's browser do things for it | Operations from another site are refused. The cookie is not sent from other sites |
@@ -825,7 +769,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | Workers AI | Added inside Cloudflare | Telling what is on a picture that was sent. Leaving a judgement to it without registering with an outside AI | Not used. Judgements are asked for outside with `call` |
 | Browser Run | Added inside Cloudflare | Sending a graph as a picture or PDF | Not used |
 | Client certificates | Registration or money (a domain of your own) | The secret is not in the path of the URL | The secret is in the path |
-| Tunnel | Registration or money | Reaching equipment at home from here | Not used. A gateway device is placed inside |
+| Tunnel | Registration or money | Reaching equipment at home from here | Not used. A relaying device is placed inside |
 | Containers | Registration or money (paid plan only) | Work that does not fit into a Worker, such as staying connected to an outside MQTT | Not used |
 
 ## 18. What does not run yet, and what is on trial
@@ -834,7 +778,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 
 | What | Chapter |
 |---|---|
-| Answering 413 for a message that is too large though the Device URL is right | 4.6 |
+| The form of chapters 1 to 6 (connecting, Device URLs, channels and records, Commands and sync). Only some parts were measured, on a local machine | 1–6 |
 | Deciding and keeping what to show on the Dashboard | 12 |
 | Taking graphs out of the Console (they are still there) | 12 |
 | Handing out the files of the Console in a form that is not counted (only the third form runs, on trial) | 12 |
@@ -845,11 +789,8 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | Chapter | What |
 |---|---|
 | 2 | Choosing the region (nearby, only within the EU) |
-| 3.1, 4.7 | Devices that only say a name (shared URL). A Provisioning URL with no expiry. A device that is listed already comes back by itself |
 | 6, 12 | Definitions of what can be operated (written by people at the Worker, or reported by the device itself) and the operating screen drawn from them. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
-| 4.8 | A device sends a small file |
-| 5 | Numbers of up to 12 digits. Names and units to show for values |
-| 6.3, 7.1 | Events a person caused, such as a button, are not held back by the manual override (`person`) |
+| 7.1 | Events a person caused, such as a button, are not held back by the manual override (`person`) |
 | 7.1 | Triggers: values of a time span, days of the month, sunrise and sunset, by hand |
 | 7.2 | Actions: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside a URL |
 | 8 | The page that makes a browser the screen of a device |
@@ -860,6 +801,18 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 16 | A daily cap for each device (what is over it is refused without a row being written). What one request uses up when many are sent was counted. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 14 | Going back to an earlier moment |
 
+### In the earlier form, and not looked at again yet
+
+These were not talked about when the decisions were made. Whether they go in is not decided, either.
+
+| What | What it is |
+|---|---|
+| Manual override | For 15 minutes after a person moved something, Automations do not change that item |
+| Gradual rollout | First one device, then a tenth, then all, widening by itself; going back if it fails |
+| A device sends a small file | A still picture of a camera and so on |
+| Waiting for approval | A new device is not accepted until a person approves it |
+| Boards (chapter 8) | Putting some values in order and handing them to the screens of devices |
+
 What else is missing, seen from the uses, is in chapters 5 and 6 of [Widening the use cases](research/use-case-catalog.ja.md) (Japanese). Everything that is missing is in the [list of gaps](research/gaps.ja.md) (Japanese). Material for adding parts of Cloudflare that are not used is in the second table of chapter 17.
 
 ## 19. What the owner of the project is asked to decide
@@ -868,46 +821,44 @@ There is no hurry. All of it runs in "the present form" for now.
 
 | What to decide | The present form | Other choices |
 |---|---|---|
-| How long raw data is kept if nothing is set | 90 days. Hourly aggregates for ever | 1 year (comparing finely across seasons). 30 days (saving space) |
 | How long the manual override lasts after a person moved something | 15 minutes. One for everything | Choosing it for each Automation |
 | How far "Show" goes | Only putting values in order and handing them out. The device draws | The Console's side also makes the page that is shown |
 | Which roles, and what a viewer is shown | Admin and viewer. A viewer: only the Dashboard | More roles (one that may only operate, for example) |
-| How strict the entrances are by default | A Provisioning URL: 24 hours, 20 devices, no approval. The Console: no authentication | Approval by default. No expiry by default, and so on |
+| How long the Device URL of an unregistered device lasts | Not decided | From some minutes to 1 day |
 | Whether an issued URL can be shown again | It cannot (shown once; only the hash is stored) | Store it encrypted and show it to admins |
-| Whether to hold pairing and devices that do not say who they are | Not held | 3.1 |
+| The form of reports and where they go | Not decided | Static pages, CSV, spreadsheets outside and so on |
 
 ## 20. The five typical uses, written in these words
 
-The condition for the end of stage 0 (chapter 11 of [Ideas for how to make it](vision-options.ja.md), Japanese). All of them are run by a [test](../test/place.test.mjs).
+The condition for the end of stage 0 (chapter 11 of [Ideas for how to make it](vision-options.ja.md), Japanese). They are written in the form of chapters 1 to 6 and have not been run yet.
 
 ### Home
 
-- The device with the button reports the Event `press`. The trigger of the Automation "Lights" is `{of: button, event: "press"}`; its action is a desired state (`desired`), its target `["light"]`. A light added later goes on, too, if it has the tag.
-- At 7 on weekdays, a Command `ir` goes to the device with the remote control. The trigger is `{at: "07:00", days: […]}`. Not one value is collected.
-- When `window` in the reported state of the device at the window stays `open` for 10 minutes, it notifies (`notify`). When it closes, once more on clear (`after`).
-- The phone arrived at home. The trigger is `{hook: "owntracks", place: "home", event: "arrived"}`. With a check (`check`), only from 17:00 to 06:00.
+- The device with the button sends `{"press": "short"}` to the channel `button`. That record is the trigger of an Automation. Its action changes the settings of the devices with the tag "light" to `{"light": "on"}`.
+- At 7 on weekdays, a Command `ir` goes to the device with the remote control. The trigger is a time. Not one value is collected.
+- When a window stays open for 10 minutes, people are notified. When it closes, once more.
+- The phone arrived at home. The Webhook from the phone is the trigger. Only from 17:00 to 06:00, the light of the front door is switched on.
 
 ### Farm
 
-- Two thermometers in greenhouse 1 put values into the same Dataset, "Greenhouse 1". When the hotter value has been above the threshold of 32°C for 15 minutes (the duration), a desired state is set for the tag of the fans. When it has returned by the hysteresis, to below 31°C, and stayed there for 5 minutes (the cooldown), the actions on clear stop them.
-- When a thermometer breaks, its Device URL is regenerated for the replacement. The Dataset goes on as it is.
-- `{of: "all", silent: true}` notifies people, by name, of a device that went offline.
+- Two thermometers in greenhouse 1 get the tag "greenhouse 1". Both send to the channel `climate`. When it has been above 32°C for 15 minutes, the settings of the fans are changed. When it falls below, they stop.
+- When a thermometer breaks, the new one gets the same tag. Narrowed down by the tag, its records can be followed together with those before.
+- People are notified, by name, of a device that went silent.
 
 ### Mountain
 
-- A gateway device sends what the child devices behind it have, together, some times a day. Each child device is a device with a name and a Dataset of its own.
-- Sending the same 6 hours twice does not double them. Values from 20 days ago go in at the time they were measured, and no notification rings.
-- The reporting interval of the child devices is changed from the HubShip Worker with `every`. It arrives in the answer to the gateway.
+- A relaying device sends what its children have, together, some times a day. It connects with the identifier of each child, so each is a device of its own.
+- They are sent with the times they were measured. Sending the same 6 hours twice does not double them.
+- The interval of the children is changed with their settings (`{"interval": 600}`). It arrives in the answer to the relaying device.
 
 ### Shops
 
-- Devices have the tags "screen" and "shop 2". The screens of all shops are `["screen"]`; those of shop 2 are `["shop 2", "screen"]`.
-- Pictures are put into the HubShip as files, and changing them is a desired state (`desired`). Shops that are not in sync are known by name. An exception for shop 2 alone can stay with "Keep overrides" (`keep`).
-- The number of visitors of each shop is put in order by a Board, largest first, and shown on the screens of all shops.
-- The manager of a shop is invited, with "control".
+- Devices have the tags "screen" and "shop 2". The screens of all shops are pointed at with "screen", those of shop 2 with "shop 2" and "screen".
+- Pictures are put into HubShip, and their URL is written into a value of the settings. If devices give their present state back, shops that have not changed yet are known. For another picture in shop 2 alone, set the screens of shop 2 after that.
+- Daily summaries of the shops are written by an automation at a set time, as one record with one field for each shop.
 
 ### Factory
 
-- Twelve devices are auto-provisioned with one Provisioning URL. They get the tag "machine".
-- The total of the counts goes to the displays at work with a Board.
-- When `run` in the reported state of a machine becomes `false`, the factory's system is called with `call`. If it does not answer, it is tried again. If that fails, people are notified.
+- The same program goes into twelve devices. There is one connection URL, and their identifiers differ, so they are registered as twelve. "A device was registered" is the trigger for giving them tags and settings.
+- When a count arrives, the settings of the displays at work are changed. Only the last value has to arrive, so sync suits.
+- When a record arrives that says a machine stopped, the factory's system is called. If it does not answer, it is tried again. If that fails, people are notified.
