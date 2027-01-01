@@ -136,12 +136,6 @@ $('cut').onclick = () => {
 };
 look(); which();
 
-/* ---- What you need ---- */
-const boxes = [...document.querySelectorAll('#desk input')];
-$('desk').onchange = () => {
-  const left = boxes.filter(b => !b.checked).map(b => b.closest('label').querySelector('b').textContent);
-  $('sum').textContent = left.length === 0 ? 'You have everything.' : left.length === boxes.length ? 'Mark what you have, and what is left shows here.' : `Still to get: ${left.join(', ')}`;
-};
 /* ---- How much do I do myself? ---- */
 const CLIMB = ['', 'One step. Someone else has made the device, and you use the screen.', 'Two steps. Many of these boards have a button on them from the start.', 'Three steps. There are samples and pictures of the wiring.', 'Four steps. You write how it measures or moves; the rest is ready-made.'];
 const climb = l => { [...$('stairs').children].forEach((s, i) => s.classList.toggle('on', i < l)); $('climb').textContent = CLIMB[l]; };

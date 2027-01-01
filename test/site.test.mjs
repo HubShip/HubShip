@@ -101,13 +101,13 @@ test('ひと目でわかるページは、読み進めると、絵ができて�
     const p = await open(dir + 'overview.html', size), off = id => p.$eval('#' + id, e => e.classList.contains('off'));
     const go = n => p.evaluate(async n => { document.querySelector(`[data-n="${n}"]`).scrollIntoView(); scrollBy(0, innerWidth < 900 ? -document.querySelector('.stick').offsetHeight : 0); await new Promise(r => setTimeout(r, 120)); }, n);
     await go(1); assert.ok(await off('gDevice') && await off('gTemp') && !await off('gAsk'), 'まだ、機器がない');
-    await go(4); assert.ok(!await off('gNote') && await off('gRule') && await off('gPhone'));
+    await go(4); assert.ok(!await off('gNote') && await off('gRule') && await off('gPhone') && await off('gTemp'), '温度の札は、決まりの章から');
     await go(5); assert.ok(!await off('glook') && await off('gRule'), '見るだけなら、決まりは要らない'); await p.click('#two'); assert.match(await p.textContent('#lks'), /3\.1°/);
-    await go(6); assert.ok(!await off('gRule') && !await off('wn1') && await off('gFanline'), '知らせるだけ'); await p.fill('#rl', '36'); assert.ok(await off('wn1')); await p.fill('#rl', '32');
+    await go(6); assert.ok(!await off('gRule') && !await off('gTemp') && !await off('wn1') && await off('gFanline'), '知らせるだけ'); await p.fill('#rl', '36'); assert.ok(await off('wn1')); await p.fill('#rl', '32');
     await go(7); assert.ok(await p.$eval('#wfan', e => e.classList.contains('run'))); await p.fill('#tp', '25'); assert.ok(!await p.$eval('#wfan', e => e.classList.contains('run')));
     await go(8); await p.click('#cut'); await p.waitForFunction(() => !document.getElementById('wn2').classList.contains('off')); await p.click('#cut'); assert.ok(await off('wn2'));
     await go(5); assert.ok(!await off('glook') && await off('gRule'), '戻っても、合っている');
-    for (const b of await p.$$('#desk input')) await b.check(); assert.match(await p.textContent('#sum'), dir ? /全部そろって/ : /everything/);
+    assert.equal(await p.$$eval('#need .kit li', l => l.length), 4, '要るものは、4つだけ'); assert.match(await p.getAttribute('#need .more a', 'href'), /uses\.html$/);
     await p.click('#goals [data-l="4"]'); assert.equal(await p.$$eval('#stairs .on', l => l.length), 4);
     assert.equal(await p.$$eval('svg use', us => us.filter(u => !document.querySelector(u.getAttribute('href'))).length), 0);
     const words = await p.evaluate(() => document.body.innerText.replaceAll('日本語', '') + document.getElementById('world').textContent); if (!dir) assert.doesNotMatch(words, JA);
