@@ -326,7 +326,7 @@ HubShip calls your service, with the action `call` of an Automation.
 | Answer | What HubShip does |
 |---|---|
 | 200s | Done. With `keep`, it takes the parts named there (up to 10) out of the JSON of the answer. It reads only the first 200,000 bytes |
-| 500s, 429, 408, no answer | Tries again later |
+| 500s, 429, 408, no answer | Tries again later, up to 3 more times (30 seconds, 1 minute and 1.5 minutes after the failure before). If the 4th try fails too, it stops there and notifies |
 | Anything else (400, 401, 404, 300s and so on) | Ends there. It does not try again |
 
 ### What to keep to
@@ -427,7 +427,7 @@ It is signed in as an admin. Give it one JSON object for each line, and it does 
 | Set something for a target with no device (a mistyped tag) | It shows `of: 0` as a mistake |
 | Put `<b>` into the name of a device | The page shows it as plain text |
 
-The forms of the answers on this page were checked by running these with this tool. How often, and after how long, HubShip tries again when it calls you (chapter 9) was not checked by running it.
+The forms of the answers on this page were checked by running these with this tool. How often, and after how long, HubShip tries again when it calls you (chapter 9) was checked on a computer, with the clock moved forward ([test](../../test/place.test.mjs)).
 
 ## 13. Checklist
 

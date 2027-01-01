@@ -19,7 +19,7 @@ On this page
 
 ## 1. The only way in is a URL with a random part
 
-HubShip has no fixed entrance (`/login`, `/api`) at all. Every path begins with a long random text, and **every unknown path gets the same answer: "not there".** From outside, nobody can even see that it exists.
+HubShip has no fixed entrance (`/login`, `/api`) at all. Every path begins with a long random text, and **every unknown path gets the same answer: "not there".** From outside, one can tell that a Worker is there, but not what is in it.
 
 A request from outside ends in one of three places. **"Refused" and "does not reach" are different things.**
 

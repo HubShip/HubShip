@@ -46,6 +46,8 @@ The daily allowance comes back at **00:00 UTC.**
 
 Besides these there is storage (5 GB in total). It is not per day; it fills up over time.
 
+There are also limits on how long one computation may take (10 milliseconds on the free plan) and on the time a Workspace is awake (13,000 GB-seconds a day on the free plan). A Workspace sleeps while it waits, so by our estimate ordinary use does not reach these before the four above.
+
 ## 3. What uses which part
 
 | What happens | Entrance | Workspace | Rows written |
@@ -143,7 +145,7 @@ What helps most comes first.
 
 ## 9. What changes if you pay
 
-With Cloudflare's paid plan (from 5 dollars a month), **the daily allowance becomes a monthly one, and larger.** HubShip stays the same. You need not deploy it again.
+With Cloudflare's paid plan (from 5 dollars a month), **the daily allowance becomes a monthly one, and larger.** HubShip stays the same. **After you upgrade, deploy it again once.** The limit on how long one computation may take is set by the plan you had when the version was uploaded. A version from before the upgrade keeps the free limit of 10 milliseconds ([Cloudflare's documentation](https://developers.cloudflare.com/workers/platform/limits/)).
 
 | Part | Free | Paid (included in 5 dollars a month) | Beyond that |
 |---|---|---|---|
@@ -152,6 +154,8 @@ With Cloudflare's paid plan (from 5 dollars a month), **the daily allowance beco
 | Rows written | 100,000 a day | 50 million a month | 1.00 dollar per million |
 | Rows read | 5 million a day | 25 billion a month | 0.001 dollars per million |
 | Storage | 5 GB | 5 GB | 0.20 dollars per GB a month |
+| Time computing | 10 milliseconds at a time | 30 million milliseconds a month | 0.02 dollars per million milliseconds |
+| Time a Workspace is awake | 13,000 GB-seconds a day | 400,000 GB-seconds a month | 12.50 dollars per million GB-seconds |
 
 An example (an estimate): 300 devices stay connected and report every minute.
 
@@ -188,6 +192,7 @@ Cloudflare's spending limit (a trial feature since November 2026) **does not tak
 - It is still worth having. In the case above it stopped after 12 minutes. If the wave had gone on for an hour, it would have been about 1,250 dollars without the limit, and with it only what came in the 12 minutes until it stopped (about 260 dollars at the same strength). **Think of it as cutting off how long it lasts, not how much it costs.**
 - There is one limit for the account (set separately for Workers and Durable Objects). When it takes effect, all Workers in the account stop.
 - You can also set it to only tell you, without stopping.
+- While the limit holds things stopped, the answer is error 1103. Requests refused by the limit are not billed.
 
 So if you pay, decide beforehand.
 
@@ -197,12 +202,12 @@ So if you pay, decide beforehand.
 | Set a spending limit | Growth that goes on for long (a device running wild, a flood for hours) | A large wave of a few minutes. What comes until it stops is billed |
 | Do not spread the URL of the Worker | You are rarely a target at all. The URL of the HubShip Worker is not a page to show to people | After it has leaked |
 | Use a domain of your own and stop it earlier | What is refused before it reaches the Worker does not run the Worker | You need a domain (a yearly price, and effort). You write the rules yourself. 【Not yet run】 |
-| Refuse random paths without running the Worker | Possible with the free URL. As a mechanism of Cloudflare, it was checked and works | 【In HubShip it was only put in on trial and run on a computer. It is not part of how it is deployed】. It changes the form of the URL. It does not help against someone who knows the beginning of the URL |
+| Refuse random paths without running the Worker | Possible with the free URL. As a mechanism of Cloudflare, it was checked and works | 【In HubShip it was run on trial, on an account and from a repository connected to Cloudflare ([check 39](../research/check-39-base-path-at-deploy.ja.md), Japanese). It is not yet in what is handed out】. It changes the form of the URL. It does not help against someone who knows the random beginning of the URL |
 
 - **Limiting the number inside HubShip does not make the bill smaller,** because the Worker runs to do the limiting. The owner in the case above also limited inside the Worker.
 - HubShip refuses requests with a wrong URL or key without waking the Workspace inside. So a flood raises only the number at the entrance (not the requests to the Workspace, not the rows written). Still, the number at the entrance is billed.
 - Set up the billing e-mails and the spending limit, **knowing that they take time to work.**
-- The owner in the case above later rebuilt the site to answer for unknown paths without running the Worker. Whether that also works at the free URL was checked with a small Worker. It does ([check 31](../research/check-31-assets-in-front.ja.md), Japanese). Whether it goes into HubShip is not decided.
+- The owner in the case above later rebuilt the site to answer for unknown paths without running the Worker. Whether that also works at the free URL was checked with a small Worker. It does ([check 31](../research/check-31-assets-in-front.ja.md), Japanese). It was run on trial in HubShip, too ([check 39](../research/check-39-base-path-at-deploy.ja.md), Japanese). Whether it goes in is not decided.
 
 ## 10. Registering and effort are costs, too
 

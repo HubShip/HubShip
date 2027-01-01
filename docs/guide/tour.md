@@ -111,10 +111,10 @@ That is for you to decide.
 ## 11. Take it out, and stop
 
 - "Export everything" in the Console saves values and settings to a file. Graph values can also be saved as CSV.
-- To stop, remove the Worker you deployed. 【Undecided: how. It will be decided together with deploying】
+- To stop, remove the Worker you deployed, in the Cloudflare dashboard. Everything in it is lost and cannot be brought back ([Deploying](install.md), "In trouble").
 
 ## 12. Move to a new version
 
 - When there is a new version, the Console says so.
-- Whether to move to it is for the Cloudflare account owner to decide. 【Undecided: how. It will be decided together with deploying】
+- Whether to move to it is for the Cloudflare account owner to decide. With a fork, press "Sync fork" on GitHub. With a clone, `git pull`, then `npx wrangler deploy` ([Deploying](install.md), "Updating").
 - Connected devices stay connected.

@@ -6,7 +6,7 @@ For each thing you may want: the device, the parts, the effort and the money. An
 - If you would rather touch than read, go to [Try all of it on your own computer](try.md). It takes no Cloudflare account and no device.
 - For the kind of sensor, how many, and their power, see [Uses, and the devices they need](uses.md).
 - These guides call whatever you connect to HubShip a **device**: a small computer with a sensor or the like joined to it (a microcontroller), a program on a computer, or a page in a browser.
-- 【Undecided: when it will be released, how it is deployed】 What you can try today is the demo on your own computer. This page describes the finished product.
+- 【Undecided: when it will be released】 What you can try today is the demo on your own computer. This page describes the finished product. How it is deployed is in [Deploying](install.md).
 
 On this page
 
@@ -64,7 +64,7 @@ On this page
 |---|---|
 | A Cloudflare account | Free. Made with an email address |
 | A browser | One that can use passkeys (signing in with a fingerprint, a face or the lock of the screen). The ordinary browser of a recent phone or computer |
-| Deploying HubShip | Once. 【Undecided: how】 |
+| Deploying HubShip | Once. Fork on GitHub and connect Cloudflare, or clone and deploy from the command line ([Deploying](install.md)) |
 
 ### To connect a device
 

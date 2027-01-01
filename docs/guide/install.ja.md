@@ -11,7 +11,7 @@
 
 ## 用意するもの
 
-- Cloudflare のアカウント。無料でよい。クレジットカードは、要らない。
+- Cloudflare のアカウント。無料でよい。[Cloudflare の資料](https://developers.cloudflare.com/fundamentals/account/create-account/)の登録の手順には、支払い方法が出てこない（新しいアカウントを作っては、確かめていない）。
 - A なら GitHub のアカウント。B なら Node.js と Git が入ったパソコン。
 - ブラウザー。
 
@@ -36,7 +36,7 @@
 
 ```sh
 git clone https://github.com/HubShip/HubShip
-cd hubship
+cd HubShip
 npx wrangler login     # ブラウザーが開くので、許す。はじめの1回だけ
 npx wrangler deploy
 ```

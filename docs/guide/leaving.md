@@ -4,7 +4,7 @@ The values and settings you have gathered are yours. You can put them into a fil
 
 - **For people who use it.** The steps are in chapter 11 "Take it out, and stop" of [From beginning to end](tour.md).
 - The page before: [Money and the free allowance](costs.md)
-- 【Undecided: how to deploy, how to remove, how to change the Worker URL. Decided together with how to deploy】
+- How to deploy, update and remove the Worker is in [Deploying](install.md). The URL of the Worker comes from its name and the subdomain. Change the name and the URL changes: the URLs in your devices must be put in again, and passkeys stop working.
 
 On this page
 
@@ -104,7 +104,7 @@ Values that went into the old one between steps 2 and 5 are not in the new one. 
 
 1. Export what you need (values as CSV, too).
 2. Stop the devices (switch them off, or give them a program that does not send). Otherwise they go on sending to someone who is not there.
-3. Remove the Worker of HubShip from the Cloudflare account. **Everything in it is lost.** 【Undecided: how to remove it】
+3. Remove the Worker of HubShip in the Cloudflare dashboard (if you deployed from a clone, `npx wrangler delete` works too). **Everything in it is lost.** Deploying again under the same name does not bring it back.
 4. If you registered a URL of HubShip (a Webhook URL, for example) with outside services, remove it there. Renew or remove, at those services, the keys you had stored as Secrets.
 
 You need not remove the Cloudflare account. Remove only what was made for HubShip (the Worker and its storage).

@@ -29,7 +29,7 @@ You pay by how often it runs, and how much. If that is little, it is free. Cloud
 4. **Deploy the program** (put it at Cloudflare and set it running). Cloudflare calls a deployed program a **Worker.** It gets a URL like `name.○○.workers.dev`.
 5. **Browsers and devices connect to that URL.** The computer in a nearby city runs your program and answers.
 
-- Nothing so far asked you to pay. You can stay on the free plan. (The official pages do not say whether you are asked for a way to pay when you make the account. This project has not checked it either.)
+- Nothing so far asked you to pay. You can stay on the free plan. (The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) are an e-mail address and a password; a way to pay does not appear. This was not checked by making a new account.)
 - You need not buy a domain (a name of your own like `example.com`). The `workers.dev` URL comes free.
 
 ## 3. Only two tools are needed

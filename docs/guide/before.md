@@ -4,7 +4,7 @@
 
 HubShip is a system of your own, deployed to your own Cloudflare account. It connects things to things: thermometers, buttons, doors, lights, screens. What to connect, how to judge and what to move is for you to decide. It works at home, on a farm, in a shop.
 
-Cloudflare is a company with computers in cities around the world. You register for free and deploy HubShip to your own account (put it there and set it running). All you borrow is the place. HubShip is a finished product that works as soon as it is deployed: nothing to build from scratch, and no server to look after.
+You deploy HubShip to your own GitHub and Cloudflare accounts (put it there and set it running). The records and the settings stay in your own account. All you borrow is the place. HubShip is a finished product that works as soon as it is deployed: nothing to build from scratch, and no server to look after.
 
 ![The Dashboard of HubShip: the temperature of two greenhouses, yesterday](img/view.png)
 
@@ -103,7 +103,7 @@ The 32°C, the fan and the phone are all your choice, and you can change them at
 
 ## Because it is yours
 
-- **The records are yours.** They stay in your own account. Nothing reaches the makers of HubShip.
+- **The records are yours.** The records and the settings stay in your own account.
 - **You can take everything out, and stop, at any time.**
 - **You can see why.** Why it ran, or why it did not, can be read afterwards.
 - **Everyday use is expected to cost nothing.** A home or one shop should fit within the free allowance. You supply the things you connect.

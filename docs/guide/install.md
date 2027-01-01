@@ -11,7 +11,7 @@ There are two ways to deploy it. What gets deployed is the same.
 
 ## What you need
 
-- A Cloudflare account. The free plan will do. No credit card is needed.
+- A Cloudflare account. The free plan will do. The sign-up steps in [Cloudflare's documentation](https://developers.cloudflare.com/fundamentals/account/create-account/) do not ask for a way to pay (this was not checked by making a new account).
 - For A, a GitHub account. For B, a computer with Node.js and Git.
 - A browser.
 
@@ -36,7 +36,7 @@ If you change nothing, the name is `hubship`.
 
 ```sh
 git clone https://github.com/HubShip/HubShip
-cd hubship
+cd HubShip
 npx wrangler login     # a browser opens; allow it. Only the first time
 npx wrangler deploy
 ```
