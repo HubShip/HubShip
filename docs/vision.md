@@ -83,7 +83,7 @@ How to run it is theirs. HubShip does not decide it.
 - What is connected is called a **device.** The word "equipment" is used only for what a device moves (lights, valves, home appliances and so on).
 - One deployed instance is called **a HubShip.** "Worker" is used only inside the steps that operate the Cloudflare dashboard. "App" is used only for your own program that connects to HubShip.
 - People are the **owner of the Cloudflare account** and the **people who use the console.** The roles given when authentication is on are **admin,** **viewer** and so on.
-- "Channel" is not used. At Cloudflare it means a way to reach people, such as chat and e-mail.
+- A kind of data that is collected is called a **channel**. One send is a **record**, and each item in it is a **field**. Places that notifications go to, such as Slack, are called "notification destinations", not channels.
 - "Hub" is a word of the concept, and so is 「端末」 in the Japanese concept (a wider word than "device" in the other documents). Other documents say concretely what they point at (HubShip, the Worker of HubShip, a device).
 
 ## 8. The learning material
