@@ -1,4 +1,4 @@
-# From your own programs (draft)
+# From your own programs
 
 Your own page or program can read values and move devices. This page explains the API key you need for that: how to make one, where to keep it, what it can and cannot do. It also shows how an Automation calls your program, and how to let an AI use HubShip.
 

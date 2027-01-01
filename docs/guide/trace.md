@@ -1,4 +1,4 @@
-# Reading runs and Events (draft)
+# Reading runs and Events
 
 This page is about where to look first when something does not work: what is kept where, and in which order to search for the cause.
 

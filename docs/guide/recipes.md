@@ -1,4 +1,4 @@
-# Automation recipes (draft)
+# Automation recipes
 
 Automations for common situations, in a form you can copy and change. Each one says **why it has this form,** what to change, and where people trip up.
 

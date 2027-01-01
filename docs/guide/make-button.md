@@ -1,4 +1,4 @@
-# A button and a door (draft)
+# A button and a door
 
 A button that turns a light far away on and off, with every press. A door that notifies you when it has been open for 10 minutes. For both, **you connect one switch to a device.**
 

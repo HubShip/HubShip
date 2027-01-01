@@ -1,4 +1,4 @@
-# Libraries: Arduino, JavaScript, Python (draft)
+# Libraries: Arduino, JavaScript, Python
 
 These libraries connect, store and try again for you. This page explains what they take care of, and why. What is left to your own program is only **measuring and moving.**
 

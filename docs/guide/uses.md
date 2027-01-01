@@ -1,8 +1,9 @@
-# Uses, and the devices they need (draft)
+# Uses, and the devices they need
 
 Home, farm, shop, factory. What you can do with each, and **which devices (small computers with a sensor or the like joined to them) to place, and how many**.
 
 - **For people who have not started yet.** What HubShip is: [What you can do with HubShip](before.md).
+- **Every use also takes:** GitHub and Cloudflare accounts, HubShip, and a phone or a computer to look with ([From what you want to what you need](needs.md)). This page is about what you add to those: the devices of each use.
 - This page does not say how to build them. For how to read each part, see [Reading sensors, moving things](sensors.md). To build one from start to finish, begin with the [tutorials](README.md#build-something).
 - The names of parts are **examples** that are often used. Anything that measures the same will do. **What has been checked is in [chapter 8](#8-what-has-been-checked).**
 

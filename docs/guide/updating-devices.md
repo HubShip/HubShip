@@ -1,4 +1,4 @@
-# Updating the programs of devices (draft)
+# Updating the programs of devices
 
 You can replace the program of an installed device from afar. This is handy, but **a mistake can lose all your devices for good.** This page explains how a device finds its way back when you hand out a program that does not work, and how to hand out a new one in a staged rollout. Handing out small files such as pictures and sounds works the same way.
 

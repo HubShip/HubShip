@@ -1,4 +1,4 @@
-# Terms (draft)
+# Terms
 
 The terms of the guides and the Console, one line each. Also general terms such as JSON and HTTPS, and how to read one request and its response.
 

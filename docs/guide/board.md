@@ -1,4 +1,4 @@
-# Connecting a real board (draft)
+# Connecting a real board
 
 From getting an ESP32 to sending one value and turning on its LED from the Console. Also how to find out why it does not connect.
 

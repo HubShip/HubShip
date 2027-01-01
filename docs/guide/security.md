@@ -1,4 +1,4 @@
-# Handling URLs and keys (draft)
+# Handling URLs and keys
 
 Every way into HubShip is a URL with a random part in it. This page tells you which URLs and keys there are, what each can do, what to do when one gets out, and when to turn authentication on.
 

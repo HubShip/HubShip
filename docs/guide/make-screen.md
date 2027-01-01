@@ -1,4 +1,4 @@
-# Numbers on a screen in the shop (draft)
+# Numbers on a screen in the shop
 
 Put the visitors counted in two shops in order, largest first, and show them on a screen in the shop. For the screen, **you only open a URL in a browser.** An old tablet will do, or a computer.
 

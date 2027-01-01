@@ -1,4 +1,4 @@
-# From beginning to end (draft)
+# From beginning to end
 
 How to deploy HubShip, use it, and stop. What is not decided is marked 【Undecided】.
 
@@ -78,7 +78,7 @@ Open the **Dashboard**. It is separate from the Console. 【Undecided: how it is
 - It can wait and cancel: "If it has not cooled after 5 minutes, notify me."
 - Why it ran, or did not, can be followed afterwards.
 
-## 7. Move things by hand
+## 7. Operate it
 
 - In the Console, choose the fan and press the button to run it.
 - You can move many at once: everything with the tag "fan".

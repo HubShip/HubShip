@@ -1,4 +1,4 @@
-# Your first HubShip (draft)
+# Your first HubShip
 
 Why HubShip has the shape it has. One picture for each chapter. There are no steps and no programs here. Read this first, and new features will not confuse you later.
 
@@ -146,7 +146,7 @@ It makes more sense once you have tried things. The pages go with the steps of [
 | 3. Make a Workspace and connect a device | This page, [Connecting a real board](board.md), [Reading sensors, moving things](sensors.md) |
 | 4. Look at the values | [Designing values](data.md) |
 | 5. Be notified, 6. Let it move by itself | [Building Automations](workflow.md) |
-| 7. Move things by hand, 8. Show things on a screen | [Four ways to move things](control.md), [How connections work](connection.md) |
+| 7. Operate it, 8. Show things on a screen | [Four ways to move things](control.md), [How connections work](connection.md) |
 | 9. Add more, look after them | [More devices](fleet.md), [Handling URLs and keys](security.md) |
 | 10. What to do with the records | [Money and the free allowance](costs.md) |
 | 11. Take it out, stop | [Taking it out, stopping, moving](leaving.md) |

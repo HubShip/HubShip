@@ -1,4 +1,4 @@
-# Testing devices automatically (draft)
+# Testing devices automatically
 
 Checking by hand in the Console each time you change the program of a device does not last. Make **ask, wait, compare** into one command line. This page shows how to build tests that notice when something is broken.
 

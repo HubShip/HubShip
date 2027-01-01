@@ -1,4 +1,4 @@
-# What it cannot do, and its limits (draft)
+# What it cannot do, and its limits
 
 HubShip has three kinds of limits: fixed upper limits, Cloudflare's free allowance, and what it does not do on purpose. This page shows how you notice each one, and what to do instead.
 

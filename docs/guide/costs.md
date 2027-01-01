@@ -1,4 +1,4 @@
-# Money and the free allowance (draft)
+# Money and the free allowance
 
 You pay nothing for HubShip. It runs in your own Cloudflare account, so **if anything costs money, you pay it to Cloudflare.** How far does the free allowance take you? What uses it up? What happens then? And what changes if you pay?
 

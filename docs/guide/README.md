@@ -1,4 +1,4 @@
-# Guides (draft)
+# Guides
 
 The guides of HubShip are divided into **six kinds, by reader and purpose.** They differ in how they are written and how deep they go.
 

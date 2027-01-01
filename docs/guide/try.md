@@ -1,4 +1,4 @@
-# Try all of it on your own computer (draft)
+# Try all of it on your own computer
 
 Run HubShip inside your own computer and do each thing once: look at values, set something, be notified, connect one thing to another, notice that something stopped, take everything out. **You need no Cloudflare account and no device.** A small program that comes with it plays the device.
 

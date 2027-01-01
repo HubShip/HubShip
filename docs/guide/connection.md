@@ -1,4 +1,4 @@
-# How connections work (draft)
+# How connections work
 
 When does a device report, and when do a desired state and Commands arrive? This page shows how time passes for the two kinds of connection, the persistent connection and periodic reporting. It explains "acknowledged" and "persisted", which keep values from being lost, and why the numbers are 60 seconds, 10 minutes, 15 minutes and 1 hour.
 

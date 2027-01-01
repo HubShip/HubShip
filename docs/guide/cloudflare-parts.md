@@ -1,4 +1,4 @@
-# Adding parts of Cloudflare (draft)
+# Adding parts of Cloudflare
 
 This page goes on from [Building a service like this](build-your-own.md). **It is for people who have built things before.** It goes through the parts of Cloudflare one by one: what it is, money and effort, what it makes possible, how it differs from the parts used at the core, and when to use which. Parts not used at the core are described just as fully.
 

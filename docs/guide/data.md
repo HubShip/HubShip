@@ -1,4 +1,4 @@
-# Designing values (draft)
+# Designing values
 
 Sending a value takes one line. The hard part is keeping it in a form that you still understand half a year later. Field names, units, and how you split the Datasets take effort to change afterwards. This page explains what to decide before you start sending.
 

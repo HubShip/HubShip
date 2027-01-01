@@ -1,4 +1,4 @@
-# Deploying (draft)
+# Deploying
 
 From deploying HubShip to your own Cloudflare account, through opening the Console, to updating it later. **HubShip is still being made.** The steps below describe the trial form of today, and may change.
 

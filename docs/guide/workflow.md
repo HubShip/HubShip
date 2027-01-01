@@ -1,4 +1,4 @@
-# Building Automations (draft)
+# Building Automations
 
 "Notify me when it is above 32°C" takes one Automation. Built without a thought, though, it rings dozens of times in one night, or stays quiet on the day it matters. This page explains when an Automation starts and when it does not, and how to make it run just often enough.
 

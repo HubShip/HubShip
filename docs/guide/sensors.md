@@ -1,4 +1,4 @@
-# Reading sensors, moving things (draft)
+# Reading sensors, moving things
 
 For common parts: how to wire them, and a short program that reads them. Use these in place of the measuring part of the sketches in [Connecting a real board](board.md) and [Collect the temperature of a room](make-room.md).
 

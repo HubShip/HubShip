@@ -1,4 +1,4 @@
-# From what you want to what you need (draft)
+# From what you want to what you need
 
 For each thing you may want: the device, the parts, the effort and the money. And what it is not suited to. Tables and a checklist to help you decide.
 
@@ -96,7 +96,7 @@ On this page
 |---|---|
 | HubShip | Nothing |
 | Cloudflare | **On the free plan, no bill comes.** When the allowance of the day is used up, it stops until the allowance is back (00:00 UTC) |
-| Devices, sensors | You buy them. For the first one, about $20 for the board of the small computer and about $6 for the part that measures temperature and humidity ([a board](https://www.adafruit.com/product/5400) and [a part](https://www.adafruit.com/product/4885) at Adafruit, prices seen on 30 December 2026) |
+| Devices, sensors | You buy them. For the first one, the board of the small computer and the part that measures temperature and humidity (for example [a board](https://www.adafruit.com/product/5400) and [a part](https://www.adafruit.com/product/4885) at Adafruit) |
 | Power, internet | What you use already |
 | A domain, a paid plan, other services | Only if you want to add them |
 

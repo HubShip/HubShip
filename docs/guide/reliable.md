@@ -1,4 +1,4 @@
-# Making it hard to break (draft)
+# Making it hard to break
 
 Connections break. Answers do not come. Clocks drift. Devices restart. **All of this will happen.** This page explains how to be ready for it: what the libraries take care of, and what is left to your own program. It also shows how to break things on purpose and see what happens.
 

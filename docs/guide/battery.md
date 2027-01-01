@@ -1,4 +1,4 @@
-# Running on a battery (draft)
+# Running on a battery
 
 What uses up the battery? This page shows how to estimate how many days it lasts from how often the device wakes, and how to get a desired state or a Command to a device that sleeps.
 

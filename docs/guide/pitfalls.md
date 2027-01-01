@@ -1,4 +1,4 @@
-# When things go wrong (draft)
+# When things go wrong
 
 This page lists where many people stumble: **what you see, why, and how to prevent it.** In trouble, look it up by what you see. Read it through before you deploy, and half of it will not happen.
 

@@ -1,4 +1,4 @@
-# For people who were invited (draft)
+# For people who were invited
 
 This page is for people who were invited to someone's HubShip. **You need not deploy anything, and you need no Cloudflare account.** Open the invite link, look, and move things. It takes 5 minutes to read.
 

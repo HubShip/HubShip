@@ -1,4 +1,4 @@
-# Writing a client: the device (draft)
+# Writing a client: the device
 
 This guide is for people who write the device side of the program themselves: to move it to a language or a microcontroller without a library, to change a library, or to build it into a product. It holds **the whole of the agreement,** the order to build it in, what to hold on to, where people go wrong, and how to test it.
 

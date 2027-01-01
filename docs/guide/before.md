@@ -1,4 +1,4 @@
-# What you can do with HubShip (draft)
+# What you can do with HubShip
 
 **Far-off places, close at hand. Look back, and compare. Add notifications and automatic moves if you want them.**
 
@@ -10,16 +10,15 @@ You deploy HubShip to your own GitHub and Cloudflare accounts (put it there and 
 
 *Yesterday in two greenhouses, side by side on the Dashboard. This is the trial build that runs today, filled with sample data.*
 
-## Six things
+## Five things
 
 | What it does | What that gives you |
 |---|---|
-| **Keeps a record you can look back on** | See how cold it got last night, or compare with the same week last year |
-| **Notifies you** | Too hot, a door left open, something that should be running has stopped. You notice on your phone |
-| **Runs by itself** | The fan starts when it is hot and stops when it has cooled. The lights come on at 7 in the morning |
-| **Moves things from afar** | Turn off a light while you are out. One of them, or ten at once |
-| **Shows it on a screen** | The numbers of each shop on a screen, largest first. When a number changes, so does the order |
-| **Keeps many in view** | What is online and what is offline, on one page |
+| **Collect** | The temperature of a far place, a door opening and closing, a machine running: all of it is kept, each with its time |
+| **Use** | See how cold it got last night, or compare with the same week last year. Add up the numbers of each shop, put them on a screen, or take them out as a file |
+| **Automate** | When it is hot, the fan starts and your phone is notified. The lights come on at 7 in the morning. You are told when something that should be running has stopped |
+| **Operate** | Turn off a light while you are out. One of them, or ten at once |
+| **Manage** | What is online and what is offline, on one page. Send settings and programs to many at once |
 
 Use just one of these, or put them together. **Often, collecting and looking is enough:** the daily record of a fridge, the air of a classroom, the rain on a hill, the visitors of each shop. You need not make a single Automation (a setting that says "when this happens, do that").
 

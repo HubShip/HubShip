@@ -1,4 +1,4 @@
-# More devices (draft)
+# More devices
 
 With one device you need not think about anything. With ten, how you name them, group them and hand out Device URLs changes how much work comes later. This page is about what to decide before you have ten.
 

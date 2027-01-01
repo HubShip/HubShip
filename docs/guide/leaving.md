@@ -1,4 +1,4 @@
-# Taking it out, stopping, moving (draft)
+# Taking it out, stopping, moving
 
 The values and settings you have gathered are yours. You can put them into a file at any time. This page explains what you can take out, and what you cannot, when you make a backup, move to another account, stop, or change to another system.
 

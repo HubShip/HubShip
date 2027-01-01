@@ -1,4 +1,4 @@
-# Gateways: connecting devices without Wi-Fi (draft)
+# Gateways: connecting devices without Wi-Fi
 
 One device can forward the messages of small devices that do not reach the internet themselves (BLE, LoRa, over a cable). The one that forwards is the gateway, and the ones behind it are child devices. What arrives, what can be sent back, and how far can you trust it?
 

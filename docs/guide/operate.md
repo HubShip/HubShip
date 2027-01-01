@@ -1,4 +1,4 @@
-# Operating it (draft)
+# Operating it
 
 This page is about what you do to keep it running after you have deployed it. There is no company that operates HubShip. **Watching it, making backups and moving to new versions are up to whoever deployed it.** Still, there is nothing to do every day. Set it up so that you act when a notification comes, and look at a few things each week and each month. This page says what, and what to do in trouble.
 

@@ -1,4 +1,4 @@
-# Collect the temperature of a room (draft)
+# Collect the temperature of a room
 
 Put a thermometer in a room, keep its values, and look back at yesterday or last month. **It is complete at chapter 5.** What follows is only if you want it: when it gets hot, notify your phone and light an LED that stands in for a fan. **One device does it all.**
 

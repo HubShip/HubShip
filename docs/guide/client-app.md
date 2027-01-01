@@ -1,4 +1,4 @@
-# Writing a client: the app (draft)
+# Writing a client: the app
 
 This guide is for people who write programs that communicate with HubShip themselves: a page in a browser, an app on a phone, a script on a server, a program that connects an AI, a service called by an Automation, a program that starts an Automation from outside. It holds **all the paths and the forms of the answers,** how you are refused, how often to read, where to keep API keys, and how to test it.
 

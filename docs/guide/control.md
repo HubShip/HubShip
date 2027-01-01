@@ -1,4 +1,4 @@
-# Four ways to move things (draft)
+# Four ways to move things
 
 There are four forms of exchange with a device. Choose by what happens **when the device was asleep, when the same thing arrives twice, and when there are many devices.** Mix them up, and lights flicker or buzzers keep ringing.
 
