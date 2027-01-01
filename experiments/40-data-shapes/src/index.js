@@ -76,6 +76,20 @@ SHAPES.sums = {
     lot: `SELECT dev,t,${J('temp')} v FROM rec WHERE ${J('lot')}='L100'`,
     all: `SELECT dev,h/24 g,sum(s)/sum(n) v FROM sum WHERE k='temp' GROUP BY dev,g` },
 };
+// One device, two unrelated kinds: room (every minute) and work (10 a day), 30 days. Without the kind in the key, with an index on it, and with the kind in the key.
+const M = 30 * 1440, mixed = (cols) => [`WITH RECURSIVE n(v) AS (SELECT 0 UNION ALL SELECT v+1 FROM n WHERE v < ${M - 1}) INSERT INTO rec(${cols}) SELECT 1,'room',${T0}+v*60,json_object('temp',20+v%10) FROM n`,
+  `WITH RECURSIVE n(v) AS (SELECT 0 UNION ALL SELECT v+1 FROM n WHERE v < 299) INSERT INTO rec(${cols}) SELECT 1,'work',${T0}+v*8640+30,json_object('lot','L'||v) FROM n`];
+const kinds = (key, index) => ({
+  make: [`CREATE TABLE rec (dev INT, kind TEXT, t INT, body TEXT, PRIMARY KEY (${key})) WITHOUT ROWID`, ...(index ? ['CREATE INDEX k ON rec(dev,kind,t)'] : [])],
+  fill: () => mixed('dev,kind,t,body'),
+  one: [`INSERT INTO rec VALUES (1,'work',${T0 + M * 60},'{"lot":"L9"}')`],
+  q: {
+    work: `SELECT t,body FROM rec WHERE dev=1 AND kind='work'`,
+    worklast: `SELECT t,body FROM rec WHERE dev=1 AND kind='work' AND t<${T0 + M * 60} ORDER BY t DESC LIMIT 1`,
+    room: `SELECT t,body FROM rec WHERE dev=1 AND kind='room' AND t>=${T0 + M * 60 - DAY}`,
+    both: `SELECT t,kind,body FROM rec WHERE dev=1 ${key === 'dev,kind,t' ? "AND kind IN ('room','work') " : ''}AND t>=${T0 + M * 60 - DAY} ORDER BY t`,
+  } });
+SHAPES.mixed = kinds('dev,t,kind'); SHAPES.mixedindex = kinds('dev,t,kind', true); SHAPES.mixedkey = kinds('dev,kind,t');
 export class Box extends DurableObject {
   run(q) { const c = this.ctx.storage.sql.exec(q); let n = 0, x = 0; for (const r of c) { n++; x += typeof r.v === 'number' ? r.v : 0; } return { rows: n, sum: Math.round(x), read: c.rowsRead, written: c.rowsWritten }; }
   async fetch(req) {
