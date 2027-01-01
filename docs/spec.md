@@ -790,6 +790,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 7.1 | Events a person caused, such as a button, are not held back by the manual override (`person`) |
 | 7.1 | Triggers: values of a time span, days of the month, sunrise and sunset, by hand |
 | 7.2 | Actions: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside a URL |
+| 7 | Reading values of other devices, or of several together, before the check ([material](research/judging-several-devices.ja.md), Japanese) |
 | 8 | The page that makes a browser the screen of a device |
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an API key and kept apart |
 | 10.1 | Authentication (one Console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |

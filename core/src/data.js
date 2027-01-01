@@ -4,7 +4,7 @@ import { calc, fits } from './rules.js';
 
 export class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-const PAGE = 1000, SCAN = 20_000, HEAVY = 1_000_000; // what one answer holds, and how much one request looks through
+const LOOK = 100, PAGE = 1000, SCAN = 20_000, HEAVY = 1_000_000; // what one answer holds, and how much one request looks through
 
 export class Data {
   #channels = null; #fields = new Map();
@@ -187,6 +187,21 @@ export class Data {
     }
     return Object.fromEntries(Object.entries(out).flatMap(([f, s]) => [[`${f}.last`, s.last], ...(s.n ? [[`${f}.min`, s.min], [`${f}.max`, s.max], [`${f}.avg`, Number((s.sum / s.n).toFixed(2))]] : [])]));
   }
+  /** One value out of those of some devices: the newest of each (within: none older than so many minutes), or all of a period.
+   *  how: max, min, avg, sum, count, or last (the newest of all). undefined when there is none. */
+  look({ channel, field, of, within, period, how = 'last' }) {
+    const c = this.channels.get(channel), now = Date.now(), list = []; if (c) {
+      const only = of === undefined || of === 'all' ? null : this.h.devices.whom(of);
+      if (period) { for (const r of this.read(c, { ...clock.span(period, now, this.h.zone), ...(only ? { devices: only } : {}) })) if (r.data[field] !== undefined && r.data[field] !== null) list.push([r.time, r.data[field]]); }
+      else for (const d of this.devicesIn(c.id)) {
+        if (only ? !only.includes(d) : d && !this.h.one('SELECT 1 FROM device WHERE id = ?', d)) continue; // one that was deleted says nothing about now
+        let n = 0; for (const r of this.h.sql.exec('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time >= ? AND time <= ? ORDER BY time DESC', c.id, d, within ? now - within * 60_000 : 0, now + 60_000)) {
+          const v = JSON.parse(r.data)[field]; if (v !== undefined && v !== null) { list.push([r.time, v]); break; } if (++n >= LOOK) break; // not in every record: a few further back
+        }
+      }
+    }
+    return together(list, how);
+  }
   /** Takes old records away, a part at a time. Returns true when there is nothing left to take. */
   clear({ channel, before: to = 8.64e15 }) {
     for (const d of this.devicesIn(channel)) {
@@ -205,4 +220,13 @@ function checkProcess(list) {
     if (['rename', 'channel'].includes(p.do) && !p.to) throw new Bad('a name is missing');
     if (p.do === 'calc') calc(p.is, {}, true);
   }
+}
+
+/** [[time, value], …] → one value. Yes and no: the highest is "is any of them?", the lowest "are all of them?". */
+export function together(list, how) {
+  if (how === 'count') return list.length;
+  if (how === 'last') return list.reduce((a, b) => (!a || b[0] >= a[0] ? b : a), null)?.[1];
+  const all = list.map((x) => x[1]), n = all.map((v) => (typeof v === 'number' ? v : typeof v === 'boolean' ? Number(v) : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null)).filter((v) => v !== null); if (!n.length) return undefined;
+  const v = how === 'max' ? n.reduce((a, b) => Math.max(a, b)) : how === 'min' ? n.reduce((a, b) => Math.min(a, b)) : n.reduce((a, b) => a + b, 0) / (how === 'avg' ? n.length : 1);
+  return ['max', 'min'].includes(how) && all.every((x) => typeof x === 'boolean') ? Boolean(v) : Number(v.toPrecision(12));
 }

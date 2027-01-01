@@ -41,6 +41,14 @@ test('an Automation made by hand, and its history', async () => {
   await to('#/notifications'); await page.getByText('Living room is at 31 degrees').waitFor(); await to('#/automations'); await page.getByText('temp > 30').waitFor();
   await to('#/data/climate'); const s = await opened('Make a summary'); await shot('7-summary'); await s.getByRole('button', { name: 'Save' }).click(); await page.getByText('climate → climate_daily').waitFor();
 });
+test('an Automation that reads a value of several devices first', async () => {
+  await to('#/automations'); await page.getByRole('button', { name: 'New Automation' }).click(); await page.getByLabel('Name', { exact: true }).first().fill('Hottest'); const v = section('Values to read first');
+  await page.getByRole('button', { name: 'Add a value to read' }).click(); await v.getByLabel('Name').fill('hottest'); await v.getByLabel('Field or setting').fill('temp'); await v.getByLabel('Not older than (minutes)').fill('30');
+  await page.getByRole('button', { name: 'Add a condition' }).click(); await section('Check').getByLabel('Field').fill('hottest'); await section('Check').getByLabel('Value').fill('20'); const a = section('Action'); await a.getByLabel('Item').fill('fan'); await a.getByLabel('Value').fill('on'); await shot('5b-read');
+  await page.getByRole('button', { name: 'Save' }).click(); await section('History').waitFor(); const one = (await hub.get('automations')).automations.find((x) => x.name === 'Hottest');
+  assert.deepEqual([one.read, one.if], [[{ name: 'hottest', channel: 'climate', field: 'temp', within: 30, how: 'max' }], { all: [{ field: 'hottest', op: '>', value: 20 }] }]); assert.equal(await v.getByLabel('Name').inputValue(), 'hottest');
+  await hub.call(`automations/${one.id}/remove`, {}); await to('#/automations');
+});
 test('dashboard, API key, passkey, an invited viewer', async () => {
   await to('#/dashboard'); await opened('Add a graph'); await page.getByLabel('Title').fill('Room'); await page.getByLabel('Fields').fill('temp'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.locator('svg.graph').waitFor(); await shot('8-dashboard');
   await to('#/settings'); const k = section('API keys'); await k.getByLabel('Name').fill('my page'); await k.getByRole('button', { name: 'Add' }).click(); const url = (await page.locator('.once pre').innerText()).trim(); assert.equal((await (await fetch(url + '/devices')).json()).devices.length, 1); await shot('9-settings');

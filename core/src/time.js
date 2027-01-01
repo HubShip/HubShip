@@ -69,3 +69,8 @@ export function before(every, ms, zone) {
   const step = every === 'hour' ? 3_600_000 : DAY, to = Math.floor(toLocal(ms, zone) / step) * step;
   return [fromLocal(to - step, zone), fromLocal(to, zone)];
 }
+/** A period by its name: { from, to }. */
+export function span(name, now, zone) {
+  const today = dayStart(now, zone);
+  return name === 'yesterday' ? { from: dayStart(today - 1, zone), to: today } : { from: name === 'hour' ? now - 3_600_000 : today, to: now + 60_000 };
+}

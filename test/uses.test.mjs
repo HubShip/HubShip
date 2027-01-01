@@ -20,7 +20,7 @@ async function open() {
   me.at = async (hm, day) => { const [h, m] = hm.split(':').map(Number), now = await me.now(), t = (now + 9 * HOUR) % DAY; let by = (h * HOUR + m * MINUTE - t + DAY) % DAY; if (day !== undefined) while (new Date(now + by + 9 * HOUR).getUTCDay() !== day) by += DAY; await skip(by); };
   me.device = async (id, tags) => { const { url } = (await post(hub.connect, { id })).data, d = { url, id, send: async (channel, data) => { const r = await post(`${url}/${channel}`, data); assert.equal(r.status, 200, JSON.stringify(r.data)); return r.data; } }; d.d = (await get(`${key}/devices/${id}`)).data.id; if (tags) await me.ok(`devices/${d.d}`, { tags }); return d; };
   me.ok = async (path, body) => { const r = await hub.call(path, body); assert.equal(r.status, 200, `${path}: ${JSON.stringify(r.data)}`); return r.data; };
-  me.make = async (name, when, check, ...then) => (await me.ok('automations', { name, when, ...(check ? { if: check } : {}), then })).id;
+  me.make = async (name, when, check, ...then) => (await me.ok('automations', { name, when, ...(check?.read ? { read: check.read } : {}), ...(check ? { if: Object.fromEntries(Object.entries(check).filter(([k]) => k !== 'read')) } : {}), then })).id; // check.read: values looked at first
   me.told = async () => (await hub.get('notices')).notices.map((n) => n.text).reverse(); me.runs = async (id) => (await hub.get(`automations/${id}/runs`)).runs;
   me.settings = async (d) => (await get(`${key}/devices/${d.id}`)).data.settings; me.read = async (channel, q = 'hours=24') => (await get(`${key}/channels/${channel}?${q}`)).data.records;
   /** A device that stays connected. */
@@ -56,10 +56,14 @@ describe('the five uses', { concurrency: 3 }, () => {
       await p.at('12:00'); await post(hook, ''); assert.deepEqual(await p.settings(porch), {}); await p.at('19:00'); await post(hook, ''); assert.equal((await p.settings(porch)).light, 'on');
     });
     await t.test('movement is told only while nobody is home', async () => {
-      // gap: a check looks only at the record that came. "Away" has to be known to the device that sends, so it is a setting of it, which it sends along.
-      const eye = await p.device('eye'); await p.make('Movement', record('hall'), all(['away', '=', true]), notify('something moves'));
-      const moves = async () => eye.send('hall', { away: (await p.settings(eye)).away ?? false }), was = (await p.told()).length;
-      await moves(); await p.ok(`devices/${eye.d}/settings`, { set: { away: true } }); await moves(); assert.deepEqual((await p.told()).slice(was), ['something moves']);
+      const eye = await p.device('eye'), house = await p.device('house'), a = await p.make('Movement', record('hall'), { read: [{ name: 'away', setting: 'away', of: house.d, how: 'last' }], ...all(['away', '=', true]) }, notify('something moves'));
+      const was = (await p.told()).length, told = async () => (await p.told()).slice(was); await eye.send('hall', {}); assert.deepEqual(await told(), []); assert.deepEqual([(await p.runs(a))[0].field, (await p.runs(a))[0].value], ['away', null]);
+      await p.ok(`devices/${house.d}/settings`, { set: { away: true } }); await eye.send('hall', {}); assert.deepEqual(await told(), ['something moves']);
+    });
+    await t.test('leaving while one of the windows is open is told', async () => {
+      const w = []; for (const n of ['north', 'south']) w.push(await p.device(n, ['window'])); await w[0].send('windows', { open: false }); await w[1].send('windows', { open: true }); await p.skip(3 * 24 * 60); // the newest counts, however old
+      const id = await p.make('Left', { on: 'webhook' }, { read: [{ name: 'open', channel: 'windows', field: 'open', of: { tag: 'window' }, how: 'max' }], ...all(['open', '=', true]) }, notify('a window is open')), { url } = (await p.hub.get('automations')).automations.find((x) => x.id === id), was = (await p.told()).length;
+      await post(`${p.hub.origin}/${url}`, ''); await w[1].send('windows', { open: false }); await post(`${p.hub.origin}/${url}`, ''); assert.deepEqual((await p.told()).slice(was), ['a window is open']);
     });
     await t.test('someone lives alone: nothing moved for twelve hours is told once, and again only after something moved', async () => {
       const k = await p.device('kitchen'); await p.make('Quiet', record('moved'), { none: 12 * 60 }, notify('nothing moved for twelve hours')); const was = (await p.told()).length, n = async () => (await p.told()).slice(was).length;
@@ -74,8 +78,16 @@ describe('the five uses', { concurrency: 3 }, () => {
       const say = async (a, b, minutes) => { for (let m = 0; m < minutes; m += 5) { await s[0].send('climate', { temp: a }); await s[1].send('climate', { temp: b }); await p.skip(5); } };
       await say(35, 32.5, 10); assert.equal(fan.settings.fan, undefined); await say(35, 32.5, 10); await until(() => fan.settings.fan === 'on'); assert.deepEqual(await p.told(), ['sensor 1: 35', 'sensor 2: 32.5']);
       await say(31.5, 31.5, 30); assert.equal(fan.settings.fan, 'on'); await say(29, 29, 5); await until(() => fan.settings.fan === 'off'); assert.equal((await p.told()).length, 2); assert.ok((await p.runs(hot)).some((r) => r.what === 'ran'));
-      // gap: each sensor counts for itself. When one stays cool, its record stops the fan that the other one started.
+      // Each sensor counts for itself there: the cool one stops the fan that the other started.
       await say(35, 29, 20); assert.equal((await p.settings(fan)).fan, 'off');
+    });
+    await t.test('two sensors in one house: the hottest counts, for both together; one that stopped at 35 degrees does not count for ever', async () => {
+      const two = [await p.device('east', ['house 2']), await p.device('west', ['house 2'])], f = await p.device('fan 2'), read = [{ name: 'hottest', channel: 'climate', field: 'temp', of: { tag: 'house 2' }, within: 30, how: 'max' }], when = record('climate', { tag: 'house 2' });
+      const hot = await p.make('Hot 2', when, { read, ...all(['hottest', '>', 32]), for: 15 }, set({ fan: 'on' }, f.d), notify('house 2: {hottest}')); await p.make('Cool 2', when, { read, ...all(['hottest', '<', 30]) }, set({ fan: 'off' }, f.d));
+      const was = (await p.told()).length, told = async () => (await p.told()).slice(was), is = async () => (await p.settings(f)).fan, say = async (a, b, minutes) => { for (let m = 0; m < minutes; m += 5) { if (a !== null) await two[0].send('climate', { temp: a }); await two[1].send('climate', { temp: b }); await p.skip(5); } };
+      await say(35, 25, 10); assert.equal(await is(), undefined); await say(36, 25, 30); assert.equal(await is(), 'on'); assert.deepEqual(await told(), ['house 2: 36'], 'once, not once for each sensor'); await say(29, 25, 5); assert.equal(await is(), 'off');
+      await say(35, 25, 20); assert.equal(await is(), 'on'); await say(null, 25, 25); assert.equal(await is(), 'on'); await say(null, 25, 15); assert.equal(await is(), 'off', 'the east one has been silent for over half an hour');
+      await say(35, 25, 5); await p.skip(5); await two[0].send('climate', { temp: 20 }); await p.skip(30); assert.equal((await told()).length, 2, 'cool again within the 15 minutes'); assert.ok((await p.runs(hot)).length);
     });
     await t.test('a broken sensor is replaced: the new one takes its identifier, or only its tag, and the record goes on', async () => {
       const old = await p.device('soil 3', ['field']); await old.send('soil', { wet: 40 }); await p.skip(60);
@@ -159,7 +171,7 @@ describe('the five uses', { concurrency: 3 }, () => {
       const wall = await p.device('wall'); await p.make('Count', record('made'), null, set({ made: '{made}' }, wall.d)); for (let k = 1; k <= 5; k++) await Promise.all(machines.map((m) => post(`${m.url}/made`, { made: k * 10 })));
       assert.equal(String((await p.settings(wall)).made), '50'); assert.equal(typeof (await p.settings(wall)).made, 'number', 'a number that arrived stays a number'); assert.equal((await p.read('made', 'hours=1')).length, 60);
       await p.line(wall); assert.equal(wall.settings.made, 50);
-      // gap: the total of all machines cannot be shown: a record brings only its own values, and a summary is for each device.
+      await p.make('Total', record('made'), { read: [{ name: 'total', channel: 'made', field: 'made', of: { tag: 'machine' }, how: 'sum' }] }, set({ total: '{total}' }, wall.d)); await post(`${machines[0].url}/made`, { made: 65 }); await until(() => wall.settings.total === 11 * 50 + 65);
     });
     await t.test('a machine stops: the system of the factory is called, again until it answers; if it never does, it is told', async () => {
       const mes = await service([503, 503]), dead = await service(Array(20).fill(503)); for (const s of [mes, dead]) await p.ok('hosts', { host: s.host }); await p.ok('secrets', { name: 'mes', value: 'key-1' });
