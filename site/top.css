@@ -21,7 +21,6 @@
 .say{position:relative;z-index:2;color:var(--t);transition:color .8s;padding:clamp(24px,5vh,64px) max(5vw,18px) 0;width:min(100%,960px);margin-left:max(0px,calc((100vw - 1240px)/2 - 5vw))}
 .say h1{font-size:clamp(36px,4.700vw,62px);line-height:1.15}
 .say p{margin-top:16px;font-size:clamp(16px,1.35vw,19px);line-height:1.7;max-width:31em}
-.soon{align-self:center;padding:5px 14px;border-radius:16px;background:#fff;color:var(--ink);font-size:14px!important;font-weight:600}
 .go{max-width:none!important;display:flex;flex-wrap:wrap;gap:12px;margin-top:22px!important}
 .say .btn,.last .btn{color:var(--ink)}
 

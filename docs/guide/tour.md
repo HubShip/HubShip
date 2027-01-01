@@ -1,6 +1,6 @@
 # From beginning to end (draft)
 
-How to deploy HubShip, use it, and stop. It describes HubShip as it will be when finished. What is not decided is marked 【Undecided】.
+How to deploy HubShip, use it, and stop. What is not decided is marked 【Undecided】.
 
 ![The road from beginning to end: deploy, connect, look, be notified, move, add, stop](img/fig-road.svg)
 

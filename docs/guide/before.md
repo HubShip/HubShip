@@ -118,10 +118,6 @@ The 32°C, the fan and the phone are all your choice, and you can change them at
 | Handle customer accounts, bookings or payments | |
 | Connect thousands of things | It is for homes up to small and medium sites |
 
-## Where it stands
-
-【Undecided: when it will be released】 HubShip has not been released yet. This page describes it as it will be when finished.
-
 ## Next
 
 - Which sensors and devices each use needs → [Uses, and the devices they need](uses.md)

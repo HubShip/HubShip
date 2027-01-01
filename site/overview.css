@@ -33,7 +33,7 @@ fieldset{border:0;margin:0;padding:0}legend{font:900 22px/1.3 var(--head);paddin
 .stairs li:nth-child(1){min-height:200px}.stairs li:nth-child(2){min-height:250px}.stairs li:nth-child(3){min-height:300px}.stairs li:nth-child(4){min-height:350px}
 .stairs svg{width:64px;height:64px;opacity:.45}.stairs b{font:900 clamp(17px,1.6vw,21px)/1.35 var(--head)}.stairs span{font-size:15px}
 .stairs li.on{background:var(--sun);color:var(--ink)}.stairs li.on svg{opacity:1}
-.all{background:#ffe88f}.names{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.names b{display:block;font:900 21px/1.4 var(--head)}
+.all{background:#ffe88f}.all h3{font:900 24px/1.4 var(--head);margin:48px 0 0}.names{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.names li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 16px;align-items:start;background:#fff;border-radius:18px;padding:18px 20px}.names svg{width:56px;height:56px}.names b{display:block;font:900 21px/1.4 var(--head)}
 .road{list-style:none;counter-reset:r;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .road li{counter-increment:r}.road a{display:block;height:100%;background:var(--sky2);border-radius:22px;padding:22px 24px;text-decoration:none}.road a:hover{background:var(--sky)}
 .road a::before{content:counter(r);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;font:900 20px/1 var(--head);margin-bottom:12px}.road b{display:block;font:900 21px/1.4 var(--head)}

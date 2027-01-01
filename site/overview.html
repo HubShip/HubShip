@@ -17,7 +17,7 @@
 <section class="band open"><div class="in">
   <h1>HubShip at a glance</h1>
   <p class="lead">Follow one tomato greenhouse. The picture fills in as you read, and at the end you will know what goes where, what you need, and what you do yourself.</p>
-  <p class="tag">No technical knowledge needed. HubShip is still being made and is not yet released.</p>
+  <p class="tag">No technical knowledge needed.</p>
 </div></section>
 
 <div class="story" id="story">
@@ -60,7 +60,7 @@
   <p class="say2" id="partsay" role="status">A small device goes to each place you want to know about.</p>
   <p class="can">A small device = a part that measures + a small computer + power.</p></article>
 <article data-n="3"><b class="no">3</b><h2>The device speaks up by itself</h2>
-  <p>Once a minute it says “34° now” over the Internet. It speaks first; nobody has to call it.</p>
+  <p>Once a minute it sends the temperature at that moment over the Internet. It speaks first; nobody has to call it.</p>
   <p><button class="btn" id="send" type="button">Send once</button></p><p class="say2" id="sent" role="status">Press, and a number leaves the greenhouse.</p>
   <p class="can">You do not have to go there and look.</p></article>
 <article data-n="4"><b class="no">4</b><h2>What receives it is HubShip</h2>
@@ -100,8 +100,9 @@
       <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="#1b7199" stroke-width="6" stroke-linecap="round" d="M10 26a32 32 0 0 1 44 0M18 36a20 20 0 0 1 28 0"/><circle cx="32" cy="48" r="6" fill="#1b7199"/></svg><span><b>Wi-Fi that reaches the place</b>If not, there is a long-range radio</span></label>
       <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="10" fill="#d9dde2"/><path stroke="#20242c" stroke-width="6" stroke-linecap="round" d="M24 24v16M40 24v16"/></svg><span><b>A socket nearby</b>If not, a battery</span></label></fieldset>
     <fieldset><legend>Free</legend>
-      <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f7b267" d="M18 50a13 13 0 0 1 0-26 18 18 0 0 1 34 4 11 11 0 0 1 0 22z"/></svg><span><b>A Cloudflare account</b>Made with an e-mail address</span></label>
-      <label class="own"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>HubShip</b>Free. Not yet handed out</span></label></fieldset>
+      <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="10" fill="#20242c"/><path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" d="M24 22v20M24 34q16 0 16-10"/><g fill="#ffd23f"><circle cx="24" cy="20" r="5"/><circle cx="24" cy="44" r="5"/><circle cx="40" cy="22" r="5"/></g></svg><span><b>A GitHub account</b>Where your copy of HubShip is kept</span></label>
+      <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f7b267" d="M18 50a13 13 0 0 1 0-26 18 18 0 0 1 34 4 11 11 0 0 1 0 22z"/></svg><span><b>A Cloudflare account</b>Where HubShip runs</span></label>
+      <label class="own"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>HubShip</b>Ready-made. You only place it</span></label></fieldset>
     <fieldset><legend>To buy</legend>
       <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="16" width="52" height="32" rx="4" fill="#46a85f"/><rect x="12" y="22" width="20" height="20" fill="#d9dde2"/><rect x="40" y="24" width="10" height="10" fill="#20242c"/></svg><span><b>A small computer (an ESP32 board)</b>A microcontroller board with Wi-Fi</span></label>
       <label><input type="checkbox"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-temp"/></svg><span><b>The part that measures temperature</b>A sensor joined with a few wires</span></label>
@@ -125,12 +126,12 @@
 
 <section class="band all"><div class="in"><h2>The whole picture</h2><p class="lead">Most uses have this shape. If you only collect, the rule and the fan are not used.</p>
 <!--whole-->
-<ul class="names"><li><b>Small device</b>What you put in the place. In the guides: “device”.</li><li><b>HubShip</b>Your own go-between, on the Internet. It keeps the records, and if you ask, it keeps watch and moves things.</li><li><b>Rule</b>What to do when something happens. You need none to begin with. On the screen: “Automations”.</li></ul>
+<h3>The words used here</h3>
+<ul class="names"><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-board"/></svg><span><b>Small device</b>What you put in the place. In the guides: “device”.</span></li><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>HubShip</b>Your own go-between, on the Internet. It keeps the records, and if you ask, it keeps watch and moves things.</span></li><li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="44" rx="8" fill="#ffd23f"/><circle cx="20" cy="38" r="5" fill="#f04e2e"/><path stroke="#f04e2e" stroke-width="5" stroke-linecap="round" d="M20 36V22"/><path fill="none" stroke="#20242c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M32 32h16M42 25l7 7-7 7"/></svg><span><b>Rule</b>What to do when something happens. You need none to begin with. On the screen: “Automations”.</span></li></ul>
 </div></section>
 
 <section class="band next"><div class="in"><h2>Where to go from here</h2>
-<ol class="road"><li><a href="uses.html"><b>Find your own use</b><span>{{count}} uses, at home, on a farm, in a shop</span></a></li><li><a href="guide/needs.html"><b>Decide whether it suits you</b><span>What it takes, what it is not for</span></a></li><li><a href="guide/tour.html"><b>See the steps from start to end</b><span>Put it in, connect, look, add notifications, stop</span></a></li></ol>
-<p class="note">HubShip is still being made and is not yet released. These pages describe it as it will be when finished.</p></div></section>
+<ol class="road"><li><a href="uses.html"><b>Find your own use</b><span>{{count}} uses, at home, on a farm, in a shop</span></a></li><li><a href="guide/needs.html"><b>Decide whether it suits you</b><span>What it takes, what it is not for</span></a></li><li><a href="guide/tour.html"><b>See the steps from start to end</b><span>Put it in, connect, look, add notifications, stop</span></a></li></ol></div></section>
 </main>
 <!--foot-->
 <script src="overview.js"></script>

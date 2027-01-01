@@ -1,8 +1,8 @@
 // English, the main language. The pages themselves (site/*.html, *.js) are written in it; here is what the build adds.
 export default {
   code: 'en', dir: '', name: 'English', short: 'EN', locale: 'en_US', md: '.md',
-  nav: 'Main', does: 'What it does', how: 'How it works', glance: 'HubShip at a glance', uses: 'Uses', guide: 'Guides',
-  about: 'A system of your own, placed on your own Cloudflare account. Still being made, not yet released.',
+  nav: 'Main', top: 'Home', does: 'What it does', how: 'How it works', glance: 'HubShip at a glance', uses: 'Uses', guide: 'Guides',
+  about: 'A system of your own, placed on your own Cloudflare account.',
   learn: 'Learn', needs: 'What it takes, and money', use: 'Use', try: 'Try it on your computer', sensors: 'Wiring sensors', build: 'Build', own: 'Build something like it',
   card: 'HubShip. A greenhouse, a house and a shop at the foot of the mountains',
   onThis: 'On this page', prev: 'Previous', next: 'Next', draft: / \(draft\)/,

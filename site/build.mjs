@@ -47,7 +47,7 @@ function page(l, rest, html) {
   const others = LANGS.filter(o => o !== l), lang = (o, t) => `<a href="${from(path, twin(o, rest))}" lang="${o.code}" hreflang="${o.code}" aria-label="${o.name}">${t}</a>`;
   const nav = k => {
     const a = (h, t, x, c = '') => `<a href="${h}"${x === k ? ' aria-current="page"' : ''}${c}>${t}</a>`;
-    return `<header class="top"><nav aria-label="${l.nav}"><a class="logo" href="${to('index.html')}">${mark}HubShip</a>${a(to('index.html') + '#six', l.does, '-', ' class="wide"')}${a(to('overview.html'), l.how, 'how')}${a(to('uses.html'), l.uses, 'uses')}${a(to('guide/index.html'), l.guide, 'guide')}${a(REPO, 'GitHub', '-', ' class="repo"')}${others.map(o => lang(o, o.short)).join('')}</nav></header>`;
+    return `<header class="top"><nav aria-label="${l.nav}"><a class="logo" href="${to('index.html')}">${mark}HubShip</a>${a(to('index.html'), l.top, 'index', ' class="wide"')}${a(to('overview.html'), l.how, 'how')}${a(to('uses.html'), l.uses, 'uses')}${a(to('guide/index.html'), l.guide, 'guide')}${a(REPO, 'GitHub', '-', ' class="repo"')}${others.map(o => lang(o, o.short)).join('')}</nav></header>`;
   };
   const li = (f, t) => g(f) && `${g(f)}${t}</a></li>`;
   const foot = () => `<footer class="band foot"><div class="in"><div><a class="logo" href="${to('index.html')}">${mark}HubShip</a><p>${l.about}</p></div>

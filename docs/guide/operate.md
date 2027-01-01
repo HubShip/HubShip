@@ -4,7 +4,7 @@ This page is about what you do to keep it running after you have deployed it. Th
 
 - **For those who operate it** (the Cloudflare account owner and the admins of the Console; whoever took on looking after it at home or in a shop). For how to use it, see the [guides for people who use it](README.md).
 - See also: [Money and the free allowance](costs.md), [Handling URLs and keys](security.md), [Taking it out, stopping, moving](leaving.md), [When things go wrong](pitfalls.md)
-- How to deploy it and how to move to a new version is in [Deploying](install.md). HubShip is still being made, and the steps may change.
+- How to deploy it and how to move to a new version is in [Deploying](install.md).
 
 On this page
 

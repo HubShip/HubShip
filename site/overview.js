@@ -53,7 +53,7 @@ function answer() {   // compare, then tell and move
 function enter(n) {
   if (n === ch) return;
   const before = ch; ch = n; clearInterval(timer); $('wballs').replaceChildren();
-  show('gClose', n === 2); show('gDevice', n >= 2); show('gTemp', n >= 2); show('gLine', n >= 3); show('gCloud', n >= 3); $('wnet').classList.toggle('off', n > 3);
+  show('gClose', n === 2); show('gDevice', n >= 2); show('gTemp', n >= 6); show('gLine', n >= 3); show('gCloud', n >= 3); $('wnet').classList.toggle('off', n > 3);
   show('gName', n >= 4); show('gNote', n >= 4); show('gRule', n >= 6); show('gWire', n >= 7); $('wdo').textContent = n >= 7 ? 'fan, phone' : 'your phone'; show('gFanline', n >= 7); show('gPhoneline', n >= 5); show('gPhone', n >= 5); show('glook', n === 5);
   show('gTown', n === 1); show('gAsk', n === 1); show('gPerson', n === 1 || n >= 5);
   if (n < 8 && cut) mend();
@@ -85,7 +85,7 @@ $('parts').onclick = e => {
   $('partsay').textContent = PART[b.dataset.p];
 };
 /* 3: sending */
-$('send').onclick = () => { $('sent').textContent = 'On its way.'; ball('up', '34°', () => { $('sent').textContent = 'It arrived. The next one goes in a minute.'; }); };
+$('send').onclick = () => { $('sent').textContent = 'On its way.'; ball('up', '', () => { $('sent').textContent = 'It arrived. The next one goes in a minute.'; }); };
 /* 4: receiving */
 $('more').onclick = () => { [34.5, 34, 33.5].forEach((t, i) => setTimeout(() => ball('up', '', () => arrive(t)), still ? 0 : i * 500)); };
 /* 5: looking back */
