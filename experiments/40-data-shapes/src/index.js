@@ -90,6 +90,22 @@ const kinds = (key, index) => ({
     both: `SELECT t,kind,body FROM rec WHERE dev=1 ${key === 'dev,kind,t' ? "AND kind IN ('room','work') " : ''}AND t>=${T0 + M * 60 - DAY} ORDER BY t`,
   } });
 SHAPES.mixed = kinds('dev,t,kind'); SHAPES.mixedindex = kinds('dev,t,kind', true); SHAPES.mixedkey = kinds('dev,kind,t');
+// 100 devices, two kinds: room (every 10 minutes) and work (10 a day each), 30 days. Which comes first in the key?
+const R = 30 * 144, LAST = T0 + 30 * DAY, D100 = 'WITH RECURSIVE d(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM d WHERE v < 100)';
+const order = (key) => { const each = key !== 'kind,t,dev', devs = each ? `AND dev IN (${D100} SELECT v FROM d)` : ''; return {
+  make: [`CREATE TABLE rec (kind TEXT, dev INT, t INT, body TEXT, PRIMARY KEY (${key})) WITHOUT ROWID`],
+  fill: () => [`WITH RECURSIVE n(v) AS (SELECT 0 UNION ALL SELECT v+1 FROM n WHERE v < ${R - 1}), d(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM d WHERE v < 100) INSERT INTO rec SELECT 'room',d.v,${T0}+n.v*600+d.v,json_object('temp',20+n.v%10) FROM n,d`,
+    `WITH RECURSIVE n(v) AS (SELECT 0 UNION ALL SELECT v+1 FROM n WHERE v < 299), d(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM d WHERE v < 100) INSERT INTO rec SELECT 'work',d.v,${T0}+n.v*8640+d.v,json_object('lot','L'||n.v) FROM n,d`],
+  one: [`INSERT INTO rec VALUES ('work',1,${LAST + 9},'{"lot":"L9"}')`],
+  q: {
+    alldev: `SELECT dev,t,body FROM rec WHERE kind='room' ${devs} AND t>=${LAST - DAY}`,
+    onedev: `SELECT t,body FROM rec WHERE kind='room' AND dev=7 AND t>=${LAST - DAY}`,
+    onemonth: `SELECT t,body FROM rec WHERE kind='room' AND dev=7`,
+    now: `${D100} SELECT v,(SELECT body FROM rec WHERE kind='room' AND dev=d.v ORDER BY t DESC LIMIT 1) b FROM d`,
+    newest: `SELECT dev,t,body FROM rec WHERE kind='work' ${devs} ORDER BY t DESC LIMIT 50`,
+    newestday: `SELECT dev,t,body FROM rec WHERE kind='work' ${devs} AND t>=${LAST - DAY} ORDER BY t DESC LIMIT 50`,
+  } }; };
+SHAPES.devkind = order('dev,kind,t'); SHAPES.kinddev = order('kind,dev,t'); SHAPES.kindtime = order('kind,t,dev');
 export class Box extends DurableObject {
   run(q) { const c = this.ctx.storage.sql.exec(q); let n = 0, x = 0; for (const r of c) { n++; x += typeof r.v === 'number' ? r.v : 0; } return { rows: n, sum: Math.round(x), read: c.rowsRead, written: c.rowsWritten }; }
   async fetch(req) {

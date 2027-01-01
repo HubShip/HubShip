@@ -18,6 +18,11 @@ try {
     console.log(`\n## ${s}  ${Math.round((await ask(s, 'size')).size / 1e5) / 10} MB`);
     for (const q of ['one', 'work', 'worklast', 'room', 'both']) { const v = await ask(s, q); console.log(`${q.padEnd(9)} rows ${v.rows ?? '-'}  read ${v.read}  written ${v.written}`); }
   }
+  for (const s of ['devkind', 'kinddev', 'kindtime']) {
+    await ask(s, 'make'); await ask(s, 'fill', '&a=0&b=0');
+    console.log(`\n## ${s}  ${Math.round((await ask(s, 'size')).size / 1e5) / 10} MB`);
+    for (const q of ['one', 'alldev', 'onedev', 'onemonth', 'now', 'newest', 'newestday']) { const v = await ask(s, q); console.log(`${q.padEnd(9)} rows ${v.rows ?? '-'}  read ${v.read}  written ${v.written}`); }
+  }
   if (process.argv[2] === 'kinds') process.exitCode = 0; else {
   const out = {};
   for (const s of ['record', 'value', 'hour', 'sums']) {
