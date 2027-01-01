@@ -120,30 +120,34 @@
 
 <section class="band six" id="six"><div class="in">
   <h2>What you can do with it</h2>
-  <p class="lead">Six typical uses. Use just one, or combine them. Collecting alone is often all you need.</p>
-  <ol class="uses6"><li><a href="#collect"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-temp"/></svg><b>Collect</b><span>Keep the numbers, look back</span></a></li><li><a href="#toyD"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-phone"/></svg><b>Tell</b><span>A notification on your phone</span></a></li><li><a href="#toyA"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-fan"/></svg><b>Move by itself</b><span>Hot, so the fan turns</span></a></li><li><a href="#toyB"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-button"/></svg><b>Move by hand</b><span>Press here, light there</span></a></li><li><a href="#toyC"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-screen"/></svg><b>Show</b><span>Numbers on a screen</span></a></li><li><a href="#toyM"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-pc"/></svg><b>Manage</b><span>See which one stopped</span></a></li></ol>
+  <p class="lead">Five typical uses. Use collecting alone, or combine them.</p>
+  <ol class="uses6"><li><a href="#collect"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-temp"/></svg><b>Collect</b><span>Keep values and states</span></a></li><li><a href="#use"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-screen"/></svg><b>Use</b><span>See graphs, sum up, take out files</span></a></li><li><a href="#toyD"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-fan"/></svg><b>Automate</b><span>On a condition or a time: tell, move</span></a></li><li><a href="#toyB"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-button"/></svg><b>Operate</b><span>Move equipment from a browser</span></a></li><li><a href="#toyM"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-pc"/></svg><b>Manage</b><span>Check your devices, send out settings</span></a></li></ol>
   <p class="demo">The drawings below are demos you can try.</p>
 
   <div class="toy big" id="collect">
     <div class="pic graph"><svg id="gpic" viewBox="0 0 640 400" role="img" aria-label="Graph of the temperature through one day"><g id="gaxis"></g><path id="g2" class="g2"/><path id="g1" class="g1"/><g id="gcur"><path id="gline" stroke="#20242c" stroke-width="2.5" stroke-dasharray="6 6"/><circle id="c2" r="9" fill="#c6340f" stroke="#fff" stroke-width="3"/><circle id="c1" r="9" fill="#1b7199" stroke="#fff" stroke-width="3"/></g></svg>
       <p class="keys"><span class="t" id="k1">Greenhouse 1, yesterday</span><span class="z" id="k2" hidden></span></p></div>
-    <div class="txt"><p class="k"><i>1</i>Collect</p><h3>Look back, and compare</h3><p>Every number is kept with the time it was measured. How cold did it get in the night? Which greenhouse is warmer?</p>
+    <div class="txt"><p class="k"><i>1</i>Collect</p><h3>Whatever arrives is kept</h3><p>Every value and state from a device is kept with the time it was measured.</p><p class="k" id="use"><i>2</i>Use</p><h3>Look back, and compare</h3><p>How cold did it get in the night? Which greenhouse is warmer? You can also sum things up, and take them out as a file.</p>
       <div class="opts" id="beside"><button type="button" data-b="" aria-pressed="true">Greenhouse 1 only</button><button type="button" data-b="g2" aria-pressed="false">With greenhouse 2</button><button type="button" data-b="wk" aria-pressed="false">With a week before</button></div>
       <label for="when">Time <b id="whenv">4:40</b></label><input id="when" type="range" min="0" max="1430" step="10" value="280">
       <p class="state" id="stG" role="status">At 4:40 it was 2.1°. The coldest of the day.</p></div>
   </div>
-  <div class="enough"><h3>Often, collecting alone is all you need</h3>
+  <div class="enough"><h3>Often, collecting and looking is all you need</h3>
     <ul><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-temp"/></svg>The daily record of a fridge</li><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-soil"/></svg>How dry each bed has become</li><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-co2"/></svg>The air of a classroom</li><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-rain"/></svg>Rain on your own hill</li><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-weight"/></svg>Honey filling a beehive</li><li><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-motion"/></svg>Visitors, shop by shop</li></ul>
     <p class="go"><a class="btn two" href="uses.html#look">See the uses that need only this</a></p></div>
 
-  <h3 class="then">The other five</h3>
+  <h3 class="then">More ways to use it</h3>
   <div class="pair">
+    <div class="toy" id="toyC">
+      <div class="pic tv"><div class="screen"><p>Visitors today</p><ol id="rank"></ol></div></div>
+      <p class="k"><i>2</i>Use</p><h3>Count up, and show the result</h3><p>Visitors counted at each door are summed up and put in order. A screen in the shop reads the result. Send some in.</p><div class="adds" id="adds"></div>
+    </div>
     <div class="toy" id="toyD">
       <div class="pic doorbox"><svg viewBox="0 0 560 330" role="img" aria-label="A door that opens and closes">
         <path fill="#ffd23f" d="M0 0h560v330H0z"/><path fill="#e5b31c" d="M0 262h560v68H0z"/><path fill="#20242c" d="M196 28h168v234H196z"/><path fill="#9ed8ee" d="M208 40h144v222H208z"/><path fill="#6da78f" d="M208 210q70-40 144 0v52H208z"/><circle cx="318" cy="84" r="17" fill="#fff"/>
         <g id="leaf"><path fill="#f04e2e" d="M208 40h144v222H208z"/><path fill="#c6340f" d="M226 60h48v80h-48zM286 60h48v80h-48zM226 158h48v86h-48zM286 158h48v86h-48z"/><circle cx="340" cy="152" r="7" fill="#fff"/></g>
         <path fill="#fff" d="M368 40h16v30h-16z"/></svg><p class="pop" id="popD" hidden><b>The front door is open</b><span>For 10 minutes now</span></p></div>
-      <p class="k"><i>2</i>Tell</p><h3>Notice a door left open</h3><p>Close it soon and nothing happens. Leave it for 10 minutes and you are told. Here, 10 minutes take 5 seconds.</p>
+      <p class="k"><i>3</i>Automate</p><h3>Notice a door left open</h3><p>Close it soon and nothing happens. Leave it for 10 minutes and you are told. Here, 10 minutes take 5 seconds.</p>
       <p class="state row"><button class="btn two" id="door" type="button">Open the door</button><span id="stD" role="status">It is closed.</span></p>
     </div>
     <div class="toy" id="toyA">
@@ -154,7 +158,7 @@
       <g transform="translate(500 130)"><circle r="96" fill="#d9dde2"/><circle r="84" fill="#20242c"/><g class="blades" id="fanA"><path transform="scale(2)" fill="#9ed8ee" d="M0 0Q-18-18-7-38 14-35 0 0zM0 0Q18-18 38-7 35 14 0 0zM0 0Q18 18 7 38-14 35 0 0zM0 0Q-18 18-38 7-35-14 0 0z"/></g><circle r="15" fill="#f04e2e"/></g>
       <g id="wind" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M390 250q-40 22-80 0t-80 0M400 285q-46 22-92 0t-92 0"/></g>
       <g transform="translate(400 236)"><rect width="196" height="86" rx="16" fill="#20242c"/><text id="tA" x="98" y="61" text-anchor="middle" fill="#fff" font-size="50" font-weight="800">26.0°</text></g></svg><p class="pop" id="popA" hidden><b>It is hot</b><span></span></p></div>
-      <p class="k"><i>3</i>Move by itself</p><h3>Hot, so the fan turns</h3><p>Move the temperature. Past the point you set, the fan turns.</p>
+      <p class="k"><i>3</i>Automate</p><h3>Hot, so the fan turns</h3><p>Move the temperature. Past the point you set, the fan turns.</p>
       <label for="deg">Room temperature <b id="degv">26.0°C</b></label><input id="deg" type="range" min="15" max="40" step="0.5" value="26">
       <label for="lim">Fan starts above <b id="limv">30°C</b></label><input id="lim" type="range" min="20" max="38" step="1" value="30">
       <p class="state" id="stA" role="status">The fan is off.</p>
@@ -165,15 +169,11 @@
         <path id="wire" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16" d="M136 170Q270 20 420 96"/>
         <g id="cone"><path fill="#ffe27a" opacity=".75" d="M376 152h88l64 110H312z"/></g><path fill="#20242c" d="M416 0h8v66h-8z"/><path fill="#f04e2e" d="M420 60q56 6 60 92H360q4-86 60-92z"/><path fill="#c6340f" d="M420 60q56 6 60 92h-42q6-60-18-92z"/><ellipse id="bulb" cx="420" cy="154" rx="24" ry="14" fill="#8e98a3"/>
       </svg><button id="push" type="button" aria-label="Button that switches the distant lamp"></button></div>
-      <p class="k"><i>4</i>Move by hand</p><h3>Press here, a lamp lights there</h3><p>In the next room or the next town. Press again to turn it off.</p><p class="state" id="stB" role="status">The lamp is off.</p>
-    </div>
-    <div class="toy" id="toyC">
-      <div class="pic tv"><div class="screen"><p>Visitors today</p><ol id="rank"></ol></div></div>
-      <p class="k"><i>5</i>Show</p><h3>The numbers change, the screen reorders</h3><p>Visitors counted at each door, on a screen in the shop. Send some in.</p><div class="adds" id="adds"></div>
+      <p class="k"><i>4</i>Operate</p><h3>Press on a screen, a lamp lights far away</h3><p>In the next room or the next town. Press again to turn it off.</p><p class="state" id="stB" role="status">The lamp is off.</p>
     </div>
   </div>
   <div class="toy big flip" id="toyM">
-    <div class="txt"><p class="k"><i>6</i>Manage</p><h3>See which one has stopped</h3><p>Where each device is and whether it runs, on one page. Settings and programs can be updated together, too. Press one to pull its plug.</p><p class="state" id="stM" role="status">All six are running.</p></div>
+    <div class="txt"><p class="k"><i>5</i>Manage</p><h3>See how every device is doing</h3><p>Where each device is and whether it runs, on one page. Settings and programs can be sent out together, too. Press one to pull its plug.</p><p class="state" id="stM" role="status">All six are running.</p></div>
     <div class="pic board"><ul id="devs"></ul></div>
   </div>
 </div></section>

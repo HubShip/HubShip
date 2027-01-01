@@ -63,7 +63,7 @@ test('はじめのページは、触ると動く', async t => {
   // コンセプトの順: はじめに「自分専用のしくみ」、使い方は「集める」から
   assert.deepEqual(await p.$$eval('main>section', l => l.slice(0, 3).map(e => e.id)), ['hero', 'what', 'six']);
   assert.match(await p.textContent('#what h2'), /自分の Cloudflare に置いて使う、自分専用のしくみ/);
-  assert.deepEqual(await p.$$eval('#six .k', l => l.map(e => e.textContent)), ['1集める', '2知らせる', '3自動で動かす', '4手元から動かす', '5見せる', '6管理する']);
+  assert.deepEqual(await p.$$eval('#six .k', l => l.map(e => e.textContent)), ['1集める', '2活用する', '2活用する', '3自動で動かす', '3自動で動かす', '4操作する', '5管理する']);
   assert.match(await p.textContent('#stG'), /4:40は、2.1度。/);
   await p.click('#beside [data-b=g2]'); assert.match(await p.textContent('#stG'), /2号ハウスのほうが、3.1度高い/); assert.ok(await p.isVisible('#k2'));
   await p.click('#beside [data-b=wk]'); await p.fill('#when', '720'); assert.match(await p.textContent('#stG'), /1週間前より、9.4度高い/);
