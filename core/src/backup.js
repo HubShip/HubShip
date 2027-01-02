@@ -3,8 +3,9 @@ import { Bad } from './data.js';
 import { inValue, outRow, schemaOf } from './shape.js';
 import { show } from './time.js';
 import { VERSION } from './version.js';
-const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log', 'record'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'mail', 'inboxes', 'lang', 'everyone', 'look', 'icon', 'photo'], FORMAT = 3;
+const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'mail', 'inboxes', 'lang', 'everyone', 'look', 'icon', 'photo'], FORMAT = 3;
 const line = (x) => JSON.stringify(x) + '\n';
+const recordText = (time, data) => { const x = JSON.parse(data); if (!Number.isInteger(time) || x === null || typeof x !== 'object' || Array.isArray(x)) throw new Bad('a record cannot be read'); return JSON.stringify(x); };
 
 export function exported(h) {
   const text = new TextEncoder();
@@ -13,6 +14,7 @@ export function exported(h) {
     let n = 0;
     for (const k of KEPT) if (h.setting(k) !== undefined) { n++; yield line({ setting: k, value: h.setting(k) }); }
     for (const t of TABLES) for (const row of h.sql.exec(`SELECT * FROM ${t}${t === 'device' ? ' WHERE guest = 0' : ''}`)) { n++; yield line({ table: t, row: outRow(t === 'destination' ? h.outside.carried(row) : row) }); }
+    for (const { id } of h.all('SELECT id FROM channel')) for (const device of h.data.records.devices(id)) for (const [time, data] of h.data.records.span(id, device, -8.64e15)) { n++; yield line({ table: 'record', row: { channel: id, device, time, data } }); } // one by one: how they are kept is no matter of the file
     for (const s of h.sql.exec('SELECT s.device, s.settings, s.state, s.stateAt FROM session s JOIN device d ON d.id = s.device WHERE d.guest = 0')) { n++; yield line({ table: 'session', row: s }); }
     yield line({ end: true, lines: n });
   })();
@@ -20,23 +22,23 @@ export function exported(h) {
 }
 
 export async function imported(h, body) {
-  if (['device', 'channel', 'automation', 'record', 'file'].some((t) => h.one(`SELECT 1 FROM ${t} LIMIT 1`))) throw new Bad('a backup goes into an empty HubShip only', 409);
+  if (['device', 'channel', 'automation', 'pack', 'file'].some((t) => h.one(`SELECT 1 FROM ${t} LIMIT 1`))) throw new Bad('a backup goes into an empty HubShip only', 409);
   let head = null, end = null, n = 0, rest = '', batch = [];
   const columns = new Map(), fits = (t, row) => { if (!columns.has(t)) columns.set(t, new Set(h.all(`SELECT name FROM pragma_table_info('${t}')`).map((c) => c.name))); return Object.keys(row).every((k) => columns.get(t).has(k)); };
-  const put = () => { h.ctx.storage.transactionSync(() => { for (const l of batch) { if (l.setting) { h.set(l.setting, l.value); continue; } const keys = Object.keys(l.row); h.run(`INSERT INTO ${l.table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, ...keys.map((k) => inValue(l.row[k]))); } }); batch = []; };
+  const put = () => { h.ctx.storage.transactionSync(() => { let list = [], of = null; const keep = () => { if (list.length) h.data.records.put(of.channel, of.device, list); list = []; }; for (const l of batch) { if (l.table === 'record') { const { channel, device, time, data } = l.row; if (of?.channel !== channel || of.device !== device) { keep(); of = l.row; } list.push({ time, text: recordText(time, data) }); continue; } if (l.setting) { h.set(l.setting, l.value); continue; } const keys = Object.keys(l.row); h.run(`INSERT INTO ${l.table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, ...keys.map((k) => inValue(l.row[k]))); } keep(); }); batch = []; };
   const take = (text) => {
     if (!text) return; let l; try { l = JSON.parse(text); } catch { throw new Bad('a line cannot be read'); }
     if (!head) { if (l.hubship !== FORMAT) throw new Bad('not a backup this version can read'); if (l.schema > schemaOf(h.sql)) throw new Bad('it was written by a newer version: update first', 409); head = l; return; }
     if (end) throw new Bad('something follows its end');
     if (l.end) { end = l; return; }
-    if (!(l.setting ? KEPT.includes(l.setting) : [...TABLES, 'session'].includes(l.table) && l.row && typeof l.row === 'object' && fits(l.table, l.row))) throw new Bad('it holds something this version does not know');
+    if (!(l.setting ? KEPT.includes(l.setting) : [...TABLES, 'session', 'record'].includes(l.table) && l.row && typeof l.row === 'object' && fits(l.table, l.row))) throw new Bad('it holds something this version does not know');
     batch.push(l); n++; if (batch.length >= 1000) put();
   };
   try {
     for await (const part of body.pipeThrough(new TextDecoderStream())) { const l = (rest + part).split('\n'); rest = l.pop(); for (const x of l) take(x); }
     take(rest); put();
     if (!end || end.lines !== n) throw new Bad('it is cut short');
-  } catch (e) { for (const t of [...TABLES, 'session']) h.run(`DELETE FROM ${t}`); h.forget(); throw e.status ? e : new Bad(`the backup does not fit: ${e.message}`); }
+  } catch (e) { for (const t of [...TABLES, 'session', 'pack']) h.run(`DELETE FROM ${t}`); h.forget(); throw e.status ? e : new Bad(`the backup does not fit: ${e.message}`); }
   h.forget(); h.days.renew();
   for (const f of h.all('SELECT id FROM file')) await h.urls.make('f', { ref: f.id });
   for (const a of h.automations.all) if (a.def.when.on === 'webhook') await h.urls.make('w', { ref: a.id });

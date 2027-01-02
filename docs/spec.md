@@ -239,7 +239,7 @@ For devices that do not reach the internet, a relaying device **connects with th
 | Name | What it is |
 |---|---|
 | **Channel** | A kind (temperature, presence, logs and so on). Where you start looking at data |
-| **Record** | One sending. Each is kept as one row |
+| **Record** | One sending. When kept, several share one row (chapter 13) |
 | **Field** | An item in a record. A number, text, or yes and no |
 
 - **Everything that comes from devices is a record,** events and logs, too. What HubShip itself writes down (who changed a setting, which automation ran) is held apart.
@@ -272,7 +272,7 @@ For each channel, work to be done before storing can be set: adding a field (a f
 |---|---|
 | Channels | One kind |
 | List of fields | One item in a channel |
-| Records | One sending. The primary key is "channel, device, time". For unregistered devices the device is 0 |
+| Stretches of records | Records of one channel and one device that follow each other in time (chapter 13). The primary key is "channel, device, first time". There is only one record of the same channel, device and time. For unregistered devices the device is 0 |
 | Devices | Name, tags, identifier, model, version of the program |
 | Sessions | The Device URL (its hash), when it ends, the whole of the settings, the whole of the present state the device gave back |
 | Commands | One instruction. Belongs to a session |
@@ -645,7 +645,13 @@ While nothing happens, the Object sleeps, and what is in its memory is gone. Now
 | The attachment of a connection | Which session that device is | With the connection |
 | Rows | What changed | Not lost |
 
-- **A record that arrived is written at once, one row for one sending.** Measured, one record wrote one row. With 20 devices sending every 5 minutes for 90 days, the size was about 38 MB ([rethinking how data is managed](research/data-from-zero.ja.md), Japanese. Measured on a local machine).
+- **A record that arrived is written at once, and many records share one row** (decided, 2027-01-02). Cloudflare counts how many rows there are, not how large they are ([check 44](research/check-44-record-shapes.ja.md) and [45](research/check-45-many-in-one-row.ja.md), Japanese).
+  - A row is one channel, one device and one stretch of time. Stretches do not overlap. They are not cut by day or by hour.
+  - **At the end, a row grows to 64 KB.** Each record that arrives is added to the end of the row. When it is full, the next row begins. One sending writes one row (100 records sent together also write one).
+  - **In the middle, a row may grow to 128 KB.** A record that comes late goes into the row that holds its time. Beyond that, only this row is cut in two. The rows behind it are not touched.
+  - 64 KB is not a limit on what can be sent. A larger record gets a row of its own.
+  - For whoever sends, for the API, in the CSV and in an exported file, records are still one by one.
+  - With 20 devices sending every 5 minutes for 90 days, the size is about 38 MB (the number with one row for each record. [Rethinking how data is managed](research/data-from-zero.ja.md), Japanese. Measured on a local machine).
 - There is one clock (alarm). **What to do next is not remembered but worked out each time.**
 - **A failure inside the clock does not stop the clock.** Cloudflare tries a failed alarm up to 6 times and, when they are used up, rings no more. Failures inside are caught and stay among the Events (`clock failed`: where, and what. For each part once an hour), and the next time is set by itself. The failure of one Automation does not stop other Automations or the watch for devices going offline. After a failure, it leaves at least a minute before the next ring (so that something that fails is not tried again and again).
 - Once a day it removes what is old.
@@ -664,8 +670,8 @@ How the free allowance (100,000 a day) is used is in chapter 2 of the [Material 
 
 | What | Free allowance | What is done |
 |---|---|---|
-| Rows written | 100,000 a day | 1 row for each record |
-| Rows read | 5 million a day | The same value is not read twice (above) |
+| Rows written | 100,000 a day | 1 row for each sending, however many records it holds |
+| Rows read | 5 million a day | Many records share one row. The same value is not read twice (above) |
 | Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | The size is shown |
 | Time awake | 13,000 GB-seconds a day | An Object that can sleep [is not charged for the wait before it sleeps either](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
 
@@ -705,7 +711,8 @@ Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fo
 - The version number is a file in the repository ([version.json](../version.json)). The change that goes into main raises it.
 - **The body cannot rewrite itself.** All it can do is read the number on the main branch of the original repository and say "there is a new version".
 - There are no packaged releases and no signatures on them. Rolling back to the version before is done in Cloudflare's dashboard (the history of deployments), or by deploying an earlier commit with Git.
-- The form of the data is only added to. What the version before reads is neither removed nor renamed. Rolling back works.
+- The form of the data is only added to. The tables the version before reads are neither removed nor renamed. Rolling back works.
+  - **After rolling back to a version before records shared rows (chapter 13), it runs, but earlier records are not shown.** With the newer version they are seen again, together with what arrived in between. To see them in the older version, go back to the moment before the update (chapter 14).
 - An update does not cut off connected devices.
 
 ## 16. How it is made safe, and how far each kind of URL reaches

@@ -4,7 +4,7 @@
 
 - **測った**: 手元（`wrangler dev`）。大きさごとの時間は、Cloudflare の上でも（7章）。5台が1分ごとに、値3つを30日（216,000件）。動かし方は [experiments/44-record-shapes/](../../experiments/44-record-shapes/)。行の数え方がアカウントと同じことは、[確かめ 30](check-30-rows-and-restore.ja.md)で見ている。
 - **資料**: 「行の大きさは、数え方に関係しない。1 KB の行も、100 KB の行も、1行」（[D1 の料金の注](https://developers.cloudflare.com/workers/platform/pricing/#d1)）。Durable Objects の SQLite は、枠と値段が D1 と同じと書かれている（[料金](https://developers.cloudflare.com/durable-objects/platform/pricing/)）。
-- **本体の持ち方は、変えていない。**
+- 本体に入れた結果は、[確かめ 45](check-45-many-in-one-row.ja.md)。
 
 ## 1. わかったこと
 
@@ -70,7 +70,6 @@
 ## 6. 確かめていないこと
 
 - ダッシュボードに出る1日の合計。アカウントの上で見たのは、SQL を1つ実行するたびに返る数（7章）。
-- 本体に入れた形では、動かしていない。
 - 1件が大きいとき（文字をたくさん送る、メールの中身）の、区切りの大きさ。
 
 ## 5. 先に尽きるのは、どれか（計算）

@@ -88,18 +88,18 @@ export class Days {
         let part = [];
         for (const n of devices) {
           const id = this.h.devices.id(n);
-          for (const r of this.h.all('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time >= ? AND time < ? ORDER BY time', c.id, n, from, end)) { // one device of one day at a time, whole: nothing changes under it
+          for (const [time, text] of this.h.data.records.span(c.id, n, from, end)) { // one device of one day at a time
             read++;
             if (kind === 'raw') {
-              let data = r.data; if (fields) { const x = JSON.parse(data); data = line(Object.fromEntries(fields.filter((f) => ['number', 'boolean'].includes(typeof x[f])).map((f) => [f, x[f]]))); }
-              part.push(`[${r.time},${line(id)},${data}]`); sent++; if (part.length >= PART) { yield `{"a":${a},"d":${d},"r":[${part}]}`; part = []; }
+              let data = text; if (fields) { const x = JSON.parse(text); data = line(Object.fromEntries(fields.filter((f) => ['number', 'boolean'].includes(typeof x[f])).map((f) => [f, x[f]]))); }
+              part.push(`[${time},${line(id)},${data}]`); sent++; if (part.length >= PART) { yield `{"a":${a},"d":${d},"r":[${part}]}`; part = []; }
               continue;
             }
-            const x = JSON.parse(r.data); if (!where.every((w) => fits(x[w.field], w))) continue;
+            const x = JSON.parse(text); if (!where.every((w) => fits(x[w.field], w))) continue;
             count[id] = (count[id] ?? 0) + 1;
             for (const [f, v0] of Object.entries(x)) {
               const v = typeof v0 === 'boolean' ? Number(v0) : v0; if (typeof v !== 'number' || (fields && !fields.includes(f))) continue;
-              const b = Math.floor((r.time - d) / (kind * MIN)), k = `${n} ${b} ${f}`, s = steps.get(k); if (!s) steps.set(k, [id, f, b, 1, v, v, v, r.time - d]); else { s[3]++; s[4] += v; if (v < s[5]) s[5] = v; if (v > s[6]) s[6] = v; }
+              const b = Math.floor((time - d) / (kind * MIN)), k = `${n} ${b} ${f}`, s = steps.get(k); if (!s) steps.set(k, [id, f, b, 1, v, v, v, time - d]); else { s[3]++; s[4] += v; if (v < s[5]) s[5] = v; if (v > s[6]) s[6] = v; }
             }
           }
         }

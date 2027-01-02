@@ -12,14 +12,14 @@ It starts again from 0 at midnight universal time (9 in the morning in Japan).
 |---|---|---|
 | Visits to the entrance | 100,000 | A device sending, opening a page, and what was refused |
 | Times the inside ran | 100,000 | A device sending. Over an open line (WebSocket), 20 messages count as 1 |
-| Rows written | 100,000 | **One record is about one row** |
-| Rows read | 5 million | Opening a graph of days you have not looked at yet, summing up |
+| Rows written | 100,000 | **One sending is about one row** |
+| Rows read | 5 million | Opening a graph of days you have not looked at yet, summing up. About 1,000 small records share a row |
 
 How much can be kept has a limit of its own as well.
 
 ## 2. How many devices fit
 
-A rough guide, simply calculated with one row for each record. Automations and looking at pages are not included.
+A rough guide, simply calculated for devices that send one record at a time. Automations and looking at pages are not included.
 
 | Sends every | One device writes in a day | Devices, roughly |
 |---|---|---|
@@ -27,7 +27,7 @@ A rough guide, simply calculated with one row for each record. Automations and l
 | 1 minute | 1,440 rows | About 70 |
 | 10 minutes | 144 rows | About 700 |
 
-**Use about half of that**, and you are on the safe side. Send temperature and humidity in one record and it is one row. Send them separately and it doubles.
+**Use about half of that**, and you are on the safe side. Send temperature and humidity in one record and it is one row. Send them separately and it doubles. The other way round, collect several records and [send them at once](protocol.md#3-add-the-time), and it is about one row however many there are.
 
 ## 3. When it is used up
 
@@ -58,8 +58,9 @@ What helps most comes first.
 
 1. Send less often. From 1 minute to 5 minutes is a fifth.
 2. Put what was measured together into one record.
-3. Look at long periods through the summary by day.
-4. Delete fine-grained values you no longer need, oldest first.
+3. Collect what nobody needs to see at once, and send it together, with its times. Ten at a time is a tenth.
+4. Look at long periods through the summary by day.
+5. Delete fine-grained values you no longer need, oldest first.
 
 **How often you look does not matter.** The values of days you have looked at stay in the browser, so opening them again reads next to nothing. A page that is left open only gets the values that arrive. Values are read only for a period or a condition you use for the first time, and in another browser.
 

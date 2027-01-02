@@ -16,7 +16,7 @@ export class Jobs {
         this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now() + 60_000, j.id); // if this stops in the middle, it is taken up again
         let end = true;
         try {
-          if (j.what === 'clear') { if (!this.h.data.clear(def)) { this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now(), j.id); await new Promise((r) => setTimeout(r, 0)); continue; } }
+          if (j.what === 'clear' || j.what === 'gather') { if (!(j.what === 'clear' ? this.h.data.clear(def) : this.h.data.records.gather(50_000))) { this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now(), j.id); await new Promise((r) => setTimeout(r, 0)); continue; } }
           else if (j.what === 'deliver') this.h.outside.delivered(def, await this.h.outside.deliver(def));
           else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, ...(await this.h.outside.call(def)) }, def);
         } catch (e) {

@@ -106,6 +106,7 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 |---|---|---|
 | Do not pass the entrance | Devices and pages connect once and then communicate over WebSocket | A device every minute: from 1,440 a day at the entrance to 0, and at the Object from 1,440 to 72 |
 | Fewer rows written | Collect values in the attachment of the line and write them as one row at a break (an hour, a number collected, when it is cut) | From 1,440 a day to 24 (as the allowance counts, about 4 rows each) |
+| Many records in one row | Rows are counted by number, not by size. Keep adding the records of one thing, in order of time, to one row (up to about 64 KB). Put what comes late in between, and when the row grows too big, cut only that row in two | Rows read for a 30-day graph (5 devices, every minute): from 216,108 to 192. Rows written stay at 1 for each arrival (measured on a computer) |
 | No more indexes | Make it readable by the primary key alone. Each index adds a row to every write | 1 row for every write and index |
 | No hidden indexes either | **A table whose primary key is not an integer gets a second index for the primary key behind the scenes.** Make the table one that is held by its primary key alone (`WITHOUT ROWID`), and there is only one. A column that must be unique (`UNIQUE`) gets an index, too. This form does not suit tables with large content (rows beyond a few KB) | (measured with the tool on a computer) One insert into a table with a text primary key: 2 rows. Held by its primary key alone: 1 row. An `UPDATE` of a value only: 1 row |
 | Do not set the alarm again | An Object has one alarm. Set it anew only when the next time is earlier than the present one | Saves 1 row each time |
@@ -116,7 +117,7 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 | Refuse before waking | Put a mark (HMAC) into the token and check it in the Worker alone. If it is wrong, do not call the Object | Random requests use only the entrance |
 | Do not disturb its sleep | Leave no `setTimeout`. Keep no connection open towards the outside. Leave no `waitUntil` that does not end | Time awake is almost 0 |
 
-**Criterion: rows written run out first.** Before you build it, count on paper how many rows one device makes it write a day. Then the requests to Objects, then the entrance.
+**Criterion: what runs out first is rows written or rows read.** With one row for each record, every look at a long period reads as many rows as there are records, and rows read can run out first. With many records in a row, only the rows written matter. Before you build it, count on paper how many rows one device makes it write a day. Then the requests to Objects, then the entrance.
 
 - Use that keeps writing finely (one value a second, all kept) does not fit the free allowance. Summarise on the device before sending, or assume the paid plan.
 - Devices that sleep (on a battery, sending only when awake) cannot keep a line. Each message is 1 at the entrance, 1 at the Object and a few rows. Build it so that they **send less often, with much in one message.**
@@ -325,7 +326,7 @@ With [the paid plan](https://developers.cloudflare.com/workers/platform/pricing/
 |---|---|
 | Put everything into one Object | Everyone together reaches the limits of one |
 | One Object for each thing, and let the things work with each other | Each exchange is counted |
-| Write a row for each value that arrives | Rows written run out first |
+| Add a new row for each value that arrives | Looking and deleting both count as many rows as there are records |
 | Use a table with a text primary key in its ordinary form | Each write counts as 2 rows |
 | Let the page fetch every few seconds | The entrance is used up just by leaving it open |
 | Watch with `setInterval` | The Object cannot sleep |

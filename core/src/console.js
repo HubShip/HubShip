@@ -131,7 +131,7 @@ function home(h) {
   for (const c of h.data.channels.values()) {
     if (c.name.startsWith('_') || made.has(c.name)) continue;
     const fields = [...h.data.fields(c).values()];
-    for (const d of h.data.devicesIn(c.id)) { const r = h.one('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time > ? ORDER BY time DESC LIMIT 1', c.id, d, now - DAY); if (r) values.push({ channel: c.name, device: h.devices.id(d), name: h.devices.name(d), time: r.time, data: JSON.parse(r.data), fields }); }
+    for (const d of h.data.devicesIn(c.id)) { const [time, text] = h.data.records.back(c.id, d).next().value; if (time > now - DAY) values.push({ channel: c.name, device: h.devices.id(d), name: h.devices.name(d), time, data: JSON.parse(text), fields }); }
   }
   const devices = h.devices.list().filter((d) => !d.guest), today = dayStart(now, h.zone);
   return { apart: [...made], values: values.sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || a.channel.localeCompare(b.channel)), devices: { all: devices.length, heard: devices.filter((d) => d.connected || d.seen > now - DAY).length }, going: h.automations.list().filter((a) => a.going?.length).map(({ id, name, going }) => ({ id, name, going })), notices: h.outside.notices(5), today: h.one('SELECT count(*) AS n FROM notice WHERE at >= ?', today).n, connect: h.urls.list('s')[0]?.url ?? null };

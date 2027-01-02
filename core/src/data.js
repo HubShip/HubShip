@@ -1,5 +1,6 @@
-// What is collected: channels, records, fields. One sending is one record, and one row.
+// What is collected: channels, records, fields. One sending is one record (where they are kept: records.js).
 import * as clock from './time.js';
+import { Records } from './records.js';
 import { calc, fits } from './rules.js';
 
 export class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
@@ -8,7 +9,7 @@ const LOOK = 100, PAGE = 1000, SCAN = 20_000, HEAVY = 1_000_000; // what one ans
 
 export class Data {
   #channels = null; #fields = new Map(); #senders = new Map(); #newest = new Map(); // the last two: what would otherwise be looked up at every record, kept while this stays in memory
-  constructor(h) { this.h = h; }
+  constructor(h) { this.h = h; this.records = new Records(h); }
   forget() { this.#channels = null; this.#fields.clear(); this.#senders.clear(); this.#newest.clear(); }
 
   // ---- channels and fields ----
@@ -54,18 +55,15 @@ export class Data {
       guessed ||= t.guessed; return { time: t.ms, data: r.data };
     });
     if (!this.channels.has(name) && this.h.setting('autoChannel', true) === false) throw new Bad('no such channel');
-    const first = this.make(name), kept = []; let added = false;
+    const first = this.make(name), kept = [], parts = new Map(); let added = false;
     this.h.ctx.storage.transactionSync(() => {
       for (const r of rows) {
         const [c, data] = this.#process(first, r.data, device); if (!c) continue;
-        let time = r.time, again = false;
-        if (time === undefined) time = this.#free(c.id, device, now); // two in one millisecond: both are kept, one a millisecond later
-        else again = Boolean(this.h.one('SELECT 1 FROM record WHERE channel = ? AND device = ? AND time = ?', c.id, device, time));
-        this.h.run('INSERT INTO record (channel, device, time, data) VALUES (?, ?, ?, ?) ON CONFLICT (channel, device, time) DO UPDATE SET data = excluded.data', c.id, device, time, JSON.stringify(data));
         const have = this.fields(c); // in the order they were sent: what comes first is shown first
         for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now + have.size); have.set(f, { name: f, label: null, unit: null }); added = true; }
-        kept.push({ channel: c.name, device, time, data, again });
+        const k = { channel: c.name, device, time: r.time, data }; kept.push(k); parts.has(c.id) ? parts.get(c.id).push(k) : parts.set(c.id, [k]);
       }
+      for (const [id, list] of parts) for (const [i, x] of this.records.put(id, device, list.map((k) => ({ time: k.time, text: JSON.stringify(k.data) })), now).entries()) Object.assign(list[i], x); // what came together is written together
     });
     if (kept.length) {
       for (const k of kept) { // what is kept in memory follows
@@ -79,11 +77,6 @@ export class Data {
       for (const k of kept) this.h.automations.arrived(k, depth);
     }
     return guessed ? { zone } : {};
-  }
-  #free(channel, device, now) {
-    const last = this.h.one('SELECT max(time) AS t FROM record WHERE channel = ? AND device = ? AND time >= ?', channel, device, now)?.t;
-    if (last === null || last === undefined) return now;
-    for (let t = now; ; t++) if (t > last || !this.h.one('SELECT 1 FROM record WHERE channel = ? AND device = ? AND time = ?', channel, device, t)) return t;
   }
   /** What the owner set for this channel, done before it is kept: [channel, data], or [null] when it is thrown away. */
   #process(c, sent, device) {
@@ -103,33 +96,18 @@ export class Data {
   }
 
   // ---- reading ----
-  /** The devices that ever sent to this channel, found by stepping from one to the next. */
-  devicesIn(channel) {
-    const out = []; let at = -1;
-    for (;;) { const r = this.h.one('SELECT device FROM record WHERE channel = ? AND device > ? ORDER BY device LIMIT 1', channel, at); if (!r) return out; out.push(at = r.device); }
-  }
-  last(channel, device, until = 8.64e15) { return this.h.one('SELECT max(time) AS t FROM record WHERE channel = ? AND device = ? AND time <= ?', channel, device, until)?.t ?? null; }
+  devicesIn(channel) { return this.records.devices(channel); }
+  last(channel, device, until) { return this.records.last(channel, device, until); }
   lastRecord(name, device) {
     const c = this.channels.get(name); if (!c) return null;
     const list = device === undefined || device === null ? this.devicesIn(c.id) : [device]; let best = null;
-    for (const d of list) { const r = this.h.one('SELECT time, data FROM record WHERE channel = ? AND device = ? ORDER BY time DESC LIMIT 1', c.id, d); if (r && r.time > (best?.time ?? 0)) best = { channel: name, device: d, time: r.time, data: JSON.parse(r.data) }; }
+    for (const d of list) { const r = this.records.back(c.id, d).next().value; if (r && r[0] > (best?.time ?? 0)) best = { channel: name, device: d, time: r[0], data: JSON.parse(r[1]) }; }
     return best;
   }
-  /** Records of a period in order of time, one after another. Each device is a stream of its own, already in order, and the streams
-   *  are laid into each other: only what is taken is read. */
-  *read(c, { from, to, devices, where = [], newest = false, after = null }) {
-    const list = this.devicesIn(c.id).filter((d) => !devices || devices.includes(d)), dir = newest ? 'DESC' : 'ASC', sign = newest ? -1 : 1;
-    const before = (a, b) => sign * (a.time - b.time) || sign * (a.device - b.device);
-    const streams = list.map((d) => ({ device: d, rows: this.h.sql.exec(`SELECT time, data FROM record WHERE channel = ${Number(c.id)} AND device = ${Number(d)} AND time >= ? AND time < ? ORDER BY time ${dir}`,
-      after && !newest ? Math.max(from, after.time + (d <= after.device ? 1 : 0)) : from, after && newest ? Math.min(to, after.time + (d < after.device ? 1 : 0)) : to) }));
-    const step = (s) => { const n = s.rows.next(); s.now = n.done ? null : { time: n.value.time, device: s.device, text: n.value.data }; };
-    for (const s of streams) step(s);
-    for (;;) {
-      let best = null; for (const s of streams) if (s.now && (!best || before(s.now, best.now) < 0)) best = s;
-      if (!best) return;
-      const r = best.now; step(best);
-      const data = JSON.parse(r.text);
-      yield { time: r.time, device: r.device, data, size: r.text.length, fits: where.every((w) => fits(data[w.field], w)) };
+  /** Records of a period in order of time, one after another: only what is taken is read. */
+  *read(c, { from, to, devices, where = [], after = null }) {
+    for (const { time, device, text } of this.records.all(c.id, this.devicesIn(c.id).filter((d) => !devices || devices.includes(d)), from, to, after)) {
+      const data = JSON.parse(text); yield { time, device, data, size: text.length, fits: where.every((w) => fits(data[w.field], w)) };
     }
   }
   /** One page: { records, after } — after: where the next one begins, or null. */
@@ -196,8 +174,8 @@ export class Data {
         if (only ? !only.includes(d) : d && !this.h.one('SELECT 1 FROM device WHERE id = ?', d)) continue; // one that was deleted says nothing about now
         const key = `${c.id} ${d}`, known = this.#newest.get(key) ?? this.#newest.set(key, new Map()).get(key);
         if (!known.has(field)) {
-          let n = 0, is = null; for (const r of this.h.sql.exec('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time <= ? ORDER BY time DESC', c.id, d, now + 60_000)) {
-            const v = JSON.parse(r.data)[field]; if (v !== undefined && v !== null) { is = [r.time, v]; break; } if (++n >= LOOK) break; // not in every record: a few further back
+          let n = 0, is = null; for (const [time, text] of this.records.back(c.id, d, now + 60_000)) {
+            const v = JSON.parse(text)[field]; if (v !== undefined && v !== null) { is = [time, v]; break; } if (++n >= LOOK) break; // not in every record: a few further back
           }
           known.set(field, is);
         }
@@ -209,11 +187,8 @@ export class Data {
   /** Takes old records away, a part at a time. Returns true when there is nothing left to take. */
   clear({ channel, before: to = 8.64e15 }) {
     this.#senders.delete(channel); this.#newest.clear();
-    for (const d of this.devicesIn(channel)) {
-      const n = this.h.sql.exec('DELETE FROM record WHERE channel = ?1 AND device = ?2 AND time IN (SELECT time FROM record WHERE channel = ?1 AND device = ?2 AND time < ?3 ORDER BY time LIMIT 10000)', channel, d, to).rowsWritten;
-      if (n > 0) { this.h.days.cleared(channel, to); return false; }
-    }
-    return true;
+    const { n, done } = this.records.clear(channel, to); if (n) this.h.days.cleared(channel, to);
+    return done;
   }
 }
 

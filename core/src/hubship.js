@@ -15,6 +15,7 @@ import { compare, fetchNews } from './latest.js';
 import { Outside } from './outside.js';
 import { People } from './people.js';
 import { program } from './program.js';
+import { RECORD } from './records.js';
 import { shape } from './shape.js';
 import { Urls } from './urls.js';
 import { VERSION } from './version.js';
@@ -25,10 +26,9 @@ const STEPS = [
     for (const t of [
       'setting (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID',
       'url (hash TEXT PRIMARY KEY, kind TEXT NOT NULL, token TEXT, name TEXT, can TEXT, ref INTEGER, created INTEGER NOT NULL) WITHOUT ROWID',
-      // What is collected. A record is one row: the kind, the device (0: not known), the time.
+      // What is collected: the kind, the device (0: not known), the time.
       'channel (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, process TEXT)',
       'field (channel INTEGER NOT NULL, name TEXT NOT NULL, label TEXT, unit TEXT, created INTEGER NOT NULL, PRIMARY KEY (channel, name)) WITHOUT ROWID',
-      'record (channel INTEGER NOT NULL, device INTEGER NOT NULL, time INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (channel, device, time)) WITHOUT ROWID',
       // Devices. guest: it gave no identifier, and is forgotten after a while.
       'device (id INTEGER PRIMARY KEY AUTOINCREMENT, identifier TEXT UNIQUE, name TEXT, guest INTEGER NOT NULL DEFAULT 0, model TEXT, version TEXT, created INTEGER NOT NULL, seen INTEGER, manual TEXT, program TEXT)',
       'tag (device INTEGER NOT NULL, tag TEXT NOT NULL, PRIMARY KEY (device, tag)) WITHOUT ROWID',
@@ -56,6 +56,7 @@ const STEPS = [
       'log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, who TEXT, what TEXT NOT NULL, detail TEXT NOT NULL)',
       'usage (day TEXT NOT NULL, device INTEGER NOT NULL, requests INTEGER NOT NULL, written INTEGER NOT NULL, read INTEGER NOT NULL, PRIMARY KEY (day, device)) WITHOUT ROWID',
     ]) sql.exec(`CREATE TABLE ${t}`);
+    sql.exec(RECORD);
     sql.exec('CREATE INDEX command_device ON command (device, id)');
     sql.exec('CREATE INDEX run_automation ON run (automation, id)');
   },
@@ -75,6 +76,7 @@ const STEPS = [
     for (const c of ['clearedTo', 'clearedAt']) sql.exec(`ALTER TABLE channel ADD COLUMN ${c} INTEGER`);
     sql.exec('DELETE FROM usage');
   },
+  (sql) => { sql.exec('CREATE TABLE pack (channel INTEGER NOT NULL, device INTEGER NOT NULL, start INTEGER NOT NULL, last INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (channel, device, start))'); }, // many records in one row (records.js)
 ];
 
 export class HubShip extends DurableObject {
@@ -86,6 +88,7 @@ export class HubShip extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking this
     ctx.blockConcurrencyWhile(async () => {
       await shape(ctx, STEPS); this.#alarm = await ctx.storage.getAlarm();
+      if (!this.data.records.gather(200_000)) this.jobs.add('gather', {}); // the rest in parts, while it is in use already
       await this.made();
       if (this.#alarm === null) this.arm(Date.now() + DAY);
     });
