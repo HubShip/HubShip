@@ -5,10 +5,11 @@ import * as clock from './time.js';
 import { fits, OPS } from './rules.js';
 
 /** The period and the conditions of a question: ?hours= or ?from=&to=, device=, tag=, where=temp>30 (more than one is fine). */
-export function asked(h, params, now = Date.now()) {
+export function asked(h, params, now = Date.now(), ever = false) {
   const zone = h.zone, moment = (k) => { const v = params.get(k); if (v === null) return null; const t = clock.read(/^\d{9,}$/.test(v) ? Number(v) : v, zone); if (!t) throw new Bad(`${k}: not a time`); return t.ms; };
   let from, to = moment('to') ?? 8.64e15;
   if (params.has('hours')) { const n = Number(params.get('hours')); if (!(n > 0)) throw new Bad('hours: not a number'); from = now - n * 3_600_000; } else from = moment('from');
+  if ((from === null || from === undefined) && ever) from = 0;
   if (from === null || from === undefined) throw new Bad('a period is needed: hours=24, or from= and to=');
   let devices = null;
   for (const d of params.getAll('device')) (devices ??= []).push(d === 'none' ? 0 : h.devices.number(d) ?? h.devices.get(d).id); // a device that was deleted is still to be found by its ID
@@ -22,7 +23,7 @@ const view = ({ id, identifier, name, tags, settings, state, connected, model, v
 export async function program(h, key, request, url, [what, name, ...more], body) {
   const method = request.method, zone = h.zone, move = key.can === 'move' || key.can === 'ai-move';
   if (key.can.startsWith('ai') && method === 'POST' && (!what || what === 'mcp')) { const r = await mcp(h, key, body, { version: request.headers.get('MCP-Protocol-Version') }); return r.body === null ? new Response(null, { status: r.status }) : Response.json(r.body, { status: r.status }); }
-  return Response.json(ask(h, { method, what, name, more, params: url.searchParams, body, move, here: url, by: `api:${key.name}`, zone }));
+  const r = ask(h, { method, what, name, more, params: url.searchParams, body, move, here: url, by: `api:${key.name}`, zone }); return r instanceof Response ? r : Response.json(r);
 }
 /** A table: ?rows=day&across=device&field=temp&how=avg, tag names in tags=, and the period: period=lastMonth, or hours=, from= and to=. */
 function tableOf(h, channel, params) {
@@ -31,9 +32,20 @@ function tableOf(h, channel, params) {
   h.reports.check(def, named); const { devices, ...q } = asked(h, named ? new URLSearchParams([['hours', '1'], ...params].filter(([k]) => ['hours', 'device', 'tag'].includes(k))) : params), { columns, rows, all } = h.reports.make({ ...def, devices, ...(named ? {} : { from: q.from, to: q.to }) });
   return { columns: columns.map((c) => ('device' in c ? { device: c.device, name: h.devices.name(h.devices.number(c.device)), field: c.field, how: c.how } : c)), rows: rows.map(([time, ...values]) => ({ time, values })), all };
 }
+/** Logs: logs · logs/<category>?hours=&device=&where=result!=ok · logs/<category>/<id> · …/data?from=&to=&points=&field= · …/csv (all of it) */
+function logsOf(h, category, [id, what, ...more], params, here) {
+  if (!category) return { categories: h.logs.known() };
+  if (more.length || (what && !['data', 'csv'].includes(what))) throw new Bad('not found', 404);
+  if (!id) { const n = params.get('before'), r = h.logs.found(category, { ...asked(h, params, undefined, true), before: n === null ? null : Number(n) || 0 }); let next = null; if (r.before !== null) { const u = new URL(here); u.searchParams.set('before', r.before); next = u.href; } return { logs: r.logs, next }; }
+  if (!what) return h.logs.one(category, id); if (what === 'csv') return h.logs.csv(category, id);
+  const number = (k) => { if (!params.has(k)) return undefined; const v = Number(params.get(k)); if (params.get(k).trim() === '' || !Number.isFinite(v)) throw new Bad(`${k}: an index is a number`); return v; }, points = number('points'), names = params.getAll('field');
+  if (points !== undefined && !(Number.isInteger(points) && points > 0 && points <= 10_000)) throw new Bad('points: 1 to 10000. All of it, however long it is: csv in place of data'); // the answer is put together in memory
+  return h.logs.part(category, id, { from: number('from'), to: number('to'), points, names: names.length ? names : undefined });
+}
 /** The same questions for a program and for an AI. */
 export function ask(h, { method, what, name, more = [], params, body, move, here, by, zone }) {
   if (method === 'GET' && what === 'channels' && more.length === 1 && more[0] === 'table') return tableOf(h, name, params);
+  if (method === 'GET' && what === 'logs') return logsOf(h, name, more, params, here);
   if (more.length) throw new Bad('not found', 404);
   if (method === 'GET') {
     if (what === 'devices') return name ? view(h.devices.brief(h.devices.get(name)), zone) : { devices: h.devices.list().map((d) => view(d, zone)) };

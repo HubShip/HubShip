@@ -1,14 +1,16 @@
-// A log in the browser: the bytes become columns of numbers, and the columns a graph that stays light with hundreds of
+// A log as numbers, in the browser and for the API: the bytes become columns, and the columns a graph that stays light with hundreds of
 // thousands of points: of what falls on one dot of the screen, only the lowest and the highest are drawn.
 /** Columns that grow: take(bytes) adds what came (the whole rows of it; the rest waits for more). */
 export function columns(l) {
-  const wide = l.fields.length, size = { i16: 2, f32: 4 }[l.form], c = { n: 0, x: new Float64Array(1024), y: l.fields.map(() => new Float32Array(1024)) }; let rest = new Uint8Array(0);
+  const wide = l.fields.length, size = { i16: 2, f32: 4 }[l.form], c = { n: 0, x: new Float64Array(1024), y: l.fields.map(() => new (size ? Float32Array : Float64Array)(1024)) }; let rest = new Uint8Array(0);
   const more = (n) => { let to = c.x.length; if (c.n + n <= to) return; while (to < c.n + n) to *= 2; const grown = (a) => { const b = new a.constructor(to); b.set(a.subarray(0, c.n)); return b; }; c.x = grown(c.x); c.y = c.y.map(grown); };
   /** From the smallest index to the largest, for the graph: those with the same one stay in the order in which they came. */
   c.order = () => {
     let i = 1; while (i < c.n && c.x[i] >= c.x[i - 1]) i++; if (i >= c.n) return c;
     const o = Array.from({ length: c.n }, (_, k) => k).sort((a, b) => c.x[a] - c.x[b]), put = (a) => { const was = a.slice(0, c.n); for (let k = 0; k < c.n; k++) a[k] = was[o[k]]; }; put(c.x); c.y.forEach(put); return c;
   };
+  /** The rows that are in it now, as lines of a CSV. */
+  c.csv = () => { let s = ''; for (let i = 0; i < c.n; i++) { s += c.x[i]; for (const y of c.y) s += ',' + (y[i] === y[i] ? Number(y[i].toPrecision(size ? 7 : 15)) : ''); s += '\r\n'; } return s; };
   c.take = (bytes) => {
     const all = new Uint8Array(rest.length + bytes.length); all.set(rest); all.set(bytes, rest.length);
     if (size) {

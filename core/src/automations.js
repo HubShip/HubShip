@@ -13,7 +13,7 @@
 //         { on: 'webhook' }   { on: 'registered' }   { on: 'stopped', minutes, of? }
 //         { on: 'log', category?, of?, silent?, within? }   a log has ended: the device said so, or its line was cut. Once for each log
 //           silent, within (minutes): one that nobody ends is taken as ended when no data came for that long, or that long after it began; it is still added to
-//           its fields: how ('ended' | 'cut' | 'silent' | 'late'), result, title, note, category, rows, last (the last index)
+//           its fields: how ('ended' | 'cut' | 'silent' | 'late'), result, title, note, category, rows, lastIndex
 //   if    { all: [{ field, op, value }], between?: ['18:00', '06:00'], days?: [1, 2, …], for?: minutes, none?: minutes }
 //         for, none: with "state" only. It has to stay so for this long; no record came for this long.
 //   until { all: [ … ] } (may be left out) with "state" only: when it is over, if that is not simply the opposite: begins above 30, over below 28
@@ -94,7 +94,7 @@ export class Automations {
   // ---- the logs (logs.js). In "waiting" a log stands with its number below 0, where others have a device ----
   #about = ({ def: { when: w } }, l) => (!w.category || w.category === l.category) && this.#covers(w.of, l.device);
   #told = (a, l) => Boolean(l.told?.split(',').includes(String(a.id)));
-  #ofLog(a, l, how) { return this.#checked(a, { device: l.device, time: Date.now(), depth: 0, data: { how, result: l.result ?? '', title: l.title ?? clock.show(l.started, this.h.zone).slice(0, 16).replace('T', ' '), note: l.note ?? '', category: l.category, rows: l.rows, last: l.upto } }); }
+  #ofLog(a, l, how) { return this.#checked(a, { device: l.device, time: Date.now(), depth: 0, data: { how, result: l.result ?? '', title: l.title ?? clock.show(l.started, this.h.zone).slice(0, 16).replace('T', ' '), note: l.note ?? '', category: l.category, rows: l.rows, lastIndex: l.upto } }); }
   /** It is being written. That is noted once; when the last piece came is looked at only when the time has come. */
   logging(l) {
     for (const a of this.#on('log')) {
