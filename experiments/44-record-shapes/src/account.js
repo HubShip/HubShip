@@ -1,0 +1,26 @@
+// Check 44, third part: the sizes of a row, on the account. Asked only with the key.
+import { DurableObject } from 'cloudflare:workers';
+const MIN = 60_000, DAY = 1440 * MIN, END = Date.parse('2027-01-01T00:00:00Z'), DAYS = 30, DEV = 5;
+const rec = (d, k, big) => ({ temp: 20 + d + (k % 10) / 10, humidity: 40 + (k % 20), battery: 88, ...(big ? { note: 'x'.repeat(big) } : {}) });
+const time = (k) => END - DAYS * DAY + k * MIN, one = (d, k, big) => `[${time(k)},${JSON.stringify(rec(d, k, big))}]`;
+const tick = async () => { await scheduler.wait(0); return Date.now(); }; // the clock moves only when something outside was waited for
+export class Box extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.sql = ctx.storage.sql; }
+  x(q, ...a) { const c = this.sql.exec(q, ...a), rows = c.toArray(); this.r += c.rowsRead; this.w += c.rowsWritten; return rows; }
+  async fetch(request) {
+    const q = new URL(request.url).searchParams, what = q.get('do'), cap = Number(q.get('cap')), big = Number(q.get('big') ?? 0), times = Number(q.get('times') ?? 1), d = Number(q.get('d') ?? 0); this.r = this.w = 0; let out = {};
+    this.sql.exec('CREATE TABLE IF NOT EXISTS pack (channel INTEGER NOT NULL, device INTEGER NOT NULL, start INTEGER NOT NULL, last INTEGER NOT NULL, data TEXT NOT NULL, UNIQUE (channel, device, start))');
+    if (what === 'abort') this.ctx.abort('as after a long rest');
+    if (what === 'fill') { let list = [], size = 0, from = 0, most = 0; const put = (to) => { this.x('INSERT INTO pack VALUES (1, ?, ?, ?, ?)', d, from, to, list.join(',')); most = Math.max(most, list.length); list = []; size = 0; from = to + 1; }; for (let k = 0; k < DAYS * 1440; k++) { const t = one(d, k, 0); if (size + t.length + 1 > cap && list.length) put(k - 1); list.push(t); size += t.length + 1; } put(DAYS * 1440 - 1); out = { most }; }
+    if (what === 'half') { const half = []; for (let k = 0, size = 0; size < cap * Number(q.get('part') ?? .5) || !k; k++) { const t = one(9, k, big); half.push(t); size += t.length + 1; } this.x('DELETE FROM pack WHERE device = ?', d); this.x('INSERT INTO pack VALUES (1, ?, 0, ?, ?)', d, half.length, half.join(',')); out = { n: half.length, size: this.sql.exec('SELECT length(data) AS n FROM pack WHERE device = ?', d).one().n }; }
+    if (what === 'add') { const ms = []; for (let i = 0; i < times; i++) { const t = await tick(); this.x("UPDATE pack SET data = data || ',' || ?, last = ? WHERE channel = 1 AND device = ? AND start = 0", one(9, i, big), i, d); await this.ctx.storage.sync(); ms.push(Date.now() - t); } out = { ms }; }
+    if (what === 'late') { const ms = []; for (let i = 0; i < times; i++) { const t = await tick(), [{ data }] = this.x('SELECT data FROM pack WHERE channel = 1 AND device = ? AND start = 0', d), list = JSON.parse(`[${data}]`); list[Math.floor(list.length / 2)][1].temp = i; this.x('UPDATE pack SET data = ? WHERE channel = 1 AND device = ? AND start = 0', JSON.stringify(list).slice(1, -1), d); await this.ctx.storage.sync(); ms.push(Date.now() - t); } out = { ms }; }
+    if (what === 'now') { const t = await tick(), [{ data }] = this.x('SELECT data FROM pack WHERE channel = 1 AND device = ? ORDER BY start DESC LIMIT 1', d), v = JSON.parse(data.slice(data.lastIndexOf(',[') + 1)); out = { v: v[1].temp, ms: [(await tick()) - t] }; }
+    if (what === 'span') { const t = await tick(); let n = 0; const from = Number(q.get('from')); for (let e = 1; e <= DEV; e++) { const first = this.x('SELECT start FROM pack WHERE channel = 1 AND device = ? AND start <= ? ORDER BY start DESC LIMIT 1', e, from)[0]?.start ?? 0; for (const r of this.x('SELECT data FROM pack WHERE channel = 1 AND device = ? AND start >= ? ORDER BY start', e, first)) for (const [at, v] of JSON.parse(`[${r.data}]`)) n += at >= time(from) && v.temp > 0; } out = { n, ms: [(await tick()) - t] }; }
+    if (['row', 'id', 'idplain', 'idonly'].includes(what)) { // one record, one row: as now, and with a running number
+      const cols = 'channel INTEGER NOT NULL, device INTEGER NOT NULL, time INTEGER NOT NULL, data TEXT NOT NULL'; this.sql.exec(what === 'row' ? `CREATE TABLE IF NOT EXISTS row (${cols}, PRIMARY KEY (channel, device, time)) WITHOUT ROWID` : `CREATE TABLE IF NOT EXISTS ${what} (id INTEGER PRIMARY KEY${what === 'idplain' ? '' : ' AUTOINCREMENT'}, ${cols})`); if (what === 'id' || what === 'idplain') this.sql.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ${what}_time ON ${what} (channel, device, time)`);
+      const from = this.sql.exec(`SELECT count(*) AS n FROM ${what}`).one().n, ms = []; for (let i = 0; i < times; i++) { const t = await tick(); this.x(`INSERT INTO ${what} (channel, device, time, data) VALUES (1, 1, ?, ?)`, time(from + i), JSON.stringify(rec(1, i))); await this.ctx.storage.sync(); ms.push(Date.now() - t); } out = { ms }; }
+    return Response.json({ read: this.r, written: this.w, ...out, db: this.sql.databaseSize });
+  }
+}
+export default { async fetch(request, env) { if (request.headers.get('Authorization') !== `Bearer ${env.CHECK_KEY}`) return new Response(null, { status: 404 }); try { return await env.BOX.getByName(new URL(request.url).searchParams.get('box')).fetch(request); } catch (e) { return Response.json({ error: String(e) }, { status: 500 }); } } };
