@@ -90,7 +90,7 @@ const STEPS = [
   },
   (sql) => { sql.exec('ALTER TABLE file ADD COLUMN report INTEGER'); }, // 1: a table that an Automation kept
   (sql) => { for (const c of ['controls', 'panel']) sql.exec(`ALTER TABLE device ADD COLUMN ${c} TEXT`); }, // what can be moved: as the device says it, and as a person wrote it (controls.js)
-  () => {}, // a form of the logs that lasted a day
+  () => {}, () => {}, // forms of the logs that lasted a day
   (sql) => { for (const t of ['logs', 'logdata']) sql.exec(`DROP TABLE IF EXISTS ${t}`); for (const t of LOGS) sql.exec(t); }, // one measurement as one thing (logs.js)
 ];
 

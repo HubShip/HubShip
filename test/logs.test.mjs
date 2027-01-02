@@ -13,19 +13,19 @@ test('over HTTP: whatever comes is added, a piece that comes twice is kept once,
   const id = a.data.log; assert.match(id, /^l\d+$/); assert.equal(a.data.bytes, 9);
   for (const n of [1, 2, 2]) assert.equal((await raw(`${url}/logs/test/${id}?n=${n}`, `${n},${n * 30},1\n`, 'text/csv')).status, 200);
   assert.equal(await text(id), '0,21.5,0\n1,30,1\n2,60,1\n'); assert.equal(await text(id, 9), '1,30,1\n2,60,1\n');
-  let l = await hub.get(`log/${id}`); assert.deepEqual([l.title, l.unit, l.name, l.upto, l.going, l.over, l.fields], ['Roast 12', 's', 'oven', 2, true, false, [{ name: 'temp', unit: '°C' }, { name: 'fan' }]]);
+  let l = await hub.get(`log/${id}`); assert.deepEqual([l.title, l.unit, l.name, l.rows, l.upto, l.going, l.over, l.fields], ['Roast 12', 's', 'oven', 3, 2, true, false, [{ name: 'temp', unit: '°C' }, { name: 'fan' }]]);
   assert.equal((await post(`${url}/logs/test/${id}`, { data: '3,,1', note: 'success', end: true })).status, 200); // a value that is missing stays empty
-  l = await hub.get(`log/${id}`); assert.deepEqual([l.note, l.going, l.over, l.upto], ['success', false, true, 3]);
+  l = await hub.get(`log/${id}`); assert.deepEqual([l.note, l.going, l.over, l.rows, l.upto], ['success', false, true, 4, 3]);
   assert.equal((await post(`${url}/logs/test/${id}`, { data: '4,1,1' })).status, 409); assert.equal((await post(`${url}/logs/test/${id}`, { note: 'failure' })).status, 200);
   await hub.call(`log/${id}`, { note: 'burnt', title: 'Roast 12b' }); l = await hub.get(`log/${id}`); assert.deepEqual([l.note, l.title], ['burnt', 'Roast 12b']);
 });
 test('a whole log in one request, with the URL that only sends; and no channel is made', async () => {
   const r = await post(`${hub.shared}/logs/test`, { fields: ['v'], data: '0,1\n5,2\n', note: 'ok', end: true }); assert.equal(r.status, 200);
-  const l = await hub.get(`log/${r.data.log}`); assert.deepEqual([l.device, l.unit, l.over, l.bytes, l.note], [null, 'ms', true, 8, 'ok']); assert.equal((await hub.get('channels')).channels.length, 0);
+  const l = await hub.get(`log/${r.data.log}`); assert.deepEqual([l.device, l.unit, l.over, l.bytes, l.rows, l.note], [null, null, true, 8, 2, 'ok']); assert.equal((await hub.get('channels')).channels.length, 0);
 });
 test('what cannot be read is refused, and says why', async () => {
   const url = await device('oven'), other = await device('other'), id = (await post(`${url}/logs/test`, { fields: ['a', 'b'] })).data.log;
-  for (const [d, why] of [['1,2', /time and 2 values/], ['x,1,2', /time/], ['1,2,abc', /abc/]]) { const r = await post(`${url}/logs/test/${id}`, { data: d }); assert.equal(r.status, 400); assert.match(r.data.error, why); }
+  for (const [d, why] of [['1,2', /index \(a number\) and 2 values/], ['x,1,2', /index/], ['2027-01-02,1,2', /index/], [',1,2', /index/], ['1,2,abc', /abc/]]) { const r = await post(`${url}/logs/test/${id}`, { data: d }); assert.equal(r.status, 400); assert.match(r.data.error, why); }
   assert.equal((await post(`${url}/logs/test`, {})).status, 400); assert.equal((await post(`${url}/logs/test`, { fields: ['a'], form: 'x' })).status, 400); assert.equal((await post(`${other}/logs/test/${id}`, { data: '1,2,3' })).status, 404); assert.equal((await post(`${url}/logs/test/l999`, { data: '1,2,3' })).status, 404);
 });
 test('over the line: begun, added to, and over when the line is cut', async () => {
@@ -40,18 +40,22 @@ test('numbers as they are in memory, over the line and over HTTP', async () => {
   const url = await device('imu'), w = await line(url), { log } = await w.ask({ log: { category: 'imu', unit: 'us', form: 'i16', fields: [{ name: 'ax', unit: 'g', scale: 0.001 }, { name: 'ay' }] } });
   const rows = (from, n) => { const b = Buffer.alloc(n * 8); for (let i = 0; i < n; i++) { b.writeUInt32LE((from + i) * 1000, i * 8); b.writeInt16LE(-from - i, i * 8 + 4); b.writeInt16LE(0, i * 8 + 6); } return b; };
   w.ws.send(rows(0, 50)); w.ws.send(rows(50, 50)); await until(() => w.got.some((m) => m.log === log && m.bytes === 800));
-  assert.deepEqual(Buffer.from(await data(log)), rows(0, 100)); assert.equal((await hub.get(`log/${log}`)).upto, 99_000);
+  assert.deepEqual(Buffer.from(await data(log)), rows(0, 100)); { const l = await hub.get(`log/${log}`); assert.deepEqual([l.upto, l.rows], [99_000, 100]); }
   w.ws.send(Buffer.alloc(7)); await until(() => w.got.some((m) => /8 bytes/.test(m.error))); w.ws.close();
   const h = (await post(`${url}/logs/test`, { form: 'f32', fields: ['v'] })).data.log, f = Buffer.alloc(8); f.writeFloatLE(1.5, 4); assert.equal((await raw(`${url}/logs/test/${h}`, f, 'application/octet-stream')).data.bytes, 8);
 });
 test('as long as it gets: over many rows, and read back as it was', async () => {
   const url = await device('big'), { log } = (await post(`${url}/logs/test`, { fields: ['a'], form: 'i16' })).data, part = (k) => { const b = Buffer.alloc(300_000); for (let i = 0; i < 50_000; i++) { b.writeUInt32LE(k * 50_000 + i, i * 6); b.writeInt16LE((i * 7 + k) % 30_000, i * 6 + 4); } return b; };
   const all = []; for (let k = 0; k < 40; k++) { all.push(part(k)); assert.equal((await raw(`${url}/logs/test/${log}?n=${k}`, all[k], 'application/octet-stream')).status, 200); } // 12 MB
-  const whole = Buffer.concat(all); assert.ok(whole.equals(Buffer.from(await data(log)))); for (const from of [4_000_000, 899_999, 900_000, 11_999_999]) assert.ok(whole.subarray(from).equals(Buffer.from(await data(log, from))), `from ${from}`);
+  const whole = Buffer.concat(all); assert.ok(whole.equals(Buffer.from(await data(log)))); assert.equal((await hub.get(`log/${log}`)).rows, 2_000_000); for (const from of [4_000_000, 899_999, 900_000, 11_999_999]) assert.ok(whole.subarray(from).equals(Buffer.from(await data(log, from))), `from ${from}`);
   const long = Array.from({ length: 200_000 }, (_, i) => `${i},${i % 97}.5\n`).join(''), one = await post(`${url}/logs/test`, { fields: ['a'], data: long, end: true }); assert.equal(one.status, 200); assert.equal(await text(one.data.log), long);
   const two = (await post(`${url}/logs/test`, { fields: ['a'] })).data.log; assert.equal((await raw(`${url}/logs/test/${two}`, long.trimEnd(), 'text/csv')).status, 200); await raw(`${url}/logs/test/${two}`, '200000,1', 'text/csv'); assert.equal(await text(two), long + '200000,1\n'); // the last line may come without its end
-  const bad = await raw(`${url}/logs/test/${two}`, long + 'x,1\n', 'text/csv'); assert.equal(bad.status, 400); assert.equal((await hub.get(`log/${two}`)).upto, 200_000);
+  const bad = await raw(`${url}/logs/test/${two}`, long + 'x,1\n', 'text/csv'); assert.equal(bad.status, 400); { const l = await hub.get(`log/${two}`); assert.deepEqual([l.upto, l.rows], [200_000, 200_001]); }
   await hub.call(`log/${log}/remove`, {}); assert.equal((await hub.call(`log/${log}`)).status, 404); await sleep(0);
+});
+test('an index is any number, and the rows stay in the order in which they came', async () => {
+  const url = await device('angle'), said = '-10.5,1\n30,2\n30,3\n0.25,4\n1798000000000,5\n2,6\n', { log } = (await post(`${url}/logs/test`, { unit: 'times round', fields: ['v'], data: said })).data, l = await hub.get(`log/${log}`);
+  assert.equal(await text(log), said); assert.deepEqual([l.unit, l.rows, l.upto], ['times round', 6, 2]);
 });
 test('categories are there by themselves, hold only their own logs, and go with the last of them', async () => {
   const url = await device('oven'), a = (await post(`${url}/logs/${encodeURIComponent('焙煎 A')}`, { title: 'one', fields: ['v'], data: '0,1' })).data.log, b = (await post(`${url}/logs/kiln`, { fields: ['v'] })).data.log;

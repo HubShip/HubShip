@@ -1,13 +1,13 @@
 // Logs: one measurement, from its beginning to its end, kept as one thing with a title, a note and its data. What kind of
-// measurement it is, its category says: a word that is there as soon as something is sent to it. Apart from the channels: the time in a log is a number that counts from its beginning, in the unit that was said at the beginning.
-// The data is kept as it comes, added to the end: lines of text ("<time>,<value>,<value>\n"), or numbers as they are in
-// memory (form i16 or f32: the time as an unsigned 32-bit number, then the values, all little-endian).
+// measurement it is, its category says: a word that is there as soon as something is sent to it. Apart from the channels: each row of a log begins with its index, a number that says where on the graph it is (the time since the beginning, an angle, or just 0, 1, 2 …), in the unit that was said at the beginning, if it has one.
+// The data is kept as it comes, in the order in which it came: lines of text ("<index>,<value>,<value>\n"), or numbers as they are in
+// memory (form i16 or f32: the index as an unsigned 32-bit number, then the values, all little-endian).
 import { Bad } from './data.js';
 import { utf8 } from './bytes.js';
 const ROW = 1_000_000; // bytes of a row: adding to one takes longer the larger it is (check 44). A log is as many rows as it needs
 const SIZE = { i16: 2, f32: 4 }, plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x), some = (v) => (v === undefined || v === null || v === '' ? null : String(v));
-export const LOGS = ['CREATE TABLE logs (id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, device INTEGER NOT NULL, title TEXT, note TEXT, unit TEXT NOT NULL, fields TEXT NOT NULL, form TEXT NOT NULL, line INTEGER NOT NULL, started INTEGER NOT NULL, ended INTEGER)', 'CREATE INDEX logs_category ON logs (category, id)',
-  'CREATE TABLE logdata (log INTEGER NOT NULL, n INTEGER NOT NULL, before INTEGER NOT NULL, at INTEGER NOT NULL, piece INTEGER, upto REAL, data BLOB NOT NULL, PRIMARY KEY (log, n)) WITHOUT ROWID'];
+export const LOGS = ['CREATE TABLE logs (id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, device INTEGER NOT NULL, title TEXT, note TEXT, unit TEXT, fields TEXT NOT NULL, form TEXT NOT NULL, line INTEGER NOT NULL, started INTEGER NOT NULL, ended INTEGER)', 'CREATE INDEX logs_category ON logs (category, id)',
+  'CREATE TABLE logdata (log INTEGER NOT NULL, n INTEGER NOT NULL, before INTEGER NOT NULL, at INTEGER NOT NULL, piece INTEGER, total INTEGER NOT NULL, upto REAL, data BLOB NOT NULL, PRIMARY KEY (log, n)) WITHOUT ROWID'];
 
 /** The lines of a text, a part at a time: a large piece is not in memory twice as a list of texts. */
 function* lines(bytes) { const d = new TextDecoder(); for (let i = 0, to; i < bytes.length; i = to) { to = i + 262_144 >= bytes.length ? bytes.length : bytes.lastIndexOf(10, i + 262_144) + 1; if (to <= i) to = bytes.indexOf(10, i) + 1; const l = d.decode(bytes.subarray(i, to)).split('\n'); l.pop(); yield* l; } }
@@ -15,11 +15,11 @@ function* lines(bytes) { const d = new TextDecoder(); for (let i = 0, to; i < by
 export class Logs {
   constructor(h) { this.h = h; }
   #get(id) { const m = /^l(\d+)$/.exec(id ?? ''); return (m && this.h.one('SELECT * FROM logs WHERE id = ?', Number(m[1]))) || (() => { throw new Bad('no such log', 404); })(); }
-  #end = (n) => this.h.one('SELECT n, before, at, piece, upto, octet_length(data) AS size FROM logdata WHERE log = ? ORDER BY n DESC LIMIT 1', n);
+  #end = (n) => this.h.one('SELECT n, before, at, piece, total, upto, octet_length(data) AS size FROM logdata WHERE log = ? ORDER BY n DESC LIMIT 1', n);
   /** A log on a line is being written as long as that line is open. Over HTTP there is no line: whatever comes is added until its end is said, and it counts as being written for a minute after the last piece. */
   #going = (l, last) => l.ended === null && (l.line ? this.h.ctx.getWebSockets(`d${l.device}`).some((w) => w.readyState === WebSocket.READY_STATE_OPEN && w.deserializeAttachment()?.logs?.includes(l.id)) : Date.now() - last < 60_000);
   #shown(l, e = this.#end(l.id)) {
-    return { id: `l${l.id}`, category: l.category, device: this.h.devices.id(l.device), name: this.h.devices.name(l.device), title: l.title, note: l.note, unit: l.unit, fields: JSON.parse(l.fields), form: l.form, started: l.started, last: e?.at ?? l.started, going: this.#going(l, e?.at ?? l.started), over: l.ended !== null, bytes: e ? e.before + e.size : 0, upto: e?.upto ?? null };
+    return { id: `l${l.id}`, category: l.category, device: this.h.devices.id(l.device), name: this.h.devices.name(l.device), title: l.title, note: l.note, unit: l.unit, fields: JSON.parse(l.fields), form: l.form, started: l.started, last: e?.at ?? l.started, going: this.#going(l, e?.at ?? l.started), over: l.ended !== null, bytes: e ? e.before + e.size : 0, rows: e?.total ?? 0, upto: e?.upto ?? null };
   }
   categories = () => this.h.all('SELECT category AS name, count(*) AS logs, max(id) AS newest FROM logs GROUP BY category ORDER BY category').map(({ newest, ...c }) => ({ ...c, last: this.#get(`l${newest}`).started }));
   list = (category) => this.h.all('SELECT * FROM logs WHERE category = ? ORDER BY id DESC', category).map((l) => this.#shown(l));
@@ -32,7 +32,7 @@ export class Logs {
     const fields = (Array.isArray(x.fields) ? x.fields : []).map((f) => (typeof f === 'string' ? { name: f } : f)), form = x.form ?? 'text';
     if (!fields.length || fields.some((f) => !plain(f) || !some(f.name) || (f.scale !== undefined && !Number.isFinite(f.scale)))) throw new Bad('fields: a list of names, like ["ax", "ay"]');
     if (form !== 'text' && !SIZE[form]) throw new Bad('form: text, i16 or f32');
-    const l = this.h.one('INSERT INTO logs (category, device, title, note, unit, fields, form, line, started) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *', category, device, some(x.title), some(x.note), some(x.unit) ?? 'ms', JSON.stringify(fields.map(({ name, unit, scale }) => ({ name: String(name), ...(some(unit) ? { unit: String(unit) } : {}), ...(scale !== undefined ? { scale } : {}) }))), form, line ? 1 : 0, Date.now());
+    const l = this.h.one('INSERT INTO logs (category, device, title, note, unit, fields, form, line, started) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *', category, device, some(x.title), some(x.note), some(x.unit), JSON.stringify(fields.map(({ name, unit, scale }) => ({ name: String(name), ...(some(unit) ? { unit: String(unit) } : {}), ...(scale !== undefined ? { scale } : {}) }))), form, line ? 1 : 0, Date.now());
     this.h.tell({ log: `l${l.id}`, category });
     return l.id;
   }
@@ -48,18 +48,18 @@ export class Logs {
     return { log: id, bytes: e ? e.before + e.size : 0 };
   }
   #add(l, e, data, piece) {
-    let bytes = typeof data === 'string' && l.form === 'text' ? utf8(data) : new Uint8Array(data), upto; const wide = JSON.parse(l.fields).length;
+    let bytes = typeof data === 'string' && l.form === 'text' ? utf8(data) : new Uint8Array(data), upto, total = e?.total ?? 0; const wide = JSON.parse(l.fields).length;
     if (!bytes.length && typeof data !== 'string') return e; if (!data) return e;
     if (l.form === 'text') {
       if (bytes.at(-1) !== 10) { const whole = new Uint8Array(bytes.length + 1); whole.set(bytes); whole[bytes.length] = 10; bytes = whole; }
-      for (const s of lines(bytes)) { const v = s.split(','); if (v.length !== wide + 1 || v[0].trim() === '' || v.some((y) => !Number.isFinite(Number(y)))) throw new Bad(`a line is the time and ${wide} value${wide > 1 ? 's' : ''}: ${s.slice(0, 80)}`); upto = Number(v[0]); }
+      for (const s of lines(bytes)) { const v = s.split(','); if (v.length !== wide + 1 || v[0].trim() === '' || v.some((y) => !Number.isFinite(Number(y)))) throw new Bad(`a line is the index (a number) and ${wide} value${wide > 1 ? 's' : ''}: ${s.slice(0, 80)}`); upto = Number(v[0]); total++; }
     } else {
       const row = 4 + SIZE[l.form] * wide; if (typeof data === 'string' || bytes.length % row) throw new Bad(`a row is ${row} bytes`);
-      upto = new DataView(bytes.buffer, bytes.byteOffset).getUint32(bytes.length - row, true);
+      upto = new DataView(bytes.buffer, bytes.byteOffset).getUint32(bytes.length - row, true); total += bytes.length / row;
     }
     const had = e ? e.before + e.size : 0, now = Date.now();
-    if (e && e.size + bytes.length <= ROW) { this.h.run('UPDATE logdata SET data = CAST(data || ? AS BLOB), at = ?, piece = ?, upto = ? WHERE log = ? AND n = ?', bytes, now, piece, upto, l.id, e.n); return { ...e, size: e.size + bytes.length }; }
-    let last; for (let i = 0; i < bytes.length; i += ROW) { const part = bytes.slice(i, i + ROW); last = { n: (last ?? e ?? { n: -1 }).n + 1, before: had + i, size: part.length }; this.h.run('INSERT INTO logdata (log, n, before, at, piece, upto, data) VALUES (?, ?, ?, ?, ?, ?, ?)', l.id, last.n, last.before, now, piece, upto, part); }
+    if (e && e.size + bytes.length <= ROW) { this.h.run('UPDATE logdata SET data = CAST(data || ? AS BLOB), at = ?, piece = ?, total = ?, upto = ? WHERE log = ? AND n = ?', bytes, now, piece, total, upto, l.id, e.n); return { ...e, at: now, piece, total, upto, size: e.size + bytes.length }; }
+    let last; for (let i = 0; i < bytes.length; i += ROW) { const part = bytes.slice(i, i + ROW); last = { n: (last ?? e ?? { n: -1 }).n + 1, before: had + i, at: now, piece, total, upto, size: part.length }; this.h.run('INSERT INTO logdata (log, n, before, at, piece, total, upto, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', l.id, last.n, last.before, now, piece, total, upto, part); }
     return last;
   }
   end(n) { const l = this.h.one('UPDATE logs SET ended = ? WHERE id = ? AND ended IS NULL RETURNING category', Date.now(), n); if (l) this.h.tell({ log: `l${n}`, category: l.category, now: this.get(`l${n}`) }); }

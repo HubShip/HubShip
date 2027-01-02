@@ -4,6 +4,11 @@
 export function columns(l) {
   const wide = l.fields.length, size = { i16: 2, f32: 4 }[l.form], c = { n: 0, x: new Float64Array(1024), y: l.fields.map(() => new Float32Array(1024)) }; let rest = new Uint8Array(0);
   const more = (n) => { let to = c.x.length; if (c.n + n <= to) return; while (to < c.n + n) to *= 2; const grown = (a) => { const b = new a.constructor(to); b.set(a.subarray(0, c.n)); return b; }; c.x = grown(c.x); c.y = c.y.map(grown); };
+  /** From the smallest index to the largest, for the graph: those with the same one stay in the order in which they came. */
+  c.order = () => {
+    let i = 1; while (i < c.n && c.x[i] >= c.x[i - 1]) i++; if (i >= c.n) return c;
+    const o = Array.from({ length: c.n }, (_, k) => k).sort((a, b) => c.x[a] - c.x[b]), put = (a) => { const was = a.slice(0, c.n); for (let k = 0; k < c.n; k++) a[k] = was[o[k]]; }; put(c.x); c.y.forEach(put); return c;
+  };
   c.take = (bytes) => {
     const all = new Uint8Array(rest.length + bytes.length); all.set(rest); all.set(bytes, rest.length);
     if (size) {
@@ -23,10 +28,10 @@ export function columns(l) {
 export function trace({ el, lang }, { x: xs, n, lines, from, to, unit, xUnit, pick }) {
   const W = Math.max(280, Math.min(1184, innerWidth) - 75), H = 230, L = 56, R = 10, B = 24, NS = 'http://www.w3.org/2000/svg', one = lines.length === 1;
   const s = (tag, props, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
-  const colour = (i) => (i < 4 ? 's' + i : 'other'), nice = (v) => { const ten = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map((k) => k * ten).find((k) => k >= v * 0.999); }, number = (v, d = 6) => Number(v.toPrecision(d)).toLocaleString(lang, { maximumFractionDigits: 9 });
-  const find = (v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (xs[m] < v) a = m + 1; else b = m; } return a; }; // the first one that is not before v
+  const colour = (i) => (i < 4 ? 's' + i : 'other'), of_ = (v) => number(v, 15) + (xUnit ? ' ' + xUnit : ''), nice = (v) => { const ten = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map((k) => k * ten).find((k) => k >= v * 0.999); }, number = (v, d = 6) => Number(v.toPrecision(d)).toLocaleString(lang, { maximumFractionDigits: 9 });
+  const find = (v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (xs[m] < v) a = m + 1; else b = m; } return a; }, past = (v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (xs[m] <= v) a = m + 1; else b = m; } return a; }; // the first one that is not before v, and the first one after it
   if (!(to > from)) to = from + 1;
-  const a = Math.max(0, find(from) - 1), b = Math.min(n, find(to) + 1), wide = W - L - R, X = (v) => L + ((v - from) / (to - from)) * wide;
+  const a = Math.max(0, find(from) - 1), b = Math.min(n, past(to) + 1), wide = W - L - R, X = (v) => L + ((v - from) / (to - from)) * wide;
   // For each line: the lowest and the highest of each dot, in the order in which they came.
   let lo = Infinity, hi = -Infinity; const inside = (i) => xs[i] >= from && xs[i] <= to;
   const paths = lines.map(({ y }) => {
@@ -40,11 +45,11 @@ export function trace({ el, lang }, { x: xs, n, lines, from, to, unit, xUnit, pi
   const Y = (v) => H - B - ((v - lo) / (hi - lo)) * (H - B - 10), svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'graph', role: 'img', tabindex: 0, 'aria-label': lines.map((l) => l.name).join(', ') }), hold = 'c' + Math.random().toString(36).slice(2);
   svg.append(s('clipPath', { id: hold }, s('rect', { x: L, y: 0, width: wide, height: H - B + 2 })));
   for (let v = lo; v <= hi + step / 2; v += step) svg.append(s('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grid' }), s('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, number(Math.abs(v) < step / 1e6 ? 0 : v)));
-  const gap = nice((to - from) / Math.max(2, Math.floor(wide / 110))); for (let v = Math.ceil(from / gap) * gap; v <= to + gap / 1e6; v += gap) svg.append(s('text', { x: X(v), y: H - 5, 'text-anchor': X(v) < L + 20 ? 'start' : X(v) > W - R - 30 ? 'end' : 'middle' }, `${number(v, 9)} ${xUnit}`));
-  paths.forEach((l, i) => { let d = '', pen = false; for (const k of l) { const v = lines[i].y[k]; if (v !== v) { pen = false; continue; } d += (pen ? 'L' : 'M') + X(xs[k]).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; } svg.append(s('path', { d, class: 'line thin ' + colour(i), 'clip-path': `url(#${hold})` })); });
+  const gap = nice((to - from) / Math.max(2, Math.floor(wide / Math.max(110, 8 * of_(to).length + 20)))); for (let v = Math.ceil(from / gap) * gap; v <= to + gap / 1e6; v += gap) svg.append(s('text', { x: X(v), y: H - 5, 'text-anchor': X(v) < L + 20 ? 'start' : X(v) > W - R - 30 ? 'end' : 'middle' }, of_(v)));
+  paths.forEach((l, i) => { let d = '', pen = false; for (const k of l) { const v = lines[i].y[k]; if (v !== v) { pen = false; continue; } const p = X(xs[k]).toFixed(1) + ' ' + Y(v).toFixed(1); d += pen ? 'L' + p : 'M' + p + 'h0'; pen = true; } svg.append(s('path', { d, class: 'line thin ' + colour(i), 'clip-path': `url(#${hold})` })); });
   const mark = s('rect', { y: 10, height: H - B - 10, class: 'mark', visibility: 'hidden' }), hair = s('line', { y1: 10, y2: H - B, class: 'hair', visibility: 'hidden' }), tip = el('div', { className: 'tip', hidden: true }); svg.append(mark, hair);
   let down = null, at = Math.max(a, b - 1); const of = (e) => { const r = svg.getBoundingClientRect(); return Math.min(to, Math.max(from, from + (((e.clientX - r.left) * W / r.width - L) / wide) * (to - from))); };
-  const point = (i) => { if (!n) return; at = Math.max(0, Math.min(n - 1, i)); const p = X(xs[at]); for (const k of ['x1', 'x2']) hair.setAttribute(k, p); hair.setAttribute('visibility', 'visible'); tip.replaceChildren(el('div', { className: 'soft', textContent: `${number(xs[at], 12)} ${xUnit}` }), ...lines.slice(0, 8).map((l, k) => el('div', null, el('i', { className: 'key ' + colour(k) }), el('b', { textContent: l.y[at] === l.y[at] ? number(l.y[at]) + (unit ? ' ' + unit : '') : '–' }), one ? '' : ' ' + l.name))); tip.hidden = false; tip.style.left = Math.max(0, Math.min(p * svg.clientWidth / W + 10, svg.clientWidth - tip.offsetWidth - 4)) + 'px'; };
+  const point = (i) => { if (!n) return; at = Math.max(0, Math.min(n - 1, i)); const p = X(xs[at]); for (const k of ['x1', 'x2']) hair.setAttribute(k, p); hair.setAttribute('visibility', 'visible'); tip.replaceChildren(el('div', { className: 'soft', textContent: of_(xs[at]) }), ...lines.slice(0, 8).map((l, k) => el('div', null, el('i', { className: 'key ' + colour(k) }), el('b', { textContent: l.y[at] === l.y[at] ? number(l.y[at]) + (unit ? ' ' + unit : '') : '–' }), one ? '' : ' ' + l.name))); tip.hidden = false; tip.style.left = Math.max(0, Math.min(p * svg.clientWidth / W + 10, svg.clientWidth - tip.offsetWidth - 4)) + 'px'; };
   const away = () => { tip.hidden = true; hair.setAttribute('visibility', 'hidden'); };
   svg.addEventListener('pointerdown', (e) => { down = of(e); try { svg.setPointerCapture(e.pointerId); } catch { /* not a real one */ } });
   svg.addEventListener('pointermove', (e) => { const v = of(e), i = find(v), k = i > 0 && (i >= n || v - xs[i - 1] < xs[i] - v) ? i - 1 : i; point(k); if (down === null) return; const p = X(Math.min(down, v)); mark.setAttribute('x', p); mark.setAttribute('width', Math.max(0, X(Math.max(down, v)) - p)); mark.setAttribute('visibility', 'visible'); });
