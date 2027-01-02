@@ -2,7 +2,7 @@
 
 From keeping the temperature of a room, to moving the board in front of you from a screen, to letting it run by itself, to adding more of them. **"Read in order" is a single road.** The same room thermometer grows a little on every page.
 
-If you are new, start at the top of "Read in order". The other pages can wait until you need them.
+If you are new, start at the top of "Read in order". The other pages can wait until you need them. 💰 marks extras that cost money.
 
 ## Read in order
 
@@ -34,7 +34,8 @@ Easier to read once you have done "Move it from the screen" above.
 | [What each use takes](uses.md) | To know what to place, and how many, at home, on a farm, in a shop, in a factory |
 | [Run on a battery](battery.md) | To place one where there is no socket |
 | [Automation examples](recipes.md) | To find one close to yours and copy it |
-| [Tell by mail, and act on mail](mail.md) | You want to be told by mail. Some equipment can only send mail |
+| [💰 Tell by mail, and act on mail](mail.md) | You want to be told by mail. Some equipment can only send mail |
+| [What is done outside HubShip](outside.md) | To find what you do on the pages of Cloudflare or GitHub. To use a domain of your own |
 | [Keep URLs and keys safe](security.md) | When one leaked. When people should come in separately |
 | [What fits for free](costs.md) | Before adding devices. When everything stopped |
 | [Keep using it, or stop](operate.md) | To back up, update, move house, or stop |

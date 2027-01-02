@@ -143,9 +143,9 @@ export class HubShip extends DurableObject {
     } finally { this.usage.count(device || 0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
   }
   /** A mail came. False when nobody here is waiting for it. */
-  async mail(tag, bytes) {
+  async mail(to, bytes) {
     this.#rows = { rowsWritten: 0, rowsRead: 0 };
-    try { return this.automations.mail(tag, readMail(new Uint8Array(bytes))); } finally { this.usage.count(0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
+    try { return this.automations.mail(to, readMail(new Uint8Array(bytes))); } finally { this.usage.count(0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
   }
   /** Records of a device that gave no identifier belong to no device. */
   #keeps(n) { return this.one('SELECT guest FROM device WHERE id = ?', n)?.guest ? 0 : n; }

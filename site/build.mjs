@@ -24,7 +24,7 @@ const allFiles = readdirSync(guide).filter(f => f.endsWith('.md'));
 const langOf = f => LANGS.find(l => l !== en && f.endsWith(l.md)) ?? en;
 const nameOfFile = f => /^https:/.test(f) ? f : f.slice(0, -langOf(f).md.length);
 // the drawings at the top of each guide
-const ART = { README: ['temp', 'board'], install: ['pc', 'logo'], send: ['pc', 'temp'], board: ['board', 'temp'], look: ['book'], control: ['phone', 'lamp'], automation: ['clock', 'lamp'], fleet: ['board', 'board'], library: ['files', 'board'], protocol: ['antenna', 'logo'], app: ['pc', 'key'], test: ['board', 'pc'], uses: ['temp', 'door'], battery: ['battery', 'clock'], recipes: ['clock', 'phone'], mail: ['phone', 'board'], security: ['key'], costs: ['level'], operate: ['person', 'clock'], pitfalls: ['silent'], words: ['files'], 'how-it-works': ['clock', 'files'], 'build-your-own': ['pc', 'files'], 'cloudflare-parts': ['files'] };
+const ART = { README: ['temp', 'board'], install: ['pc', 'logo'], send: ['pc', 'temp'], board: ['board', 'temp'], look: ['book'], control: ['phone', 'lamp'], automation: ['clock', 'lamp'], fleet: ['board', 'board'], library: ['files', 'board'], protocol: ['antenna', 'logo'], app: ['pc', 'key'], test: ['board', 'pc'], uses: ['temp', 'door'], battery: ['battery', 'clock'], recipes: ['clock', 'phone'], mail: ['phone', 'board'], outside: ['pc', 'logo'], security: ['key'], costs: ['level'], operate: ['person', 'clock'], pitfalls: ['silent'], words: ['files'], 'how-it-works': ['clock', 'files'], 'build-your-own': ['pc', 'files'], 'cloudflare-parts': ['files'] };
 const WAYS = ['socket', 'battery', 'wifi', 'radio', 'screen'], PAIRS = { A: ['socket', 'wifi'], B: ['battery', 'wifi'], C: ['battery', 'radio'] };
 const HAND = new Set(['README', 'before']);   // not in the list of the index: the index itself, and the first page, which is made by hand
 /** The page of a guide, from the root of the site. */
@@ -182,6 +182,6 @@ for (const [p, h] of Object.entries(pages)) for (const m of h.matchAll(/\s(?:hre
 const need = new Set([...'0123456789:°.%'].concat(...LANGS.flatMap(l => ['index.html', 'overview.html', 'uses.html', 'top.js', 'overview.js', 'uses.js'].map(f => [...hand(l, f)]))));
 for (const h of Object.values(pages)) for (const m of h.matchAll(/<(h[123]|legend)[ >][\s\S]*?<\/\1>/g)) for (const c of m[0].replace(/<[^>]*>/g, '').replace(/&\w+;/g, '')) need.add(c);
 if (process.env.CHARS) writeFileSync(process.env.CHARS, [...need].filter(c => c > ' ').sort().join(''));
-else { const have = new Set(src('font/chars.txt')), lack = [...need].filter(c => c > '~' && !have.has(c)); if (lack.length) console.error(`not in the typeface of the headings (shown in another one): ${lack.join('')} → site/README.md, "Typeface"`); }
+else { const have = new Set(src('font/chars.txt')), lack = [...need].filter(c => c > '~' && !have.has(c) && !/\p{Extended_Pictographic}/u.test(c)); if (lack.length) console.error(`not in the typeface of the headings (shown in another one): ${lack.join('')} → site/README.md, "Typeface"`); }
 console.log(`${Object.keys(pages).length} pages, ${count} uses. Broken: ${bad}. → ${out}`);
 if (bad) process.exit(1);

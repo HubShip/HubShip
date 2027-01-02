@@ -3,7 +3,7 @@ import { Bad } from './data.js';
 import { inValue, outRow, schemaOf } from './shape.js';
 import { show } from './time.js';
 import { VERSION } from './version.js';
-const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log', 'record'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'mail', 'lang', 'everyone'], FORMAT = 3;
+const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log', 'record'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'mail', 'inboxes', 'lang', 'everyone'], FORMAT = 3;
 const line = (x) => JSON.stringify(x) + '\n';
 
 export function exported(h) {

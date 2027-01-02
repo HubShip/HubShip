@@ -331,7 +331,7 @@ Not a program but **settings**. They have one form: **trigger → check (may be 
 - **Summaries at a set time, and removing old records, have this form, too.** The trigger is a time, and the action is "write the result of a query into another channel" or "remove old records". There is an easy way to make these two; what it makes is the same as what you make yourself.
 - **A Webhook received from an outside service is a trigger.** It does not go into a channel directly. To keep it, write it into a channel with an action.
 - Work on data as it arrives (5.3) happens before storing, so it is not part of this.
-- **An email that arrives is a trigger, too** (decided, 2027-01-02). The sender, the subject and the text are used like fields. Each Automation has an address of its own, told apart by the part after `+` in `hubship+…@…`. Senders can be narrowed down; then only those that Cloudflare found to be real are taken.
+- **An email that arrives is a trigger, too** (decided, 2027-01-02). The sender, the subject and the text are used like fields. **Any email that comes to this HubShip starts it,** unless it is narrowed down by the address it came to or by the sender. Addresses are added in HubShip, as a subaddress (`hubship+word@…`, added in HubShip alone; advised) or as another address (`power@…`, for which the user makes a rule at Cloudflare from the example shown). Every Automation that fits an email runs. When senders are narrowed down, only those that Cloudflare found to be real are taken.
 - **Two kinds of trigger move when a value arrives** (decided, 2027-01-02; [what was compared](research/alerts-and-destinations.ja.md), Japanese).
   - **A state began:** the same as an alert. It moves once when the alert condition comes to fit, and once when the recovery condition does. The recovery condition may be left out (it has recovered when the alert condition no longer fits). "How long it goes on" and "how long nothing arrives" belong to this one only. A device that stopped coming moves in the same way.
   - **A record arrived:** it moves every time the check fits. For things that happen one at a time, such as a button.
@@ -478,7 +478,7 @@ Puts several values in order and hands them to the screens of devices.
   - There is none from the beginning. A notification without a destination only stays in the Console.
   - A notification outside the hours is not delivered. It stays in the Console.
   - There is no sorting of notifications by marks put on things.
-- **No way of delivering is the standard one; there are several** (decided, 2027-01-02): browser notifications, email, outside services such as Slack. A destination holds any number of them. When one does not work, the others are still used, and the reason stays beside the notification. Email is supported as far as it can be used for free.
+- **No way of delivering is the standard one; there are several** (decided, 2027-01-02): browser notifications, email, outside services such as Slack. A destination holds any number of them. When one does not work, the others are still used, and the reason stays beside the notification. Email is supported as far as it can be used for free; but a domain of one's own costs money, so it is treated and marked as **an extra that costs money**. A domain just for HubShip is advised.
 
 What is below is of the earlier form.
 
@@ -767,7 +767,7 @@ How far each kind of URL reaches:
 | Analytics Engine | Not chosen | Gone after 3 months. It samples when written fast |
 | R2 | Not chosen | It has a free allowance but needs signing up. Small files fit into rows of Place. It will be considered again for large things |
 | Access | Not chosen | A way to pay has to be registered before using it. People get into the Console with passkeys |
-| Email | Goes in (2027-01-02) | Sending notifications, and an email that arrives as a trigger, as far as it is free. It needs a domain of your own |
+| Email | Goes in (2027-01-02) | Sending notifications, and an email that arrives as a trigger, as far as it is free. It needs a domain of your own (an extra that costs money) |
 
 Parts not in the table above, listed as material for adding them (2026-12-25. None is decided. What each part is, the money, and when to use which is in [Adding parts of Cloudflare](guide/cloudflare-parts.md)).
 

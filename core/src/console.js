@@ -64,6 +64,7 @@ export async function consoleApi(h, request, url, path) {
     if (a === 'automations' && c === 'runs') return Response.json({ runs: h.automations.runs(h.automations.get(b).id) });
     if (all === 'destinations') return Response.json({ destinations: h.outside.destinations(), mail: h.setting('mail') ?? null, people: h.people.open() ? [] : h.people.list().map(({ id, name }) => ({ id, name })) });
     if (all === 'notices') return Response.json({ notices: h.outside.notices(), asks: asks.list(h), browsers: h.one('SELECT count(*) AS n FROM subscription').n });
+    if (all === 'inboxes') return Response.json({ mail: h.setting('mail') ?? null, inboxes: h.automations.inboxes() });
     if (all === 'settings') return Response.json({ zone: h.zone, mail: h.setting('mail') ?? null, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
     if (all === 'usage') return Response.json(h.usage.view());
     if (all === 'updates') return Response.json({ version: VERSION, ...(await fetchNews(h.env, VERSION)) });
@@ -125,6 +126,7 @@ export async function consoleApi(h, request, url, path) {
       if (!['look', 'move', 'ai-look', 'ai-move'].includes(body.can) || !body.name) no(400, 'an API key has a name, and what it can do');
       h.log(by, 'API key made', { name: body.name, can: body.can }); return ok({ url: (await h.urls.make('a', { name: String(body.name), can: body.can })).token });
     }
+    case 'inboxes': { if (b === 'remove') h.automations.dropInbox(body.to); const to = b === 'remove' ? body.to : h.automations.inbox(body.to); h.log(by, b === 'remove' ? 'mail address removed' : 'mail address added', { to }); return ok({ to }); }
     case 'secrets': if (b === 'remove') h.run('DELETE FROM secret WHERE name = ?', String(body.name)); else await h.outside.keep(body.name, body.value); h.log(by, b === 'remove' ? 'secret removed' : 'secret kept', { name: body.name }); return ok();
     case 'hosts': if (b === 'remove') h.run('DELETE FROM host WHERE host = ?', String(body.host)); else h.outside.allow(body.host); h.log(by, b === 'remove' ? 'host removed' : 'host allowed', { host: body.host }); return ok();
     case 'files': if (b && c === 'remove') { h.files.remove(Number(b)); return ok(); } return ok(await h.files.add(q.get('name'), request.headers.get('Content-Type'), await request.arrayBuffer()));

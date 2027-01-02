@@ -46,6 +46,7 @@ The words of the guide and the screens, in one line each.
 | **History** | What is kept when it ran and when it did not, with the reason |
 | **Alert condition, recovery condition** | For "A state began": when it has begun, and when it is back to normal |
 | **Notification** | A message to people. It stays in the console, and goes to a destination if you choose one |
+| **Subaddress** | An address told apart by what follows a `+`, like `hubship+power@…`. It arrives at the same place as the one without |
 | **Destination** | In which ways somebody is told, and at which hours: browser notifications, mail, another service. It has a name, and Automations choose it |
 | **Webhook** | A way for another service to tell you something by calling a URL |
 

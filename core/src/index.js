@@ -73,8 +73,8 @@ export default {
   },
   /** A mail to hubship+<something>@…: that something names an Automation. Everything else goes back to its sender. */
   async email(message, env) {
-    const tag = /\+([^@]+)@/.exec(message.to)?.[1]?.toLowerCase(), parts = []; let size = 0;
-    if (tag) for await (const part of message.raw) { parts.push(part); size += part.length; if (size > MAIL) break; } // the words come first, files after them
-    if (!tag || !(await env.HUBSHIP.getByName('hubship').mail(tag, await new Blob(parts).arrayBuffer()))) message.setReject('Address does not exist');
+    const parts = []; let size = 0;
+    for await (const part of message.raw) { parts.push(part); size += part.length; if (size > MAIL) break; } // the words come first, files after them
+    if (!(await env.HUBSHIP.getByName('hubship').mail(message.to, await new Blob(parts).arrayBuffer()))) message.setReject('Address does not exist');
   },
 };

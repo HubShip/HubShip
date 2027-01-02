@@ -86,7 +86,7 @@ export class Outside {
       if (w?.by === 'push') { if (w.people && !(Array.isArray(w.people) && w.people.length && w.people.every((p) => this.h.one('SELECT 1 FROM person WHERE id = ?', Number(p) || 0)))) throw new Bad('choose people'); kept.push({ by: 'push', people: w.people ?? null }); }
       else if (w?.by === 'mail') {
         const to = [...new Set((Array.isArray(w.to) ? w.to : []).map((x) => String(x).trim()).filter(Boolean))], me = this.h.setting('mail'); if (!to.length || !to.every((x) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(x))) throw new Bad('an address like you@example.com');
-        if (me && to.some((x) => x.toLowerCase().replace(/\+[^@]*@/, '@') === me)) throw new Bad('this is the address of this HubShip itself'); // it would go round in a circle
+        if (me && to.some((x) => x.toLowerCase().replace(/\+[^@]*@/, '@') === me || this.h.setting('inboxes')?.includes(x.toLowerCase()))) throw new Bad('this is the address of this HubShip itself'); // it would go round in a circle
         kept.push({ by: 'mail', to });
       } else if (w?.by === 'call') {
         if (!['text', 'content', 'plain'].includes(w.form)) throw new Bad('choose a form'); const old = was?.ways.find((x) => x.by === 'call' && x.id === w.id);

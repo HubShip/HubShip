@@ -72,6 +72,8 @@ The share of a day becomes a share of a month, and is much larger. HubShip stays
 
 If free is enough, staying free is the safest.
 
+Besides the plan, only [a domain of your own](outside.md#2-have-a-domain-ready) costs money. It is needed for mail, and to open the console at your own domain.
+
 ## 7. What does not change with the plan
 
 | What | Instead |

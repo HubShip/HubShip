@@ -8,7 +8,8 @@
 //   when  { on: 'record', channel, of? }    a record arrived (of: only from these devices: an ID, { tag })
 //         { on: 'state', channel, of? }   the records say that it is so: "if" is when it begins, "until" when it is over
 //         { on: 'time', every: 'day'|'hour', at: '07:00', days? }
-//         { on: 'mail', tag, from?: [address or domain] }   a mail to hubship+<tag>@… came; its fields: from, name, subject, text
+//         { on: 'mail', to?, from?: [address or domain] }   a mail came; its fields: from, name, subject, text
+//           to: '+power' (hubship+power@…), or a whole address that a rule at Cloudflare gives to this Worker; left out: any
 //         { on: 'webhook' }   { on: 'registered' }   { on: 'stopped', minutes, of? }
 //   if    { all: [{ field, op, value }], between?: ['18:00', '06:00'], days?: [1, 2, …], for?: minutes, none?: minutes }
 //         for, none: with "state" only. It has to stay so for this long; no record came for this long.
@@ -62,10 +63,30 @@ export class Automations {
     const a = this.all.find((x) => x.id === id && x.def.when.on === 'webhook'); if (!a || !a.active) return false;
     this.#checked(a, { device: 0, data: plain(data) ? data : { value: data }, time: Date.now(), depth: 0 }); return true;
   }
-  mail(tag, m) {
-    const a = this.#on('mail').find((x) => x.def.when.tag === tag); if (!a) return false;
-    const { from } = a.def.when; if (from && !(m.proven && among(from, m.from))) { this.#history(a, 0, 'refused', { from: m.from, proven: m.proven }); return false; }
-    const { proven, ...data } = m; this.#checked(a, { device: 0, data, time: Date.now(), depth: 0 }); return true;
+  /** Every Automation that waits for mail to this address, from this sender. False when there is none. */
+  mail(to, m) {
+    const [, local, tag, at] = /^([^+]*)(\+.*)?(@[^@]*)$/.exec(to.toLowerCase()) ?? [], { proven, ...data } = m; let taken = false;
+    for (const a of this.#on('mail').filter(({ def: { when: w } }) => !w.to || w.to === tag || w.to === local + at)) {
+      const { from } = a.def.when; if (from && !(proven && among(from, m.from))) { this.#history(a, 0, 'refused', { from: m.from, proven }); continue; }
+      this.#checked(a, { device: 0, data, time: Date.now(), depth: 0 }); taken = true;
+    }
+    return taken;
+  }
+  /** Addresses for mail, kept as an Automation names them in "to". */
+  #whole = (to) => (to?.startsWith('+') ? this.h.setting('mail')?.replace('@', to + '@') : to ?? this.h.setting('mail')) ?? null;
+  inboxes = () => (this.h.setting('inboxes') ?? []).map((to) => ({ to, kind: to.startsWith('+') ? 'sub' : 'own', address: this.#whole(to), used: this.all.filter((a) => a.def.when.on === 'mail' && a.def.when.to === to).map((a) => a.name) }));
+  /** What is given: a word for a subaddress ('+' alone: one that nobody guesses), or a whole address. */
+  inbox(given) {
+    let to = String(given ?? '').trim().toLowerCase(); const me = this.h.setting('mail'), [name, at] = me?.split('@') ?? [];
+    if (me && to.startsWith(name + '+') && to.endsWith('@' + at)) to = to.slice(name.length, -at.length - 1);
+    if (to === '+') to += [...crypto.getRandomValues(new Uint8Array(10))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+    if (to === me) throw new Bad('this is the address of this HubShip itself: it needs not be added');
+    if (to.startsWith('+') ? !/^\+[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(to) : !/^[^\s@+]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(to)) throw new Bad('an address like power@example.com, or + and a word of letters, digits and -');
+    const l = this.h.setting('inboxes') ?? []; if (!l.includes(to)) this.h.set('inboxes', [...l, to]); return to;
+  }
+  dropInbox(to) {
+    const x = this.inboxes().find((i) => i.to === to); if (!x) throw new Bad('no such address', 404); if (x.used.length) throw new Bad(`it is used by: ${x.used.join(', ')}`, 409);
+    this.h.set('inboxes', this.h.setting('inboxes').filter((i) => i !== to));
   }
   /** A device had stopped coming, and here it is again: the next time counts anew. */
   back(device) { for (const a of this.#on('stopped')) { const w = this.waiting.get(`${a.id} ${device}`); if (w?.fired) { this.#unwait(a, device); this.h.arm(Date.now() + a.def.when.minutes * MINUTE); if (!JSON.parse(w.what)?.mute) this.#go(a, { device, data: {}, time: Date.now(), depth: 0, read: this.#look(a) }, 'back'); } } }
@@ -227,11 +248,11 @@ export class Automations {
   get(id) { const a = this.all.find((x) => x.id === Number(id)); if (!a) throw new Bad('no such Automation', 404); return a; }
   /** What is so at this moment: of which devices, and since when. */
   #going = (a) => [...this.waiting.values()].filter((w) => w.automation === a.id && w.fired).map((w) => [w.device, JSON.parse(w.what)]).filter(([, x]) => !x?.mute).map(([n, x]) => ({ device: this.h.devices.name(n), since: x?.time }));
-  view = (a) => ({ id: a.id, name: a.name, on: Boolean(a.active), ...a.def, ...(['state', 'stopped'].includes(a.def.when.on) ? { going: this.#going(a) } : {}), next: a.active ? a.next : null, ...(a.def.when.on === 'webhook' ? { url: this.h.urls.of('w', a.id) } : {}), ...(a.def.when.on === 'mail' ? { address: this.h.setting('mail')?.replace('@', `+${a.def.when.tag}@`) ?? null } : {}), last: this.h.one('SELECT at, what FROM run WHERE automation = ? ORDER BY id DESC LIMIT 1', a.id) });
+  view = (a) => ({ id: a.id, name: a.name, on: Boolean(a.active), ...a.def, ...(['state', 'stopped'].includes(a.def.when.on) ? { going: this.#going(a) } : {}), next: a.active ? a.next : null, ...(a.def.when.on === 'webhook' ? { url: this.h.urls.of('w', a.id) } : {}), ...(a.def.when.on === 'mail' ? { address: this.#whole(a.def.when.to) } : {}), last: this.h.one('SELECT at, what FROM run WHERE automation = ? ORDER BY id DESC LIMIT 1', a.id) });
   list = () => this.all.map(this.view);
   async save(id, body, by) {
     const def = this.check(body), name = String(body.name ?? '').trim(); if (!name) throw new Bad('an Automation needs a name');
-    if (def.when.on === 'mail' && this.all.some((x) => x.id !== Number(id) && x.def.when.tag === def.when.tag)) throw new Bad('another Automation has this address', 409);
+    if (def.when.on === 'mail' && def.when.to) def.when.to = this.inbox(def.when.to);
     if (id) { const a = this.get(id); this.h.run('UPDATE automation SET name = ?, def = ?, next = NULL WHERE id = ?', name, JSON.stringify(def), a.id); const about = (d) => JSON.stringify([d.when, d.read, d.if, d.until]); if (about(def) !== about(a.def)) this.h.run('DELETE FROM waiting WHERE automation = ?', a.id); } // only the actions changed: what is so stays so, and is not told once more
     else id = this.h.one('INSERT INTO automation (name, active, def, created) VALUES (?, 1, ?, ?) RETURNING id', name, JSON.stringify(def), Date.now()).id;
     if (def.when.on === 'webhook' && !this.h.urls.of('w', id)) await this.h.urls.make('w', { ref: id });
@@ -252,10 +273,9 @@ export class Automations {
   check({ when, read, if: c, then, back, until }) {
     const wrong = (why) => { throw new Bad(why); }, only = (x, keys, where) => { for (const k of Object.keys(x)) if (!keys.includes(k)) wrong(`${where}: "${k}" is not known`); };
     if (!plain(when) || !['record', 'state', 'time', 'mail', 'webhook', 'registered', 'stopped'].includes(when.on)) wrong('choose a trigger');
-    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'minutes', 'tag', 'from'], 'when');
+    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'minutes', 'to', 'from'], 'when');
     if (when.on === 'mail') {
-      when = { ...when, tag: String(when.tag || [...crypto.getRandomValues(new Uint8Array(10))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')).trim().toLowerCase() }; // nobody guesses it
-      if (!/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(when.tag)) wrong('the word in the address: letters, digits and -');
+      when = { ...when }; if (!when.to) delete when.to;
       if (when.from !== undefined) { if (!Array.isArray(when.from)) wrong('senders: a list'); when.from = when.from.map((x) => String(x).trim().toLowerCase()); if (!when.from.length) delete when.from; else if (!when.from.every((x) => /^([^\s@]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x))) wrong('a sender is an address, or a domain like example.com'); }
     }
     if (['record', 'state'].includes(when.on) && !when.channel) wrong('choose a channel');

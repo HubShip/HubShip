@@ -66,7 +66,7 @@ With the same shape, you can change only the trigger.
 | A record arrived | A button was pressed |
 | It is a certain time | Every midnight, write yesterday's average. At 7, turn on the light |
 | A Webhook was received | When a build fails, make the lamp red |
-| A mail arrived | Pass on the mail that a power supply sends when the power is cut ([Act on mail](mail.md)) |
+| 💰 A mail arrived | Pass on the mail that a power supply sends when the power is cut ([Act on mail](mail.md)) |
 | A device was registered | Give a new board its first settings |
 | A device stopped coming | Notice that the thermometer stopped |
 
@@ -90,7 +90,7 @@ A notification stays on the "Notifications" page. To have it reach a phone as we
 | Way to deliver | What to do beforehand |
 |---|---|
 | Browser notification | Those who are to be told allow it once, on their own phone or computer |
-| Mail | Have a domain of your own ready ([Tell by mail](mail.md)) |
+| 💰 Mail | Have a domain of your own ready. The domain costs money ([Tell by mail](mail.md)) |
 | Another service (Slack, Discord and others) | Make a URL that receives messages in that service |
 
 Each destination can have its hours, too.

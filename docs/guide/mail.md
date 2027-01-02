@@ -1,58 +1,78 @@
-# Tell by mail, and act on mail
+# 💰 Tell by mail, and act on mail
 
 Send notifications by mail, and let a mail that arrives start an Automation. That also connects equipment that **can only report by mail**, such as a power supply or a printer.
 
-If you do not use mail, you do not need this page.
+> 💰 **An extra that costs money.** It takes a domain of your own, and a domain has a yearly fee. At Cloudflare, the free plan is enough. If you do not use mail, you do not need this page.
 
-## What it takes
+## The steps
 
-**A domain of your own** (such as `example.com`), placed at Cloudflare. The free plan is enough.
+| | Where | What you do |
+|---|---|---|
+| 1 | The pages of Cloudflare | Have a domain ready |
+| 2 | The pages of Cloudflare, and HubShip | Make it able to send |
+| 3 | The pages of Cloudflare | Make it able to receive |
+| 4 | HubShip | Let a mail start an Automation |
 
-| What you want | Which domain |
+To send only: 1 and 2. To receive only: 1, 3 and 4. Steps 1 to 3 are done once.
+
+## 1. Have a domain ready (at Cloudflare)
+
+**We advise you to get a new domain just for HubShip.** Below it is called `example.com`.
+
+1. Under "Domains" at Cloudflare, buy a domain. You can also connect one bought elsewhere.
+2. Wait until it is in the list as "Active".
+
+We advise against a domain you already use.
+
+| With a domain in use | |
 |---|---|
-| To send | A domain you already use for mail is fine. With a subdomain such as `iot.example.com` it does not get in the way of your mail |
-| To receive | **A domain that is not used for mail.** Even if you receive on a subdomain only, receiving for the whole domain switches to Cloudflare |
-
-Moving a domain in use to Cloudflare means copying all its settings, for the website and for mail. Whatever is missed stops working. **We advise a domain you do not use, or a new one.**
+| Moving it from another company | All its settings have to be copied, for the website and for mail. Whatever is missed stops working |
+| To receive | Even if you receive on a subdomain only, receiving mail for the whole domain switches to Cloudflare. **Your present mail stops arriving** |
+| To send only | With a subdomain such as `iot.example.com` it does not get in the way of your mail |
 
 Without a domain, [something close is possible](#without-a-domain).
 
-## 1. Make it able to send
+## 2. Make it able to send
 
-Two things on the pages of Cloudflare:
+**At Cloudflare** (in "Email Service")
 
-1. Under "Email Service" > "Email Sending", onboard the domain to send from (for example `iot.example.com`).
+1. Under "Email Sending", onboard the domain.
 2. Under "Email Routing" > "Destination addresses", add **the address of each person who is to be told**. They get a mail to confirm it, and open the link in it.
 
 On the free plan, mail reaches only the addresses that finished step 2.
 
-Then, in HubShip:
+**In HubShip**
 
-1. In "Settings", under "Mail", enter the address of this HubShip (for example `hubship@iot.example.com`).
+1. In "Settings", under "Mail", enter the address of this HubShip (for example `hubship@example.com`). Any word will do before the `@`.
 2. Under "Notifications", make a destination, choose "Mail" as the way to deliver, and enter the addresses.
 3. Press "Send a test".
 
 If it does not work, the reason is shown right there. After that, choose this destination in the "Notify" action of an Automation.
 
-## 2. Make it able to receive
+## 3. Make it able to receive (at Cloudflare)
 
-Done once, under "Email Routing" at Cloudflare:
+Done once, under "Email Service" > "Email Routing":
 
-1. Onboard the domain. To receive on a subdomain, add it under "Settings" > "Subdomains".
-2. Under "Settings", switch on "Subaddressing".
-3. Under "Routing rules", make a rule that gives mail to the address of this HubShip (`hubship@iot.example.com`) to the Worker of HubShip.
+1. Onboard the domain.
+2. Under "Routing rules", make this rule.
 
-It takes about a minute until the rule works.
+| Field | What to enter |
+|---|---|
+| Email pattern | `hubship`, and your domain |
+| Action | "Send to a Worker" |
+| Worker | The name you gave when you set up HubShip |
 
-## 3. Act on a mail
+It can take a few minutes until the rule works.
 
-As the trigger of an Automation, choose "A mail arrived". When you save, you see **an address for this Automation only**, such as `hubship+k7m2…@iot.example.com`. Enter it in the equipment as the address to send to.
+## 4. Act on a mail (in HubShip)
+
+As the trigger of an Automation, choose "A mail arrived". In the equipment, enter `hubship@example.com` as the address to send to.
 
 An example: keep and pass on the news of a power cut.
 
 | Field | What to enter |
 |---|---|
-| Trigger | "A mail arrived". Only from `ups@example.com` |
+| Trigger | "A mail arrived". Only from `ups@example.net` |
 | Check | `subject` contains "power" |
 | Action | Notify `{subject}`. Write `{"what": "{subject}"}` into the channel `power` |
 
@@ -68,6 +88,21 @@ These four can be used:
 **We advise you to fill in "Only from".** Left empty, anybody who knows the address can start the Automation. Filled in, a mail with a forged sender is refused, too. Whether a sender is real is decided by what Cloudflare found.
 
 A mail that was refused is listed in the history of the Automation.
+
+## 5. Tell mails apart by address
+
+With several pieces of equipment, one address is enough as long as the sender or the subject tells them apart. Use several addresses when, for example, **all of them send with the same sender**.
+
+Add them in "Settings" under "Mail", or with "Add an address" in the trigger of an Automation.
+
+| Kind | For example | What to do at Cloudflare | Good when |
+|---|---|---|---|
+| **Subaddress** (advised) | `hubship+power@example.com` | Switch on "Subaddressing" once, under "Email Routing" > "Settings" | Usually. From the second on, HubShip alone is enough |
+| **Another address** | `power@example.com` | Make one rule for each address. HubShip shows what to enter | Some equipment does not accept a `+` |
+
+You can mix them. A domain can have up to 200 rules.
+
+Choose an added address in the trigger, under "Address that received it". Left at "any", the Automation runs on every mail that comes to this HubShip. When a mail fits two Automations, both run.
 
 ## Without a domain
 
@@ -128,9 +163,10 @@ In the check, `subject` and `text` are used in the same way as with the mail tri
 | "this address is not verified at Cloudflare" | Was it added under "Destination addresses"? Was the link in the mail opened? |
 | "not set up for sending at Cloudflare" | Is the part after `@` of the address of HubShip the domain that you onboarded under "Email Sending"? |
 | It was sent, but did not arrive | The spam folder |
-| The mail comes back with "Address does not exist" | Has a minute passed since you made the rule? Is "Subaddressing" on? Is the address copied correctly, and the Automation on? |
+| The mail comes back with "Address does not exist" | Is there an Automation that waits for this address, and is it on? Does the sender fit "Only from"? |
+| The mail comes back with other words | Have a few minutes passed since you made the rule? With a `+` in the address, is "Subaddressing" on? Is the address copied correctly? |
 | The history says "A mail was refused" | Does the sender fit "Only from"? Does the equipment send through the proper server of that domain? |
 
 ---
 
-Related: [Let it run by itself](automation.md) / [Automation examples](recipes.md)
+Related: [What is done outside HubShip](outside.md) / [Let it run by itself](automation.md) / [Automation examples](recipes.md)
