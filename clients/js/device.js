@@ -4,6 +4,7 @@
 //   const device = new Device({ url: 'https://<address>/<connection>', id: 'desk-pc' });
 //   device.onSettings((s) => { … });                 // always all of them: replace what you had
 //   device.onCommand('beep', async (args) => true);  // once, even if it arrives twice. false, or an error: it failed
+//   device.controls({ settings: { light: { type: 'switch' }, level: { min: 0, max: 100 } } }); // what can be moved, for the console
 //   device.start();                                  // first say what receives, then start
 //   device.send('climate', { temp: 23.5 });          // a record. Held, with its time, until HubShip has it
 //   device.change({ light: 'off' });                 // it was changed here: only what changed
@@ -35,6 +36,7 @@ export class Device {
   #url; #id; #model; #version; #log; #hold; #keep; #WebSocket; #fetch;
   #own = null; #ownSince = 0; #refused = 0; #failures = 0; #ahead = null; // #ahead: the clock of HubShip, less mono()
   #records = []; #stamped = new Map(); #done = []; #change = {}; #report; #reported; #n = 0; #flying = null;
+  #can; #told; #controls = null; // what can be moved, as text; what HubShip was told of it ('': something, but not on this URL)
   #onSettings = null; #handlers = new Map(); #settings; #given; #inbox = []; #seen = new Map(); #working = false;
   #run = 0; #line = null; #ready = false; #pause = null; #waiting = new Set(); #hurry;
   /** Records given up because there was no more room, or because HubShip said that they are not records. */
@@ -50,12 +52,19 @@ export class Device {
     if (kept) {
       // Another model or version than last time: connect anew, so that HubShip hears of it.
       if (kept.url && kept.model === model && kept.version === version) this.#own = kept.url;
-      this.#seen = new Map((kept.seen ?? []).map(([n, ok]) => [n, ok === true])); // one that never came to its end failed
+      this.#told = kept.told; this.#seen = new Map((kept.seen ?? []).map(([n, ok]) => [n, ok === true])); // one that never came to its end failed
     }
   }
 
   onSettings(fn) { this.#onSettings = fn; return this; }
-  onCommand(name, fn) { this.#handlers.set(name, fn); return this; }
+  onCommand(name, fn) { this.#handlers.set(name, fn); this.#describe(); return this; }
+  /** What can be moved, and how: the console shows it as switches, sliders and buttons. Every Command that is received here
+   *  (onCommand) is a button by itself; named here as well, it gets values to fill in, or none at all with null. */
+  controls({ settings = {}, commands = {} } = {}) { this.#controls = structuredClone({ settings, commands }); this.#describe(); return this; }
+  #describe() {
+    const { settings = {}, commands = {} } = this.#controls ?? {}, buttons = Object.fromEntries([...this.#handlers.keys()].map((n) => [n, {}]));
+    this.#can = this.#controls || this.#handlers.size ? JSON.stringify({ settings, commands: { ...buttons, ...commands } }) : undefined; this.#say();
+  }
 
   /** True while the line is open and HubShip has answered on it. */
   get connected() { return this.#ready; }
@@ -134,7 +143,7 @@ export class Device {
   async #connect() {
     const m = await this.#ask(this.#url, { id: this.#id, model: this.#model, version: this.#version });
     if (typeof m.url !== 'string') throw new Trouble('what answered is not HubShip');
-    this.#own = m.url; this.#ownSince = mono(); this.#save(); this.#log('connected, and received a URL of its own');
+    this.#own = m.url; this.#ownSince = mono(); if (this.#told !== undefined) this.#told = ''; this.#save(); this.#log('connected, and received a URL of its own');
     this.#take(m);
   }
   /** Opens the line, and comes back when it is gone. True if HubShip spoke on it. */
@@ -171,6 +180,7 @@ export class Device {
     if (this.#done.length) m.done = this.#done.slice();
     if (Object.keys(this.#change).length) m.change = { ...this.#change };
     if (this.#report !== undefined && !same(this.#report, this.#reported)) m.state = this.#report;
+    if (this.#can !== this.#told) m.controls = JSON.parse(this.#can ?? '{}');
     if (Object.keys(m).length) return m;
     if (!this.#records.length) return null;
     const channel = this.#records[0].channel; return { channel, records: this.#records.filter((r) => r.channel === channel).slice(0, AT_ONCE) };
@@ -178,7 +188,7 @@ export class Device {
   #say() {
     if (!this.#ready || this.#flying || this.#line?.readyState !== 1) return;
     const m = this.#next(); if (!m) return;
-    this.#flying = { ...m, n: ++this.#n, at: mono() };
+    this.#flying = { ...m, n: ++this.#n, at: mono(), can: this.#can };
     // A record gets its time once, and keeps it: sent a second time, it is still the same record.
     for (const r of m.records ?? []) if (!r.time) { const t = Math.max(Math.round(r.at + this.#ahead), (this.#stamped.get(r.channel) ?? 0) + 1); this.#stamped.set(r.channel, t); r.time = new Date(t).toISOString(); }
     this.#line.send(JSON.stringify({ n: this.#n, ...m, ...(m.records ? { records: m.records.map(({ time, data }) => ({ time, data })) } : {}) }));
@@ -191,6 +201,7 @@ export class Device {
     if (f.done) this.#done.splice(0, f.done.length);
     for (const [k, v] of Object.entries(f.change ?? {})) if (same(v, this.#change[k])) delete this.#change[k];
     if (f.state !== undefined) this.#reported = f.state;
+    if (f.controls) { this.#told = f.can; this.#save(); }
   }
 
   // ---- what comes in ----
@@ -225,7 +236,7 @@ export class Device {
     }
     this.#working = false; this.#idle();
   }
-  #save() { this.#keep.write({ url: this.#own, model: this.#model, version: this.#version, seen: [...this.#seen] }); }
+  #save() { this.#keep.write({ url: this.#own, model: this.#model, version: this.#version, told: this.#told, seen: [...this.#seen] }); }
 }
 
 /** Where the device's own URL survives a restart. Whoever can read it can speak as this device. */

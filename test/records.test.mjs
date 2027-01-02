@@ -35,6 +35,11 @@ test(`whatever comes, in whatever order, is read as it was sent (SEED=${SEED})`,
       const out = r.put(1, list, now), same = new Set(); assert.equal(out.length, list.length);
       for (const [i, { time, again }] of out.entries()) { const x = { ...list[i], time }, t = key(x); if (list[i].time === undefined) assert.ok(time >= now && !again); else assert.equal(time, list[i].time); if (again !== (plain.has(t) || same.has(t))) assert.ok(time > T0 + 9 * HOUR - MIN || again === false, 'again'); same.add(t); plain.set(t, x); }
       if (!rnd(40)) { const to = T0 + rnd(now - T0); let done = false; while (!done) ({ done } = r.clear(1, to)); for (const [t, x] of plain) if (x.time < to) plain.delete(t); }
+      if (!rnd(6)) { // put right afterwards: some change (and grow), some go, in parts of a few rows
+        const a = T0 - 40 * MIN + rnd(now - T0 + 80 * MIN), b = a + 1 + rnd(rnd(3) ? 30 * MIN : now - T0 + 10 * HOUR), only = [null, [1, 3]][rnd(2)], kind = rnd(4), pick = (x) => (x.time + x.device) % 7, as = (x) => (pick(x) > kind ? x.text : kind === 3 || pick(x) === 1 ? null : JSON.stringify({ ...JSON.parse(x.text), fixed: k, ...(kind === 2 ? { more: 'x'.repeat(900) } : {}) }));
+        for (let from = a; from !== null;) from = r.revise(1, only, from, b, as, 1 + rnd(5)); for (const [t, x] of plain) if (x.time >= a && x.time < b && (!only || only.includes(x.device))) { const text = as(x); if (text === null) plain.delete(t); else plain.set(t, { ...x, text }); }
+        for (const s of [1, -1]) sound(rows(s)); assert.deepEqual([...r.all(1, null, -1e15)], bare([...plain.values()].sort(order)));
+      }
       if (k % 15) continue;
       for (const s of [1, -1]) sound(rows(s)); const all = bare([...plain.values()].sort(order)), from = T0 - 40 * MIN + rnd(now - T0 + 80 * MIN), to = from + rnd(now - T0 + 10 * MIN), few = all.filter((x) => x.time >= from && x.time < to);
       assert.deepEqual([...r.all(1, null, from, to)], few); assert.deepEqual([...r.all(1, null, -1e15)], all);

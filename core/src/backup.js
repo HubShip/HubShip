@@ -3,7 +3,7 @@ import { Bad } from './data.js';
 import { inValue, outRow, schemaOf } from './shape.js';
 import { show } from './time.js';
 import { VERSION } from './version.js';
-const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'mail', 'inboxes', 'lang', 'everyone', 'look', 'icon', 'photo'], FORMAT = 3;
+const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log', 'fix', 'was'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'mail', 'inboxes', 'lang', 'everyone', 'look', 'icon', 'photo'], FORMAT = 3;
 const line = (x) => JSON.stringify(x) + '\n';
 const recordText = (time, data) => { const x = JSON.parse(data); if (!Number.isInteger(time) || x === null || typeof x !== 'object' || Array.isArray(x)) throw new Bad('a record cannot be read'); return JSON.stringify(x); };
 
@@ -40,7 +40,7 @@ export async function imported(h, body) {
     if (!end || end.lines !== n) throw new Bad('it is cut short');
   } catch (e) { for (const t of [...TABLES, 'session', 'pack']) h.run(`DELETE FROM ${t}`); h.forget(); throw e.status ? e : new Bad(`the backup does not fit: ${e.message}`); }
   h.forget(); h.days.renew();
-  for (const f of h.all('SELECT id FROM file')) await h.urls.make('f', { ref: f.id });
+  for (const f of h.all('SELECT id FROM file WHERE report IS NULL')) await h.urls.make('f', { ref: f.id });
   for (const a of h.automations.all) if (a.def.when.on === 'webhook') await h.urls.make('w', { ref: a.id });
   h.run('UPDATE automation SET next = NULL'); h.forget(); h.arm(Date.now());
   return { ok: true, lines: n };

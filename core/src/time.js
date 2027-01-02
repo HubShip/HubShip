@@ -51,9 +51,13 @@ export function read(text, zone) {
   return { ms: local - (n[0] === '-' ? -1 : 1) * minutes * 60_000, guessed: false };
 }
 
-/** The next moment after "after" that fits { every: 'day' | 'hour', at: 'HH:MM' (for an hour only the minute counts), days: [0…6] }. */
-export function next({ every = 'day', at = '00:00', days }, after, zone) {
+/** The next moment after "after" that fits { every: 'day' | 'hour' | 'month', at: 'HH:MM' (for an hour only the minute counts), days: [0…6], date: 1…31 (for a month) }. */
+export function next({ every = 'day', at = '00:00', days, date = 1 }, after, zone) {
   const [h, m] = at.split(':').map(Number);
+  if (every === 'month') { // on the 31st: on the last day of a shorter month
+    const l = new Date(toLocal(after, zone)), y = l.getUTCFullYear(), mo = l.getUTCMonth();
+    for (let i = 0; i < 3; i++) { const ms = fromLocal(Date.UTC(y, mo + i, Math.min(date, new Date(Date.UTC(y, mo + i + 1, 0)).getUTCDate()), h, m), zone); if (ms > after) return ms; }
+  }
   if (every === 'hour') {
     let t = Math.floor(toLocal(after, zone) / 3_600_000) * 3_600_000 + m * 60_000;
     for (;; t += 3_600_000) { const ms = fromLocal(t, zone); if (ms > after) return ms; }
@@ -68,6 +72,12 @@ export function next({ every = 'day', at = '00:00', days }, after, zone) {
 export function before(every, ms, zone) {
   const step = every === 'hour' ? 3_600_000 : DAY, to = Math.floor(toLocal(ms, zone) / step) * step;
   return [fromLocal(to - step, zone), fromLocal(to, zone)];
+}
+/** The periods of a table, by their names: whole days, but for what is still to come. lastWeek: the seven days before today. */
+export const PERIODS = ['today', 'yesterday', 'week', 'lastWeek', 'month', 'thisMonth', 'lastMonth', 'year'];
+export function period(name, now, zone) {
+  const today = dayStart(now, zone), back = (n) => dayStart(today - n * DAY + DAY / 4, zone), l = new Date(toLocal(now, zone)), first = (n) => fromLocal(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + n, 1), zone), to = back(-1);
+  return { today: { from: today, to }, yesterday: { from: back(1), to: today }, week: { from: back(6), to }, lastWeek: { from: back(7), to: today }, month: { from: back(29), to }, thisMonth: { from: first(0), to }, lastMonth: { from: first(-1), to: first(0) }, year: { from: first(-11), to } }[name];
 }
 /** A period by its name: { from, to }. */
 export function span(name, now, zone) {

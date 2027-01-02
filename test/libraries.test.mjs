@@ -25,7 +25,7 @@ test('the library for JavaScript: both ways, and the same records once', async (
   await post(`${key}/settings`, { to: 'js:1', set: { light: 'on' } }); await until(() => seen.at(-1)?.light === 'on');
   const { id } = (await post(`${key}/commands`, { to: 'js:1', name: 'beep', args: { n: 2 } })).data; await until(async () => (await get(`${key}/commands/${id}`)).data.result === 'succeeded'); assert.deepEqual(did, [{ n: 2 }]);
   d.change({ light: 'off' }); await until(async () => (await get(`${key}/devices/js:1`)).data.settings.light === 'off');
-  assert.equal((await get(`${key}/devices/js:1`)).data.version, '3');
+  assert.equal((await get(`${key}/devices/js:1`)).data.version, '3'); d.controls({ settings: { light: { type: 'switch' } } }); await until(async () => (await get(`${key}/devices/js:1`)).data.controls.settings.light); assert.deepEqual((await get(`${key}/devices/js:1`)).data.controls.commands, { beep: {} });
   await hub.call(`devices/${(await get(`${key}/devices/js:1`)).data.id}/revoke`, {}); // it comes back by itself
   d.send(channel, { temp: 22 }); await until(async () => (await get(`${key}/channels/${channel}?hours=1`)).data.records.length === 2, 60);
   } finally { d.stop(); }
@@ -49,6 +49,7 @@ while got[-1].get("light") != "on" and time.time() < end: d.sync(); time.sleep(.
 assert got[-1]["light"] == "on", got
 d.change({"light": "off"}); d.sync()
 assert a.device("py:1")["settings"]["light"] == "off"
+assert a.device("py:1")["controls"]["commands"] == {"beep": {}}
 print("good")
 `;
   const out = await new Promise((done) => execFile('uv', ['run', '--project', join(root, 'clients/python'), 'python', '-c', code, hub.connect, key, channel], { cwd: mkdtempSync(join(tmpdir(), 'py-')), env: { ...process.env, PYTHONPATH: join(root, 'clients/python') } }, (e, o, err) => done(o + err)));

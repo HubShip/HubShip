@@ -92,10 +92,12 @@ table { border-collapse: collapse; width: 100%; font-size: .94rem; }
 td, th { text-align: left; padding: .65rem .8rem .65rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--soft); font-size: .82rem; font-weight: 600; padding-top: .1rem; } tbody tr:last-child td { border-bottom: 0; padding-bottom: .2rem; }
 table:not(:has(thead)) td:first-child { width: 14rem; }
+button.cell { min-height: 1.9rem; padding: 0 .6rem; margin: -.15rem -.6rem; border-radius: .5rem; box-shadow: none; background: var(--field); font-weight: 400; text-decoration: underline dotted; text-underline-offset: .25em; } tr.edit td { background: var(--field); border-radius: .7rem; padding: .3rem .9rem; }
 td.long { word-break: break-word; color: var(--soft); }
 td.end { text-align: right; padding-right: 0; white-space: nowrap; }
 td a { font-weight: 600; } td time { white-space: nowrap; } td:first-child:has(> time:only-child) { width: 1%; padding-right: 1.75rem; } td input { width: 100%; } td { white-space: normal; } td button { white-space: nowrap; }
 .scroll { overflow-x: auto; }
+.sheet { max-height: 30rem; overflow: auto; } .sheet th { position: sticky; top: 0; background: var(--card); vertical-align: bottom; } .sheet th:not(:first-child), .sheet td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding: .4rem 0 .4rem 1rem; } .sheet td:first-child { white-space: nowrap; padding: .4rem .5rem .4rem 0; } .sheet tr:last-child td { position: sticky; bottom: 0; background: var(--card); border-bottom: 0; border-top: 2px solid var(--line); font-weight: 700; }
 pre { white-space: pre-wrap; word-break: break-all; font-size: .85rem; padding: .7rem .9rem; border-radius: .7rem; background: var(--field); border: 1.5px solid var(--line); margin: .25rem 0; }
 .chip { display: inline-block; background: var(--chip); border-radius: 1rem; padding: .1rem .75rem; font-size: .82rem; margin: 0 .25rem .15rem 0; border: 0; box-shadow: none; min-height: 0; color: inherit; font-weight: 500; }
 button.chip, a.chip { cursor: pointer; padding: .35rem 1rem; margin: 0; text-decoration: none; color: inherit; font-weight: 600; }
@@ -107,8 +109,13 @@ button.chip, a.chip { cursor: pointer; padding: .35rem 1rem; margin: 0; text-dec
 .dot.talking { background: #2fa553; box-shadow: 0 0 0 3px #2fa55333; }
 section:has(> details:only-child) { padding: .7rem 1.35rem; margin-bottom: .7rem; } section > details:only-child[open] { padding-bottom: .5rem; }
 details > summary { cursor: pointer; font-weight: 700; padding: .3rem 0; } summary::marker { color: var(--main); }
-details + details { margin-top: .5rem; } details[open] > summary { margin-bottom: .5rem; }
+details + details { margin-top: .5rem; } section > div + details { margin-top: 1rem; } details[open] > summary { margin-bottom: .5rem; }
 .row > pre { flex: 1 1 16rem; margin: 0; } .row > h2 { flex: 1 1 auto; margin: 0; align-self: center; } meter { width: 100%; min-width: 6rem; height: .8rem; } ::-webkit-meter-bar { background: var(--line); border: 0; border-radius: .4rem; height: .6rem; } ::-webkit-meter-optimum-value { background: #2fa553; border-radius: .4rem; } ::-webkit-meter-suboptimum-value { background: #f2a600; border-radius: .4rem; }
+
+/* what can be moved */
+.movers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1rem; margin-bottom: 1rem; } main > .movers > section { margin: 0; }
+.mover { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; align-items: center; } .mover > b { overflow-wrap: anywhere; } .mover > .wide { grid-column: 1 / -1; } .mover > .soft { grid-column: 1 / -1; } .mover > .soft:empty { display: none; } .mover > button.main { grid-column: 1 / -1; justify-self: start; } .mover input[type=range] { width: 100%; padding: 0; min-height: 2.75rem; background: none; border: 0; accent-color: var(--link); } .mover .slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem; align-items: center; } .mover output { font: 900 1.3rem/1 var(--head); min-width: 3.5rem; text-align: right; }
+.mover + .mover { border-top: 1px solid var(--line); padding-top: .6rem; margin-top: .4rem; }
 
 /* graphs */
 .figure { position: relative; } .plot { margin: 0 0 1rem; } .plot:last-child { margin-bottom: 0; } .plot h3 { display: flex; align-items: baseline; gap: .4rem; margin-top: .5rem; } .plot h3 .now { all: unset; margin-left: auto; font: 900 1.5rem/1 var(--head); color: var(--ink); }

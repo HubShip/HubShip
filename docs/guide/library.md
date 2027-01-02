@@ -46,6 +46,7 @@ You can do the same things in every language.
 | Receive Commands | `onCommand(name, f)` | `onCommand(name, f)` | `@on_command(name)` |
 | Say that it was changed on the device | `change(name, value)` | `change({…})` | `change({…})` |
 | Report the present state | `report(state)` | `report({…})` | `report({…})` |
+| Say what can be moved | `controls(what)` | `controls({…})` | `controls(settings=…, commands=…)` |
 | Keep it going | Call `loop()` again and again | Not needed | Not needed |
 | Send, and wait until all is received | `sync()` | `await sync()` | `sync()` |
 
@@ -60,7 +61,24 @@ You can do the same things in every language.
 
 What receives is called one thing after the other. While a Command is being carried out, the next one waits, and so do new settings.
 
-It works without `report`. Use it when you want to see on the screen whether it did what you asked, or for [automatic tests](test.md).
+It works without `report`. Use it when you want to see on the screen whether it did what you asked, or for [automatic tests](test.md). With `report`, the screen says "Waiting for the device" until the device says that it is so.
+
+It works without `controls`, too. With it, the screen shows switches and sliders.
+
+```js
+device.controls({
+  settings: {
+    light: { type: 'switch', label: 'Light' },             // "on" or "off"
+    level: { min: 0, max: 100, unit: '%' },                // a slider
+    mode: { values: ['auto', 'cool', 'heat'] },            // one of these
+  },
+  commands: { turn: { args: { to: { min: 0, max: 180 } } } }, // a button, with a value to choose first
+});
+```
+
+- Every Command you receive with `onCommand` is a button without writing it here. Set it to `null` if you do not want it.
+- It is sent only when it is different from before.
+- `label` is the name on the screen, and `confirm: true` asks before it moves. The whole form is in [the protocol](protocol.md).
 
 ## 5. Arduino
 

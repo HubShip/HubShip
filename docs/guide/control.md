@@ -43,6 +43,13 @@ void setup() {
     beep();
     return true;                                     // it worked
   });
+
+  JsonDocument what;                                 // what the screen shows. A Command is a button without writing it here
+  what["settings"]["light"]["type"] = "switch";
+  what["settings"]["interval"]["min"] = 10;
+  what["settings"]["interval"]["max"] = 600;
+  hub.controls(what);
+
   hub.begin(CONNECT_URL);                            // first write what receives, then begin
 }
 
@@ -70,28 +77,33 @@ void loop() {
 
 Uploading it does not add a device. It comes back as the same "Living room thermometer".
 
-## 2. Change a setting
+## 2. Turn the switch
 
-In "Settings" on the page of the device, make two items.
+Open the page of the device. Under "Controls" there is a switch for `light`, a slider for `interval` and a button for `beep`. **The board has told HubShip by itself what can be moved.**
 
-| Item | Value |
-|---|---|
-| `light` | `on` |
-| `interval` | `10` |
+Turn the switch, and the light goes on. Move the slider to `10`, and there is a new point every 10 seconds. Back to `60`, and it is every minute again. You changed it from outside, without rewriting the program.
 
-Save, and the light goes on and there is a new point every 10 seconds. Put `interval` back to `60`, and it is every minute again. **You changed it from outside, without rewriting the program.**
+Now press the button on the board. The light goes off, and so does the switch on the screen.
 
-Now press the button on the board. The light goes off, and `light` on the screen becomes `off`.
-
-Unplug the board, change `light` to `on`, and plug it in again. When it connects, the light goes on. What you change while it is cut off also arrives, the next time it connects.
+Unplug the board, turn the switch on, and plug the board in again. When it connects, the light goes on. What you change while it is cut off also arrives, the next time it connects.
 
 ## 3. Send a Command
 
-In "Commands", send one named `beep`. It sounds once, and the screen says "Succeeded".
+Press the `beep` button. It sounds once, and the screen says "Succeeded".
 
-Unplug the board and send it again. This time, after a while, it says "Timed out". Plug it in later, and it stays silent.
+Unplug the board and press it again. This time, after a while, it says "Timed out". Plug it in later, and it stays silent.
 
-## 4. Which one to use
+## 4. Put what you use every day on the dashboard
+
+On the dashboard, open "Add to the dashboard" and choose "Switch or button". Choose a tag instead of a device, and one switch moves all devices with that tag.
+
+You can also let people in who use only the dashboard ([Keep URLs and keys safe](security.md)). **They can move what you put there, and nothing else.**
+
+What the screen shows can be corrected under "What can be moved" on the page of the device: call it "Light", do not show what you do not need, or add what the board does not tell. Even a device whose program you cannot change gets its switch that way.
+
+What is written nowhere can still be moved: write its name and value under "Settings" or "Commands".
+
+## 5. Which one to use
 
 | | Setting | Command |
 |---|---|---|
@@ -104,7 +116,7 @@ Unplug the board and send it again. This time, after a while, it says "Timed out
 
 If unsure, ask: "Would I still be glad if it arrived an hour later?" If yes, a setting. If that would be trouble, a Command. Make "unlock the front door" a Command, and it will not unlock in the middle of the night when the signal comes back.
 
-## 5. Rules for the receiving side
+## 6. Rules for the receiving side
 
 Three things cannot be left to the library.
 
@@ -112,10 +124,11 @@ Three things cannot be left to the library.
 - **When you change it on the board, say so with `hub.change`.** Otherwise it goes back the next time settings arrive. If both the screen and the button changed it, the one that reached HubShip later counts.
 - **Do not stop `loop()` for long.** During a `delay(60000)` nothing can be received. That is why the interval is measured with `millis()`.
 
-## 6. When something is wrong
+## 7. When something is wrong
 
 | What you see | Where to look |
 |---|---|
+| There is no switch | Did you write `hub.controls` and upload it again? Is it "not shown" under "What can be moved"? |
 | The setting changed, but nothing happens | The name of the item. `light` and `Light` are different |
 | Only the settings right after starting do not arrive | Is `onSettings` written before `begin`? |
 | It reacts slowly | Is there a long `delay()` in `loop()`? |

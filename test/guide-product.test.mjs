@@ -29,9 +29,9 @@ for (const ja of ['', '.ja']) {
   });
   test(`app${ja}.md: the lines with curl`, async () => {
     const text = blocks(`app${ja}.md`, 'sh').join('\n').replace(/^A=.*$/m, `A='${key}'`).replaceAll('curl ', 'curl -sS --fail -w "\\n" ');
-    const out = (await run('bash', ['-ec', text])).stdout.trim().split('\n').map((l) => JSON.parse(l)); assert.equal(out.length, 7);
+    const out = (await run('bash', ['-ec', text])).stdout.trim().split('\n').map((l) => JSON.parse(l)); assert.equal(out.length, 8); assert.deepEqual(Object.keys(out[4]), ['columns', 'rows', 'all']);
     assert.equal(out[0].devices[0].id, 'd1'); assert.deepEqual(out[1].channels[0].name, 'climate'); assert.ok(out[2].records.some((r) => r.device === 'd1' && r.data.temp === 23.46)); assert.ok(Array.isArray(out[3].records));
-    const d = (await get(`${key}/devices/d1`)).data; assert.equal(d.settings.light, 'on'); assert.equal(d.settings.interval, 600); assert.equal((await get(`${key}/commands/${out[6].id}`)).data.name, 'beep');
+    const d = (await get(`${key}/devices/d1`)).data; assert.equal(d.settings.light, 'on'); assert.equal(d.settings.interval, 600); assert.equal((await get(`${key}/commands/${out[7].id}`)).data.name, 'beep');
   });
   test(`app${ja}.md: the page shows the temperature, and the switch turns the light on and off`, async (t) => {
     if (!browser) return t.skip('no Chrome');

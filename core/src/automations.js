@@ -7,7 +7,7 @@
 //         how: 'last'|'max'|'min'|'avg'|'sum'|'count'
 //   when  { on: 'record', channel, of? }    a record arrived (of: only from these devices: an ID, { tag })
 //         { on: 'state', channel, of? }   the records say that it is so: "if" is when it begins, "until" when it is over
-//         { on: 'time', every: 'day'|'hour', at: '07:00', days? }
+//         { on: 'time', every: 'day'|'hour'|'month', at: '07:00', days?, date? }   date: which day of the month
 //         { on: 'mail', to?, from?: [address or domain] }   a mail came; its fields: from, name, subject, text
 //           to: '+power' (hubship+power@…), or a whole address that a rule at Cloudflare gives to this Worker; left out: any
 //         { on: 'webhook' }   { on: 'registered' }   { on: 'stopped', minutes, of? }
@@ -200,6 +200,7 @@ export class Automations {
     if (x.do === 'command') return { devices: this.h.devices.command(this.#to(x, now), { ...x, args: deep(x.args ?? {}, fill) }, { by, machine: true }).length };
     if (x.do === 'write') { this.h.data.take(x.channel, now.device, deep(x.data, fill), { depth: now.depth + 1 }); return { channel: x.channel }; }
     if (x.do === 'sum') return { channel: x.into, records: this.h.data.sum(x, now.time, now.depth + 1) };
+    if (x.do === 'report') { const { do: _, ...def } = x; this.h.data.channel(x.channel); this.h.jobs.add('report', { ...def, automation: a.id, name: a.name, at: now.time }); return { channel: x.channel }; }
     if (x.do === 'delete') { const c = this.h.data.channel(x.channel); this.h.jobs.add('clear', { channel: c.id, before: clock.dayStart(Date.now(), this.h.zone) - x.days * 86_400_000 }); return { channel: x.channel }; }
     if (x.do === 'notify') {
       const more = x.of?.channel ? this.h.data.over(x.of.channel, x.of.hours ?? 24) : {};
@@ -238,6 +239,7 @@ export class Automations {
       if (Object.keys(data).length) this.h.data.take(into, device, data, { depth: depth + 1 }); else ended = { ...ended, error: 'the answer had nothing that could be kept' };
     }
     delete ended.answer;
+    if ('file' in ended) return this.#history(a, device, ended.error ? 'failed' : 'filed', { did: [{ do: 'report', ...ended }] });
     const k = `told ${a.id} call ${ended.host}`; // given up: told once, until it works again
     if (!ended.error) { if (this.h.setting(k)) this.h.set(k, false); } else if (!this.h.setting(k)) { this.h.set(k, true); this.h.outside.notify({ device, say: ['callFailed', a.name, ended.host, ended.error] }); }
     this.#history(a, device, ended.error ? 'failed' : 'called', { did: [{ do: 'call', ...ended }] });
@@ -245,9 +247,26 @@ export class Automations {
   runs = (id) => this.h.all('SELECT * FROM run WHERE automation = ? ORDER BY id DESC LIMIT 100', id).map((r) => ({ id: r.id, at: r.at, device: this.h.devices.name(r.device), what: r.what, ...JSON.parse(r.detail) }));
 
   // ---- for the screen ----
+  /** Which Automations look at the fields of a channel: { field: [names] }. */
+  uses(channel) {
+    const out = {}; for (const { name, def } of this.all) {
+      const { when: w, read = [], if: c, until } = def, acts = [...def.then, ...(def.back ?? [])], begins = ['record', 'state'].includes(w.on) && w.channel === channel, said = (x) => [...JSON.stringify(x).matchAll(/\{([^{}"\s]+)\}/g)].map((m) => m[1]);
+      const l = [...(begins ? [...(c?.all ?? []), ...(until?.all ?? [])].map((x) => x.field) : []), ...(begins ? acts.flatMap(said) : []), ...read.filter((r) => r.channel === channel).map((r) => r.field),
+        ...acts.flatMap((x) => (['sum', 'report'].includes(x.do) && x.channel === channel ? (x.fields?.length ? x.fields : [...this.h.data.fields(this.h.data.channel(channel)).keys()]) : x.do === 'notify' && x.of?.channel === channel ? said(x.text).map((k) => k.replace(/\.(last|min|max|avg)$/, '')) : []))];
+      for (const f of new Set(l)) (out[f] ??= []).push(name);
+    }
+    return out;
+  }
   get(id) { const a = this.all.find((x) => x.id === Number(id)); if (!a) throw new Bad('no such Automation', 404); return a; }
   /** What is so at this moment: of which devices, and since when. */
-  #going = (a) => [...this.waiting.values()].filter((w) => w.automation === a.id && w.fired).map((w) => [w.device, JSON.parse(w.what)]).filter(([, x]) => !x?.mute).map(([n, x]) => ({ device: this.h.devices.name(n), since: x?.time }));
+  #going = (a) => [...this.waiting.values()].filter((w) => w.automation === a.id && w.fired).map((w) => [w.device, JSON.parse(w.what)]).filter(([, x]) => !x?.mute).map(([n, x]) => ({ device: this.h.devices.name(n), key: n, since: x?.time, ...(x?.taken ? { taken: x.taken } : {}) }));
+  /** All alerts that are on; of: only those of these Automations. */
+  going = (of) => this.all.filter((a) => !of?.length || of.includes(a.id)).flatMap((a) => this.#going(a).map((g) => ({ id: a.id, name: a.name, ...g })));
+  /** Somebody looks after it (or does not any more). It is a mark for the others, and goes when it is over. */
+  take(id, key, on, by) {
+    const a = this.get(id), w = this.waiting.get(`${a.id} ${Number(key)}`); if (!w?.fired) throw new Bad('this alert is over', 404);
+    const { taken, ...what } = JSON.parse(w.what) ?? {}; this.#wait(a, w.device, w.due, true, on ? { ...what, taken: { at: Date.now(), who: by ?? null } } : what); this.#history(a, w.device, on ? 'taken' : 'left', { who: by ?? null }); this.h.tell({ going: true });
+  }
   view = (a) => ({ id: a.id, name: a.name, on: Boolean(a.active), ...a.def, ...(['state', 'stopped'].includes(a.def.when.on) ? { going: this.#going(a) } : {}), next: a.active ? a.next : null, ...(a.def.when.on === 'webhook' ? { url: this.h.urls.of('w', a.id) } : {}), ...(a.def.when.on === 'mail' ? { address: this.#whole(a.def.when.to) } : {}), last: this.h.one('SELECT at, what FROM run WHERE automation = ? ORDER BY id DESC LIMIT 1', a.id) });
   list = () => this.all.map(this.view);
   async save(id, body, by) {
@@ -273,13 +292,13 @@ export class Automations {
   check({ when, read, if: c, then, back, until }) {
     const wrong = (why) => { throw new Bad(why); }, only = (x, keys, where) => { for (const k of Object.keys(x)) if (!keys.includes(k)) wrong(`${where}: "${k}" is not known`); };
     if (!plain(when) || !['record', 'state', 'time', 'mail', 'webhook', 'registered', 'stopped'].includes(when.on)) wrong('choose a trigger');
-    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'minutes', 'to', 'from'], 'when');
+    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'date', 'minutes', 'to', 'from'], 'when');
     if (when.on === 'mail') {
       when = { ...when }; if (!when.to) delete when.to;
       if (when.from !== undefined) { if (!Array.isArray(when.from)) wrong('senders: a list'); when.from = when.from.map((x) => String(x).trim().toLowerCase()); if (!when.from.length) delete when.from; else if (!when.from.every((x) => /^([^\s@]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x))) wrong('a sender is an address, or a domain like example.com'); }
     }
     if (['record', 'state'].includes(when.on) && !when.channel) wrong('choose a channel');
-    if (when.on === 'time' && (!CLOCK.test(when.at ?? '00:00') || !['day', 'hour', undefined].includes(when.every))) wrong('choose a time');
+    if (when.on === 'time' && (!CLOCK.test(when.at ?? '00:00') || !['day', 'hour', 'month', undefined].includes(when.every) || (when.date !== undefined && !(Number.isInteger(when.date) && when.date > 0 && when.date < 32)))) wrong('choose a time');
     if (when.on === 'stopped' && !(when.minutes > 0)) wrong('say after how many minutes');
     for (const r of read ?? []) {
       if (!plain(r) || typeof r.name !== 'string' || !/^[^{}"\s.]{1,60}$/.test(r.name) || read.filter((x) => x.name === r.name).length > 1) wrong('a value to read has a name of its own, without spaces');
@@ -301,7 +320,7 @@ export class Automations {
       else if (!['state', 'stopped'].includes(when.on)) wrong('"back" goes with the triggers "state" and "stopped"');
     }
     if (until !== undefined && (when.on !== 'state' || c?.none || !plain(until) || !until.all?.length || Object.keys(until).length > 1 || until.all.some((x) => !plain(x) || !x.field || !OPS.includes(x.op)))) wrong('"until" is a list of conditions, and goes with the trigger "state"');
-    const KEYS = { tag: ['to', 'add', 'remove'], set: ['to', 'items'], command: ['to', 'name', 'args', 'timeout', 'every'], notify: ['text', 'to', 'every', 'of'], call: ['url', 'method', 'headers', 'body', 'every', 'into', 'keep'], write: ['channel', 'data'], sum: ['channel', 'every', 'fields', 'how', 'into', 'by'], delete: ['channel', 'days'] };
+    const KEYS = { tag: ['to', 'add', 'remove'], set: ['to', 'items'], command: ['to', 'name', 'args', 'timeout', 'every'], notify: ['text', 'to', 'every', 'of'], call: ['url', 'method', 'headers', 'body', 'every', 'into', 'keep'], write: ['channel', 'data'], sum: ['channel', 'every', 'fields', 'how', 'into', 'by'], delete: ['channel', 'days'], report: ['channel', 'rows', 'across', 'fields', 'how', 'of', 'tags', 'period'] };
     for (const x of [...then, ...(back ?? [])]) {
       if (!plain(x) || !KEYS[x.do]) wrong('not an action'); only(x, ['do', ...KEYS[x.do]], x.do);
       if (x.do === 'set' && (!plain(x.items) || !Object.keys(x.items).length)) wrong('say what to set');
@@ -313,6 +332,7 @@ export class Automations {
       if (x.do === 'notify' && !x.text) wrong('a notification needs a text'); if (x.do === 'notify' && x.to !== undefined) try { this.h.outside.destination(x.to); } catch { wrong('no such destination'); }
       if (x.do === 'write' && (!x.channel || !plain(x.data))) wrong('say what to write, and where');
       if (x.do === 'sum' && (!x.channel || !x.into || x.channel === x.into)) wrong('a summary goes into another channel');
+      if (x.do === 'report') this.h.reports.check(x);
       if (x.do === 'delete' && (!x.channel || !(x.days > 0))) wrong('say how many days to keep');
       if (x.do === 'call') { let u; try { u = new URL(x.url); } catch { wrong('not a URL'); } if (!this.h.one('SELECT 1 FROM host WHERE host = ?', u.host)) wrong(`${u.host} is not allowed yet: allow it in Settings`); }
       if (['set', 'command', 'tag'].includes(x.do) && (x.to ?? 'it') === 'it' && ['time', 'webhook', 'mail'].includes(when.on)) wrong('choose which device');

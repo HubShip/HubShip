@@ -109,6 +109,29 @@ What was changed on the device goes here too.
 |---|---|
 | `{"change": {"light": "off"}}` | Changed with a button. **Only the items that changed.** The setting on the screen changes too |
 | `{"state": {"light": "on", "interval": 60}}` | This is how it is now. All of it. The setting on the screen does not change |
+| `{"controls": {"settings": {…}, "commands": {…}}}` | What can be moved. All of it. The screen shows switches and buttons |
+
+You do not have to send `controls`. Once is enough: when you have connected anew, and when it is different from before.
+
+```json
+{"controls": {
+  "settings": {
+    "light": {"type": "switch"},
+    "level": {"type": "number", "min": 0, "max": 100, "step": 5, "unit": "%"},
+    "mode": {"type": "choice", "values": ["auto", "cool"]},
+    "message": {"type": "text"}
+  },
+  "commands": {
+    "beep": {},
+    "turn": {"args": {"to": {"type": "number", "min": 0, "max": 180}}}
+  }
+}}
+```
+
+- A `switch` sends `"on"` and `"off"`. For other values, write them: `"on": 1, "off": 0`.
+- `type` can be left out. With `values` it is a choice, with `min` or `max` a number, and with neither a text.
+- Each of them can have a name for the screen (`label`) and a mark to ask before it moves (`"confirm": true`).
+- What cannot be read is passed over. If a person wrote the same name in the console, theirs is shown.
 
 ## 5. Stay connected
 
@@ -126,7 +149,7 @@ You can send on this line too. Write the channel next to the records; they have 
 {"n": 1, "channel": "climate", "records": [{"time": "2027-01-01T09:00:00.000+09:00", "data": {"temp": 23.5}}]}
 ```
 
-What goes out without a channel (`done`, `change`, `state`) is written as in chapter 4, with `n` added. `n` is a number of your choice. **When the same `n` comes back with `"status": 200`, it is saved.** Until then, do not throw it away.
+What goes out without a channel (`done`, `change`, `state`, `controls`) is written as in chapter 4, with `n` added. `n` is a number of your choice. **When the same `n` comes back with `"status": 200`, it is saved.** Until then, do not throw it away.
 
 ```json
 {"n": 1, "status": 200}

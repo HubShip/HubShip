@@ -10,6 +10,7 @@
     @device.on_command("beep")
     def beep(args): return True       # once, even if it arrives twice. False, or an error: it failed
 
+    device.controls(settings={"light": {"type": "switch"}, "level": {"min": 0, "max": 100}})  # what can be moved, for the console
     device.start()                                  # first say what receives, then start
     device.send("climate", {"temp": 23.5})          # a record. Held, with its time, until HubShip has it
     device.change({"light": "off"})                 # it was changed here: only what changed
@@ -98,8 +99,9 @@ class Device:
         self._lock = threading.Condition(threading.RLock())
         self._own, self._own_since, self._refused, self._failures, self._ahead = None, 0, 0, 0, None  # _ahead: the clock of HubShip, less time.monotonic()
         self._records, self._stamped, self._done, self._change, self._report, self._reported = [], {}, [], {}, None, None
-        self._n, self._flying, self._flying_at = 0, None, 0
+        self._n, self._flying, self._flying_at, self._flying_can = 0, None, 0, None
         self._on_settings, self._handlers, self._settings, self._given, self._inbox, self._seen = None, {}, None, None, [], {}
+        self._can, self._told, self._controls = None, None, None  # what can be moved, as text; what HubShip was told of it ("": something, but not on this URL)
         self._run, self._ready, self._working, self._short, self._hurried, self._failed = None, False, False, False, False, 0
         self._threads, self._wake = [], None
         #: Records given up because there was no more room, or because HubShip said that they are not records.
@@ -112,6 +114,7 @@ class Device:
                 # Another model or version than last time: connect anew, so that HubShip hears of it.
                 if kept.get("model") == model and kept.get("version") == version:
                     self._own = kept.get("url")
+                self._told = kept.get("told")
                 self._seen = {n: ok is True for n, ok in kept.get("seen", [])}  # one that never came to its end failed
             except (OSError, ValueError, AttributeError, TypeError):
                 pass
@@ -125,7 +128,20 @@ class Device:
         if fn is None:  # as a decorator: @device.on_command("beep")
             return lambda f: self.on_command(name, f)
         self._handlers[name] = fn
+        self._describe()
         return fn
+
+    def controls(self, settings=None, commands=None):
+        """What can be moved, and how: the console shows it as switches, sliders and buttons. Every Command that is received
+        here (on_command) is a button by itself; named here as well, it gets values to fill in, or none at all with None."""
+        self._controls = _copy({"settings": settings or {}, "commands": commands or {}})
+        self._describe()
+
+    def _describe(self):
+        said = self._controls or {"settings": {}, "commands": {}}
+        with self._lock:
+            self._can = json.dumps({**said, "commands": {**{n: {} for n in self._handlers}, **said["commands"]}}) if self._controls or self._handlers else None
+        self._poke()
 
     @property
     def connected(self):
@@ -283,6 +299,8 @@ class Device:
         if not isinstance(m.get("url"), str):
             raise _Trouble("what answered is not HubShip")
         self._own, self._own_since = m["url"], time.monotonic()
+        if self._told is not None:
+            self._told = ""
         self._save()
         self._log("connected, and received a URL of its own")
         self._take(m)
@@ -356,6 +374,8 @@ class Device:
             m["change"] = dict(self._change)
         if self._report is not None and self._report != self._reported:
             m["state"] = self._report
+        if self._can != self._told:
+            m["controls"] = json.loads(self._can or "{}")
         if m:
             return m
         if not self._records:
@@ -377,7 +397,7 @@ class Device:
                         t = self._stamped[r["channel"]] = max(round((r["at"] + self._ahead) * 1000), self._stamped.get(r["channel"], 0) + 1)
                         r["time"] = datetime.fromtimestamp(t // 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{t % 1000:03d}Z"
                 out["records"] = [{"time": r["time"], "data": r["data"]} for r in m["records"]]
-            self._flying, self._flying_at = m, time.monotonic()
+            self._flying, self._flying_at, self._flying_can = m, time.monotonic(), self._can
         line.send(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
 
     def _answered(self, m):
@@ -398,6 +418,9 @@ class Device:
                 del self._change[k]
         if "state" in f:
             self._reported = f["state"]
+        if "controls" in f:
+            self._told = self._flying_can
+            self._save()
         return True
 
     # ---- what comes in ----
@@ -478,7 +501,7 @@ class Device:
                 self._file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 new = self._file.with_name(self._file.name + ".new")
                 with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-                    json.dump({"url": self._own, "model": self._model, "version": self._version, "seen": list(self._seen.items())}, f)
+                    json.dump({"url": self._own, "model": self._model, "version": self._version, "told": self._told, "seen": list(self._seen.items())}, f)
                 os.replace(new, self._file)
             except OSError:
                 pass  # then it connects anew next time

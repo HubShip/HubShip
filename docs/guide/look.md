@@ -20,7 +20,7 @@ temp  >  30
 
 Only the records that fit remain. You can put a condition on any field. If you also send humidity, add `humidity < 30` to see only when it was hot and dry.
 
-Over a long period there is more to read, and it can take a while. If you look at it every day, it is faster to sum it up beforehand (chapter 4).
+Over a long period there is more to read, and it can take a while.
 
 ## 3. Give names and units
 
@@ -33,11 +33,42 @@ The graph says `temp`, the name as it was sent. In the list of fields of `climat
 
 The program of the board does not change. The name it sends stays short, and only what you see changes.
 
-If you once sent `tmep` instead of `temp`, take the mark off "Show" for `tmep` in the same list. **What arrived is not deleted.** It is only left out of the graphs, the lists and the dashboard. It stays in the CSV, and you can show it again at any time.
+If you once sent `tmep` instead of `temp`, take the mark off "Show" for `tmep` in the same list. **What arrived is not deleted.** It is only left out everywhere: the graphs, the lists, the dashboard, the CSV and the API. You can show it again at any time, with what arrived while it was hidden.
 
-## 4. Sum it up by day
+## 4. Correct a wrong value
 
-A graph of a month does not need a point for every minute. In "Make a summary" of `climate`, choose:
+Now and then a thermometer sends `-127`, as many do when a wire is loose. A single one spoils the average and the lowest value.
+
+- **Just one.** In the list of records, switch on "Correct values" and press the value that is wrong. Write the right number, or choose "Make it empty". The humidity in the same record stays as it is.
+- **Many together.** Narrow the records down by period and condition, then open "Correct many together". With `temp < -50` and "Make it empty", only the `-127` go away. If the thermometer has been 2 degrees too high since last week, choose the period since then and "Subtract" 2.
+
+Each correction stays in the "History of corrections": when, who, and what became what. "Put back" undoes it.
+
+After a correction, the graphs, the tables and the CSV have the right values. A notification that was sent, or a light that was switched on, stays as it was.
+
+## 5. Compare in a table
+
+"Which room was the coldest last month?" A table answers that faster than a graph. Open "Table (report)" of `climate` and choose how to lay it out.
+
+| What to choose | For example |
+|---|---|
+| Down | By day |
+| Across | Devices |
+| Fields | `temp` |
+| Inside | Average, lowest |
+
+Down can be hours, days or months. Across can be devices, tags or fields. For the electricity you used, choose months down and the sum inside.
+
+The table is worked out from the original values each time you look. **You prepare nothing beforehand, and when you correct a value, the table is right too.**
+
+You can save a table as CSV, and also:
+
+- **Put it on the dashboard**, if you look at it all the time.
+- **Keep it at a set time.** Say "last month, on the 1st of every month", and each time there is a new CSV file. They are under "Kept tables" in "Data".
+
+## 6. Keep only the values by day for years
+
+Perhaps you want to delete the fine values after a year, but keep the average of each day for many years. In "Make a summary" of `climate`, choose:
 
 | What to choose | For example |
 |---|---|
@@ -45,34 +76,37 @@ A graph of a month does not need a point for every minute. In "Make a summary" o
 | What | The average, highest and lowest `temp` |
 | Where to write | `climate_daily` |
 
-Every day after midnight, that day becomes one record in `climate_daily`. What you get is an ordinary channel: look at it on a graph and narrow it down in the same way. The original `climate` stays as it is.
+Every day after midnight, that day becomes one record in `climate_daily`. What you get is an ordinary channel: look at it on a graph and narrow it down in the same way. The original `climate` stays as it is. How to delete from it is in chapter 9.
 
-## 5. Put what you look at every day on the first page
+## 7. Put what you look at every day on the first page
 
-When you open the console, you see the **dashboard**. The "Values now" of each device are there by themselves. Add the graphs you want with "Add a graph".
+When you open the console, you see the **dashboard**. The "Values now" of each device are there by themselves. Add the graphs you want with "Add to the dashboard".
 
 | Field of the form | For example |
 |---|---|
+| Show as | Graph |
 | Title | Room temperature |
 | Channel | `climate` |
 | Fields | `temp` (empty: all of them) |
 | Period | Yesterday |
 
-While an alert is going on, it is shown in a red frame at the very top.
+With another choice in "Show as", you can put tables there, switches and buttons ([Move it from the screen](control.md)), and a list of alerts.
+
+While an alert is going on, it is shown in a red frame at the very top. Press "I am on it", and the others see who is looking after it. When the alert is over, the mark goes too.
 
 You can change the name, the icon and the banner at the top in "Settings", under "Name and look". The banner can be a photo of your own.
 
-## 6. Take it out
+## 8. Take it out
 
 What you narrowed down can be saved as CSV and opened in a spreadsheet. The times carry their offset (`+09:00`), so you know when it was, even on a computer in another country.
 
-## 7. How long it stays
+## 9. How long it stays
 
 **If you do nothing, nothing is deleted.** Only if you want to, set something like "older than a year" in "Delete old ones" of `climate`.
 
 One a minute makes about 520,000 records a year. How much can be kept, and how much can be written in a day, is set by Cloudflare.
 
-## 8. If you are not sure how to divide
+## 10. If you are not sure how to divide
 
 | You want | Divide like this |
 |---|---|

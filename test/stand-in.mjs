@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
+import { sheet } from '../core/src/sheet.js';
 
 const secret = () => randomBytes(16).toString('hex');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -53,10 +54,11 @@ export async function standIn({ port = 0, lan = false, tls = false } = {}) {
     }
     return 200;
   }
-  /** What a device says about itself: done, change, state. */
+  /** What a device says about itself: done, change, state, controls. */
   function told(d, m) {
     for (const r of m.done ?? []) { const c = d.commands.find((x) => x.id === r.id); d.done.push(r); if (c && !c.result) c.result = r.ok ? 'succeeded' : 'failed'; }
     if (m.state) d.state = m.state;
+    if (m.controls) { d.controls = m.controls; d.said = (d.said ?? 0) + 1; }
     if (m.change) { set(d, m.change); }
   }
   function set(d, items) {
@@ -98,14 +100,19 @@ export async function standIn({ port = 0, lan = false, tls = false } = {}) {
   }
 
   /** What a program with an API key asks. */
-  function program(method, [what, name], url, body, say, origin) {
-    const view = (d) => ({ id: d.id, identifier: d.identifier, settings: d.settings, state: d.state, connected: !!d.line });
+  function program(method, [what, name, more], url, body, say, origin) {
+    const view = (d) => ({ id: d.id, identifier: d.identifier, settings: d.settings, state: d.state, controls: d.controls ?? { settings: {}, commands: {} }, connected: !!d.line });
     const named = (to) => [...devices.values()].find((d) => d.id === to || d.identifier === to);
     if (method === 'GET' && what === 'devices') { if (!name) return say(200, { devices: [...devices.values()].map(view) }); const d = named(decodeURIComponent(name)); return d ? say(200, view(d)) : say(404, { error: 'no such device' }); }
     if (method === 'GET' && what === 'channels' && !name) return say(200, { channels: [...channels].map(([n, rows]) => ({ name: n, fields: [...new Set(rows.flatMap((r) => Object.keys(r.data)))] })) });
     if (method === 'GET' && what === 'channels') {
       const from = url.searchParams.has('hours') ? Date.now() - url.searchParams.get('hours') * 3600_000 : Date.parse(url.searchParams.get('from') ?? 0), to = Date.parse(url.searchParams.get('to') ?? '') || Infinity, skip = Number(url.searchParams.get('after') ?? 0);
       const rows = (channels.get(decodeURIComponent(name)) ?? []).filter((r) => Date.parse(r.time) >= from && Date.parse(r.time) < to).sort((a, b) => a.time.localeCompare(b.time)), part = rows.slice(skip, skip + 100);
+      if (more === 'table') { // by day (or hour, or month) and device; the named periods are not told apart here
+        const q = (k, or) => (url.searchParams.get(k) ?? or).split(',').filter(Boolean), cut = { hour: 13, day: 10, month: 7 }[q('rows', 'day')], how = q('how', 'avg'), steps = [...new Set(rows.map((r) => r.time.slice(0, cut)))], fields = q('field', [...new Set(rows.flatMap((r) => Object.keys(r.data)))].join());
+        const { columns, rows: lines, all } = sheet({ across: 'device', fields, how }, steps.map((s) => [s, s.replace('T', ' ')]), rows.flatMap((r) => fields.filter((f) => typeof r.data[f] === 'number').map((f) => [r.time.slice(0, cut), r.device, f, 1, r.data[f], r.data[f], r.data[f]])));
+        return say(200, { columns, rows: lines.map(([time, ...values]) => ({ time, values })), all });
+      }
       url.searchParams.set('after', skip + 100);
       return say(200, { records: part.map(({ time, device, data }) => ({ time, device, data })), next: skip + 100 < rows.length ? `${origin}${url.pathname}${url.search}` : null });
     }

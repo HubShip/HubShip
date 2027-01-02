@@ -17,19 +17,27 @@ export function asked(h, params, now = Date.now()) {
   const a = /^(\d+)\.(\d+)$/.exec(params.get('after') ?? '');
   return { from, to, devices, where, ...(a ? { after: { time: Number(a[1]), device: Number(a[2]) } } : {}) };
 }
-const view = ({ id, identifier, name, tags, settings, state, connected, model, version, seen }, zone) => ({ id, identifier, name, tags, settings, state, connected, model, version, seen: seen && clock.show(seen, zone) });
+const view = ({ id, identifier, name, tags, settings, state, connected, model, version, seen, controls }, zone) => ({ id, identifier, name, tags, settings, state, controls, connected, model, version, seen: seen && clock.show(seen, zone) });
 
 export async function program(h, key, request, url, [what, name, ...more], body) {
   const method = request.method, zone = h.zone, move = key.can === 'move' || key.can === 'ai-move';
   if (key.can.startsWith('ai') && method === 'POST' && (!what || what === 'mcp')) { const r = await mcp(h, key, body, { version: request.headers.get('MCP-Protocol-Version') }); return r.body === null ? new Response(null, { status: r.status }) : Response.json(r.body, { status: r.status }); }
   return Response.json(ask(h, { method, what, name, more, params: url.searchParams, body, move, here: url, by: `api:${key.name}`, zone }));
 }
+/** A table: ?rows=day&across=device&field=temp&how=avg, tag names in tags=, and the period: period=lastMonth, or hours=, from= and to=. */
+function tableOf(h, channel, params) {
+  const names = (k) => { const l = params.getAll(k).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean); return l.length ? l : undefined; }, named = params.has('period');
+  const def = { channel, rows: params.get('rows') ?? 'day', across: params.get('across') ?? 'device', fields: names('field'), how: names('how'), tags: names('tags'), ...(named ? { period: params.get('period') } : {}) };
+  h.reports.check(def, named); const { devices, ...q } = asked(h, named ? new URLSearchParams([['hours', '1'], ...params].filter(([k]) => ['hours', 'device', 'tag'].includes(k))) : params), { columns, rows, all } = h.reports.make({ ...def, devices, ...(named ? {} : { from: q.from, to: q.to }) });
+  return { columns: columns.map((c) => ('device' in c ? { device: c.device, name: h.devices.name(h.devices.number(c.device)), field: c.field, how: c.how } : c)), rows: rows.map(([time, ...values]) => ({ time, values })), all };
+}
 /** The same questions for a program and for an AI. */
 export function ask(h, { method, what, name, more = [], params, body, move, here, by, zone }) {
+  if (method === 'GET' && what === 'channels' && more.length === 1 && more[0] === 'table') return tableOf(h, name, params);
   if (more.length) throw new Bad('not found', 404);
   if (method === 'GET') {
     if (what === 'devices') return name ? view(h.devices.brief(h.devices.get(name)), zone) : { devices: h.devices.list().map((d) => view(d, zone)) };
-    if (what === 'channels' && !name) return { channels: h.data.list().map((c) => ({ name: c.name, fields: c.fields.map((f) => f.name), last: c.last && clock.show(c.last, zone) })) };
+    if (what === 'channels' && !name) return { channels: h.data.list().map((c) => ({ name: c.name, fields: c.fields.filter((f) => !f.hidden).map((f) => f.name), last: c.last && clock.show(c.last, zone) })) };
     if (what === 'channels') {
       const c = h.data.channel(name), { records, after } = h.data.page(c, asked(h, params));
       let next = null;

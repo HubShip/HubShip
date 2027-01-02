@@ -4,10 +4,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { Automations } from './automations.js';
 import { random, sha256hex } from './bytes.js';
 import { consoleApi } from './console.js';
+import { Controls } from './controls.js';
 import { Bad, Data } from './data.js';
 import { Days } from './days.js';
 import { Devices } from './devices.js';
 import { Files } from './files.js';
+import { Fixes } from './fixes.js';
 import { Jobs } from './jobs.js';
 import { readMail } from './mail.js';
 import { mint, urlOf } from './keys.js';
@@ -15,6 +17,7 @@ import { compare, fetchNews } from './latest.js';
 import { Outside } from './outside.js';
 import { People } from './people.js';
 import { program } from './program.js';
+import { Reports } from './reports.js';
 import { PACK } from './records.js';
 import { shape } from './shape.js';
 import { Urls } from './urls.js';
@@ -80,6 +83,12 @@ const STEPS = [
     for (const t of ['record', 'pack']) sql.exec(`DROP TABLE IF EXISTS ${t}`); sql.exec(PACK);
     sql.exec('DELETE FROM late'); sql.exec("DELETE FROM setting WHERE key IN ('epoch', 'gather')");
   },
+  (sql) => { // what was put right afterwards, and what was there before (fixes.js)
+    sql.exec('CREATE TABLE fix (id INTEGER PRIMARY KEY AUTOINCREMENT, channel INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT, def TEXT NOT NULL, n INTEGER NOT NULL, first INTEGER, last INTEGER, next INTEGER, undone INTEGER, undoneBy TEXT)');
+    sql.exec('CREATE TABLE was (fix INTEGER NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (fix, n)) WITHOUT ROWID'); sql.exec('CREATE INDEX fix_channel ON fix (channel, id)');
+  },
+  (sql) => { sql.exec('ALTER TABLE file ADD COLUMN report INTEGER'); }, // 1: a table that an Automation kept
+  (sql) => { for (const c of ['controls', 'panel']) sql.exec(`ALTER TABLE device ADD COLUMN ${c} TEXT`); }, // what can be moved: as the device says it, and as a person wrote it (controls.js)
 ];
 
 export class HubShip extends DurableObject {
@@ -87,7 +96,7 @@ export class HubShip extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    for (const [k, C] of Object.entries({ data: Data, devices: Devices, automations: Automations, outside: Outside, people: People, files: Files, urls: Urls, jobs: Jobs, days: Days })) this[k] = new C(this);
+    for (const [k, C] of Object.entries({ data: Data, devices: Devices, automations: Automations, outside: Outside, people: People, files: Files, urls: Urls, jobs: Jobs, days: Days, fixes: Fixes, reports: Reports, controls: Controls })) this[k] = new C(this);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking this
     ctx.blockConcurrencyWhile(async () => {
       await shape(ctx, STEPS); this.#alarm = await ctx.storage.getAlarm();
@@ -201,7 +210,7 @@ export class HubShip extends DurableObject {
     const screens = this.ctx.getWebSockets('screen'); if (!screens.length) return; const text = JSON.stringify(what); let less; // who sees the dashboard only hears of what is on it
     for (const ws of screens) {
       if (ws.readyState !== WebSocket.READY_STATE_OPEN) continue; const admin = ws.deserializeAttachment()?.role === 'admin';
-      if (!admin && less === undefined) { const on = new Set(what.records || what.again ? this.days.cards().map((c) => c.channel) : []), records = (what.records ?? []).map((r) => this.days.seen(r)).filter(Boolean), again = (what.again ?? []).filter((x) => on.has(x.channel)); less = records.length || again.length ? JSON.stringify({ at: what.at, again, records }) : null; }
+      if (!admin && less === undefined) { const on = new Set(what.records || what.again ? this.days.cards().map((c) => c.channel) : []), records = (what.records ?? []).map((r) => this.days.seen(r)).filter(Boolean), again = (what.again ?? []).filter((x) => on.has(x.channel)); less = records.length || again.length ? JSON.stringify({ at: what.at, again, records }) : (what.device || what.devices || what.going) && this.days.moving(what) ? JSON.stringify({ cards: true }) : null; }
       if (admin || less) try { ws.send(admin ? text : less); } catch { /* it is going */ }
     }
   }
@@ -217,7 +226,7 @@ export class HubShip extends DurableObject {
       if (m === null || typeof m !== 'object' || Array.isArray(m)) throw new Bad('not an object');
       let more = {};
       if (m.channel !== undefined) { if (!Array.isArray(m.records)) throw new Bad('records: a list'); more = this.data.take(m.channel, this.#keeps(device), m.records); }
-      if (m.done || m.change || m.state) this.devices.told(device, m); else this.devices.heard(device, Date.now(), Date.now());
+      if (m.done || m.change || m.state || m.controls) this.devices.told(device, m); else this.devices.heard(device, Date.now(), Date.now());
       if (m.n !== undefined) say({ n: m.n, status: 200, ...more });
     } catch (e) {
       if (!e.status) console.error('line', e.stack);

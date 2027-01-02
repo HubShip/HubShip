@@ -1,7 +1,8 @@
-// What is collected: channels, records, fields. One sending is one record (where they are kept: records.js).
+// What is collected: channels, records, fields. One sending is one record (where they are kept: records.js; how they are put right: fixes.js).
 import * as clock from './time.js';
 import { Records } from './records.js';
 import { calc, fits } from './rules.js';
+import { csvLine } from './sheet.js';
 
 export class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -37,6 +38,9 @@ export class Data {
     this.h.jobs.add('clear', { channel: c.id }); // the records go a part at a time
     this.forget(); this.h.tell({ channels: true });
   }
+  /** A field that is hidden is nowhere to be seen: not on the screen, in no CSV, and not for a program that asks. It is kept all the same. */
+  shown(c) { return [...this.fields(c).values()].filter((f) => !f.hidden); }
+  #bare(c) { const l = [...this.fields(c).values()].filter((f) => f.hidden).map((f) => f.name); return (data) => { for (const f of l) delete data[f]; return data; }; }
   list() {
     return [...this.channels.values()].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ id: c.id, name: c.name, fields: [...this.fields(c).values()], process: c.process, last: Object.values(this.times(c.id)).reduce((a, b) => Math.max(a, b), 0) || null }));
   }
@@ -44,36 +48,39 @@ export class Data {
   // ---- keeping ----
   /** Takes what was sent: one record as it is, or a list [{ time?, data }]. Returns what the answer should say besides "kept". */
   take(name, device, body, { depth = 0 } = {}) {
-    const now = Date.now(), at = this.h.days.stamp(), zone = this.h.zone; let guessed = false;
+    const zone = this.h.zone; let guessed = false; if (!this.channels.has(name) && this.h.setting('autoChannel', true) === false) throw new Bad('no such channel');
     const rows = (Array.isArray(body) ? body : [{ data: body }]).map((r) => {
       if (!plain(r) || !plain(r.data)) throw new Bad('not a record');
-      if (r.time === undefined || r.time === null) return { data: r.data };
+      if (r.time === undefined || r.time === null) return { device, data: r.data };
       const t = clock.read(r.time, zone); if (!t) throw new Bad('not a time');
-      guessed ||= t.guessed; return { time: t.ms, data: r.data };
+      guessed ||= t.guessed; return { device, time: t.ms, data: r.data };
     });
-    if (!this.channels.has(name) && this.h.setting('autoChannel', true) === false) throw new Bad('no such channel');
-    const first = this.make(name), kept = [], parts = new Map(); let added = false;
+    this.keep(name, rows, depth); return guessed ? { zone } : {};
+  }
+  /** Records as they are, of one device or of many: [{ device, time?, data }]. What comes together is written together. depth: how many Automations
+   *  are behind it; 0: the device sent it itself. */
+  keep(name, rows, depth = 0) {
+    const now = Date.now(), at = this.h.days.stamp(), first = this.make(name), kept = [], parts = new Map(); let added = false;
     this.h.ctx.storage.transactionSync(() => {
       for (const r of rows) {
-        const [c, data] = this.#process(first, r.data, device); if (!c) continue;
+        const { device } = r, [c, data] = this.#process(first, r.data, device); if (!c) continue;
         const have = this.fields(c); // in the order they were sent: what comes first is shown first
         for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now + have.size); have.set(f, { name: f, label: null, unit: null }); added = true; }
         const k = { channel: c.name, device, time: r.time, data }; kept.push(k); parts.has(c.id) ? parts.get(c.id).push(k) : parts.set(c.id, [k]);
       }
-      for (const [id, list] of parts) for (const [i, x] of this.records.put(id, list.map((k) => ({ device, time: k.time, text: JSON.stringify(k.data) })), now).entries()) Object.assign(list[i], x); // what came together is written together
+      for (const [id, list] of parts) for (const [i, x] of this.records.put(id, list.map((k) => ({ device: k.device, time: k.time, text: JSON.stringify(k.data) })), now).entries()) Object.assign(list[i], x);
     });
     if (kept.length) {
       for (const k of kept) { // what is kept in memory follows
-        const id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key), times = this.#times.get(id); if (times && !(times[device] >= k.time)) times[device] = k.time; this.h.days.late(id, k.time, at);
+        const { device } = k, id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key), times = this.#times.get(id); if (times && !(times[device] >= k.time)) times[device] = k.time; this.h.days.late(id, k.time, at);
         if (k.again || k.time > now + 60_000) this.#newest.delete(key); else if (known) for (const [f, v] of Object.entries(k.data)) if (known.has(f) && v !== null && k.time >= (known.get(f)?.[0] ?? 0)) known.set(f, [k.time, v]);
       }
       if (added) this.h.tell({ channels: true });
       const more = new Map(); for (const k of kept.slice(0, -200)) { const m = more.get(k.channel) ?? more.set(k.channel, { channel: k.channel, from: k.time, to: k.time }).get(k.channel); m.from = Math.min(m.from, k.time); m.to = Math.max(m.to, k.time); } // too many for one message: the pages ask for those
-      this.h.tell({ at, ...(more.size ? { again: [...more.values()] } : {}), records: kept.slice(-200).map((k) => ({ channel: k.channel, device: this.h.devices.id(device), name: this.h.devices.name(device), time: k.time, data: k.data, ...(k.again ? { again: true } : {}) })) });
-      this.h.devices.heard(device, now, Math.max(...kept.map((k) => k.time)));
+      this.h.tell({ at, ...(more.size ? { again: [...more.values()] } : {}), records: kept.slice(-200).map((k) => ({ channel: k.channel, device: this.h.devices.id(k.device), name: this.h.devices.name(k.device), time: k.time, data: k.data, ...(k.again ? { again: true } : {}) })) });
+      if (!depth) this.h.devices.heard(kept[0].device, now, kept.reduce((a, k) => Math.max(a, k.time), 0)); // what an Automation writes is no sign of life
       for (const k of kept) this.h.automations.arrived(k, depth);
     }
-    return guessed ? { zone } : {};
   }
   /** What the owner set for this channel, done before it is kept: [channel, data], or [null] when it is thrown away. */
   #process(c, sent, device) {
@@ -92,6 +99,9 @@ export class Data {
     return [to, data];
   }
 
+  /** Records of this channel were changed: what was known of them by heart is looked up again. */
+  changed(channel) { this.#times.delete(channel); this.#newest.clear(); }
+
   // ---- reading ----
   /** When each device sent to this channel last: { device: time }. */
   times(channel) { return this.#times.get(channel) ?? this.#times.set(channel, this.records.newest(channel)).get(channel); }
@@ -106,11 +116,13 @@ export class Data {
     const r = (device === undefined || device === null ? this.latest(c.id) : this.records.back(c.id, device)).next().value;
     return r ? { channel: name, device: r.device, time: r.time, data: JSON.parse(r.text) } : null;
   }
-  /** Records of a period in order of time, one after another: only what is taken is read. marks: also { passed } where nothing of these devices was found for a while. */
-  *read(c, { from, to, devices, where = [], after = null }, marks = false) {
-    for (const { time, device, text } of this.records.all(c.id, devices ?? null, from, to, after, marks)) {
+  /** Records of a period in order of time, one after another: only what is taken is read. out: for somebody to see: without the fields that are
+   *  hidden, and with { passed } where nothing of these devices was found for a while. */
+  *read(c, { from, to, devices, where = [], after = null }, out = false) {
+    const bare = out ? this.#bare(c) : (x) => x;
+    for (const { time, device, text } of this.records.all(c.id, devices ?? null, from, to, after, out)) {
       if (text === null) { yield { time, device, passed: true }; continue; }
-      const data = JSON.parse(text); yield { time, device, data, size: text.length, fits: where.every((w) => fits(data[w.field], w)) };
+      const data = bare(JSON.parse(text)); yield { time, device, data, size: text.length, fits: where.every((w) => fits(data[w.field], w)) };
     }
   }
   /** One page: { records, after } — after: where the next one begins, or null. */
@@ -124,13 +136,11 @@ export class Data {
     return { records, after: null };
   }
   csv(c, q) {
-    const fields = [...this.fields(c).keys()], it = this.read(c, q, true), zone = this.h.zone, h = this.h, text = new TextEncoder();
-    // What a stranger sent must not become a formula in a spreadsheet.
-    const cell = (v) => { let s = v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (typeof v === 'string' && /^[=+\-@\t]/.test(s) && Number.isNaN(Number(s))) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
+    const fields = this.shown(c).map((f) => f.name), it = this.read(c, q, true), zone = this.h.zone, h = this.h, text = new TextEncoder();
     let head = true;
     return new ReadableStream({ pull(ctl) {
-      let out = head ? '\uFEFF' + ['time', 'device', ...fields].map(cell).join(',') + '\r\n' : ''; head = false;
-      for (let i = 0; i < 2000; i++) { const n = it.next(); if (n.done) { if (out) ctl.enqueue(text.encode(out)); ctl.close(); return; } const r = n.value; if (r.passed) { i += PASSED; continue; } if (r.fits) out += [clock.show(r.time, zone), h.devices.name(r.device) ?? '', ...fields.map((f) => r.data[f])].map(cell).join(',') + '\r\n'; }
+      let out = head ? '\uFEFF' + csvLine(['time', 'device', ...fields]) : ''; head = false;
+      for (let i = 0; i < 2000; i++) { const n = it.next(); if (n.done) { if (out) ctl.enqueue(text.encode(out)); ctl.close(); return; } const r = n.value; if (r.passed) { i += PASSED; continue; } if (r.fits) out += csvLine([clock.show(r.time, zone), h.devices.name(r.device) ?? '', ...fields.map((f) => r.data[f])]); }
       ctl.enqueue(text.encode(out));
     } });
   }
@@ -150,12 +160,9 @@ export class Data {
     const one = (s, k) => (k === 'avg' ? Number((s.sum / s.count).toPrecision(12)) : s[k]);
     if (by) { // one record: for all together, or with a field for each tag
       const data = {}; for (const [g, fs] of all) for (const [f, s] of fs) for (const k of how) data[by === 'all' ? `${f}_${k}` : how.length === 1 && fields?.length === 1 ? g : `${g}_${f}_${k}`] = one(s, k);
-      if (all.size) this.take(into, 0, [{ time: clock.show(from, this.h.zone), data }], { depth }); return all.size ? 1 : 0;
+      if (all.size) this.keep(into, [{ device: 0, time: from, data }], depth); return all.size ? 1 : 0;
     }
-    for (const [device, fs] of all) {
-      const data = {}; for (const [f, s] of fs) for (const k of how) data[`${f}_${k}`] = one(s, k);
-      this.take(into, device, [{ time: clock.show(from, this.h.zone), data }], { depth });
-    }
+    if (all.size) this.keep(into, [...all].map(([device, fs]) => ({ device, time: from, data: Object.fromEntries([...fs].flatMap(([f, s]) => how.map((k) => [`${f}_${k}`, one(s, k)]))) })), depth); // one row, or two, whatever the number of devices
     return all.size;
   }
   /** Average, lowest, highest, last of each field over some time, for a notification. */
@@ -189,8 +196,8 @@ export class Data {
   }
   /** Takes old records away, a part at a time. Returns true when there is nothing left to take. */
   clear({ channel, before: to = 8.64e15 }) {
-    this.#times.delete(channel); this.#newest.clear();
-    const { n, done } = this.records.clear(channel, to); if (n) this.h.days.cleared(channel, to);
+    this.changed(channel);
+    const { n, done } = this.records.clear(channel, to); if (n) this.h.days.cleared(channel, to); if (done) this.h.fixes.clear(channel, to);
     return done;
   }
 }

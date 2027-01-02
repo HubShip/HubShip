@@ -59,8 +59,7 @@ What helps most comes first.
 1. Send less often. From 1 minute to 5 minutes is a fifth.
 2. Put what was measured together into one record.
 3. Collect what nobody needs to see at once, and send it together, with its times. Ten at a time is a tenth.
-4. Look at long periods through the summary by day.
-5. Delete fine-grained values you no longer need, oldest first.
+4. Delete fine-grained values you no longer need, oldest first.
 
 **How often you look does not matter.** The values of days you have looked at stay in the browser, so opening them again reads next to nothing. A page that is left open only gets the values that arrive. Values are read only for a period or a condition you use for the first time, and in another browser.
 

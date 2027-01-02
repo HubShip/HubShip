@@ -69,7 +69,12 @@ From then on, everyone needs a passkey. To add a person, choose what they can do
 | Role | What they can do |
 |---|---|
 | Administrator | Everything |
+| Operator | What a viewer can do, and also use the switches and buttons on the dashboard, and say "I am on it" for an alert |
 | Viewer | Look at the dashboard. Receive notifications on their own phone or computer |
+
+**Everyone but the administrators sees only the dashboard.** What they see and what they can move is decided by what an administrator puts there. Leave out the switch for the front door, and nobody can open it from there.
+
+You can change the role later, in the list under "People".
 
 **Have two or more administrators, or make passkeys on two or more devices.** With only one, you cannot get in after losing it. If nobody can get in, [get a new console URL](install.md#8-1-get-a-new-console-url). Passkeys are made anew then, too.
 

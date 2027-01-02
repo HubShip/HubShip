@@ -37,6 +37,9 @@ curl "$A/devices"                                         # デバイスの一�
 curl "$A/channels"                                        # チャネルの一覧と、フィールド
 curl "$A/channels/climate?hours=24"                       # 直近の24時間
 curl "$A/channels/climate?from=2027-01-01&to=2027-01-02"  # 期間を決めて
+
+# 表。先月の、1日ごと、デバイスごとの、温度の平均と最低
+curl "$A/channels/climate/table?rows=day&across=device&field=temp&how=avg,min&period=lastMonth"
 ```
 
 ```json
@@ -50,7 +53,17 @@ curl "$A/channels/climate?from=2027-01-01&to=2027-01-02"  # 期間を決めて
 
 - 期間は、必ず付けます。日付だけなら、HubShip のタイムゾーンの0時です。
 - 多いときは分かれて届き、`next` に続きの URL が入ります。
-- 何か月ものグラフを描くなら、`climate` ではなく、[1日ごとの集計](look.ja.md)を読みます。読む量が、ずっと少なくなります。
+- 何か月ものグラフを描くなら、レコードではなく、表（`/table`）を読みます。届く量が、ずっと少なくなります。
+
+表は、管理画面の[表（レポート）](look.ja.md)と同じものです。
+
+| 付けるもの | 選べるもの |
+|---|---|
+| `rows` | `hour`、`day`、`month` |
+| `across` | `device`、`tag`、`field` |
+| `field`、`tags` | 名前を `,` で区切る。省くと、全部 |
+| `how` | `avg`、`max`、`min`、`sum`、`count`。`,` で区切る |
+| 期間 | レコードと同じ `hours`、`from` と `to`。または `period` に `today`、`yesterday`、`week`（今日までの7日）、`lastWeek`（昨日までの7日）、`month`（30日）、`thisMonth`、`lastMonth`、`year`（12か月） |
 
 ## 4. 動かす
 
@@ -66,6 +79,7 @@ curl -X POST "$A/commands" -d '{"to": "d1", "name": "beep", "timeout": 60}'
 `200` が返るのは、**HubShip が受け取った**という意味です。デバイスがそうなったかは、別です。
 
 - 設定は、`$A/devices/d1` の `state`（デバイスが返した、いまの値）が同じになったかを見ます。
+- 何を動かせるかは、`$A/devices/d1` の `controls` にあります。デバイスが伝えたものと、人が書いたものです。
 - コマンドは、返事に入っている番号で `$A/commands/<番号>` を見ます。成功、失敗、タイムアウトのどれかになります。
 
 ## 5. 呼んでもらう

@@ -9,7 +9,8 @@ The words of the guide and the screens, in one line each.
 | **Channel** | The kind of data (`climate`, `door`). It appears by itself when you send |
 | **Record** | One sending. One item is one row |
 | **Field** | An item in a record (`temp`) |
-| **Summary** | Average, highest, lowest and so on, put together. Written to an ordinary channel |
+| **Table (report)** | Averages or sums laid out by hour, day or month, and by device, tag or field. Worked out each time you look |
+| **Summary** | Average, highest, lowest and so on, put together. Written to an ordinary channel. It stays after the original values are deleted |
 | **Time zone** | Decides the times on the screen and where a day ends. One for each HubShip |
 
 ## 2. Devices

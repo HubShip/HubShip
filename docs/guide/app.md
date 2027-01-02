@@ -37,6 +37,9 @@ curl "$A/devices"                                         # the devices, their s
 curl "$A/channels"                                        # the channels and their fields
 curl "$A/channels/climate?hours=24"                       # the last 24 hours
 curl "$A/channels/climate?from=2027-01-01&to=2027-01-02"  # a period
+
+# A table: last month by day and by device, the average and the lowest temperature
+curl "$A/channels/climate/table?rows=day&across=device&field=temp&how=avg,min&period=lastMonth"
 ```
 
 ```json
@@ -50,7 +53,17 @@ curl "$A/channels/climate?from=2027-01-01&to=2027-01-02"  # a period
 
 - There is always a period. A date alone means midnight in the time zone of HubShip.
 - If there is a lot, it comes in parts, and `next` holds the URL of the next one.
-- For a graph over months, do not read `climate` but [the summary by day](look.md). There is far less to read.
+- For a graph over months, do not read the records but a table (`/table`). Far less arrives.
+
+It is the same table as [Table (report)](look.md) in the console.
+
+| What to add | What it can be |
+|---|---|
+| `rows` | `hour`, `day`, `month` |
+| `across` | `device`, `tag`, `field` |
+| `field`, `tags` | Names, with `,` between them. Left out: all of them |
+| `how` | `avg`, `max`, `min`, `sum`, `count`, with `,` between them |
+| The period | `hours`, or `from` and `to`, as for records. Or `period` with `today`, `yesterday`, `week` (7 days until today), `lastWeek` (7 days until yesterday), `month` (30 days), `thisMonth`, `lastMonth`, `year` (12 months) |
 
 ## 4. Move
 
@@ -66,6 +79,7 @@ curl -X POST "$A/commands" -d '{"to": "d1", "name": "beep", "timeout": 60}'
 `200` means that **HubShip received it**. Whether the device did it is another matter.
 
 - For a setting, look whether `state` in `$A/devices/d1` (the present state, reported by the device) has become the same.
+- What can be moved is in `controls` of `$A/devices/d1`: what the device said, and what a person wrote.
 - For a Command, look at `$A/commands/<number>` with the number in the answer. It ends as succeeded, failed or timed out.
 
 ## 5. Have it call you

@@ -58,7 +58,7 @@ test('everything out, and into an empty one', async () => {
   await hub.call('look', { name: 'Our house', band: 'leaf', photo: { type: 'image/jpeg', data: btoa('a picture') } });
   const out = (await hub.call('export')).data; assert.ok(!out.includes('hidden-value')); for (const t of [hub.connect, hub.shared, hub.console, d]) assert.ok(!out.includes(t.split('/')[4]));
   assert.equal((await hub.call('import', out)).status, 409);
-  const csv = (await hub.call('channels/climate/csv?hours=168&tag=up')).data.split('\r\n'); assert.equal(csv.length, 3002); assert.match(csv[1], /\+0[12]:00,Room,\d+,$/);
+  const csv = (await hub.call('channels/climate/csv?hours=168&tag=up')).data.split('\r\n'); assert.equal(csv.length, 3002); assert.match(csv[1], /\+0[12]:00,Room,\d+$/); // not the one that is hidden
   const two = await (await start()).open(); assert.equal((await two.call('import', out.slice(0, out.length - 40))).status, 400); assert.equal((await two.get('devices')).devices.length, 0);
   const { good } = await two.get('state'), r = await two.call('import', out); assert.equal(r.status, 200, JSON.stringify(r.data)); { const s = await two.get('state'); assert.notEqual(s.good.split(' ')[0], good.split(' ')[0]); } // what the browsers held does not count any more
   { const s = await two.get('state'), { photo, ...look } = s.look; assert.equal(s.zone, 'Europe/Paris'); assert.equal((await two.get('channels')).channels[0].fields.find((f) => f.name === 'tmep').hidden, true); assert.deepEqual(look, { name: 'Our house', band: 'leaf', icon: 0 }); assert.equal(await (await fetch(`${two.console.split('#')[0]}photo?v=${photo}`)).text(), 'a picture'); }

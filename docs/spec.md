@@ -300,20 +300,20 @@ A registered device has one session row, which stays until the device is removed
 
 ### 5.7 Correcting values, hiding fields
 
-Decided (2027-01-02). Parts of it are not built yet (chapter 18).
+Decided (2027-01-02). Put into the provisional body and run ([check 47](research/check-47-four-functions.ja.md), Japanese).
 
 - **A wrong value is corrected itself, and a history of changes is kept.** There is no mark that says "do not use": everything that reads would have to look at the mark.
-  - One value can be removed, one value can be rewritten, and for a period and some devices values can be corrected or removed together. The other fields of a record stay.
+  - One value can be removed, one value can be rewritten, and for a period, some devices and a condition, values can be corrected (rewritten, added to, subtracted from, multiplied, divided) or removed together. The other fields of a record stay.
   - The history holds when, who, which value, from what, to what. From there it can be put back.
   - Notifications that were sent and devices that were moved are not done over.
 - **A hidden field disappears from all of them: the screens, CSV and the API,** so that the columns do not differ from place to place. The values that arrived are still there, and when the field is shown again, those from the time it was hidden come out, too. An export of everything includes them. When a field is hidden, the Automations that use it are named. They go on as before.
 
 ### 5.8 Reports
 
-Decided (2027-01-02). Not built yet (chapter 18).
+Decided (2027-01-02). Put into the provisional body and run ([check 47](research/check-47-four-functions.ja.md), Japanese).
 
 - **A report is one table.** Down: hours, days or months. Across: devices, tags or fields. Inside: average, highest, lowest, sum or number.
-- **It is not stored but worked out from the records when it is looked at.** When a value is corrected, the table is, too. For a table of days and devices over a year that 5 devices sent every 5 minutes (520,000 records), 1,454 rows were read and it took 1.3 seconds (measured on a local machine).
+- **It is not stored but worked out from the records when it is looked at.** When a value is corrected, the table is, too. For a table of days and devices over a year that 5 devices sent every 5 minutes (520,000 records), 351 rows were read and it took 0.5 seconds (measured on a local machine).
 - The Dashboard, CSV and the API give the same table.
 - **Keeping one at a set time is an action of an Automation** (chapter 7): the table becomes a CSV inside HubShip. How to send it by mail or to a spreadsheet is not decided.
 - A summary written into another channel is not used for looking at tables. It is there for keeping the daily average after old records were removed. What it reduces is the size, not the number of rows (many records share a row already; chapter 13).
@@ -365,11 +365,13 @@ Static files put into a forked repository can be seen by anyone. Put files that 
 
 ### 6.6 How the screen knows what can be operated
 
-Decided (2027-01-02). Not built yet (chapter 18).
+Decided (2027-01-02). Put into the provisional body and the three libraries, and run ([check 47](research/check-47-four-functions.ja.md), Japanese).
 
 - **The device tells it.** When it sends "`light` is on or off, `level` is 0–100, there is a Command `beep`", the fitting parts (a switch, a slider, a button) appear on the screen.
 - **People can correct it and add to it in the Console.** Where the name is the same as one the device told, what the person wrote is shown. A device that tells nothing can be operated in the same way once a person has written it.
 - Without any of this, operating by name and value works as before.
+- It is told as one item, `controls` (its form is provisional; chapter 4 of [the protocol](guide/protocol.md)). There are four kinds (a switch, a number, a choice, a text) and Commands. The libraries tell the names of the Commands they receive by themselves.
+- When the device reports its present state, the screen says that it is waiting until it is so.
 
 ## 7. Automations
 
@@ -550,7 +552,7 @@ The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.j
 | **Cloudflare account owner** | Signing in at Cloudflare | Deploy, update, return to the first state. Not a role inside the Console |
 | **People who use the Console** (no authentication) | The Console URL | Everything. All the same |
 | **Admin** (with authentication) | The Console URL and a passkey | Everything. Add and remove people |
-| **Operator** (with authentication; not yet) | The same | What a viewer can do, and in addition use the switches and buttons on the Dashboard, and mark an alert as being handled |
+| **Operator** (with authentication) | The same | What a viewer can do, and in addition use the switches and buttons on the Dashboard, and mark an alert as being handled |
 | **Viewer** (with authentication) | The same | See the Dashboard. Receive their own notifications |
 
 **These three are the roles** (decided, 2027-01-02; the names are provisional). Everyone but an admin sees only the Dashboard. **What they see and what they can operate is set by what an admin puts on the Dashboard.** There are no settings that give rights channel by channel or device by device. If people should see different things, there can be several Dashboards, given to different people (it can be added later).
@@ -666,7 +668,7 @@ For everything (invited people can use only signing in, and notifications to the
 
 - The Console has seven pages: Dashboard, Data, Connections, Devices, Automations, Notifications, Settings. **The Dashboard comes first** (decided by the owner on 2027-01-02).
 - **The name, the icon and the banner of the Dashboard can be changed** (the same day). The name and the icon are at the top of every page, on the tab of the browser, and on the home screen of a phone. The banner is one of five colors, or a picture of your own. The browser makes a picture small before it sends it. The banner is handed only to those who are signed in.
-- **A field can be left out of the screens** (the same day). What arrived is not touched. The field is taken out of the graphs, the lists, the Dashboard, the CSV and the API (5.7; the present provisional body still has it in the CSV and the API).
+- **A field can be left out of the screens** (the same day). What arrived is not touched. The field is taken out of the graphs, the lists, the Dashboard, the CSV and the API (5.7).
 - **One device, a tag and all are chosen in the same field.**
 - **The graphs you look at every day are put on the Dashboard** (chapter 2 of [Use cases and range](use-cases.md)). "Data" has graphs for looking into one channel, narrowed down by time span and conditions.
 - A graph of values can lay several fields or devices over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
@@ -674,7 +676,7 @@ For everything (invited people can use only signing in, and notifications to the
 - Files are put in under "Act" and handed out by choosing the target in the same field. As a value they appear with their original file name.
 - An Automation can be made from common shapes by filling in fields (the shape that switches with each press was added on trial. Its target is one device). What comes out is exactly the settings of chapter 7. What does not fit a shape is written as JSON.
 - Even without a device, you can send from the Console what it would send ("Simulate the device").
-- **The Dashboard** shows the alerts that are going on, the latest values of each device, the graphs you chose, and the latest notifications. Switches and buttons (6.6) and the tables of reports (5.8) can be put there, too (not yet). This is all that viewers and operators see (10.1).
+- **The Dashboard** shows the alerts that are going on, the latest values of each device, the graphs you chose, and the latest notifications. Switches and buttons (6.6) and the tables of reports (5.8) can be put there, too, and a list of alerts. This is all that viewers and operators see (10.1).
 - While it is open, changes appear at once. Japanese and English. It can be used on a phone, too.
 - It loads not one file from outside.
 - **Handing out the files of the Console in a form that is not counted** (not yet; the form is not decided). Cloudflare does not count files that do not change and were deployed with the Worker (static assets), however often they are handed out. At present the Worker returns them as text, and each opening uses the entrance 3–4 times. There are two forms. With the second, "whoever does not have a right URL gets no answer but 'not there'" in chapter 6 of [What it should be](vision.md) no longer holds for the files of the Console. To choose it, begin by looking again at how the document above says it.
@@ -859,21 +861,11 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | Handing out the files of the Console in a form that is not counted | 12 |
 | Undoing, in the Console, that the installation went back to an earlier moment | 14 |
 
-What has its form decided (2027-01-02):
-
-| What | Chapter |
-|---|---|
-| Correcting values, the history of changes, leaving hidden fields out of CSV and the API, too | 5.7 |
-| Reports (tables worked out when looked at), keeping them as CSV at a set time | 5.8, 7 |
-| What can be operated: told by the device, corrected by people. Switches and buttons on the Dashboard | 6.6, 12 |
-| The role of operator | 10.1 |
-
 ### On trial (built in a small form and run. Not decided to go in)
 
 | Chapter | What |
 |---|---|
 | 2 | Choosing the region (nearby, only within the EU) |
-| 6, 12 | Definitions of what can be operated (written by people at the Worker, or reported by the device itself) and the operating screen drawn from them. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 7.1 | Events a person caused, such as a button, are not held back by the manual override (`person`) |
 | 7.1 | Triggers: values of a time span, days of the month, sunrise and sunset, by hand |
 | 7.2 | Actions: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside a URL |
@@ -881,8 +873,8 @@ What has its form decided (2027-01-02):
 | 7 | An action that gives or takes tags. A time within which a Command or a call is not repeated. Keeping the answer from the outside as a record. Summaries as one record for everything, or with a field for each tag ([check 42](research/check-42-five-uses.ja.md), Japanese) |
 | 8 | The page that makes a browser the screen of a device |
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an API key and kept apart |
-| 10.1 | Authentication (one Console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |
-| 11 | Removing, putting right and writing down values. Returning an Automation to the settings before. A time limit for invited people |
+| 10.1 | Authentication (one Console URL, no authentication at first, back with `RESET`) |
+| 11 | Writing down values. Returning an Automation to the settings before. A time limit for invited people |
 | 16 | A daily cap for each device (what is over it is refused without a row being written). What one request uses up when many are sent was counted. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 14 | Going back to an earlier moment |
 

@@ -55,6 +55,10 @@ test('whatever happens, in any order: a page that was there all the time shows w
     else if (what < 5) await post(to, [{ time: iso(now - dice(50) * MIN), data: value() }]);
     else if (what < 7) await post(to, Array.from({ length: 1 + dice(6) }, () => ({ time: iso(now - dice(30 * 24 * 12) * 5 * MIN), data: value() })));
     else if (what === 7) await post(to, Array.from({ length: 260 }, (_, k) => ({ time: iso(now - dice(20 * 24) * HOUR - k * MIN), data: value() })));
+    else if (what === 9) { // put right, or put back
+      const last = (await hub.get('channels/climate/fixes')).fixes.find((f) => !f.undone); if (last && !dice(3)) assert.equal((await hub.call('channels/climate/undo', { id: last.id })).status, 200);
+      else { const from = now - dice(20 * 24) * HOUR, r = await hub.call('channels/climate/fix', { from, to: from + (1 + dice(72)) * HOUR, ...(dice(2) ? { of: ['d1'] } : {}), ...[{ do: '-', field: 'temp', value: 2 }, { do: 'empty', field: 'door' }, { do: 'remove', where: [{ field: 'temp', op: '<', value: 5 }] }][dice(3)] }); assert.ok([200, 400].includes(r.status), r.data.error); }
+    }
     else if (what === 8) { if (open) await me.cut(); else await me.listen(); open = !open; }
     if (dice(2)) { const v = views[dice(views.length)]; if (open) await sleep(40); const [a, b] = [await me.look(...v), await (await page(hub)).look(...v)]; same(a, b, `step ${i}, ${v[1]}`); }
   }

@@ -46,6 +46,7 @@
 | コマンドを受け取る | `onCommand(name, f)` | `onCommand(name, f)` | `@on_command(name)` |
 | デバイスの側で変えたと伝える | `change(name, value)` | `change({…})` | `change({…})` |
 | いまの値を返す | `report(state)` | `report({…})` | `report({…})` |
+| 何を動かせるかを伝える | `controls(what)` | `controls({…})` | `controls(settings=…, commands=…)` |
 | 進める | `loop()` を何度も呼ぶ | 要らない | 要らない |
 | 送って、受け取り終わるまで待つ | `sync()` | `await sync()` | `sync()` |
 
@@ -60,7 +61,24 @@
 
 受け取る所は、1つずつ順に呼ばれます。コマンドを実行している間は、次のコマンドも、新しい設定も待ちます。
 
-`report` は、なくても動きます。頼んだとおりになったかを画面で見たいときや、[自動でテスト](test.ja.md)するときに使います。
+`report` は、なくても動きます。頼んだとおりになったかを画面で見たいときや、[自動でテスト](test.ja.md)するときに使います。`report` を使うデバイスは、そうなったと返すまで、画面に「反映待ち」と出ます。
+
+`controls` も、なくても動きます。書いておくと、画面に、スイッチやスライダーが出ます。
+
+```js
+device.controls({
+  settings: {
+    light: { type: 'switch', label: '明かり' },            // "on" か "off"
+    level: { min: 0, max: 100, unit: '%' },                // スライダー
+    mode: { values: ['auto', 'cool', 'heat'] },            // 選ぶ
+  },
+  commands: { turn: { args: { to: { min: 0, max: 180 } } } }, // 値を選んでから押すボタン
+});
+```
+
+- `onCommand` で受け取るコマンドは、書かなくても、ボタンになります。出したくないものは、`null` にします。
+- 伝えるのは、前と変わったときだけです。
+- `label` は画面に出す名前、`confirm: true` は、動かす前にたずねる印です。くわしい形は、[プロトコル](protocol.ja.md)にあります。
 
 ## 5. Arduino
 

@@ -35,6 +35,7 @@ If you also want to know that it is cold again, closed again or back again, add 
 
 | What you want | Trigger | Action |
 |---|---|---|
+| Keep the table of last month, every month | It is 0:00 on the 1st of the month | Keep last month's averages of `climate`, by day and by room, as a CSV file |
 | Keep an average for each day | It is 0:00, every day | Sum up yesterday's `climate` and write to `climate_daily` |
 | Delete what is older than a year | It is 3:00, every day | Delete records of `climate` older than a year |
 | Keep the visitors of each shop as one record a day | It is 0:00, every day | Sum up yesterday's `visits` with a field for each tag, and write to `visits_daily` |

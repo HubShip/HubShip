@@ -225,3 +225,27 @@ def test_the_guide(s):
 def test_time():
     assert _when("2027-01-01T09:00:00.000+09:00") == _when("2027-01-01T00:00:00Z") == datetime.fromisoformat("2027-01-01T00:00:00+00:00").timestamp()
     assert _when(None) is None and _when("yesterday") is None
+
+
+def test_what_can_be_moved(s, tmp_path):
+    keep, light = tmp_path / "moved.json", {"light": {"type": "switch"}}
+
+    def lamp():
+        d = s.make("moved", keep=keep)
+        for name in ("beep", "turn", "test"):
+            d.on_command(name, lambda args: None)
+        d.controls(settings=light, commands={"turn": {"args": {"to": {"min": 0, "max": 180}}}, "test": None})
+        return d
+
+    assert lamp().sync() and lamp().sync()  # told once
+    d = s.device("moved")
+    assert (d["controls"], d["said"]) == ({"settings": light, "commands": {"beep": {}, "turn": {"args": {"to": {"min": 0, "max": 180}}}, "test": None}}, 1)
+    s.tell(revoke="moved")
+    again = lamp()
+    assert until(again.sync) and s.device("moved")["said"] == 2  # and anew on a new URL
+
+    other = s.make("moved", keep=keep)
+    other.on_command("beep", lambda args: None)
+    assert other.sync() and s.device("moved")["controls"] == {"settings": {}, "commands": {"beep": {}}}
+    assert s.make("moved", keep=keep).sync() and s.device("moved")["controls"] == {}
+    assert s.make("plain").sync() and "said" not in s.device("plain")  # a device that only measures says nothing of it

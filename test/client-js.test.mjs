@@ -74,6 +74,13 @@ test('its own URL is kept: a restart does not connect anew, another version does
   assert.ok(await make('kept', { keep, version: '2' }).sync()); assert.deepEqual([s.device('kept').urls, s.device('kept').version], [2, '2']);
   assert.ok(readFileSync(keep, 'utf8').includes(s.device('kept').key));
 });
+test('what can be moved: with every Command that is received; told once, and anew on a new URL, or when it is another', async ({ s, make }) => {
+  const keep = join(dir, 'moved.json'), light = { light: { type: 'switch' } }, lamp = () => make('moved', { keep }).onCommand('beep', () => {}).onCommand('turn', () => {}).onCommand('test', () => {}).controls({ settings: light, commands: { turn: { args: { to: { min: 0, max: 180 } } }, test: null } });
+  const a = lamp(); assert.ok(await a.sync()); assert.deepEqual(s.device('moved').controls, { settings: light, commands: { beep: {}, turn: { args: { to: { min: 0, max: 180 } } }, test: null } }); assert.ok(await lamp().sync()); assert.equal(s.device('moved').said, 1);
+  s.command({ revoke: 'moved' }); const b = lamp(); await b.sync(); assert.ok(await until(() => b.sync())); assert.equal(s.device('moved').said, 2);
+  const c = make('moved', { keep }).onCommand('beep', () => {}).start(); assert.ok(await c.sync()); assert.deepEqual(s.device('moved').controls, { settings: {}, commands: { beep: {} } }); c.controls({ settings: light }); assert.ok(await c.sync()); assert.deepEqual(s.device('moved').controls, { settings: light, commands: { beep: {} } }); c.stop();
+  assert.ok(await make('moved', { keep }).sync()); assert.deepEqual([s.device('moved').controls, s.device('moved').said], [{}, 5]); const d = make('plain'); assert.ok(await d.sync()); assert.equal(s.device('plain').said, undefined); // a device that only measures says nothing of it
+});
 test('a line that is silent is noticed, and a quiet one is asked', async ({ s, make, api, temps }) => {
   const d = make('silent', { hurry: 30 }).start(); assert.ok(await until(() => d.sync())); d.words.length = 0; await sleep(4000); assert.equal(d.connected, true, d.words.join(' | ')); assert.ok(!d.words.some((w) => w.includes('dropped') || w.includes('no answer')), d.words.join(' | '));
   s.command({ mute: true }); d.send('silent', { temp: 1 }); assert.ok(await until(() => d.words.includes('no answer on the line'))); s.command({ mute: false });

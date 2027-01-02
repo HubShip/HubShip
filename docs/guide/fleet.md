@@ -10,7 +10,7 @@ Nothing has to change because every board has its own MAC address. HubShip uses 
 
 ## 2. See them side by side
 
-Both send to the same `climate`. Open it in "Data" and there are two lines. Narrow it down by device, and there is one.
+Both send to the same `climate`. Open it in "Data" and there are two lines. Narrow it down by device, and there is one. To compare them in numbers, put the devices across in a [table](look.md).
 
 ## 3. Add tags
 
@@ -28,7 +28,7 @@ Choose `upstairs` in "Data", and only those two appear. A device can have any nu
 
 ## 4. Set them together
 
-"All thermometers upstairs, every 10 minutes": just choose the tag `upstairs` as the target.
+"All thermometers upstairs, every 10 minutes": just choose the tag `upstairs` as the target. What you use often can be put on the dashboard, [as a switch for the tag](control.md).
 
 It is written to **each device that has `upstairs` at that moment**. A device that gets the tag later does not receive it. To give new boards the same settings too, make an Automation with the trigger "a device was registered".
 

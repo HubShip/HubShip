@@ -27,7 +27,7 @@ In "Automations", make one.
 
 To try it, use numbers just above and just below the present temperature instead of `30` and `28`. Warm the sensor with your finger: the light goes on and a notification comes. Let go, it cools, and the light goes off.
 
-It acts **once when the alert begins, and once when it recovers.** However many values arrive while it stays hot, no more notifications come. As long as it goes on, the list of Automations shows "Now".
+It acts **once when the alert begins, and once when it recovers.** However many values arrive while it stays hot, no more notifications come. As long as it goes on, it is shown at the top of the dashboard and in the list of Automations. When somebody goes to look, have them press "I am on it" on the dashboard, so that the others know.
 
 Whether it ran is kept in the history of the Automation. When it did not run, the reason is kept too.
 
@@ -64,13 +64,13 @@ With the same shape, you can change only the trigger.
 |---|---|
 | A state began | It got hot. The door stays open |
 | A record arrived | A button was pressed |
-| It is a certain time | Every midnight, write yesterday's average. At 7, turn on the light |
+| It is a certain time | Every midnight, write yesterday's average. At 7, turn on the light. On the 1st of every month, keep the table of last month as a file |
 | A Webhook was received | When a build fails, make the lamp red |
 | 💰 A mail arrived | Pass on the mail that a power supply sends when the power is cut ([Act on mail](mail.md)) |
 | A device was registered | Give a new board its first settings |
 | A device stopped coming | Notice that the thermometer stopped |
 
-The "summary by day" you made in [Look at what you collected](look.md) is really one of these. Its trigger is "every midnight", and its action "sum up and write to `climate_daily`".
+The "summary" you made in [Look at what you collected](look.md) is really one of these. Its trigger is "every midnight", and its action "sum up and write to `climate_daily`".
 
 **We advise you always to make one for "stopped coming".** It, too, acts once when the device stops and once when it comes again. When the thermometer stops, no values arrive, so "Hot" does not run. When nothing tells you anything, you would not know whether it is cool or the thermometer is dead.
 

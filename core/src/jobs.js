@@ -1,5 +1,5 @@
-// Things that are not done while somebody waits for an answer: calls to the outside, notices on their way, and taking away
-// many records. Each is written down first, so that it is not lost when this stops in between.
+// Things that are not done while somebody waits for an answer: calls to the outside, notices on their way, tables to be kept,
+// and taking away or changing many records. Each is written down first, so that it is not lost when this stops in between.
 const WAITS = [0, 10, 60, 300, 1800, 7200]; // seconds before each try
 export class Jobs {
   #busy = null;
@@ -16,11 +16,12 @@ export class Jobs {
         this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now() + 60_000, j.id); // if this stops in the middle, it is taken up again
         let end = true;
         try {
-          if (j.what === 'clear') { if (!this.h.data.clear(def)) { this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now(), j.id); await new Promise((r) => setTimeout(r, 0)); continue; } }
+          if (j.what === 'clear' || j.what === 'fix') { if (!(j.what === 'fix' ? this.h.fixes.work(def) : this.h.data.clear(def))) { this.h.run('UPDATE job SET due = ? WHERE id = ?', Date.now(), j.id); await new Promise((r) => setTimeout(r, 0)); continue; } }
+          else if (j.what === 'report') this.h.automations.called(def.automation, 0, { file: await this.h.reports.keep(def) });
           else if (j.what === 'deliver') this.h.outside.delivered(def, await this.h.outside.deliver(def));
           else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, ...(await this.h.outside.call(def)) }, def);
         } catch (e) {
-          if (j.tries + 1 < WAITS.length) { later(WAITS[j.tries + 1]); end = false; } else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, error: e.message }); else if (j.what === 'deliver') this.h.outside.delivered(def, { error: e.code ?? e.message }); else console.error('job', j.what, e.message);
+          if (j.tries + 1 < WAITS.length) { later(WAITS[j.tries + 1]); end = false; } else if (j.what === 'call') this.h.automations.called(def.automation, def.device, { host: new URL(def.url).host, error: e.message }); else if (j.what === 'report') this.h.automations.called(def.automation, 0, { file: null, error: e.message }); else if (j.what === 'deliver') this.h.outside.delivered(def, { error: e.code ?? e.message }); else console.error('job', j.what, e.message);
         }
         if (end) this.h.run('DELETE FROM job WHERE id = ?', j.id);
       }

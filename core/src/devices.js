@@ -1,4 +1,5 @@
 // Devices: who connected, the URL each has for itself, what it should be like (settings), what it should do once (Commands).
+import { understood } from './controls.js';
 import { Bad } from './data.js';
 import { mint, urlOf } from './keys.js';
 import { show } from './time.js';
@@ -74,9 +75,9 @@ export class Devices {
   }
   #written = (c) => ({ id: c.id, name: c.name, args: JSON.parse(c.args), expires: show(c.expires, this.h.zone) });
 
-  /** What a device says besides records: done, change, state. */
+  /** What a device says besides records: done, change, state, controls. */
   told(n, m) {
-    if (!plain(m) || (m.done !== undefined && !Array.isArray(m.done)) || [m.change, m.state].some((x) => x !== undefined && !plain(x))) throw new Bad('not understood');
+    if (!plain(m) || (m.done !== undefined && !Array.isArray(m.done)) || [m.change, m.state, m.controls].some((x) => x !== undefined && !plain(x))) throw new Bad('not understood');
     const now = Date.now();
     for (const r of m.done ?? []) {
       const c = this.h.one('UPDATE command SET result = ?, done = ? WHERE id = ? AND device = ? AND result IS NULL RETURNING id', r?.ok ? 'succeeded' : 'failed', now, Number(r?.id) || 0, n);
@@ -86,6 +87,7 @@ export class Devices {
       const text = JSON.stringify(m.state);
       if (this.h.one('SELECT state FROM session WHERE device = ?', n)?.state !== text) { this.h.run('UPDATE session SET state = ?, stateAt = ? WHERE device = ?', text, now, n); this.h.tell({ device: this.id(n) }); }
     }
+    if (m.controls) this.h.controls.said(n, m.controls);
     if (m.change) this.set([n], m.change, { by: 'device' });
     this.heard(n, now, 0);
   }
@@ -152,14 +154,14 @@ export class Devices {
   brief(d) {
     const s = this.h.one('SELECT settings, state, stateAt, expires, hash FROM session WHERE device = ?', d.id);
     return { id: this.id(d.id), identifier: d.identifier, name: d.name, settings: JSON.parse(s?.settings ?? '{}'), state: s?.state ? JSON.parse(s.state) : null, connected: this.lines(d.id).length > 0,
-      model: d.model, version: d.version, tags: this.tags(d.id), seen: this.lastHeard(d.id) };
+      model: d.model, version: d.version, tags: this.tags(d.id), seen: this.lastHeard(d.id), controls: this.h.controls.of(d) };
   }
   list = () => this.h.all('SELECT * FROM device WHERE guest = 0 OR id IN (SELECT device FROM session WHERE expires > ?) ORDER BY id', Date.now()).map((d) => ({ ...this.brief(d), ...(d.guest ? { guest: true } : {}) }));
   full(d) {
     const s = this.h.one('SELECT stateAt, expires, hash FROM session WHERE device = ?', d.id);
-    return { ...this.brief(d), guest: Boolean(d.guest), created: d.created, stateAt: s?.stateAt ?? null, url: s?.hash ? { expires: s.expires } : null, manual: { settings: [], commands: [], ...JSON.parse(d.manual ?? '{}') }, program: d.program ? JSON.parse(d.program) : null,
+    return { ...this.brief(d), controls: this.h.controls.of(d, true), guest: Boolean(d.guest), created: d.created, stateAt: s?.stateAt ?? null, url: s?.hash ? { expires: s.expires } : null, manual: { settings: [], commands: [], ...JSON.parse(d.manual ?? '{}') }, program: d.program ? JSON.parse(d.program) : null,
       channels: [...this.h.data.channels.values()].filter((c) => this.h.data.last(c.id, d.id) !== null).map((c) => c.name),
-      commands: this.h.all('SELECT * FROM command WHERE device = ? ORDER BY id DESC LIMIT 20', d.id).map((c) => ({ id: c.id, name: c.name, args: JSON.parse(c.args), by: c.by, created: c.created, expires: c.expires, result: this.result(c) })) };
+      commands: this.h.all('SELECT * FROM command WHERE device = ? ORDER BY id DESC LIMIT 20', d.id).map((c) => ({ id: c.id, name: c.name, args: JSON.parse(c.args), by: c.by, created: c.created, expires: c.expires, left: Math.max(0, c.expires - Date.now()), result: this.result(c) })) };
   }
   /** Gives tags and takes them away. Returns how many devices it changed something for. */
   tag(list, { add = [], remove = [] }, by) {
@@ -167,7 +169,8 @@ export class Devices {
     for (const n of list) { const was = this.tags(n), now = [...new Set([...was.filter((x) => !remove.includes(x)), ...add.map((x) => x.trim())])]; if (now.length !== was.length || now.some((x) => !was.includes(x))) { this.change(this.get(this.id(n)), { tags: now }, by); changed++; } }
     return changed;
   }
-  change(d, { name, identifier, tags, manual }, by) {
+  change(d, { name, identifier, tags, manual, controls }, by) {
+    if (controls !== undefined) this.h.run('UPDATE device SET panel = ? WHERE id = ?', JSON.stringify(understood(controls, true)), d.id);
     if (identifier !== undefined) {
       if (typeof identifier !== 'string' || !identifier) throw new Bad('an identifier is a text');
       const other = this.h.one('SELECT id FROM device WHERE identifier = ? AND id != ?', identifier, d.id);

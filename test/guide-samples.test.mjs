@@ -31,7 +31,7 @@ const clients = new URL('../clients/', import.meta.url).pathname, until = async 
 for (const ja of ['', '.ja']) test(`library${ja}.md: the samples connect, receive and send`, async () => {
   const s = await standIn(), at = mkdtempSync(join(dir, 'library-')); mkdirSync(join(at, 'node_modules')); symlinkSync(join(clients, 'js'), join(at, 'node_modules', 'hubship'));
   const ours = (text) => { const t = text.replace(/https:\/\/<[^>]+>\/<[^>]+>/, s.connect); assert.notEqual(t, text); return t; };
-  const js = ours(blocks(`library${ja}.md`, 'js')[0]), py = ours(blocks(`library${ja}.md`, 'python')[0]), env = { ...process.env, HOME: at, PYTHONPATH: join(clients, 'python'), PYTHONUNBUFFERED: '1' };
+  const [can, sample] = blocks(`library${ja}.md`, 'js'), js = ours(sample.replace('device.start();', `${can}\ndevice.start();`)), py = ours(blocks(`library${ja}.md`, 'python')[0]), env = { ...process.env, HOME: at, PYTHONPATH: join(clients, 'python'), PYTHONUNBUFFERED: '1' };
   assert.ok(js.includes('60_000')); writeFileSync(join(at, 'a.mjs'), js.replace('60_000', '200')); writeFileSync(join(at, 'a.py'), py);
   try {
     for (const [i, command] of [[process.execPath, 'a.mjs'], ['python3', 'a.py']].entries()) {
@@ -55,7 +55,7 @@ for (const ja of ['', '.ja']) test(`app${ja}.md: the lines with curl`, async () 
   s.device('x').tags = ['upstairs', '2階'];
   try { // without an address of its own in them
     const text = blocks(`app${ja}.md`, 'sh').join('\n').replace(/^A=.*$/m, `A='${s.api}'`).replaceAll('curl ', 'curl -sS --fail -w "\\n" '), out = (await promisify(execFile)('bash', ['-ec', text])).stdout.trim().split('\n').map((l) => JSON.parse(l));
-    assert.equal(out.length, 7, text); assert.equal(out[0].devices[0].id, 'd1'); assert.deepEqual(out[1].channels[0], { name: 'climate', fields: ['temp'] }); assert.equal(out[2].records[0].data.temp, 23.5);
+    assert.equal(out.length, 8, text); assert.deepEqual([out[4].columns.map((c) => c.how), out[4].rows[0].values], [['avg', 'min'], [23.5, 23.5]]); assert.equal(out[0].devices[0].id, 'd1'); assert.deepEqual(out[1].channels[0], { name: 'climate', fields: ['temp'] }); assert.equal(out[2].records[0].data.temp, 23.5);
     assert.deepEqual(s.device('x').settings, { light: 'on', interval: 600 }); assert.equal(s.device('x').commands[0].name, 'beep');
   } finally { s.close(); }
 });

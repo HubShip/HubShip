@@ -1,10 +1,11 @@
 // Who may come in. At first, whoever knows the console URL may do everything. Once somebody made a passkey, everyone signs
-// in, and people can be added: administrators (everything) and viewers (the dashboard).
+// in, and people can be added: administrators (everything), operators (the dashboard, and what can be moved there) and viewers (the
+// dashboard, to look at).
 import { Bad } from './data.js';
 import { random, sha256hex } from './bytes.js';
 import { createOptions, getOptions, newChallenge, readNew, readSignIn } from './passkey.js';
 const MINUTE = 60_000, DAY = 86_400_000, STAY = 30 * DAY, INVITED = 7 * DAY;
-const COOKIE = '__Host-hubship', ROLES = ['admin', 'viewer'];
+const COOKIE = '__Host-hubship', ROLES = ['admin', 'operator', 'viewer'];
 const cookieOf = (token, age) => `${COOKIE}=${token}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Strict`;
 const given = (x) => { const n = String(x ?? '').trim(); if (!n || n.length > 60) throw new Bad('a person needs a name'); return n; };
 
@@ -76,6 +77,11 @@ export class People {
       return { id: p.id, code: await this.invite(p.id) };
     }
     if (path === 'people/invite') return { code: await this.invite(this.#person(body?.id).id) };
+    if (path === 'people/role') {
+      const p = this.#person(body?.id); if (!ROLES.includes(body.role)) throw new Bad('choose a role'); if (p.role === body.role) return { ok: true };
+      if (p.role === 'admin' && !this.h.one("SELECT 1 FROM passkey k JOIN person q ON q.id = k.person WHERE q.role = 'admin' AND q.id != ?", p.id)) throw new Bad('the last administrator stays', 409);
+      this.h.run('UPDATE person SET role = ? WHERE id = ?', body.role, p.id); this.h.closeScreens(p.id); this.h.log(who.name, 'role', { name: p.name, role: body.role }); return { ok: true };
+    }
     if (path === 'people/remove') {
       const p = this.#person(body?.id);
       if (p.role === 'admin' && !this.h.one("SELECT 1 FROM passkey k JOIN person q ON q.id = k.person WHERE q.role = 'admin' AND q.id != ?", p.id)) throw new Bad('the last administrator stays', 409);

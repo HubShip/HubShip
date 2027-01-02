@@ -76,6 +76,27 @@ export class Records {
     }
   }
 
+  // ---- putting right ----
+  /** Goes over the records of a period once more. as(r): the text a record should have; the same: nothing is done; null: it goes. Only rows in
+   *  which something changed are written. most: how many rows at a time. Gives back from when on there is more, or null. */
+  revise(channel, devices, from, to, as, most = 100) {
+    const only = devices && new Set(devices), rows = this.#rows(channel, from, to, most), until = rows.length > most ? rows[most].start : to;
+    for (const s of both(channel)) {
+      const end = this.#end(s), known = JSON.parse(end?.newest ?? '{}'), gone = new Set(); if (!end) continue;
+      for (const { start } of this.#rows(s, from, until)) {
+        const { data } = this.h.one('SELECT data FROM pack WHERE series = ? AND start = ?', s, start), low = find(data, from), high = find(data, until), kept = []; let same = true;
+        for (const r of lines(data.slice(low, high))) { const text = only && !only.has(r.device) ? r.text : as(r); if (text !== r.text) same = false; if (text !== null) kept.push(`${r.time},${r.device}${text}\n`); else if (known[r.device] === r.time) gone.add(r.device); }
+        if (same) continue; const text = (data.slice(0, low) + kept.join('') + data.slice(high)).replace(/\n$/, '');
+        if (text) this.#write(s, start, Number(text.slice(0, text.indexOf(','))), Number(/(?:^|\n)(-?\d+),[^\n]*$/.exec(text)[1]), text, bytes(text), start === end.start ? end.newest : undefined); else this.h.run('DELETE FROM pack WHERE series = ? AND start = ?', s, start);
+      }
+      for (const d of gone) { const t = this.#back(s, d, known[d] - 1, {}, Infinity).next().value?.time; if (t === undefined) delete known[d]; else known[d] = t; }
+      const now = this.#end(s), text = JSON.stringify(known); if (now && now.newest !== text) this.h.run('UPDATE pack SET newest = ? WHERE series = ? AND start = ?', text, s, now.start);
+    }
+    return until === to ? null : until;
+  }
+  /** Where the rows begin that hold something of this period; one more than most. */
+  #rows = (series, from, to, most = LAST) => this.h.all('SELECT start FROM pack WHERE series = ?1 AND start >= coalesce((SELECT max(start) FROM pack WHERE series = ?1 AND start <= ?2), ?2) AND start < ?3 ORDER BY start LIMIT ?4', series, from, to, Math.min(most + 1, LAST));
+
   // ---- reading ----
   /** The time of the newest record of each device that ever sent to this channel: { device: time }. Two rows at most. */
   newest(channel) {
