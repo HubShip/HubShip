@@ -23,7 +23,7 @@ The name is hub + the -ship of ownership. It will be distributed through GitHub 
 - The code here exists to check that this shape can be built. It is neither the product nor a prototype of it, and what goes into the product is not decided yet. It runs in the form the guides describe ([what ran](docs/research/check-41-new-body.ja.md), Japanese): connecting devices and talking with them, channels and records, settings and Commands, Automations, notifications, the ways in for your own programs and an AI, the people who use the console (no authentication, or passkeys and roles), export and restore, telling that a newer version is out, and a screen in English and Japanese.
 - There are three client libraries for devices: JavaScript, Arduino and Python. None of them needs another library.
 - Scenes of five typical uses (a home, a farm, a mountain, shops, and a factory) are run against it on a local machine. They also showed what is missing ([check 42](docs/research/check-42-five-uses.ja.md), Japanese). Why it has this shape is in the [design options](docs/design-options.ja.md).
-- The results of checks 01 to 47 are [listed here](docs/research/README.ja.md); what is missing and what has not been looked at yet is in the [list of gaps](docs/research/gaps.ja.md).
+- The results of checks 01 to 48 are [listed here](docs/research/README.ja.md); what is missing and what has not been looked at yet is in the [list of gaps](docs/research/gaps.ja.md).
 
 ## Try it on your own machine
 

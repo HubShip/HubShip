@@ -1,0 +1,54 @@
+// One measurement as one log: begun, added to and ended over HTTP and over the line of a device.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { post, sleep, start, stopAll, until } from './local.mjs';
+let hub; before(async () => { hub = await (await start()).open(); }); after(stopAll);
+const data = async (id, from = 0) => new Uint8Array(await (await fetch(`${hub.console}api/logs/${id}/data?from=${from}`)).arrayBuffer()), text = async (id, from) => new TextDecoder().decode(await data(id, from));
+const raw = async (url, body, type) => { const r = await fetch(url, { method: 'POST', body, headers: { 'Content-Type': type } }); return { status: r.status, data: await r.json() }; };
+const line = async (url) => { const ws = new WebSocket(url.replace(/^http/, 'ws')), got = []; ws.onmessage = (e) => got.push(JSON.parse(e.data)); await until(() => got.length); let n = 0; return { ws, got, ask: async (x) => { const k = ++n; ws.send(JSON.stringify({ n: k, ...x })); return until(() => got.find((m) => m.n === k)); } }; };
+const device = async (id) => (await post(hub.connect, { id })).data.url;
+
+test('over HTTP: whatever comes is added, a piece that comes twice is kept once, and the end is said', async () => {
+  const url = await device('oven'), a = await post(`${url}/logs/new`, { title: 'Roast 12', unit: 's', fields: [{ name: 'temp', unit: '°C' }, 'fan'], data: '0,21.5,0' }); assert.equal(a.status, 200);
+  const id = a.data.log; assert.match(id, /^l\d+$/); assert.equal(a.data.bytes, 9);
+  for (const n of [1, 2, 2]) assert.equal((await raw(`${url}/logs/${id}?n=${n}`, `${n},${n * 30},1\n`, 'text/csv')).status, 200);
+  assert.equal(await text(id), '0,21.5,0\n1,30,1\n2,60,1\n'); assert.equal(await text(id, 9), '1,30,1\n2,60,1\n');
+  let l = await hub.get(`logs/${id}`); assert.deepEqual([l.title, l.unit, l.name, l.upto, l.going, l.over, l.fields], ['Roast 12', 's', 'oven', 2, true, false, [{ name: 'temp', unit: '°C' }, { name: 'fan' }]]);
+  assert.equal((await post(`${url}/logs/${id}`, { data: '3,,1', note: 'success', end: true })).status, 200); // a value that is missing stays empty
+  l = await hub.get(`logs/${id}`); assert.deepEqual([l.note, l.going, l.over, l.upto], ['success', false, true, 3]);
+  assert.equal((await post(`${url}/logs/${id}`, { data: '4,1,1' })).status, 409); assert.equal((await post(`${url}/logs/${id}`, { note: 'failure' })).status, 200);
+  await hub.call(`logs/${id}`, { note: 'burnt', title: 'Roast 12b' }); l = await hub.get(`logs/${id}`); assert.deepEqual([l.note, l.title], ['burnt', 'Roast 12b']);
+});
+test('a whole log in one request, with the URL that only sends; and no channel is made', async () => {
+  const r = await post(`${hub.shared}/logs/new`, { fields: ['v'], data: '0,1\n5,2\n', note: 'ok', end: true }); assert.equal(r.status, 200);
+  const l = await hub.get(`logs/${r.data.log}`); assert.deepEqual([l.device, l.unit, l.over, l.bytes, l.note], [null, 'ms', true, 8, 'ok']); assert.equal((await hub.get('channels')).channels.length, 0);
+});
+test('what cannot be read is refused, and says why', async () => {
+  const url = await device('oven'), other = await device('other'), id = (await post(`${url}/logs/new`, { fields: ['a', 'b'] })).data.log;
+  for (const [d, why] of [['1,2', /time and 2 values/], ['x,1,2', /time/], ['1,2,abc', /abc/]]) { const r = await post(`${url}/logs/${id}`, { data: d }); assert.equal(r.status, 400); assert.match(r.data.error, why); }
+  assert.equal((await post(`${url}/logs/new`, {})).status, 400); assert.equal((await post(`${url}/logs/new`, { fields: ['a'], form: 'x' })).status, 400); assert.equal((await post(`${other}/logs/${id}`, { data: '1,2,3' })).status, 404); assert.equal((await post(`${url}/logs/l999`, { data: '1,2,3' })).status, 404);
+});
+test('over the line: begun, added to, and over when the line is cut', async () => {
+  const url = await device('robot'), w = await line(url), a = await w.ask({ log: { title: 'Jump', unit: 'us', fields: ['ax', 'ay'], data: '0,1,2' } }); assert.equal(a.status, 200);
+  const b = await w.ask({ log: a.log, data: '100,3,4\n200,5,6\n' }); assert.deepEqual([b.status, b.bytes], [200, 22]); assert.equal((await hub.get(`logs/${a.log}`)).going, true);
+  assert.equal((await post(`${url}/logs/${a.log}`, { data: '300,1,1' })).status, 409); // it belongs to the line
+  w.ws.close(); await until(async () => (await hub.get(`logs/${a.log}`)).over);
+  const v = await line(url); assert.equal((await v.ask({ log: a.log, data: '300,1,1' })).status, 409); assert.equal(await text(a.log), '0,1,2\n100,3,4\n200,5,6\n');
+  const c = await v.ask({ log: { fields: ['ax'] } }); await v.ask({ log: c.log, data: '0,1' }); await v.ask({ log: c.log, end: true, note: 'done' }); const l = await hub.get(`logs/${c.log}`); assert.deepEqual([l.over, l.note], [true, 'done']); v.ws.close();
+});
+test('numbers as they are in memory, over the line and over HTTP', async () => {
+  const url = await device('imu'), w = await line(url), { log } = await w.ask({ log: { unit: 'us', form: 'i16', fields: [{ name: 'ax', unit: 'g', scale: 0.001 }, { name: 'ay' }] } });
+  const rows = (from, n) => { const b = Buffer.alloc(n * 8); for (let i = 0; i < n; i++) { b.writeUInt32LE((from + i) * 1000, i * 8); b.writeInt16LE(-from - i, i * 8 + 4); b.writeInt16LE(0, i * 8 + 6); } return b; };
+  w.ws.send(rows(0, 50)); w.ws.send(rows(50, 50)); await until(() => w.got.some((m) => m.log === log && m.bytes === 800));
+  assert.deepEqual(Buffer.from(await data(log)), rows(0, 100)); assert.equal((await hub.get(`logs/${log}`)).upto, 99_000);
+  w.ws.send(Buffer.alloc(7)); await until(() => w.got.some((m) => /8 bytes/.test(m.error))); w.ws.close();
+  const h = (await post(`${url}/logs/new`, { form: 'f32', fields: ['v'] })).data.log, f = Buffer.alloc(8); f.writeFloatLE(1.5, 4); assert.equal((await raw(`${url}/logs/${h}`, f, 'application/octet-stream')).data.bytes, 8);
+});
+test('up to 8 MB, over several rows, and read back as it was; then it is full', async () => {
+  const url = await device('big'), { log } = (await post(`${url}/logs/new`, { fields: ['a'], form: 'i16' })).data, part = (k) => { const b = Buffer.alloc(300_000); for (let i = 0; i < 50_000; i++) { b.writeUInt32LE(k * 50_000 + i, i * 6); b.writeInt16LE((i * 7 + k) % 30_000, i * 6 + 4); } return b; };
+  const all = []; for (let k = 0; k < 26; k++) { all.push(part(k)); assert.equal((await raw(`${url}/logs/${log}?n=${k}`, all[k], 'application/octet-stream')).status, 200); }
+  assert.ok(Buffer.concat(all).equals(Buffer.from(await data(log)))); assert.ok(Buffer.concat(all).subarray(4_000_000).equals(Buffer.from(await data(log, 4_000_000))));
+  const r = await raw(`${url}/logs/${log}?n=26`, part(26), 'application/octet-stream'); assert.equal(r.status, 413); const l = await hub.get(`logs/${log}`); assert.deepEqual([l.over, l.bytes], [true, 7_800_000]);
+  const one = await raw(`${url}/logs/new`, JSON.stringify({ fields: ['a'], data: '0,1\n'.repeat(600_000), end: true }), 'application/json'); assert.equal(one.status, 200); assert.equal((await data(one.data.log)).length, 2_400_000);
+  await hub.call(`logs/${log}/remove`, {}); assert.equal((await hub.call(`logs/${log}`)).status, 404); await sleep(0);
+});

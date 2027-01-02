@@ -121,7 +121,8 @@ All five ask for something different. If it can be used without strain in these 
 | Payment, billing, checking who somebody is, contracts | Money and identity. The responsibility cannot be carried |
 | A general database for apps, a store of files, analysing visits | Not a mechanism for connecting devices. There are good ones already |
 | The only means of alarm, emergency stop, medical care or watching over people in care | Dangerous when it stops |
-| Controlling machines (talking faster than once a second), raw waveforms of vibration and sound | Done on the side of the device. Only the result is sent |
+| Controlling machines (talking faster than once a second) | Done on the side of the device. Only the result is sent |
+| Raw waveforms of vibration and sound that go on without an end | The device sends only what matters about them. One measurement with a beginning and an end can be kept as a log |
 | Video, sound | Heavy. Another mechanism suits them |
 | Thousands of devices, running across organisations | The size of an enterprise |
 

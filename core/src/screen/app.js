@@ -1,6 +1,6 @@
 // The console. It runs in the browser, as plain script: one page, a part for each word in the menu. What it can do is what
 // console.js lets it do.
-export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine) {
+export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine, columns, trace) {
   const lang = (navigator.language || 'en').startsWith('ja') ? 'ja' : 'en', t = WORDS[lang], root = document.getElementById('app');
   document.documentElement.lang = lang;
   const invite = /^#invite=([\w-]+)/.exec(location.hash)?.[1];
@@ -15,7 +15,7 @@ export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine) {
   const pic = (id, box = '0 0 64 64') => { const NS = 'http://www.w3.org/2000/svg', e = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use'); e.setAttribute('viewBox', box); e.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); e.append(u); return e; };
   /** The round letters are those of CHARS only. A name with another one is written in the letters of this browser, all of it. */
   const round = new Set(CHARS), own = (text) => ([...String(text)].every((c) => c <= '~' || round.has(c)) ? '' : 'own');
-  const ICONS = { dashboard: 'i-screen', data: 'i-chart', connections: 'i-antenna', devices: 'i-board', automations: 'i-auto', notifications: 'i-bell', settings: 'i-sliders' };
+  const ICONS = { dashboard: 'i-screen', data: 'i-chart', logs: 'i-book', connections: 'i-antenna', devices: 'i-board', automations: 'i-auto', notifications: 'i-bell', settings: 'i-sliders' };
   const head = (part, title, more, before) => el('div', { className: 'head' }, pic(ICONS[part]), el('div', null, more === undefined && link(part, t[part]), el('h1', { className: own(title) }, before, title), more && el('p', { textContent: more })));
   const note = (text, cls = 'note') => el('p', { className: cls, textContent: text }), h2 = (text) => el('h2', { textContent: text, className: own(text) }), chip = (text) => el('span', { className: 'chip', textContent: text });
   const when = (ms) => (ms ? new Date(ms).toLocaleString(lang, { timeZone: zone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t.never);
@@ -232,6 +232,25 @@ export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine) {
     };
     for (const p of c.process) add(p);
     return [note(t.arrivalNote), box, row(small(t.add, () => add(), { after: null, done: '' }), button(t.save, () => ask(path, { process: [...box.children].map((r) => r.read()) }), { cls: 'main', done: t.saved }))];
+  }
+
+  // ---- logs ----
+  const amount = (n) => (n < 1e6 ? Math.ceil(n / 1000).toLocaleString(lang) + '\u00a0KB' : (n / 1e6).toFixed(1) + '\u00a0MB'), logName = (l) => l.title || when(l.started), lasted = (l) => (l.upto === null ? '' : `${l.upto.toLocaleString(lang)} ${l.unit}`);
+  async function logs(id) {
+    if (id) return oneLog(id);
+    return [await fresh(async () => { const { logs: l } = await ask('logs'); return l.length ? part(null, table([t.title, t.device, t.started, t.length, t.note, t.size], l.map((x) => [[link('logs/' + x.id, logName(x)), x.going && !x.over && [' ', chip(t.recording)]], x.name ?? '', at(x.started), lasted(x), x.note ?? '', amount(x.bytes)]))) : part(null, note(t.noLogs)); }, (m) => m.log, 3)];
+  }
+  async function oneLog(id) {
+    let l; try { l = await ask('logs/' + id); } catch { return part(null, note(t.none)); }
+    const c = columns(l), view = el('div', { className: 'traces' }), facts = el('p', { className: 'soft' }), back = small(t.whole, () => { range = null; paint(); }, { after: null, done: '' }); let have = 0, range = null, missed = false;
+    const more = async () => { const b = new Uint8Array(await (await call(`logs/${id}/data?from=${have}`)).arrayBuffer()); have += b.length; c.take(b); };
+    const groups = new Map(); l.fields.forEach((f, i) => { const k = f.unit ? 'u' + f.unit : 'f' + i; if (!groups.has(k)) groups.set(k, []); groups.get(k).push({ i, name: f.name, unit: f.unit }); }); // those of one unit in one graph
+    const paint = () => { const [from, to] = range ?? [Math.min(0, c.x[0] ?? 0), c.n ? c.x[c.n - 1] : 1]; back.hidden = !range; facts.replaceChildren([l.name, when(l.started), `${c.n.toLocaleString(lang)} × ${l.fields.length}`, c.n > 0 && lasted({ ...l, upto: c.x[c.n - 1] }), amount(have), l.going && !l.over && t.recording].filter(Boolean).join(' · ')); view.replaceChildren(...(c.n ? [...groups.values()].map((g) => trace({ el, lang }, { x: c.x, n: c.n, lines: g.map((f) => ({ name: f.name, y: c.y[f.i] })), from, to, unit: g[0].unit, xUnit: l.unit, pick: (x, y) => { range = [x, y]; paint(); } })) : [note(t.noLogs)])); };
+    await more(); paint(); hears.push((m) => { if (m.back) missed = true; if (m.log === id && m.now) l = m.now; }); live((m) => m.log === id, async () => { if (missed) { missed = false; l = await ask('logs/' + id); } if (l.bytes > have) await more(); paint(); }, 1);
+    const title = input({ value: l.title ?? '' }), words = el('textarea', { rows: 3, value: l.note ?? '', ariaLabel: t.note });
+    const csv = () => { const out = ['\uFEFF' + csvLine([l.unit, ...l.fields.map((f) => f.name + (f.unit ? ` (${f.unit})` : ''))])]; for (let i = 0; i < c.n; i++) { let s = String(c.x[i]); for (const y of c.y) s += ',' + (y[i] === y[i] ? Number(y[i].toPrecision(7)) : ''); out.push(s + '\r\n'); } save_(`${logName(l)}.csv`, new Blob(out)); };
+    return [head('logs', logName(l)), part(null, facts, view, row(back, el('span', { className: 'soft', textContent: t.markPart }), small(t.csv, csv, { after: null, done: '' }))),
+      part(t.note, words, row(field(t.title, title), button(t.save, () => ask('logs/' + id, { title: title.value.trim(), note: words.value.trim() }), { cls: 'main', done: t.saved }))), part(null, fold(t.removeLog, row(del(() => ask(`logs/${id}/remove`, {}), { after: () => { location.hash = '#/logs'; } }))))];
   }
 
   // ---- connections ----
@@ -497,7 +516,7 @@ export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine) {
   }
 
   // ---- the page ----
-  const PARTS = { dashboard, data, connections, devices, automations, notifications, settings };
+  const PARTS = { dashboard, data, logs, connections, devices, automations, notifications, settings };
   let turn = 0;
   async function draw() {
     const mine = ++turn, [, first, ...rest] = location.hash.split('/'), allowed = me.role === 'admin' ? Object.keys(PARTS) : ['dashboard'], name = allowed.includes(first) ? first : allowed[0]; hears = []; wakes = []; await kept.tidy(); if (mine !== turn) return;

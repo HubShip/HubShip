@@ -121,7 +121,7 @@ details + details { margin-top: .5rem; } section > div + details { margin-top: 1
 .figure { position: relative; } .plot { margin: 0 0 1rem; } .plot:last-child { margin-bottom: 0; } .plot h3 { display: flex; align-items: baseline; gap: .4rem; margin-top: .5rem; } .plot h3 .now { all: unset; margin-left: auto; font: 900 1.5rem/1 var(--head); color: var(--ink); }
 svg.graph { width: 100%; height: auto; display: block; touch-action: pan-y; }
 svg.graph text { font-size: 11px; fill: var(--soft); font-variant-numeric: tabular-nums; } svg.graph .grid { stroke: var(--line); } svg.graph .hair { stroke: var(--soft); }
-.line { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .span { fill: var(--c); opacity: .14; } .end-dot { fill: var(--c); stroke: var(--card); stroke-width: 2; }
+.line { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .line.thin { stroke-width: 1.5; } .mark { fill: var(--link); opacity: .18; } .traces svg.graph { cursor: crosshair; user-select: none; } .span { fill: var(--c); opacity: .14; } .end-dot { fill: var(--c); stroke: var(--card); stroke-width: 2; }
 .s0 { --c: var(--s0); } .s1 { --c: var(--s1); } .s2 { --c: var(--s2); } .s3 { --c: var(--s3); } .other { --c: var(--soft); }
 .key { display: inline-block; width: .9rem; height: 4px; border-radius: 2px; background: var(--c); margin-right: .35rem; vertical-align: middle; }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .88rem; margin: .5rem 0 0; }
