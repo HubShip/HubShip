@@ -139,7 +139,7 @@ Begin with "look". What the AI wants to move then appears in the console as a **
 
 | What you see | Where to look |
 |---|---|
-| `404` | The API key was not copied correctly, or was deleted |
+| `404`, `405` | The API key was not copied correctly, or was deleted |
 | `403` | You are trying to move something with a "look" key. Or it is marked "By hand only" |
 | `429` | More than the limit of a day. Read less often, or have it call you |
 | No values come back | The period. The names of the channel and the field |

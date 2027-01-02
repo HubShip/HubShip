@@ -128,7 +128,7 @@ export class Device {
     } catch (e) { throw new Trouble(`cannot reach HubShip (${e.cause?.code ?? e.name})`); }
     if (r.ok) try { return JSON.parse(text); } catch { throw new Trouble('what answered is not HubShip'); }
     const why = before(r.status, text); if (why) throw new Trouble(why, { wait: 3600 * (1 + Math.random()) });
-    if (r.status === 404) throw new Trouble(body ? 'the connection URL was refused (404)' : 'the own URL was refused (404)', { refused: true });
+    if (r.status === 404 || r.status === 405) throw new Trouble(`the ${body ? 'connection' : 'own'} URL was refused (${r.status})`, { refused: true }); // 405: not even the beginning of the URL is known
     throw new Trouble(`HubShip answered ${r.status}`);
   }
   async #connect() {

@@ -59,9 +59,10 @@ Even with devices connected over a WebSocket, the room can sleep. Cloudflare hol
 
 ## 5. When it refuses
 
-If the URL is wrong, the reception refuses. **It does not reach the room.** The data inside is neither read nor written.
+There are two places where it refuses.
 
-It did come as far as the reception, though, so it counts as a visit there. If a great many are sent, less is left of what is free.
+- **The gate:** URLs begin with a random part that differs for each HubShip. If that is wrong, Cloudflare answers "not found" before the reception. Neither the reception nor the room runs. However many come, they are not counted.
+- **The reception:** if the beginning is right but the rest is wrong, the reception refuses. **It does not reach the room.** The data inside is neither read nor written. What comes this far counts as a visit to the reception.
 
 ## 6. Why an update does not cut it off
 

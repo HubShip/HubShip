@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<!-- What is at "/": a file that Cloudflare shows without starting the Worker. It says where the owner finds the console. It is the same
+     for every HubShip, so it holds nothing of this one. -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>HubShip</title>
+<style>
+:root { color-scheme: light dark; --bg: #eef6fa; --card: #fff; --ink: #20242c; --soft: #59626e; --line: #dbe3e9; --main: #f7694a; --here: #d8f1fa; --link: #0b6187; }
+@media (prefers-color-scheme: dark) { :root { --bg: #14181d; --card: #1e242b; --ink: #e8ebef; --soft: #a2abb6; --line: #343c46; --here: #23485a; --link: #7cc8ec; } }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.7 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 8vh 1rem 3rem; }
+main > svg { width: 4rem; display: block; margin: 0 0 1rem; } h1 { font-size: 1.5rem; line-height: 1.35; margin: 0 0 1.25rem; text-wrap: balance; word-break: auto-phrase; }
+section { background: var(--card); border-radius: 1.25rem; padding: 1.25rem 1.35rem; margin: 0 0 1rem; } section.said { background: var(--here); }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; } ol { margin: 0; padding-left: 1.4rem; } p { margin: 0; } code { font-size: .95em; overflow-wrap: anywhere; } a { color: var(--link); }
+form { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0; } input { flex: 1 1 14rem; min-width: 0; }
+input, button { font: inherit; min-height: 2.75rem; border-radius: .7rem; padding: .5rem .8rem; border: 1.5px solid var(--line); background: transparent; color: inherit; }
+button { background: var(--main); color: #20242c; border: 0; border-radius: 1.5rem; padding: .4rem 1.4rem; font-weight: 700; cursor: pointer; } :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+</style>
+<main>
+<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1f78a8"/><path fill="#fff" d="M32 7.500L57 28.500q2 2 0 4h-6V51a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5V32.500H7q-2-2 0-4z"/><path fill="none" stroke="#20242c" stroke-width="5.500" stroke-linecap="round" d="M24 39a11.500 11.500 0 0 1 16 0M17.500 31a21 21 0 0 1 29 0"/><circle cx="32" cy="47.500" r="5.500" fill="#e59b00"/></svg>
+<div lang="en">
+  <h1>HubShip is running here</h1>
+  <section class="said" hidden><h2>The console has been opened already</h2><p>Use the address you bookmarked then. If you no longer have it, see <a href="https://hubship.github.io/HubShip/guide/install.html#8-1-get-a-new-console-url">the guide</a>.</p></section>
+  <section><h2>To open the console for the first time</h2>
+    <ol><li>In the Cloudflare dashboard, open this Worker, then Settings, then Variables and Secrets.</li><li>Copy the value of <code>CONSOLE_PATH</code> and paste it here.
+      <form><input name="path" aria-label="CONSOLE_PATH" placeholder="/…/" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Open</button></form></li>
+    <li>Bookmark the page that opens. From then on, use that address.</li></ol></section>
+</div>
+<div lang="ja" hidden>
+  <h1>ここで HubShip が動いています</h1>
+  <section class="said" hidden><h2>管理画面は、もう開かれています</h2><p>そのときにブックマークしたアドレスを使ってください。なくしたときは、<a href="https://hubship.github.io/HubShip/ja/guide/install.html#8-1-管理画面の-url-を再発行する">ガイド</a>を見てください。</p></section>
+  <section><h2>管理画面をはじめて開くとき</h2>
+    <ol><li>Cloudflare の画面で、この Worker の「Settings」→「Variables and Secrets」を開く。</li><li><code>CONSOLE_PATH</code> の値をコピーして、ここに貼る。
+      <form><input name="path" aria-label="CONSOLE_PATH" placeholder="/…/" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>開く</button></form></li>
+    <li>開いたページをブックマークする。次からは、そのアドレスを使う。</li></ol></section>
+</div>
+</main>
+<script>
+const ja = /^ja/.test(navigator.language); for (const d of document.querySelectorAll('div[lang]')) d.hidden = (d.lang === 'ja') !== ja; if (ja) document.documentElement.lang = 'ja';
+if (location.search === '?opened') for (const s of document.querySelectorAll('.said')) s.hidden = false;
+for (const f of document.forms) f.onsubmit = (e) => { e.preventDefault(); const word = f.path.value.match(/[\w-]+/g)?.at(-1); if (word) location.href = `/${word}/`; };
+</script>
+</html>

@@ -20,12 +20,12 @@ child.on('exit', (code) => process.exit(code ?? 0));
 
 let first;
 for (const end = Date.now() + 60_000; ; await new Promise((r) => setTimeout(r, 300))) {
-  first = await fetch(`${base}/`, { redirect: 'manual' }).catch(() => null);
+  first = await fetch(`${base}/console/`, { redirect: 'manual' }).catch(() => null);
   if (first) break;
   if (Date.now() > end) { console.error('It did not start.'); child.kill('SIGTERM'); process.exit(1); }
 }
-// "/" leads to the console until it has been opened once. After that, only who has the URL gets in.
-if (first.status === 302) writeFileSync(kept, first.headers.get('Location') + '\n', { mode: 0o600 });
+// Its path leads to the console until it has been opened once. After that, only who has the URL gets in.
+if (/^\/console\//.test(first.headers.get('Location') ?? '')) writeFileSync(kept, first.headers.get('Location') + '\n', { mode: 0o600 });
 if (!existsSync(kept)) { console.error('The console URL of this demo is not known any more. Start anew: npm run demo -- --new'); child.kill('SIGTERM'); process.exit(1); }
 console.log(`\nThe console:\n  ${base}${readFileSync(kept, 'utf8').trim()}`);
 console.log('\nA pretend device:  node tools/device.mjs <the connection URL, shown under "Connections">');

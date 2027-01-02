@@ -7,7 +7,7 @@ import { post, sleep, start, stopAll, until } from './local.mjs';
 let hub, browser, context, page, asked = [], rows = 0; const errors = [], MIN = 60_000;
 const open = async () => {
   const p = await context.newPage(); p.setDefaultTimeout(10_000); p.on('dialog', (d) => d.accept()); p.on('pageerror', (e) => errors.push(String(e)));
-  p.on('response', async (r) => { const u = new URL(r.url()).pathname.split('/').slice(2).join('/'); asked.push(u || 'page'); if (u === 'api/days') rows += (await r.text().catch(() => '')).split('\n').filter(Boolean).reduce((n, l) => { const m = JSON.parse(l); return n + (m.r ?? m.s ?? []).length; }, 0); }); return p;
+  p.on('response', async (r) => { const u = new URL(r.url()).pathname.split('/').slice(3).join('/'); asked.push(u || 'page'); if (u === 'api/days') rows += (await r.text().catch(() => '')).split('\n').filter(Boolean).reduce((n, l) => { const m = JSON.parse(l); return n + (m.r ?? m.s ?? []).length; }, 0); }); return p;
 };
 const none = () => { asked = []; rows = 0; }, held = (p = page) => p.evaluate(() => new Promise((done) => { const q = indexedDB.open('hubship', 1); q.onsuccess = () => { const s = q.result.transaction('days').objectStore('days').getAllKeys(); s.onsuccess = () => { q.result.close(); done(s.result.length); }; }; }));
 const quiet = async (p = page) => { await p.waitForLoadState('networkidle'); await p.waitForTimeout(300); };

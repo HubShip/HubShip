@@ -23,14 +23,14 @@ const free = () => new Promise((done) => { const s = createServer().listen(0, '1
 
 /** One HubShip: its own port and its own empty store (or that of one before: store, after stop()). */
 export async function start(o = {}) { return process.env.HUBSHIP_AT ? there(process.env.HUBSHIP_AT) : here(o); }
-/** One that is deployed already: HUBSHIP_AT names a file that only the owner can read, with its console URL (or, before it was ever opened, its address). */
+/** One that is deployed already: HUBSHIP_AT names a file that only the owner can read, with its console URL (or, before it was ever opened, its address with CONSOLE_PATH). */
 function there(file) {
   const url = new URL(readFileSync(file, 'utf8').trim()), hub = { origin: url.origin, log: () => '', stop: async () => {} };
-  return dress(hub, url.pathname === '/' ? (console_) => writeFileSync(file, console_ + '\n', { mode: 0o600 }) : url.href);
+  return dress(hub, url.pathname, url.pathname.split('/').length === 3 ? (console_) => writeFileSync(file, console_ + '\n', { mode: 0o600 }) : url.href);
 }
 async function here({ vars = {}, store = mkdtempSync(join(tmpdir(), 'hubship-')), port, lan = false, main } = {}) {
   port ??= await free();
-  const child = spawn(process.execPath, [join(root, 'node_modules/wrangler/bin/wrangler.js'), 'dev', ...(main ? [main] : []), '--port', String(port), '--inspector-port', String(await free()), '--persist-to', store, ...(lan ? ['--ip', '0.0.0.0'] : []),
+  const child = spawn(process.execPath, [join(root, 'node_modules/wrangler/bin/wrangler.js'), 'dev', ...(main ? [main] : []), '--config', join(root, 'core/wrangler.jsonc'), '--port', String(port), '--inspector-port', String(await free()), '--persist-to', store, ...(lan ? ['--ip', '0.0.0.0'] : []),
     ...Object.entries({ LOCAL: '1', ...vars }).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
   { cwd: join(root, 'core'), env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = ''; for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { log += d; });
@@ -43,9 +43,9 @@ async function here({ vars = {}, store = mkdtempSync(join(tmpdir(), 'hubship-'))
     if (Date.now() > end || child.exitCode !== null) { stopAll(); throw new Error('it did not start:\n' + log); }
   }
   const hub = { origin, store, log: () => log, stop: async () => { kill(); if (child.exitCode === null && child.signalCode === null) await new Promise((r) => child.on('exit', r)); } };
-  return dress(hub);
+  return dress(hub, '/console/');
 }
-function dress(hub, known) {
+function dress(hub, entrance, known) {
   const { origin } = hub;
   /** The console, as a browser sees it: it keeps the cookie, and says where it is. */
   hub.browser = () => {
@@ -60,10 +60,10 @@ function dress(hub, known) {
     return { call, get: async (path) => (await call(path)).data, forget: () => { cookie = ''; }, cookie: () => cookie };
   };
   Object.assign(hub, hub.browser());
-  /** Opens the console for the first time, as "/" leads there; then the URLs are known. */
+  /** Opens the console for the first time, as its path alone leads there; then the URLs are known. */
   hub.open = async () => {
     if (typeof known === 'string') hub.console = known;
-    else { const r = await fetch(`${origin}/`, { redirect: 'manual' }); if (r.status !== 302) throw new Error(`"/" answered ${r.status}`); hub.console = origin + r.headers.get('Location'); known?.(hub.console); }
+    else { const r = await fetch(origin + entrance, { redirect: 'manual' }); if (r.status !== 302) throw new Error(`the path of the console answered ${r.status}`); hub.console = origin + r.headers.get('Location'); known?.(hub.console); }
     await hub.get('state');
     const c = await hub.get('connections'); hub.shared = `${origin}/${c.shared[0].url}`; hub.connect = `${origin}/${c.connect[0].url}`;
     return hub;

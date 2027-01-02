@@ -5,12 +5,12 @@ import { calc, fits } from './rules.js';
 
 export class Bad extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-const LOOK = 100, PAGE = 1000, SCAN = 20_000, HEAVY = 1_000_000; // what one answer holds, and how much one request looks through
+const LOOK = 100, PAGE = 1000, SCAN = 20_000, PASSED = 50, HEAVY = 1_000_000; // what one answer holds, and how much one request looks through (a row with nothing of the devices asked for counts like 50 records)
 
 export class Data {
-  #channels = null; #fields = new Map(); #senders = new Map(); #newest = new Map(); // the last two: what would otherwise be looked up at every record, kept while this stays in memory
+  #channels = null; #fields = new Map(); #times = new Map(); #newest = new Map(); // the last two: what would otherwise be looked up at every record, kept while this stays in memory
   constructor(h) { this.h = h; this.records = new Records(h); }
-  forget() { this.#channels = null; this.#fields.clear(); this.#senders.clear(); this.#newest.clear(); }
+  forget() { this.#channels = null; this.#fields.clear(); this.#times.clear(); this.#newest.clear(); }
 
   // ---- channels and fields ----
   get channels() { return (this.#channels ??= new Map(this.h.all('SELECT id, name, created, process FROM channel').map((c) => [c.name, { ...c, process: JSON.parse(c.process ?? '[]') }]))); }
@@ -38,10 +38,7 @@ export class Data {
     this.forget(); this.h.tell({ channels: true });
   }
   list() {
-    return [...this.channels.values()].sort((a, b) => a.name.localeCompare(b.name)).map((c) => {
-      let last = null; for (const d of this.devicesIn(c.id)) { const t = this.last(c.id, d); if (t > (last ?? 0)) last = t; }
-      return { id: c.id, name: c.name, fields: [...this.fields(c).values()], process: c.process, last };
-    });
+    return [...this.channels.values()].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ id: c.id, name: c.name, fields: [...this.fields(c).values()], process: c.process, last: Object.values(this.times(c.id)).reduce((a, b) => Math.max(a, b), 0) || null }));
   }
 
   // ---- keeping ----
@@ -63,11 +60,11 @@ export class Data {
         for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now + have.size); have.set(f, { name: f, label: null, unit: null }); added = true; }
         const k = { channel: c.name, device, time: r.time, data }; kept.push(k); parts.has(c.id) ? parts.get(c.id).push(k) : parts.set(c.id, [k]);
       }
-      for (const [id, list] of parts) for (const [i, x] of this.records.put(id, device, list.map((k) => ({ time: k.time, text: JSON.stringify(k.data) })), now).entries()) Object.assign(list[i], x); // what came together is written together
+      for (const [id, list] of parts) for (const [i, x] of this.records.put(id, list.map((k) => ({ device, time: k.time, text: JSON.stringify(k.data) })), now).entries()) Object.assign(list[i], x); // what came together is written together
     });
     if (kept.length) {
       for (const k of kept) { // what is kept in memory follows
-        const id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key); this.#senders.get(id)?.add(device); this.h.days.late(id, k.time, at);
+        const id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key), times = this.#times.get(id); if (times && !(times[device] >= k.time)) times[device] = k.time; this.h.days.late(id, k.time, at);
         if (k.again || k.time > now + 60_000) this.#newest.delete(key); else if (known) for (const [f, v] of Object.entries(k.data)) if (known.has(f) && v !== null && k.time >= (known.get(f)?.[0] ?? 0)) known.set(f, [k.time, v]);
       }
       if (added) this.h.tell({ channels: true });
@@ -96,38 +93,44 @@ export class Data {
   }
 
   // ---- reading ----
-  devicesIn(channel) { return this.records.devices(channel); }
-  last(channel, device, until) { return this.records.last(channel, device, until); }
+  /** When each device sent to this channel last: { device: time }. */
+  times(channel) { return this.#times.get(channel) ?? this.#times.set(channel, this.records.newest(channel)).get(channel); }
+  devicesIn(channel) { return Object.keys(this.times(channel)).map(Number); }
+  last(channel, device, until = Infinity) { const t = this.times(channel)[device]; return t === undefined ? null : t <= until ? t : this.records.last(channel, device, until); }
+  /** The newest record of each device, the newest of all first: { time, device, text }. since: none older. */
+  *latest(channel, since = -Infinity) {
+    const held = {}; for (const [d, t] of Object.entries(this.times(channel)).sort((a, b) => b[1] - a[1])) { if (t <= since) return; const r = this.records.back(channel, Number(d), undefined, held).next().value; if (r) yield r; }
+  }
   lastRecord(name, device) {
     const c = this.channels.get(name); if (!c) return null;
-    const list = device === undefined || device === null ? this.devicesIn(c.id) : [device]; let best = null;
-    for (const d of list) { const r = this.records.back(c.id, d).next().value; if (r && r[0] > (best?.time ?? 0)) best = { channel: name, device: d, time: r[0], data: JSON.parse(r[1]) }; }
-    return best;
+    const r = (device === undefined || device === null ? this.latest(c.id) : this.records.back(c.id, device)).next().value;
+    return r ? { channel: name, device: r.device, time: r.time, data: JSON.parse(r.text) } : null;
   }
-  /** Records of a period in order of time, one after another: only what is taken is read. */
-  *read(c, { from, to, devices, where = [], after = null }) {
-    for (const { time, device, text } of this.records.all(c.id, this.devicesIn(c.id).filter((d) => !devices || devices.includes(d)), from, to, after)) {
+  /** Records of a period in order of time, one after another: only what is taken is read. marks: also { passed } where nothing of these devices was found for a while. */
+  *read(c, { from, to, devices, where = [], after = null }, marks = false) {
+    for (const { time, device, text } of this.records.all(c.id, devices ?? null, from, to, after, marks)) {
+      if (text === null) { yield { time, device, passed: true }; continue; }
       const data = JSON.parse(text); yield { time, device, data, size: text.length, fits: where.every((w) => fits(data[w.field], w)) };
     }
   }
   /** One page: { records, after } — after: where the next one begins, or null. */
   page(c, q, limit = PAGE) {
     const records = []; let seen = 0, size = 0, at = null;
-    for (const r of this.read(c, q)) {
+    for (const r of this.read(c, q, true)) {
       if (records.length >= limit || seen >= SCAN || size > HEAVY) return { records, after: at };
-      seen++; at = { time: r.time, device: r.device };
+      seen += r.passed ? PASSED : 1; at = { time: r.time, device: r.device };
       if (r.fits) { records.push({ time: r.time, device: r.device, data: r.data }); size += r.size; }
     }
     return { records, after: null };
   }
   csv(c, q) {
-    const fields = [...this.fields(c).keys()], it = this.read(c, q), zone = this.h.zone, h = this.h, text = new TextEncoder();
+    const fields = [...this.fields(c).keys()], it = this.read(c, q, true), zone = this.h.zone, h = this.h, text = new TextEncoder();
     // What a stranger sent must not become a formula in a spreadsheet.
     const cell = (v) => { let s = v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (typeof v === 'string' && /^[=+\-@\t]/.test(s) && Number.isNaN(Number(s))) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
     let head = true;
     return new ReadableStream({ pull(ctl) {
       let out = head ? '\uFEFF' + ['time', 'device', ...fields].map(cell).join(',') + '\r\n' : ''; head = false;
-      for (let i = 0; i < 2000; i++) { const n = it.next(); if (n.done) { if (out) ctl.enqueue(text.encode(out)); ctl.close(); return; } const r = n.value; if (r.fits) out += [clock.show(r.time, zone), h.devices.name(r.device) ?? '', ...fields.map((f) => r.data[f])].map(cell).join(',') + '\r\n'; }
+      for (let i = 0; i < 2000; i++) { const n = it.next(); if (n.done) { if (out) ctl.enqueue(text.encode(out)); ctl.close(); return; } const r = n.value; if (r.passed) { i += PASSED; continue; } if (r.fits) out += [clock.show(r.time, zone), h.devices.name(r.device) ?? '', ...fields.map((f) => r.data[f])].map(cell).join(',') + '\r\n'; }
       ctl.enqueue(text.encode(out));
     } });
   }
@@ -170,23 +173,23 @@ export class Data {
     const c = this.channels.get(channel), now = Date.now(), list = []; if (c) {
       const only = of === undefined || of === 'all' ? null : this.h.devices.whom(of);
       if (period) { for (const r of this.read(c, { ...clock.span(period, now, this.h.zone), ...(only ? { devices: only } : {}) })) if (r.data[field] !== undefined && r.data[field] !== null) list.push([r.time, r.data[field]]); }
-      else for (const d of this.#senders.get(c.id) ?? this.#senders.set(c.id, new Set(this.devicesIn(c.id))).get(c.id)) {
+      else { const held = {}; for (const d of Object.entries(this.times(c.id)).sort((a, b) => b[1] - a[1]).map((x) => Number(x[0]))) { // the one that sent last first: they share the rows they are in
         if (only ? !only.includes(d) : d && !this.h.one('SELECT 1 FROM device WHERE id = ?', d)) continue; // one that was deleted says nothing about now
         const key = `${c.id} ${d}`, known = this.#newest.get(key) ?? this.#newest.set(key, new Map()).get(key);
         if (!known.has(field)) {
-          let n = 0, is = null; for (const [time, text] of this.records.back(c.id, d, now + 60_000)) {
+          let n = 0, is = null; for (const { time, text } of this.records.back(c.id, d, now + 60_000, held, 10)) {
             const v = JSON.parse(text)[field]; if (v !== undefined && v !== null) { is = [time, v]; break; } if (++n >= LOOK) break; // not in every record: a few further back
           }
           known.set(field, is);
         }
         const is = known.get(field); if (is && (!within || is[0] >= now - within * 60_000)) list.push(is);
-      }
+      } }
     }
     return together(list, how);
   }
   /** Takes old records away, a part at a time. Returns true when there is nothing left to take. */
   clear({ channel, before: to = 8.64e15 }) {
-    this.#senders.delete(channel); this.#newest.clear();
+    this.#times.delete(channel); this.#newest.clear();
     const { n, done } = this.records.clear(channel, to); if (n) this.h.days.cleared(channel, to);
     return done;
   }

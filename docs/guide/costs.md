@@ -10,7 +10,7 @@ It starts again from 0 at midnight universal time (9 in the morning in Japan).
 
 | What is counted | In a day | In HubShip |
 |---|---|---|
-| Visits to the entrance | 100,000 | A device sending, opening a page, and what was refused |
+| Visits to the entrance | 100,000 | A device sending, opening a page. Not those of people who do not know [the beginning of your URLs](security.md#1-strangers-see-nothing) |
 | Times the inside ran | 100,000 | A device sending. Over an open line (WebSocket), 20 messages count as 1 |
 | Rows written | 100,000 | **One sending is about one row** |
 | Rows read | 5 million | Opening a graph of days you have not looked at yet, summing up. About 1,000 small records share a row |
@@ -50,7 +50,7 @@ Usually one or two devices are the cause. Open the channel in "Data" and choose 
 | A value sent at every change trembles a little | Do not send small changes, or send an average |
 | Two devices have the same identifier | They keep reconnecting. Give them different ones |
 | Your own program reads again and again | Read less often, or [have it call you](app.md#5-have-it-call-you) |
-| A lot comes from somewhere unknown | Renew the URL that leaked ([Keep URLs and keys safe](security.md)) |
+| A lot comes from somewhere unknown | Renew the URL that leaked. If it goes on, [change the beginning of the URLs](install.md#8-2-change-the-beginning-of-the-urls) |
 
 ## 5. How to use less
 
@@ -70,7 +70,7 @@ The share of a day becomes a share of a month, and is much larger. HubShip stays
 
 **"It stops" turns into "it is billed".** This is the biggest difference.
 
-- What is sent to wrong URLs is billed too, because refusing it takes a run.
+- What people send who do not know a URL is not billed, because HubShip does not run. **What is sent to a URL that became known is billed.** Then [change the beginning of the URLs](install.md#8-2-change-the-beginning-of-the-urls).
 - You can set a spending limit at Cloudflare, but **it takes a while to act.** When a lot comes in a short time, you can go over it.
 
 If free is enough, staying free is the safest.

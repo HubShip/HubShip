@@ -15,8 +15,8 @@ const shot = async (name, p = page) => { if (shots) await p.screenshot({ path: `
 const to = async (hash, p = page) => { await p.evaluate((h) => { if (location.hash === h) return; document.querySelector('header')?.setAttribute('data-old', ''); location.hash = h; }, hash); await p.waitForFunction(() => !document.querySelector('header[data-old]')); await p.waitForTimeout(150); await p.waitForLoadState('networkidle'); };
 const section = (title, p = page) => p.locator('section', { has: p.getByRole('heading', { name: title, exact: true }) }), opened = async (title) => { const s = page.locator('details', { has: page.locator('summary', { hasText: title }) }); await s.locator('summary').first().click(); return s; };
 
-test('from "/" to the first value on a graph', async () => {
-  await page.goto(hub.origin + '/'); await page.getByText('Bookmark this page').waitFor(); base = page.url().split('#')[0]; hub.console = base;
+test('from the page at "/" to the first value on a graph', async () => {
+  await page.goto(hub.origin + '/'); await shot('0-front'); await page.locator('input:visible').fill(hub.origin + '/console/'); await page.getByRole('button', { name: 'Open' }).click(); await page.getByText('Bookmark this page').waitFor(); base = page.url().split('#')[0]; hub.console = base;
   await page.getByRole('button', { name: 'Use this one' }).click(); await until(async () => (await hub.get('state')).zone === 'Asia/Tokyo');
   const curl = await page.locator('pre').innerText(), url = curl.match(/'(http[^']+)'$/)[1]; await shot('1-empty');
   for (const [i, temp] of [23.5, 24.1, 24.8].entries()) await post(url, [{ time: new Date(Date.now() - (3 - i) * 60_000).toISOString(), data: { temp, humidity: 41 + i, note: 'x' } }]);

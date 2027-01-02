@@ -75,7 +75,7 @@ Even if the people who make HubShip stop, what you placed keeps running. The pro
 
 | Look at these in order | What it tells you |
 |---|---|
-| Did you open it from the bookmarked URL? | `/` no longer opens |
+| Did you open it from the bookmarked URL? | `https://address/` alone shows only a page that explains. If you lost the URL, [get a new one](install.md#8-1-get-a-new-console-url) |
 | Is there mail from Cloudflare? | The share of the day is used up. It comes back at midnight universal time |
 | [The status page of Cloudflare](https://www.cloudflarestatus.com/) | Something is broken on the side of Cloudflare |
 | Did you just update? | Go back to the one before, from "Deployments" |

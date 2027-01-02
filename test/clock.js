@@ -25,7 +25,7 @@ export class HubShip extends Real {
   }
 }
 export default { async fetch(request, env) {
-  const url = new URL(request.url); if (url.pathname !== '/-clock') return entrance.fetch(request, env);
+  const url = new URL(request.url); if (url.pathname !== '/console/-clock') return entrance.fetch(request, env);
   if (url.searchParams.has('rows')) return Response.json(await env.HUBSHIP.getByName('hubship').rows());
   return Response.json(await env.HUBSHIP.getByName('hubship').skip(Number(url.searchParams.get('ms'))));
 } };

@@ -9,7 +9,7 @@
 | 置き方 | 向いている人 | 要るもの | あとで更新するとき |
 |---|---|---|---|
 | [画面だけで置く](#3-1-画面だけで置く) | コマンドを使わない人 | Cloudflare と GitHub のアカウント | GitHub で「Sync fork」を押す |
-| [コマンドで置く](#3-2-コマンドで置く) | コマンドに慣れている人 | Cloudflare のアカウント。パソコンに [Node.js](https://nodejs.org/) と Git | `git pull` と `npx wrangler deploy` |
+| [コマンドで置く](#3-2-コマンドで置く) | コマンドに慣れている人 | Cloudflare のアカウント。パソコンに [Node.js](https://nodejs.org/) と Git | `git pull` と `npm run deploy` |
 
 ## 2. アカウントを用意する
 
@@ -33,11 +33,12 @@ Cloudflare のアカウントに入れる人は、置いたものを全部変え
 ```sh
 git clone https://github.com/HubShip/HubShip
 cd HubShip
+npm install
 npx wrangler login     # ブラウザーが開くので、許す。はじめの1回だけ
-npx wrangler deploy --name my-home     # my-home を、決めた名前にする
+npm run deploy -- --name my-home     # my-home を、決めた名前にする
 ```
 
-終わると、アドレス（`https://my-home.○○.workers.dev`）が出ます。
+終わると、管理画面を開く URL が出ます。開いて、[ブックマークします](#4-管理画面を開く)。
 
 ### 3-3. 名前を決める
 
@@ -47,10 +48,13 @@ npx wrangler deploy --name my-home     # my-home を、決めた名前にする
 
 ## 4. 管理画面を開く
 
-1. **置いたら、すぐに** `https://決めた名前.○○.workers.dev/` を開く。管理画面へ送られる。
-2. 開いたページを、**ブックマークする**。これが、**管理画面の URL** です。長い乱数が入っています。
+1. Cloudflare の画面で、置いた Worker の「Settings」→「Variables and Secrets」を開き、`CONSOLE_PATH` の値をコピーする。
+2. `https://決めた名前.○○.workers.dev/` を開き、出たページの欄に貼って、「開く」を押す。管理画面へ送られる。
+3. 開いたページを、**ブックマークする**。これが、**管理画面の URL** です。長い乱数が入っています。
 
-管理画面が1回開かれると、`/` は何もないページ（404）になります。それまでは、`/` を開いた人がだれでも管理画面に入れます。だから、すぐに開いてください。
+コマンドで置いたなら、1と2の代わりに、終わりに出た URL を開きます。
+
+`CONSOLE_PATH` の値で開けるのは、**はじめの1回だけ**です。次からは、ブックマークした URL を使います。
 
 次に、「全体の設定」でタイムゾーンが `Asia/Tokyo` になっているかを見ます。グラフの時刻と、1日の区切りは、これで決まります。
 
@@ -69,7 +73,7 @@ npx wrangler deploy --name my-home     # my-home を、決めた名前にする
 | 置き方 | すること |
 |---|---|
 | 画面だけで置いた | GitHub の自分のフォークで、「Sync fork」→「Update branch」。置いた HubShip も、自動で更新される |
-| コマンドで置いた | `git pull` のあとに、`npx wrangler deploy --name 決めた名前`。名前を付け忘れると、`hubship` という名前で別のものができる |
+| コマンドで置いた | `git pull` と `npm install` のあとに、`npm run deploy -- --name 決めた名前`。名前を付け忘れると、`hubship` という名前で別のものができる |
 
 つないだデバイス、ためた値、設定、URL は、そのまま続きます。うまく動かなければ、Cloudflare の画面の「Deployments」から、前のものに戻せます。
 
@@ -77,23 +81,47 @@ npx wrangler deploy --name my-home     # my-home を、決めた名前にする
 
 名前を変えて置くと、同じアカウントに、別の HubShip をもう1つ置けます。中身は別々です。**試すためのもの**と、ふだん使うものを分けるときに使います。
 
-画面だけで置いたなら、同じフォークからアプリケーションをもう1つ作り、名前を変えます。コマンドで置いたなら、`npx wrangler deploy --name 別の名前` です。
+画面だけで置いたなら、同じフォークからアプリケーションをもう1つ作り、名前を変えます。コマンドで置いたなら、`npm run deploy -- --name 別の名前` です。
 
 ## 8. うまくいかないとき
 
 | こと | すること |
 |---|---|
-| 置いた直後に、`/` が `not found` になる | 1分ほど待って、もう一度開く |
+| 置いた直後に、ページが開かない | 1分ほど待って、もう一度開く |
+| 途中で止まり、`HubShip: stopped` と出る | 何も変わっていない。もう一度置く。くり返すなら、Cloudflare の画面の「Settings」→「Build」で、「Build command」が `npm run build` になっているかを見る |
 | 管理画面の URL をなくした。だれも入れなくなった | [8-1. 管理画面の URL を再発行する](#8-1-管理画面の-url-を再発行する) |
+| 知らない所から、たくさん送りつけられている | [8-2. URL のはじめを変える](#8-2-url-のはじめを変える) |
 
 ### 8-1. 管理画面の URL を再発行する
 
 Cloudflare のアカウントに入れる人が、します。
 
 1. Cloudflare の画面で、Worker の「Settings」→「Variables and Secrets」に、`RESET` という名前の Secret を足す。値は、何でもよい。
-2. `https://決めた名前.○○.workers.dev/` を、1回開く。新しい管理画面の URL へ送られるので、ブックマークする。
+2. [はじめて開いたとき](#4-管理画面を開く)と同じように、`CONSOLE_PATH` の値で、もう1回開く。新しい管理画面の URL へ送られるので、ブックマークする。
 
 **消えるのは、** パスキーと人の一覧、前の管理画面の URL です。**デバイス、ためた値、設定、デバイスの URL は残ります。** もう一度再発行したいときは、`RESET` の値を変えます。
+
+### 8-2. URL のはじめを変える
+
+HubShip の URL は、`https://アドレス/はじめの部分/残り` の形です。はじめの部分は、置いたときに自動で決まる乱数で、HubShip ごとに違います。知らない人は、ここで断られ、使った量にも入りません。
+
+使い道ごとに4つあり、どれか1つだけを変えられます。
+
+| 変数 | 変わる URL |
+|---|---|
+| `DEVICE_PATH` | 接続用、共通の送信先、専用の URL、ファイル |
+| `API_PATH` | API キー |
+| `WEBHOOK_PATH` | Webhook の URL |
+| `CONSOLE_PATH` | 管理画面の URL |
+
+**変えるのは、URL が知られて、たくさん送りつけられているときだけです。** そのはじめの部分が付いた URL は、全部使えなくなり、入れ直すことになります。ためた値と設定は、そのまま続きます。
+
+| 置き方 | すること |
+|---|---|
+| 画面だけで置いた | 「Settings」→「Variables and Secrets」で、その変数を消して「Deploy」（展開）。そのあと、いちばん新しいビルドの画面で「Retry build」（ビルドを再試行） |
+| コマンドで置いた | `npm run deploy -- --name 決めた名前 --new device`（`device`、`api`、`webhook`、`console` のどれか） |
+
+新しい URL は、管理画面の「接続」とオートメーションの一覧に出ます。API キーと管理画面の URL は、手元の URL のはじめの部分だけを、変数の新しい値に替えれば使えます。
 
 ---
 

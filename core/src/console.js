@@ -20,7 +20,7 @@ export async function consoleApi(h, request, url, path) {
 
   if (method === 'GET' && all === 'state') {
     const m = await h.made(); let first = false;
-    if (!m.shown) { first = true; h.set('made', { ...m, shown: true }); } // opened for the first time: from now on "/" is not there
+    if (!m.shown) { first = true; h.set('made', { ...m, shown: true }); } // opened for the first time: from now on CONSOLE_PATH alone does not lead here
     if (h.setting('origin') !== url.origin) h.set('origin', url.origin);
     const base = { version: VERSION, open: h.people.open(), first, look: h.look };
     return Response.json(who ? { ...base, in: true, me: { name: who.name, role: who.role }, zone: h.zone, zoneSet: h.setting('zone') !== undefined, now: Date.now(), good: h.days.good(who) } : base);
@@ -110,7 +110,7 @@ export async function consoleApi(h, request, url, path) {
     case 'keys': {
       if (b === 'remove') { h.urls.remove('a', body.id); h.log(by, 'API key removed', {}); return ok(); }
       if (!['look', 'move', 'ai-look', 'ai-move'].includes(body.can) || !body.name) no(400, 'an API key has a name, and what it can do');
-      h.log(by, 'API key made', { name: body.name, can: body.can }); return ok({ url: (await h.urls.make('a', { name: String(body.name), can: body.can })).token });
+      h.log(by, 'API key made', { name: body.name, can: body.can }); return ok({ url: (await h.urls.make('a', { name: String(body.name), can: body.can })).url });
     }
     case 'inboxes': { if (b === 'remove') h.automations.dropInbox(body.to); const to = b === 'remove' ? body.to : h.automations.inbox(body.to); h.log(by, b === 'remove' ? 'mail address removed' : 'mail address added', { to }); return ok({ to }); }
     case 'secrets': if (b === 'remove') h.run('DELETE FROM secret WHERE name = ?', String(body.name)); else await h.outside.keep(body.name, body.value); h.log(by, b === 'remove' ? 'secret removed' : 'secret kept', { name: body.name }); return ok();
@@ -131,7 +131,7 @@ function home(h) {
   for (const c of h.data.channels.values()) {
     if (c.name.startsWith('_') || made.has(c.name)) continue;
     const fields = [...h.data.fields(c).values()];
-    for (const d of h.data.devicesIn(c.id)) { const [time, text] = h.data.records.back(c.id, d).next().value; if (time > now - DAY) values.push({ channel: c.name, device: h.devices.id(d), name: h.devices.name(d), time, data: JSON.parse(text), fields }); }
+    for (const { time, device, text } of h.data.latest(c.id, now - DAY)) values.push({ channel: c.name, device: h.devices.id(device), name: h.devices.name(device), time, data: JSON.parse(text), fields });
   }
   const devices = h.devices.list().filter((d) => !d.guest), today = dayStart(now, h.zone);
   return { apart: [...made], values: values.sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || a.channel.localeCompare(b.channel)), devices: { all: devices.length, heard: devices.filter((d) => d.connected || d.seen > now - DAY).length }, going: h.automations.list().filter((a) => a.going?.length).map(({ id, name, going }) => ({ id, name, going })), notices: h.outside.notices(5), today: h.one('SELECT count(*) AS n FROM notice WHERE at >= ?', today).n, connect: h.urls.list('s')[0]?.url ?? null };

@@ -1,7 +1,9 @@
 {
-  // HubShip, as it is deployed: "npx wrangler deploy" here, or a fork of this repository connected to Cloudflare (Workers & Pages >
-  // Create application > Import a repository > Deploy, with nothing changed). A name typed there wins over this one.
-  // HubShip makes its own keys and URLs when it is used for the first time. The version is the number in version.json.
+  // HubShip, as it is deployed: a fork of this repository connected to Cloudflare (Workers & Pages > Create application > Import a
+  // repository > Deploy, with nothing changed; a name typed there wins over this one), or "npm run deploy" here.
+  // These settings are not deployed as they are: the step before (tools/prepare.mjs) adds the paths of this HubShip, and without
+  // it, "build" below stops the deploy. The version is the number in version.json.
+  "build": { "command": "node tools/prepare.mjs --guard" },
   "name": "hubship",
   "main": "core/src/index.js",
   "compatibility_date": "2026-12-01",
@@ -12,6 +14,8 @@
   "vars": { "LATEST": "https://raw.githubusercontent.com/HubShip/HubShip/main/version.json" },
   // The URLs are what lets one in: nothing of them is kept in logs.
   "observability": { "enabled": false },
+  // Every path that is not one of this HubShip is answered with these files, and the Worker is not started.
+  "assets": { "directory": "core/still", "not_found_handling": "404-page" },
   // Sending mail. It does nothing until the owner gives HubShip an address of their own domain.
   "send_email": [{ "name": "EMAIL" }],
   "durable_objects": { "bindings": [{ "name": "HUBSHIP", "class_name": "HubShip" }] },

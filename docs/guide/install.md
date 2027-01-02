@@ -9,7 +9,7 @@ The result is the same either way.
 | How | For whom | What you need | Updating later |
 |---|---|---|---|
 | [On web pages only](#3-1-on-web-pages-only) | People who do not use commands | A Cloudflare account and a GitHub account | Press "Sync fork" on GitHub |
-| [With commands](#3-2-with-commands) | People used to commands | A Cloudflare account. [Node.js](https://nodejs.org/) and Git on your computer | `git pull` and `npx wrangler deploy` |
+| [With commands](#3-2-with-commands) | People used to commands | A Cloudflare account. [Node.js](https://nodejs.org/) and Git on your computer | `git pull` and `npm run deploy` |
 
 ## 2. Prepare the accounts
 
@@ -33,11 +33,12 @@ Whoever can enter the Cloudflare account can change everything you place there. 
 ```sh
 git clone https://github.com/HubShip/HubShip
 cd HubShip
+npm install
 npx wrangler login     # a browser opens: allow it. Only the first time
-npx wrangler deploy --name my-home     # the name you choose, instead of my-home
+npm run deploy -- --name my-home     # the name you choose, instead of my-home
 ```
 
-At the end it shows the address (`https://my-home.something.workers.dev`).
+At the end it shows the URL that opens the console. Open it and [bookmark the page](#4-open-the-console).
 
 ### 3-3. Choose a name
 
@@ -47,10 +48,13 @@ If you are only trying it out, or will only ever have one, `hubship` is fine.
 
 ## 4. Open the console
 
-1. **Right after placing it**, open `https://your-name-for-it.something.workers.dev/`. It sends you to the console.
-2. **Bookmark** the page you land on. This is the **console URL**. It contains a long random part.
+1. On the Cloudflare dashboard, open "Settings" → "Variables and Secrets" of the Worker you placed, and copy the value of `CONSOLE_PATH`.
+2. Open `https://your-name-for-it.something.workers.dev/`, paste it into the box on that page and press "Open". It sends you to the console.
+3. **Bookmark** the page you land on. This is the **console URL**. It contains a long random part.
 
-Once the console has been opened, `/` becomes an empty page (404). Until then, anyone who opens `/` gets into the console. That is why you open it right away.
+If you placed it with commands, open the URL shown at the end instead of 1 and 2.
+
+The value of `CONSOLE_PATH` opens the console **only the first time**. From then on, use the URL you bookmarked.
 
 Next, look in "Settings" whether the time zone is yours (for example `Europe/London`). It decides the times on the graphs and where one day ends.
 
@@ -69,7 +73,7 @@ What you placed keeps running as it is. Update only when you want a new feature 
 | How you placed it | What to do |
 |---|---|
 | On web pages only | On your fork on GitHub, "Sync fork" → "Update branch". Your HubShip is updated automatically |
-| With commands | `git pull`, then `npx wrangler deploy --name your-name-for-it`. Without the name, another one called `hubship` is made |
+| With commands | `git pull` and `npm install`, then `npm run deploy -- --name your-name-for-it`. Without the name, another one called `hubship` is made |
 
 Connected devices, collected values, settings and URLs all stay. If the new one does not work well, go back to the one before from "Deployments" on the Cloudflare dashboard.
 
@@ -77,23 +81,47 @@ Connected devices, collected values, settings and URLs all stay. If the new one 
 
 With another name, you can place a second HubShip in the same account. The contents are separate. Use this to keep **one for trying things out** apart from the one you rely on.
 
-If you placed it on web pages only, make another application from the same fork and change its name. If you used commands, run `npx wrangler deploy --name another-name`.
+If you placed it on web pages only, make another application from the same fork and change its name. If you used commands, run `npm run deploy -- --name another-name`.
 
 ## 8. When something is wrong
 
 | What you see | What to do |
 |---|---|
-| Right after placing it, `/` says `not found` | Wait about a minute and open it again |
+| Right after placing it, the page does not open | Wait about a minute and open it again |
+| It stops halfway and says `HubShip: stopped` | Nothing was changed. Place it again. If it keeps happening, look on the Cloudflare dashboard, in "Settings" → "Build", whether the "Build command" is `npm run build` |
 | You lost the console URL. Nobody can get in any more | [8-1. Get a new console URL](#8-1-get-a-new-console-url) |
+| Somebody unknown sends a great deal | [8-2. Change the beginning of the URLs](#8-2-change-the-beginning-of-the-urls) |
 
 ### 8-1. Get a new console URL
 
 Done by someone who can enter the Cloudflare account.
 
 1. On the Cloudflare dashboard, in "Settings" → "Variables and Secrets" of the Worker, add a Secret named `RESET`. Any value will do.
-2. Open `https://your-name-for-it.something.workers.dev/` once. It sends you to a new console URL. Bookmark it.
+2. Open it once more with the value of `CONSOLE_PATH`, as you did [the first time](#4-open-the-console). It sends you to a new console URL. Bookmark it.
 
 **What goes** are the passkeys, the list of people, and the old console URL. **Devices, values, settings and the URLs of devices stay.** To do it again another time, change the value of `RESET`.
+
+### 8-2. Change the beginning of the URLs
+
+A URL of HubShip looks like `https://address/beginning/rest`. The beginning is random, is chosen automatically when you place it, and differs for each HubShip. Strangers are refused there, and it does not count towards what you use.
+
+There are four, one for each use, and you can change any one of them by itself.
+
+| Variable | URLs that change |
+|---|---|
+| `DEVICE_PATH` | Connection, shared sending, devices' own URLs, files |
+| `API_PATH` | API keys |
+| `WEBHOOK_PATH` | Webhook URLs |
+| `CONSOLE_PATH` | The console URL |
+
+**Change one only when a URL became known and somebody sends a great deal to it.** Every URL with that beginning stops working and has to be entered again. Collected values and settings go on as before.
+
+| How you placed it | What to do |
+|---|---|
+| On web pages only | In "Settings" → "Variables and Secrets", delete that variable and press "Deploy". Then press "Retry build" on the page of the newest build |
+| With commands | `npm run deploy -- --name your-name-for-it --new device` (one of `device`, `api`, `webhook`, `console`) |
+
+The new URLs are shown in the console, in "Connections" and in the list of Automations. For API keys and the console URL, take the URL you have and replace only its beginning with the new value of the variable.
 
 ---
 

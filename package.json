@@ -4,7 +4,8 @@
   "scripts": {
     "test": "node --test --test-concurrency=4 test/*.test.mjs",
     "dev": "cd core && wrangler dev",
-    "build": "wrangler deploy --dry-run --outdir build/worker",
+    "build": "node tools/prepare.mjs",
+    "deploy": "node tools/deploy.mjs",
     "demo": "node tools/demo.mjs",
     "site": "node site/build.mjs"
   },

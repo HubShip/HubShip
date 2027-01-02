@@ -30,9 +30,9 @@ test('open at first; with a passkey everyone signs in; viewers see the dashboard
   assert.equal((await hub.call('people/remove', { id: (await hub.get('settings')).people[0].id })).status, 409);
   const old = hub.console, door = (await hub.call('door', {})).data.url; hub.console = `${hub.origin}/${door}/`; assert.equal((await fetch(old)).status, 404); assert.equal((await hub.get('state')).me.name, 'Mika');
 
-  await hub.stop(); const again = await start({ store: hub.store, vars: { RESET: 'x' } }); await again.open(); // "/" leads to a new console URL
+  await hub.stop(); const again = await start({ store: hub.store, vars: { RESET: 'x' } }); await again.open(); // the path of the console leads to a new console URL
   assert.notEqual(again.console.slice(-46), hub.console.slice(-46)); assert.equal((await again.get('state')).open, true); assert.equal((await again.get('channels')).channels[0].name, 'climate'); assert.equal((await post(again.shared.replace(/:\d+/, ':' + new URL(again.origin).port) + '/climate', { temp: 1 })).status, 200);
-  assert.equal((await fetch(again.origin + '/')).status, 404); // the same value does it once
+  assert.equal((await fetch(again.origin + '/console/', { redirect: 'manual' })).headers.get('Location'), '/?opened'); // the same value does it once
 });
 test('destinations: who is told and when; an Automation only names one', async () => {
   const hub = await (await start()).open(), got = [], other = createServer((q, r) => { got.push(q.url.slice(1)); q.resume(); r.statusCode = 201; r.end(); }); await new Promise((r) => other.listen(0, '127.0.0.1', r)); after(() => other.close());
@@ -56,7 +56,7 @@ test('everything out, and into an empty one', async () => {
   await hub.call('options', { zone: 'Europe/Paris' }); await post(`${d}/climate`, Array.from({ length: 3000 }, (_, i) => ({ time: new Date(Date.now() - i * 60_000).toISOString(), data: { temp: i } }))); await hub.call('devices/d1', { name: 'Room', tags: ['up'] }); await hub.call('devices/d1/settings', { set: { a: 1 } });
   await hub.call('channels/climate', { fields: { temp: { label: 'Temperature', unit: '°C' }, tmep: { hidden: true } } }); await hub.call('automations', { name: 'Hook', when: { on: 'webhook' }, then: [{ do: 'notify', text: 'x' }] }); await hub.call('files?name=a.bin', new Uint8Array(1_500_000).fill(7)); await hub.call('secrets', { name: 's', value: 'hidden-value' });
   await hub.call('look', { name: 'Our house', band: 'leaf', photo: { type: 'image/jpeg', data: btoa('a picture') } });
-  const out = (await hub.call('export')).data; assert.ok(!out.includes('hidden-value')); for (const t of [hub.connect, hub.shared, hub.console, d]) assert.ok(!out.includes(t.split('/')[3]));
+  const out = (await hub.call('export')).data; assert.ok(!out.includes('hidden-value')); for (const t of [hub.connect, hub.shared, hub.console, d]) assert.ok(!out.includes(t.split('/')[4]));
   assert.equal((await hub.call('import', out)).status, 409);
   const csv = (await hub.call('channels/climate/csv?hours=168&tag=up')).data.split('\r\n'); assert.equal(csv.length, 3002); assert.match(csv[1], /\+0[12]:00,Room,\d+,$/);
   const two = await (await start()).open(); assert.equal((await two.call('import', out.slice(0, out.length - 40))).status, 400); assert.equal((await two.get('devices')).devices.length, 0);

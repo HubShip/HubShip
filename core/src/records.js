@@ -1,148 +1,158 @@
-// Where the records are. Cloudflare counts rows, whatever their size, so many records share one: a row is one channel, one
-// device, one stretch of time. Stretches never overlap. Inside is a line for each record, oldest first: its time, then its
-// data: 1767225600000{"temp":21.5}. There is no line break inside JSON, so a line is always one record.
+// Where the records are. Cloudflare counts rows, whatever their size, so many records share one: a row is one stretch of time of one
+// channel, with the records of all its devices. Stretches never overlap. Inside is a line for each record, in order of time, and of
+// device where the time is the same: its time, its device, its data: 1767225600000,12{"temp":21.5}. There is no line break inside
+// JSON, so a line is always one record. Records of the same time are never in two rows.
+// The last row also knows the time of the newest record of each device: it is written at nearly every record anyway.
+// A channel has two series: its number, and the same below zero for what came with a time that was still to come (a clock that is
+// wrong). Otherwise one such device would keep the last row to itself, and every other record would write two rows.
 const FULL = 65_536, MOST = 131_072; // bytes. At the end a row grows to FULL, then the next begins. In the middle it may grow to MOST, then it is cut in two: the rows behind it are never touched
-const TAIL = 4000, HELD = 16_000_000; // letters: the end of a row, where the newest are; and what may be in memory while many devices are laid into each other
-const AT = 'channel = ? AND device = ?', ALL = 8.64e15;
+const SOON = 60_000, ALL = 8.64e15, LAST = Number.MAX_SAFE_INTEGER;
 const bytes = (() => { const e = new TextEncoder(); return (s) => e.encode(s).length; })();
-const own = (s) => (' ' + s).slice(1); // a part of a long text keeps all of it in memory; this does not
+const both = (channel) => [channel, -channel], older = (a, b) => a.time - b.time || a.device - b.device;
+export const PACK = 'CREATE TABLE pack (series INTEGER NOT NULL, start INTEGER NOT NULL, last INTEGER NOT NULL, newest TEXT, data TEXT NOT NULL, PRIMARY KEY (series, start))';
 
 export class Records {
   constructor(h) { this.h = h; }
+  #end(series) { return this.h.one('SELECT start, last, newest, octet_length(data) AS size FROM pack WHERE series = ? ORDER BY start DESC LIMIT 1', series); }
 
   // ---- keeping ----
-  /** Keeps records of one device in one channel: [{ time, text }]; without a time: now, or the next free millisecond. Returns for
-   *  each { time, again }. again: there was one of that time; the new one is in its place. */
-  put(channel, device, list, now = Date.now()) {
-    const END = `SELECT start, last, octet_length(data) AS size FROM pack WHERE ${AT} ORDER BY start DESC LIMIT 1`, end = this.h.one(END, channel, device), fresh = new Map(), out = []; let taken, free = now;
-    for (const { time, text } of list) {
-      let t = time; if (t === undefined) { taken ??= new Set(end?.last >= now ? [...this.span(channel, device, now)].map((r) => r[0]) : []); while (taken.has(free) || fresh.has(free)) free++; t = free; }
-      out.push({ time: t, again: fresh.has(t) }); fresh.set(t, text);
+  /** Keeps records of one channel: [{ device, time, text }]; without a time: now, or the next millisecond this device has free. Returns
+   *  for each { time, again }. again: this device had one of that time; the new one is in its place. */
+  put(channel, list, now = Date.now()) {
+    const end = this.#end(channel), fresh = new Map(), was = new Set(), key = (time, device) => time + ',' + device, out = []; let taken, free = now;
+    for (const { device, time, text } of list) {
+      let t = time; if (t === undefined) { taken ??= new Set(end?.last >= now ? [...this.#span(channel, null, now)].map((r) => key(r.time, r.device)) : []); while (taken.has(key(free, device)) || fresh.has(key(free, device))) free++; t = free; }
+      const k = key(t, device); out.push({ time: t, again: fresh.has(k), k }); fresh.set(k, { time: t, device, text });
     }
-    const all = [...fresh].sort((a, b) => a[0] - b[0]), was = new Set();
-    let i = 0; while (end && i < all.length && all[i][0] <= end.last) i = this.#into(channel, device, all, i, end, was);
-    if (i < all.length) this.#after(channel, device, i ? this.h.one(END, channel, device) : end, all.slice(i));
-    for (const o of out) o.again ||= was.has(o.time);
-    return out;
+    const all = [...fresh.values()].sort(older), ahead = all.filter((r) => r.time > now + SOON);
+    if (ahead.length < all.length) this.#put(channel, all.filter((r) => r.time <= now + SOON), end, was);
+    if (ahead.length) this.#put(-channel, ahead, this.#end(-channel), was);
+    return out.map(({ time, again, k }) => ({ time, again: again || was.has(k) }));
+  }
+  #put(series, all, end, was) {
+    const known = JSON.parse(end?.newest ?? '{}'); let changed = false, told = false, i = 0;
+    for (const r of all) if (!(known[r.device] >= r.time)) { known[r.device] = r.time; changed = true; }
+    const newest = JSON.stringify(known);
+    while (end && !told && i < all.length && all[i].time <= end.last) ({ i, told } = this.#into(series, all, i, end, was, newest));
+    if (i < all.length) this.#after(series, all.slice(i), told ? this.#end(series) : end, newest);
+    else if (changed && !told) this.h.run('UPDATE pack SET newest = ? WHERE series = ? AND start = ?', newest, series, end.start); // it came late, and is the newest of its device all the same
   }
   /** Behind everything there is: what nearly always happens. One row is written, however many records come together. */
-  #after(channel, device, end, list) {
-    let lines = [], size = end?.size ?? 0, old = end, first = null;
-    const write = (last) => { if (!lines.length) return; const text = lines.join('\n'); if (old) this.h.run(`UPDATE pack SET data = data || char(10) || ?, last = ? WHERE ${AT} AND start = ?`, text, last, channel, device, old.start); else this.h.run('INSERT INTO pack (channel, device, start, last, data) VALUES (?, ?, ?, ?, ?)', channel, device, first, last, text); lines = []; };
-    let last; for (const [time, text] of list) {
-      const line = time + text, n = bytes(line) + 1;
-      if (size && size + n > FULL) { write(last); old = null; size = 0; }
-      if (!size) first = time; lines.push(line); size += n; last = time;
+  #after(series, list, end, newest) {
+    const rows = end ? [{ ...end, old: true, lines: [] }] : []; let row = rows[0];
+    for (const r of list) {
+      const line = `${r.time},${r.device}${r.text}`, n = bytes(line) + 1;
+      if (!row || (row.size + n > FULL && r.time > row.last)) rows.push(row = { start: r.time, size: 0, lines: [] });
+      row.lines.push(line); row.size += n; row.last = r.time;
     }
-    write(last);
-  }
-  /** Into the middle: those from i on that belong to one row, the last that begins before them (or the first there is). Returns where the next row's begin. */
-  #into(channel, device, all, i, end, was) {
-    const t = all[i][0], what = 'SELECT start, last, octet_length(data) AS size, data FROM pack', row = this.h.one(`${what} WHERE ${AT} AND start <= ? ORDER BY start DESC LIMIT 1`, channel, device, t) ?? this.h.one(`${what} WHERE ${AT} ORDER BY start LIMIT 1`, channel, device);
-    const next = row.start === end.start ? end.last + 1 : this.h.one(`SELECT start FROM pack WHERE ${AT} AND start > ? ORDER BY start LIMIT 1`, channel, device, row.start).start; // what is later than all goes behind, not into the middle
-    const text = row.data + '\n', parts = []; let at = 0, { size, last } = row, j = i;
-    for (; j < all.length && all[j][0] < next; j++) {
-      const [time, data] = all[j], line = `${time}${data}\n`, p = find(text, time, at); parts.push(text.slice(at, p), line); at = p; size += bytes(line); last = Math.max(last, time);
-      if (text.startsWith(`${time}{`, p)) { at = text.indexOf('\n', p) + 1; size -= bytes(text.slice(p, at)); was.add(time); }
+    for (const r of rows) {
+      const text = r.lines.join('\n'), knows = r === row ? newest : null;
+      if (!r.old) this.h.run('INSERT INTO pack (series, start, last, newest, data) VALUES (?, ?, ?, ?, ?)', series, r.start, r.last, knows, text);
+      else if (text) this.h.run('UPDATE pack SET data = data || char(10) || ?, last = ?, newest = ? WHERE series = ? AND start = ?', text, r.last, knows, series, r.start);
+      else this.h.run('UPDATE pack SET newest = NULL WHERE series = ? AND start = ?', series, r.start);
     }
-    parts.push(text.slice(at)); this.#write(channel, device, row.start, Math.min(row.start, t), last, parts.join('').slice(0, -1), size); return j;
   }
-  /** A row anew. When it has grown too big: in two (or, when very much came at once, in more) of about the same size. */
-  #write(channel, device, was, start, last, text, size) {
-    const change = (start, last, text) => this.h.run(`UPDATE pack SET ${start === was ? '' : `start = ${Number(start)}, `}last = ?, data = ? WHERE ${AT} AND start = ?`, last, text, channel, device, was); // where it begins is part of its key: written only when it is another
-    if (size <= MOST) return change(start, last, text);
-    const each = text.length / Math.round(size / FULL), pieces = [[]]; let n = 0;
-    for (const r of records(text)) { const l = String(r[0]).length + r[1].length + 1; if (n && n + l / 2 > each) { pieces.push([]); n = 0; } pieces.at(-1).push(r); n += l; }
-    for (const [k, l] of pieces.entries()) { const data = l.map(([a, b]) => a + b).join('\n'); if (!k) change(l[0][0], l.at(-1)[0], data); else this.h.run('INSERT INTO pack (channel, device, start, last, data) VALUES (?, ?, ?, ?, ?)', channel, device, l[0][0], l.at(-1)[0], data); }
+  /** Into the middle: those from i on that belong to one row, the last that begins before them (or the first there is). Gives back
+   *  where the next row's begin, and whether this was the last row. */
+  #into(series, all, i, end, was, newest) {
+    const what = 'SELECT start, last, octet_length(data) AS size, data FROM pack WHERE series = ?', row = this.h.one(`${what} AND start <= ? ORDER BY start DESC LIMIT 1`, series, all[i].time) ?? this.h.one(`${what} ORDER BY start LIMIT 1`, series), told = row.start === end.start;
+    const next = told ? end.last + 1 : this.h.one('SELECT start FROM pack WHERE series = ? AND start > ? ORDER BY start LIMIT 1', series, row.start).start; // what is later than all goes behind, not into the middle
+    const text = row.data + '\n', parts = [], start = Math.min(row.start, all[i].time); let at = 0, { size, last } = row;
+    for (; i < all.length && all[i].time < next; i++) {
+      const r = all[i], head = `${r.time},${r.device}`, line = `${head}${r.text}\n`, p = find(text, r.time, r.device, at); parts.push(text.slice(at, p), line); at = p; size += bytes(line); last = Math.max(last, r.time);
+      if (text.startsWith(head + '{', p)) { at = text.indexOf('\n', p) + 1; size -= bytes(text.slice(p, at)); was.add(head); }
+    }
+    parts.push(text.slice(at)); this.#write(series, row.start, start, last, parts.join('').slice(0, -1), size, told ? newest : undefined); return { i, told };
+  }
+  /** A row anew. When it has grown too big: in two (or, when very much came at once, in more) of about the same size. newest: for the last row only. */
+  #write(series, was, start, last, text, size, newest) {
+    const change = (start, last, text, newest) => this.h.run(`UPDATE pack SET ${start === was ? '' : `start = ${Number(start)}, `}${newest === undefined ? '' : 'newest = ?, '}last = ?, data = ? WHERE series = ? AND start = ?`, ...(newest === undefined ? [] : [newest]), last, text, series, was); // where it begins is part of its key: written only when it has to be
+    if (size <= MOST) return change(start, last, text, newest);
+    const each = text.length / Math.round(size / FULL), pieces = []; let n = Infinity, before;
+    for (const r of lines(text)) { const l = `${r.time},${r.device}${r.text}`; if (n + l.length / 2 > each && r.time !== before) { pieces.push({ start: r.time, lines: [] }); n = 0; } const p = pieces.at(-1); p.lines.push(l); p.last = before = r.time; n += l.length + 1; }
+    for (const [k, p] of pieces.entries()) {
+      const data = p.lines.join('\n'), knows = k === pieces.length - 1 ? newest : newest && null;
+      if (!k) change(p.start, p.last, data, knows); else this.h.run('INSERT INTO pack (series, start, last, newest, data) VALUES (?, ?, ?, ?, ?)', series, p.start, p.last, knows ?? null, data);
+    }
   }
 
   // ---- reading ----
-  /** The devices that ever sent to this channel, found by stepping from one to the next. */
-  devices(channel) {
-    const out = []; let at = -1;
-    for (;;) { const r = this.h.one('SELECT device FROM pack WHERE channel = ? AND device > ? ORDER BY device LIMIT 1', channel, at); if (!r) return out; out.push(at = r.device); }
+  /** The time of the newest record of each device that ever sent to this channel: { device: time }. Two rows at most. */
+  newest(channel) {
+    const out = {}; for (const known of this.#newest(channel)) for (const [d, t] of Object.entries(known)) if (!(out[d] >= t)) out[d] = t; return out;
   }
-  /** [time, text] of one device, oldest first, from a time on up to another (that one not). It goes on by time, not by place: what comes in
-   *  between does no harm. most: how many letters of a row are kept while whoever reads is at another device. */
-  *span(channel, device, from, to = ALL, most = Infinity) {
+  #newest = (channel) => both(channel).map((s) => JSON.parse(this.h.one('SELECT newest FROM pack WHERE series = ? ORDER BY start DESC LIMIT 1', s)?.newest ?? '{}'));
+  /** { time, device, text } of some devices (null: all), oldest first, from a time on up to another (that one not). after: the one that
+   *  was read last. It goes on by time, not by place: what comes in between does no harm. marks: say also where a row held
+   *  nothing of them ({ time, device: LAST, text: null }), so that whoever asked can stop. */
+  *all(channel, devices, from, to = ALL, after = null, marks = false) {
+    yield* laid(both(channel).map((s) => this.#span(s, devices && new Set(devices), after ? Math.max(from, after.time) : from, to, after, marks)), older);
+  }
+  *#span(series, only, from, to = ALL, after = null, marks = false) {
     for (let inside = true; ;) {
-      const row = inside ? this.h.one(`SELECT CASE WHEN last >= ?3 THEN data END AS data FROM pack WHERE channel = ?1 AND device = ?2 AND start <= ?3 ORDER BY start DESC LIMIT 1`, channel, device, from) : this.h.one(`SELECT data FROM pack WHERE ${AT} AND start >= ? AND start < ? ORDER BY start LIMIT 1`, channel, device, from, to);
+      const row = inside ? this.h.one('SELECT last, CASE WHEN last >= ?2 THEN data END AS data FROM pack WHERE series = ?1 AND start <= ?2 ORDER BY start DESC LIMIT 1', series, from) : this.h.one('SELECT last, data FROM pack WHERE series = ? AND start >= ? AND start < ? ORDER BY start LIMIT 1', series, from, to);
       if (!row?.data) { if (!inside) return; inside = false; continue; } // nothing of that time in the row before: the next one
-      let text = row.data, at = find(text, from); row.data = null; inside = false;
-      if (text.length - at > most) { const cut = text.indexOf('\n', at + most); inside = cut > 0; text = own(text.slice(at, inside ? cut : undefined)); at = 0; }
-      for (const r of records(text, at)) { if (r[0] >= to) return; yield r; from = r[0] + 1; }
+      let found = false; inside = false;
+      for (const r of lines(row.data, find(row.data, from), only)) { if (r.time >= to) return; if (after && older(r, after) <= 0) continue; found = true; yield r; }
+      if (row.last >= to) return; from = row.last + 1;
+      if (marks && !found) yield { time: row.last, device: LAST, text: null };
     }
   }
-  /** [time, text] of one device, newest first, from a time back. For a few only, and at once. */
-  *back(channel, device, until = ALL) {
-    for (let before = until; ;) {
-      const row = this.h.one(`SELECT start, substr(data, ${-TAIL}) AS data, length(data) > ${TAIL} AS more FROM pack WHERE ${AT} AND start <= ? ORDER BY start DESC LIMIT 1`, channel, device, before); if (!row) return;
-      let text = row.data, end = text.length;
-      for (;;) {
-        let at = end && text.lastIndexOf('\n', end - 1) + 1; // end 0: the part taken began with a line break
-        if (!at && row.more) { row.more = 0; text = this.h.one(`SELECT data FROM pack WHERE ${AT} AND start = ?`, channel, device, row.start).data; end += text.length - row.data.length; at = text.lastIndexOf('\n', end - 1) + 1; }
-        const b = text.indexOf('{', at), time = Number(text.slice(at, b)); if (time <= until) yield [time, text.slice(b, end)];
-        if (!at) break; end = at - 1;
+  /** The same of one device, newest first, from a time back. For a few only, and at once. held: one and the same object for a whole
+   *  turn through the devices, which then share the rows they are in (best the one that sent last first). most: how many rows back at most. */
+  *back(channel, device, until = ALL, held = {}, most = Infinity) {
+    const known = (held.newest ??= this.#newest(channel));
+    yield* laid(both(channel).flatMap((s, i) => (known[i][device] === undefined ? [] : [this.#back(s, device, Math.min(until, known[i][device]), held, most)])), (a, b) => b.time - a.time);
+  }
+  *#back(series, device, before, held, most) {
+    const rows = (held.rows ??= []);
+    for (let n = 0; n < most; n++) {
+      let row = rows.find((r) => r.series === series && r.start <= before && before <= r.to);
+      if (!row) { row = this.h.one('SELECT start, data FROM pack WHERE series = ? AND start <= ? ORDER BY start DESC LIMIT 1', series, before); if (!row) return; rows.push(Object.assign(row, { series, to: before })); if (rows.length > 10) rows.shift(); }
+      const { data } = row; let end = find(data, before + 1); if (end && end < data.length) end--;
+      while (end > 0) {
+        const at = data.lastIndexOf('\n', end - 1) + 1, c = data.indexOf(',', at), b = data.indexOf('{', c);
+        if (Number(data.slice(c + 1, b)) === device) yield { time: Number(data.slice(at, c)), device, text: data.slice(b, end) };
+        end = at - 1;
       }
       before = row.start - 1;
     }
   }
-  /** The time of the newest record, not later than until. null: none. */
-  last(channel, device, until = ALL) {
-    const r = this.h.one(`SELECT last FROM pack WHERE ${AT} AND start <= ? ORDER BY start DESC LIMIT 1`, channel, device, until); if (!r) return null;
-    return r.last <= until ? r.last : this.back(channel, device, until).next().value[0];
-  }
-  /** { time, device, text } of many devices in order of time. Each is a stream of its own, already in order; they are laid into each other. after: the one that was read last. */
-  *all(channel, devices, from, to, after = null) {
-    const most = Math.max(TAIL, Math.floor(HELD / (devices.length || 1))), streams = devices.map((device) => ({ device, rest: this.span(channel, device, after ? Math.max(from, after.time + (device <= after.device ? 1 : 0)) : from, to, most) }));
-    const step = (s) => { const { value } = s.rest.next(); s.time = value ? value[0] : Infinity; s.text = value?.[1]; };
-    for (const s of streams) step(s);
-    for (;;) {
-      let best = null; for (const s of streams) if (s.time < (best?.time ?? Infinity)) best = s; // of the same time: the device that comes first
-      if (!best) return;
-      const r = { time: best.time, device: best.device, text: best.text }; step(best); yield r;
-    }
-  }
+  /** The time of the newest record of a device, not later than until. null: none. */
+  last = (channel, device, until) => this.back(channel, device, until).next().value?.time ?? null;
 
   // ---- taking away ----
   /** Everything before a time, a part at a time. Returns { n: rows that changed, done }. */
   clear(channel, before) {
     let n = 0;
-    for (const d of this.devices(channel)) for (;;) {
-      if (n >= 1000) return { n, done: false };
-      const rows = this.h.all(`SELECT start, last FROM pack WHERE ${AT} AND start < ? ORDER BY start LIMIT 500`, channel, d, before), old = rows.filter((r) => r.last < before); if (!rows.length) break;
-      if (old.length) { this.h.run(`DELETE FROM pack WHERE ${AT} AND start <= ?`, channel, d, old.at(-1).start); n += old.length; }
-      if (old.length < rows.length) { const { start, last } = rows.at(-1), { data } = this.h.one(`SELECT data FROM pack WHERE ${AT} AND start = ?`, channel, d, start), at = find(data, before); this.#write(channel, d, start, Number(data.slice(at, data.indexOf('{', at))), last, data.slice(at), 0); n++; break; } // the one in which that time lies
+    for (const s of both(channel)) {
+      for (;;) {
+        if (n >= 1000) return { n, done: false };
+        const rows = this.h.all('SELECT start, last FROM pack WHERE series = ? AND start < ? ORDER BY start LIMIT 500', s, before), old = rows.filter((r) => r.last < before); if (!rows.length) break;
+        if (old.length) { this.h.run('DELETE FROM pack WHERE series = ? AND start <= ?', s, old.at(-1).start); n += old.length; }
+        if (old.length < rows.length) { const { start, last } = rows.at(-1), { data } = this.h.one('SELECT data FROM pack WHERE series = ? AND start = ?', s, start), at = find(data, before), text = data.slice(at); this.#write(s, start, Number(text.slice(0, text.indexOf(','))), last, text, bytes(text)); n++; break; }
+      }
+      const end = this.#end(s), known = end && Object.entries(JSON.parse(end.newest)), left = known?.filter(([, t]) => t >= before); if (left?.length < known?.length) { this.h.run('UPDATE pack SET newest = ? WHERE series = ? AND start = ?', JSON.stringify(Object.fromEntries(left)), s, end.start); n++; }
     }
     return { n, done: true };
   }
-
-  // ---- from before ----
-  /** Until schema 6 a record was a row of its own, in "record". Whatever is there (this also runs after an older version was in use again) moves here, so many at a time. Returns true when nothing is left. */
-  gather(most) {
-    const at = this.h.setting('gather') ?? [-1, -1, 0]; let n = 0, now = null, list = [];
-    const put = () => { if (list.length) this.put(...now, list); list = []; };
-    for (const r of this.h.sql.exec('SELECT channel, device, time, data FROM record WHERE (channel, device, time) > (?, ?, ?) ORDER BY channel, device, time LIMIT ?', ...at, most)) {
-      if (!now || now[0] !== r.channel || now[1] !== r.device || list.length >= 2000) { put(); now = [r.channel, r.device]; }
-      list.push({ time: r.time, text: r.data }); n++; at.splice(0, 3, r.channel, r.device, r.time);
-    }
-    put(); if (!n && !this.h.setting('gather')) return true;
-    if (n === most) { this.h.set('gather', at); return false; }
-    this.h.sql.exec('DROP TABLE record'); this.h.sql.exec(RECORD); this.h.run("DELETE FROM setting WHERE key = 'gather'"); this.h.forget(); // the table stays, empty: a version before looks for it. Taken away whole, it is not counted
-    this.h.days.renew(); return true;
-  }
 }
-export const RECORD = 'CREATE TABLE record (channel INTEGER NOT NULL, device INTEGER NOT NULL, time INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (channel, device, time)) WITHOUT ROWID';
 
-/** [time, text] of each line. */
-function* records(text, at = 0) {
-  while (at < text.length) { const b = text.indexOf('{', at), e = text.indexOf('\n', b), end = e < 0 ? text.length : e; yield [Number(text.slice(at, b)), text.slice(b, end)]; at = end + 1; }
+/** Streams that are in order each, laid into one. What is in both is there once. */
+function* laid(streams, order) {
+  const on = streams.map((rest) => ({ rest, r: rest.next().value })).filter((x) => x.r);
+  while (on.length > 1) { const o = order(on[0].r, on[1].r), x = on[o > 0 ? 1 : 0]; yield x.r; for (const y of o ? [x] : [...on]) if (!(y.r = y.rest.next().value)) on.splice(on.indexOf(y), 1); }
+  if (on.length) { yield on[0].r; yield* on[0].rest; }
 }
-/** Where the first line begins that is not before a time; the end, when there is none. Halved again and again: few of them are looked at. */
-function find(text, time, low = 0) {
+/** { time, device, text } of each line from one on. */
+function* lines(text, at = 0, only = null) {
+  while (at < text.length) { const c = text.indexOf(',', at), b = text.indexOf('{', c), e = text.indexOf('\n', b), end = e < 0 ? text.length : e, device = Number(text.slice(c + 1, b)); if (!only || only.has(device)) yield { time: Number(text.slice(at, c)), device, text: text.slice(b, end) }; at = end + 1; }
+}
+/** Where the first line begins that is not before this time and device; the end, when there is none. Halved again and again: few of them are looked at. */
+function find(text, time, device = -1, low = 0) {
   for (let high = text.length; low < high;) {
-    const middle = (low + high) >> 1, line = text.lastIndexOf('\n', middle - 1) + 1;
-    if (Number(text.slice(line, text.indexOf('{', line))) >= time) high = line; else { const e = text.indexOf('\n', middle); low = e < 0 ? text.length : e + 1; }
+    const middle = (low + high) >> 1, line = text.lastIndexOf('\n', middle - 1) + 1, c = text.indexOf(',', line), t = Number(text.slice(line, c));
+    if (t > time || (t === time && Number(text.slice(c + 1, text.indexOf('{', c))) >= device)) high = line; else { const e = text.indexOf('\n', middle); low = e < 0 ? text.length : e + 1; }
   }
   return low;
 }

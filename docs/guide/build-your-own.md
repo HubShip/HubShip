@@ -106,7 +106,7 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 |---|---|---|
 | Do not pass the entrance | Devices and pages connect once and then communicate over WebSocket | A device every minute: from 1,440 a day at the entrance to 0, and at the Object from 1,440 to 72 |
 | Fewer rows written | Collect values in the attachment of the line and write them as one row at a break (an hour, a number collected, when it is cut) | From 1,440 a day to 24 (as the allowance counts, about 4 rows each) |
-| Many records in one row | Rows are counted by number, not by size. Keep adding the records of one thing, in order of time, to one row (up to about 64 KB). Put what comes late in between, and when the row grows too big, cut only that row in two | Rows read for a 30-day graph (5 devices, every minute): from 216,108 to 192. Rows written stay at 1 for each arrival (measured on a computer) |
+| Many records in one row | Rows are counted by number, not by size. Keep adding the records of one kind, in order of time, to one row (up to about 64 KB). Put what comes late in between, and when the row grows too big, cut only that row in two. **Whether each device gets rows of its own or all devices share one sequence depends on what your pages usually read.** If they read everything and narrow down in the browser, one sequence reads fewer rows the more devices there are | Rows read for all records of 30 days (5 devices, every minute: 216,000): from 216,108 to 146. Rows written stay at 1 for each arrival (measured on a computer) |
 | No more indexes | Make it readable by the primary key alone. Each index adds a row to every write | 1 row for every write and index |
 | No hidden indexes either | **A table whose primary key is not an integer gets a second index for the primary key behind the scenes.** Make the table one that is held by its primary key alone (`WITHOUT ROWID`), and there is only one. A column that must be unique (`UNIQUE`) gets an index, too. This form does not suit tables with large content (rows beyond a few KB) | (measured with the tool on a computer) One insert into a table with a text primary key: 2 rows. Held by its primary key alone: 1 row. An `UPDATE` of a value only: 1 row |
 | Do not set the alarm again | An Object has one alarm. Set it anew only when the next time is earlier than the present one | Saves 1 row each time |
@@ -114,7 +114,8 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 | Do not read the same value twice | Keep the values of past days in the browser. Mark only the days that changed later, and have those read again. Add what arrives to pages that are open | Opening a 30-day graph again (5 devices, every minute): from 218,542 rows read to 402 (measured on a computer) |
 | Keep pages out of the count | Serve the files of the pages as static assets. Ask for values over the line | However often they are opened, nothing is used at the entrance |
 | Fewer rows read | For a long time, read summaries (by hour, by day) | A year is 8,760 rows |
-| Refuse before waking | Put a mark (HMAC) into the token and check it in the Worker alone. If it is wrong, do not call the Object | Random requests use only the entrance |
+| Do not run the Worker either | Begin URLs with a random part that differs for each installation, and have static assets answer every request that does not begin with it (chapter 10) | Random requests use nothing |
+| Refuse before waking | Put a mark (HMAC) into the token and check it in the Worker alone. If it is wrong, do not call the Object | Even requests from people who know the beginning use only the entrance |
 | Do not disturb its sleep | Leave no `setTimeout`. Keep no connection open towards the outside. Leave no `waitUntil` that does not end | Time awake is almost 0 |
 
 **Criterion: what runs out first is rows written or rows read.** With one row for each record, every look at a long period reads as many rows as there are records, and rows read can run out first. With many records in a row, only the rows written matter. Before you build it, count on paper how many rows one device makes it write a day. Then the requests to Objects, then the entrance.
@@ -209,12 +210,14 @@ Not every refusal a device meets comes from your own program.
 **Assume that the URL of the Worker can be reached from all over the world. Tools that stop requests earlier cannot be added to the free URL.**
 
 - **Make no fixed paths.** If there are paths people can guess, such as `/login` or `/api`, they will be searched for. Begin every path with a long random text. For anything else, return the same "not there".
+- **Do not hand requests to the Worker that do not begin with that text.** Two settings of static assets do it ([the part explained](cloudflare-parts.md#6-parts-for-the-entrance-and-its-protection)). The Worker does not run, and nothing is counted. Written into the repository it would be the same for everybody, so make it at random when deploying, and from then on read it back from what is deployed. If it cannot be read, stop: a new one would change every URL in use.
+- **Have a beginning for each use:** devices, pages, programs, outside services. If one becomes known, only that one has to change.
 - **Make the name of the Worker random, too.** With workers.dev, public records (certificates) hold only the name of the account (measured), not that of the Worker.
 - **Put a mark into the token:** one made (HMAC) with a secret only whoever deployed it has. The Worker can check it alone and refuse without waking the Object. After that, the Object compares it with the hash of the present token (with the mark alone, removed tokens would pass, too).
 - **Keep what each kind of token can do narrow.** The token of a device is for that device only. The token of an entrance called from outside only starts that one thing. For what will be taken out, limit the number as well.
 - **Store only hashes.** Show the token itself once, when it is made, and do not keep it.
 - **Encrypt secrets entrusted to you.** Keep the encryption key that decrypts them elsewhere (in a Secret of the Worker). Whoever reads only the rows, or only the settings, cannot open them.
-- **You cannot stop a flood.** What you can do is let it use up only the number at the entrance.
+- **You cannot stop a flood to a URL that became known.** What you can do is let it use up only the number at the entrance. If it goes on, change the beginning.
 
 | | Staying on workers.dev | Adding a domain of your own |
 |---|---|---|

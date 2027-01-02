@@ -6,9 +6,11 @@ Every entrance of HubShip is **a URL with a long random part**. That way even a 
 
 There is no fixed entrance such as `/login`. Every wrong URL gets the same "not found" (404). From outside, nobody can tell what is there.
 
-What is sent to a wrong URL is refused at the entrance without reading it. It does not reach the place where values and settings are.
+Whoever opens `https://address/` only sees a page that says "HubShip is running here". It is the same page for every HubShip.
 
-What was refused does count towards what you can use for free, though ([What fits for free](costs.md)).
+URLs begin with **a random part that differs for each HubShip**. However often someone who does not know it sends something, HubShip does not run, and it does not count towards [what you use](costs.md).
+
+If the beginning is right but the rest is wrong, it is refused at the entrance without reading it. It does not reach the place where values and settings are.
 
 ## 2. What each URL can do
 
@@ -27,7 +29,7 @@ What was refused does count towards what you can use for free, though ([What fit
 
 - **A sketch on GitHub.** Put the Wi-Fi password and the URL in a separate file (such as `secrets.h`) and list it in `.gitignore`.
 - **Pictures and videos of a screen.** The address bar, and the serial monitor.
-- **Logs pasted into a question.**
+- **Logs pasted into a question.** The build logs of Cloudflare show the beginning of your URLs, too.
 - **A computer that others use too.** What you looked at in the console stays in that browser, so that it is not read again. Sign out when you are done, and it is deleted. If you do not use sign-in, delete it in "Settings", under "Space and usage".
 
 Deleting it leaves it in the history. **Do not delete it: make a new one.**
@@ -42,6 +44,8 @@ Deleting it leaves it in the history. **Do not delete it: make a new one.**
 | API key, Webhook URL | Make a new one. Change the programs and services that use it |
 | Console URL | Make a new one in "Settings". Give the new URL to the people who use it |
 | Wi-Fi password | Change it on the router |
+
+If a great deal keeps coming even after that, [change the beginning of the URLs](install.md#8-2-change-the-beginning-of-the-urls): refusing the old URL still counts towards what you use. If you put an API key into a page for others, it is enough to change the beginning for API keys.
 
 Whichever you renew, values and settings go on as before.
 

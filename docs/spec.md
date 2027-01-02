@@ -45,14 +45,16 @@ Which chapter of this document each word of the documents above was brought down
 ## 1. The whole
 
 ```text
- people who use the Console      ─▶ /<Console URL>/…      ─▶ Home ─▶ Place
- device (only sends)             ─▶ /<shared sending>/<channel> ─▶ Place
- device (connects)               ─▶ /<connection>               ─▶ Place   receives a Device URL
- device (after connecting)       ─▶ /<device>/…                 ─▶ Place
- outside service, phone          ─▶ /<Webhook URL>        ─▶ Place
- your own program                ─▶ /<API key>/…          ─▶ Place
- anything else, HTTP without encryption                   ─▶ always the same "not there" (404)
+ people who use the Console ─▶ /<Console path>/<random>/…                  ─▶ Worker ─▶ Object
+ device (only sends)        ─▶ /<device path>/<shared sending>/<channel>   ─▶ same
+ device (connects)          ─▶ /<device path>/<connection>                 ─▶ same   receives a Device URL
+ device (after connecting)  ─▶ /<device path>/<device>/…                   ─▶ same
+ outside service, phone     ─▶ /<Webhook path>/<random>                    ─▶ same
+ your own program           ─▶ /<API path>/<API key>/…                     ─▶ same
+ anything else                                                             ─▶ answered by files that do not change. The Worker does not run
 ```
+
+The four "paths" are random and differ for each HubShip that is deployed (3.2).
 
 There are two kinds of Object (whether Home and Place become one, to match "one store" of What it should be, is not decided. The provisional body has one. The table below is from when there were two).
 
@@ -63,7 +65,7 @@ There are two kinds of Object (whether Home and Place become one, to match "one 
 
 - Devices, values and Automations keep interacting with each other. Inside the same Object, that is just calculation.
 - A Place asks Home for only two things: sending notifications to phones and the like, and calling another service with a Secret. Only Home can open Secrets.
-- There is not one fixed path (`/api`, `/login` and so on). Every path begins with a long random text.
+- There is not one fixed path (`/api`, `/login` and so on). Every path begins with a long random text. Only `/` shows a fixed page that says where to go (10.1). The Worker does not run for it.
 
 ## 2. One HubShip
 
@@ -120,10 +122,26 @@ Whether an **identifier** is sent when connecting decides how a device is treate
 Examples of URLs (names and order are provisional).
 
 ```text
-https://<host name of the Worker>/<shared sending>/<channel>
-https://<host name of the Worker>/<connection>
-https://<host name of the Worker>/<device>
+https://<host name of the Worker>/<device path>/<shared sending>/<channel>
+https://<host name of the Worker>/<device path>/<connection>
+https://<host name of the Worker>/<device path>/<device>
 ```
+
+**The "path" at the beginning of a URL** (decided, 2027-01-02)
+
+- **A path is 20 random characters that differ for each HubShip.** It is made by itself when deploying. Nobody types anything in.
+- **Its purpose is that requests from people who do not know a URL cost nothing.** Cloudflare is told "hand only what begins with these paths to the Worker". Every other request is answered by files that do not change and were deployed with the Worker. The Worker does not run, and it is not counted as a request ([check 39](research/check-39-base-path-at-deploy.ja.md) and [46](research/check-46-paths-and-one-row-for-all.ja.md), Japanese).
+- **There are four, one for each use.** If one leaks, the paths of the other uses stay unknown. Each is a variable of the Worker.
+
+| Variable | URLs that begin with it |
+|---|---|
+| `CONSOLE_PATH` | The Console |
+| `DEVICE_PATH` | Shared sending, connection, Device URLs, files |
+| `API_PATH` | API keys |
+| `WEBHOOK_PATH` | Webhooks |
+
+- **A path does not stand in for a secret.** What decides whether someone gets in is the random text after the path. The path only decides whether the Worker can be made to run.
+- **Each can be changed by itself** (chapter 15). Every URL that begins with it changes.
 
 ### 3.3 Replacing, starting over, removing
 
@@ -225,6 +243,7 @@ Sent to the Device URL without a channel. Only devices that use these send them.
 ### 4.6 When refused
 
 - A wrong URL, and a URL whose time is over: always the same "not there" (404).
+- A URL with a wrong path (3.2): 404 for a request that reads, 405 for one that sends (`POST` and so on). It does not come as far as the Worker; Cloudflare answers. A device treats 405 like 404 (it connects again).
 - Cloudflare may refuse, too (when the free allowance of the day is used up, for example). A device keeps its values even for a refusal in another form, waits, and tries again.
 - If two devices have the same identifier, each makes the URL of the other invalid whenever it connects. When they change places many times in a short while, the screen says so.
 
@@ -272,7 +291,7 @@ For each channel, work to be done before storing can be set: adding a field (a f
 |---|---|
 | Channels | One kind |
 | List of fields | One item in a channel |
-| Stretches of records | Records of one channel and one device that follow each other in time (chapter 13). The primary key is "channel, device, first time". There is only one record of the same channel, device and time. For unregistered devices the device is 0 |
+| Stretches of records | Records of one channel that follow each other in time, those of all devices together (chapter 13). The primary key is "channel, first time". There is only one record of the same channel, device and time. For unregistered devices the device is 0 |
 | Devices | Name, tags, identifier, model, version of the program |
 | Sessions | The Device URL (its hash), when it ends, the whole of the settings, the whole of the present state the device gave back |
 | Commands | One instruction. Belongs to a session |
@@ -506,13 +525,14 @@ The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.j
 | **Viewer** (with authentication) | The same | Not decided (on trial: only the Dashboard) |
 
 - **There is one Console URL.** It holds long random text. Everyone uses the same one. There are no URLs for each person. It can be regenerated from the Console (the earlier URL stops).
-- **Opening it for the first time:** opening `/` of the Worker's URL sends you to the Console URL. Once the Console has been opened, `/` is 404.
+- **Opening it for the first time:** open the Worker's URL with the value of `CONSOLE_PATH` (3.2) after it. It sends you to the Console URL. This works once; afterwards it sends you to the page at `/`.
+- **At `/` there is a page that says where to go:** look up the value of `CONSOLE_PATH` at Cloudflare and paste it here. It is the same for every HubShip and says nothing about this one. When you deploy from your own computer with `npm run deploy`, the URL to open is shown at the end.
 - **At first there is no authentication.** Whoever knows the Console URL can do everything. People cannot be added.
 - **Turning authentication on:** the first admin registers a passkey. From then on, everyone authenticates. With and without authentication are not mixed.
 - **Adding a person:** choose a role, and an invite link that works once is shown. The person opens it and registers a passkey of their own.
 - The list of people shows name, role and when they last signed in. The last admin cannot be removed.
 - **Back to no authentication:** an admin does it, in the Console. All passkeys and the list of people are removed.
-- **Nobody can get in, the URL was lost, the URL of the Worker changed:** the Cloudflare account owner adds a Secret named `RESET` to the Worker and opens `/` once. A new Console URL is shown, and all passkeys and the list of people are removed. Devices, values, settings, connection URLs and Device URLs stay. The same value of the Secret never does it a second time.
+- **Nobody can get in, the URL was lost, the URL of the Worker changed:** the Cloudflare account owner adds a Secret named `RESET` to the Worker and opens the URL with `CONSOLE_PATH` once. A new Console URL is shown, and all passkeys and the list of people are removed. Devices, values, settings, connection URLs and Device URLs stay. The same value of the Secret never does it a second time.
 - A passkey is bound to the URL of the Worker. If the Worker is renamed, the earlier passkeys do not work. Nothing special is built for that; the way back above is what the guide tells.
 - For a team, it is covered by practice: the Cloudflare account owner is registered as an admin, too.
 - Authentication is passkeys only for now. Passwords are not decided. There are no e-mails.
@@ -532,7 +552,7 @@ Keys for your own programs. **They are assumed to be taken out,** so what they c
 - Automations, Events and who did what cannot be seen. Nor can it start an Automation, answer what people are asked, or stop a staged rollout.
 - For a target with even one device that has the mark "manual only" (6.4), it cannot clear what was set either (clearing moves the device, too).
 - It can be called from a browser on another site, too.
-- How it refuses: 400 if the form is wrong, 403 if what the API key may do is not enough, 429 beyond the number a day (`retry` has the seconds until it comes back). If the API key is right but there is no such path, a 404 in JSON. With a wrong API key, a method other than `GET` and `POST`, or a body beyond 8,000 characters, the entrance answers the same 404 as for any unknown path (not JSON).
+- How it refuses: 400 if the form is wrong, 403 if what the API key may do is not enough, 429 beyond the number a day (`retry` has the seconds until it comes back). If the API key is right but there is no such path, a 404 in JSON. With a wrong API key, a method other than `GET` and `POST`, or a body beyond 8,000 characters, the entrance answers 404 (not JSON). With a wrong path at the beginning of the URL, it is as in 4.6.
 - The forms of the answers are in chapters 3 and 4 of [Use it from your own program](guide/app.md) (the names are provisional; the provisional body answers in this form, too).
 - After something was moved with an API key, too, the manual override holds: an Automation leaves that device alone for 15 minutes (everything but an Automation counts as done by a person. Not decided).
 - **The path that reads the HubShip answers even without the `/` after the API key.** `/<API key>` and `/<API key>/` give the same answer.
@@ -627,13 +647,12 @@ For everything (invited people can use only signing in, and notifications to the
 - **The Dashboard** shows the alerts that are going on, the latest values of each device, the graphs you chose, and the latest notifications. A viewer sees only the graphs. What else can be put there (switches, buttons and so on) is not decided.
 - While it is open, changes appear at once. Japanese and English. It can be used on a phone, too.
 - It loads not one file from outside.
-- **Handing out the files of the Console in a form that is not counted** (not yet; the form is not decided). Cloudflare does not count files that do not change and were deployed with the Worker (static assets), however often they are handed out. At present the Worker returns them as text, and each opening uses the entrance 3–4 times. There are three forms. With the second and the third, "whoever does not have a right URL gets no answer but 'not there'" in chapter 6 of [What it should be](vision.md) no longer holds for the files of the Console. To choose one of them, begin by looking again at how the document above says it.
+- **Handing out the files of the Console in a form that is not counted** (not yet; the form is not decided). Cloudflare does not count files that do not change and were deployed with the Worker (static assets), however often they are handed out. At present the Worker returns them as text, and each opening uses the entrance 3–4 times. There are two forms. With the second, "whoever does not have a right URL gets no answer but 'not there'" in chapter 6 of [What it should be](vision.md) no longer holds for the files of the Console. To choose it, begin by looking again at how the document above says it.
 
 | Form | How often at the entrance | In exchange |
 |---|---|---|
 | Behind the random path of the Console URL (as now) | 3–4 times each time it is opened | The files of the Console, too, can be had only by someone who knows the Console URL |
-| As static assets, at fixed paths | 0 | Anyone who knows the URL can get the files of the Console (they hold no secrets). "Every unknown path is the same 'not there'" no longer holds for the files of the Console |
-| As static assets, and in addition all paths get a common beginning, with the setting "only paths that begin like this go to the Worker" (on trial. Only when that setting is there) | 0. **Even requests to paths that begin differently do not run the Worker** | As above. In addition, the form of every path changes, and deploying needs a step that makes the settings. On the paid plan, masses of requests to random paths do not end up on the bill ([check 31](research/check-31-assets-in-front.ja.md) and [35](research/check-35-headed-on-account.ja.md), Japanese) |
+| As static assets, at fixed paths | 0 | Anyone who knows the host name can get the files of the Console (they hold no secrets). "Every unknown path is the same 'not there'" no longer holds for the files of the Console |
 
 ## 13. Sleeping, and the clock
 
@@ -645,8 +664,11 @@ While nothing happens, the Object sleeps, and what is in its memory is gone. Now
 | The attachment of a connection | Which session that device is | With the connection |
 | Rows | What changed | Not lost |
 
-- **A record that arrived is written at once, and many records share one row** (decided, 2027-01-02). Cloudflare counts how many rows there are, not how large they are ([check 44](research/check-44-record-shapes.ja.md) and [45](research/check-45-many-in-one-row.ja.md), Japanese).
-  - A row is one channel, one device and one stretch of time. Stretches do not overlap. They are not cut by day or by hour.
+- **A record that arrived is written at once, and many records share one row** (decided, 2027-01-02). Cloudflare counts how many rows there are, not how large they are (checks [44](research/check-44-record-shapes.ja.md), [45](research/check-45-many-in-one-row.ja.md) and [46](research/check-46-paths-and-one-row-for-all.ja.md), Japanese).
+  - **A row is one stretch of time of one channel, with the records of all devices in the order of time.** Stretches do not overlap. They are not cut by day or by hour. They are not divided by device, because the screens usually read all devices and narrow down in the browser.
+  - Reading one device alone reads those of the others, too. With many devices, reading long stretches of only one of them takes more rows than if rows were divided by device.
+  - The last row of a channel also holds when each device sent its newest record. From there, the present values of all devices are found with few rows.
+  - A record whose time is more than a minute later than its arrival goes into a sequence of its own, so that one device with a wrong clock does not make the others write more rows. When reading, they come out together.
   - **At the end, a row grows to 64 KB.** Each record that arrives is added to the end of the row. When it is full, the next row begins. One sending writes one row (100 records sent together also write one).
   - **In the middle, a row may grow to 128 KB.** A record that comes late goes into the row that holds its time. Beyond that, only this row is cut in two. The rows behind it are not touched.
   - 64 KB is not a limit on what can be sent. A larger record gets a row of its own.
@@ -706,13 +728,15 @@ When something was removed or broken by mistake, it can be taken back to any mom
 Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fork.ja.md), Japanese).
 
 - **The main branch of the repository is the stable version.** Only what is fit to hand out goes into main. People are advised to stay at the newest main.
-- **It is deployed straight from the repository.** Fork it and connect the fork to Cloudflare (Workers Builds), or clone it and run `npx wrangler deploy`. What gets deployed is the same either way.
-- **Updating is the same operation as deploying.** With a fork: "Sync fork" on GitHub, and Cloudflare deploys again. With a clone: `git pull`, then `npx wrangler deploy`.
+- **It is deployed straight from the repository.** Fork it and connect the fork to Cloudflare (Workers Builds), or clone it and run `npm run deploy`. What gets deployed is the same either way.
+- **Updating is the same operation as deploying.** With a fork: "Sync fork" on GitHub, and Cloudflare deploys again. With a clone: `git pull`, then `npm run deploy`.
+- **Before deploying there is a step that settles the paths at the beginning of the URLs (3.2)** (at Cloudflare `npm run build`, which Cloudflare finds and fills in by itself when connecting). It reads the variables of the Worker that is deployed now, uses each path that is there again, and makes only the missing ones at random. So an update does not change the URLs.
+  - **If the present variables cannot be read, it stops there,** because new ones would change every URL in use. Deploying without this step stops, too.
+  - **Changing a path:** take its variable away from the Worker at Cloudflare and deploy again. From your own computer: `npm run deploy -- --new device` (one of `console`, `device`, `api`, `webhook`). The URLs with the old path stop at once. Records and settings stay.
 - The version number is a file in the repository ([version.json](../version.json)). The change that goes into main raises it.
 - **The body cannot rewrite itself.** All it can do is read the number on the main branch of the original repository and say "there is a new version".
 - There are no packaged releases and no signatures on them. Rolling back to the version before is done in Cloudflare's dashboard (the history of deployments), or by deploying an earlier commit with Git.
-- The form of the data is only added to. The tables the version before reads are neither removed nor renamed. Rolling back works.
-  - **After rolling back to a version before records shared rows (chapter 13), it runs, but earlier records are not shown.** With the newer version they are seen again, together with what arrived in between. To see them in the older version, go back to the moment before the update (chapter 14).
+- The form of the data is only added to. The tables the version before reads are neither removed nor renamed. Rolling back works. **While the form is being settled, this is not kept** (2027-01-02): when the form of the records changed, the earlier records were not taken along.
 - An update does not cut off connected devices.
 
 ## 16. How it is made safe, and how far each kind of URL reaches
@@ -720,28 +744,32 @@ Settled on 2026-12-31 in this form (chapter 6 of [check 38](research/check-38-fo
 Safety comes from how it is built.
 
 - **What it runs on belongs to Cloudflare.** Cloudflare repairs the runtime, the encryption of the connection and the storage. HubShip is responsible only for the program inside the Worker. No outside libraries are taken in.
-- **The only way in is a URL with a random part.** There is no fixed path. Every unknown path is the same "not there".
+- **The only way in is a URL with a random part.** There is no fixed path (the page at `/` is a file that does not reach the Worker). Every unknown path is the same "not there".
+- **Whoever does not know a URL cannot make the Worker run,** because the path at the beginning of the URLs is random for each HubShip (3.2).
 - **For each kind of URL and key, how far it reaches is set** (the second table below). When it is regenerated, the old one stops at once.
 - **The Console and the page for looking at values are under the same URL, and authentication with passkeys can be added.** The screen of a device (chapter 8) and a page opened with an API key (a trial) open with the URL alone.
 - **The body does not rewrite itself.** The version that was deployed keeps running as it is (chapter 15).
 
-**"Refused" and "does not reach" are different things.** A request ends at one of three stages.
+**"Refused" and "does not reach" are different things.** A request ends at one of these stages.
 
 | Stage | What is refused | How far it has come | What is counted |
 |---|---|---|---|
 | 1. Before Cloudflare lets it in | After the free allowance is used up. What the protection of Cloudflare stopped | The Worker does not run | — |
-| 2. The entrance (the Worker) | Not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach Place** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
-| 3. Place | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as Place | One request to the Worker, one request to the Object, the rows read |
+| 2. Files that do not change | **The path at the beginning of the URL is wrong** (every request from someone who does not know a path ends here) | **The Worker does not run.** A file answers (404, 405) | Not counted |
+| 3. The entrance (the Worker) | The path is right, but: not HTTPS. The form of the URL is wrong. The mark in the URL is wrong. The Console URL is wrong | As far as the Worker. The body is not read. **It does not reach the Object** (not woken, nothing read, nothing written, nothing among the Events) | One request to the Worker |
+| 4. The Object | The mark is right but it is not the URL of this moment (regenerated, removed). Too many requests, the number for a day, the number of devices, not enough of "what it may do" | As far as the Object | One request to the Worker, one request to the Object, the rows read |
 
-- Stages 2 and 3 were counted on a local machine (`test/flood.test.mjs`, the test of the body of the earlier form, commit `0b77d2f`). A made-up URL 200 times: 0 requests to the Object, 0 rows written. (Counted with the URLs of the earlier form. Not counted yet with connection URLs.)
-- **What is refused at the entrance is still counted as a request to the Worker.** How it is built protects what is inside and the allowance of the Object. It does not protect the allowance at the entrance (the first row of the table below).
-- When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, `/` wakes it, too. Place is woken in none of these cases.
+- That stage 2 is not counted was seen in the numbers of the Cloudflare dashboard ([check 39](research/check-39-base-path-at-deploy.ja.md), Japanese). It has not been compared with a bill yet.
+- Stages 3 and 4 were counted on a local machine (`test/flood.test.mjs`, the test of the body of the earlier form, commit `0b77d2f`). A made-up URL 200 times: 0 requests to the Object, 0 rows written. (Counted with the URLs of the earlier form. Not counted yet with connection URLs.)
+- **When a path is known, what is refused at stage 3 is still counted as a request to the Worker.** Then change that path (chapter 15). Every device and person that has a URL of that use knows its path.
+- When it is deployed straight from the repository (chapter 15), one Object for the whole installation holds the secret that the URLs are made from. This Object is woken once each time the Worker starts, and at most once in ten seconds for a wrong Console URL of the right form. Until the Console has been opened for the first time, the URL with `CONSOLE_PATH` wakes it, too.
 
 How far each kind of URL reaches:
 
 | What someone has | What they can do | The range, and how to stop it |
 |---|---|---|
-| Nothing | Send masses to guessed names and use up the requests at the entrance | Names are random. Every unknown path is the same "not there". The Object is not woken. **If the URL is known, sending masses itself cannot be stopped** |
+| Nothing (only the host name) | See the page at `/`. Send masses to made-up URLs | The Worker does not run. It is not counted as requests either |
+| Only the path at the beginning of a URL | Send masses and use up requests to the Worker | It does not let anyone in. The Object is not woken. **Sending masses itself cannot be stopped.** To stop it, change that path |
 | The Console URL (while there is no authentication) | Everything | The URL is long random text. If it leaks, regenerate it from the Console. With authentication on, the URL alone does not let anyone in. **Going without authentication is the choice of the people who use it** |
 | The Console URL (with authentication) | See the page for signing in. Have questions for signing in made again and again | A passkey is needed to get in. Only the 15 newest questions are remembered |
 | The shared sending URL | Send false values. If channels are made by themselves, make more channels | Only sending. Nothing can be read and no operations received. Making channels by themselves can be switched off |
@@ -761,7 +789,7 @@ How far each kind of URL reaches:
 | Whoever hands it out (whoever can write to the repository) | Hand a bad version to everyone | It is deployed only when the Cloudflare account owner brings it in (Sync fork, `git pull`). No signature is checked. **If the repository is broken into, it cannot be prevented** |
 | The Cloudflare account | Everything | The product cannot protect against it. When deploying, people are asked to check that two-step sign-in is on |
 
-- **Deploy it with the setting that keeps no logs at Cloudflare (Workers Logs)** (on trial: in the trial repository, switching them off in the settings was seen to work, [check 39](research/check-39-base-path-at-deploy.ja.md), Japanese; it is not yet in the settings of the body). The secret is in the path of the URL. If logs are kept, the URL stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a secret URL. What to look at in trouble should be covered by the Events and runs. If a form that keeps logs is chosen, a way to keep the path out of them is needed. In the live log of a real account, the random part of the Console URL and the last part of a Device URL were masked, and the first parts and the value of a query came out as they were. Run once more, a Device URL came out whole, as it was (2026-12-31).
+- **Deploy it with the setting that keeps no logs at Cloudflare (Workers Logs)** (in the trial repository, switching them off in the settings was seen to work, [check 39](research/check-39-base-path-at-deploy.ja.md), Japanese). The secret is in the path of the URL. If logs are kept, the URL stays at Cloudflare for 7 days. Only people who can get into the account see it, but there should not be more things to be treated like a secret URL. What to look at in trouble should be covered by the Events and runs. If a form that keeps logs is chosen, a way to keep the path out of them is needed. In the live log of a real account, the random part of the Console URL and the last part of a Device URL were masked, and the first parts and the value of a query came out as they were. Run once more, a Device URL came out whole, as it was (2026-12-31).
 
 ## 17. Functions that were chosen, and ones that were not
 
@@ -780,7 +808,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 
 | Function of Cloudflare | Kind of effort | What it makes possible | How it is done now |
 |---|---|---|---|
-| Static assets | Standard | Opening the Console does not use the allowance at the entrance | The Worker returns them as text (chapter 12 has three forms). They can also be used to refuse unknown paths without running the Worker |
+| Static assets | Standard | Opening the Console does not use the allowance at the entrance | Used to refuse unknown paths without running the Worker (3.2). The files of the Console are returned by the Worker as text (chapter 12 has two forms) |
 | Cron Triggers | Standard (5 for an account) | Looking round at set times even if Place is not awake | Not used. The only clock is the one of Place. Nothing sets a stopped clock going again |
 | Service bindings | Standard | Putting functions only some people add into a separate Worker | Everything is in one |
 | KV | Added inside Cloudflare | The entrance reads without waking the Object (public pages, the list of versions) | Not used |
@@ -798,8 +826,8 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 
 | What | Chapter |
 |---|---|
-| Taking graphs out of the Console (they are still there) | 12 |
-| Handing out the files of the Console in a form that is not counted (only the third form runs, on trial) | 12 |
+| Handing out the files of the Console in a form that is not counted | 12 |
+| Undoing, in the Console, that the installation went back to an earlier moment | 14 |
 
 ### On trial (built in a small form and run. Not decided to go in)
 
@@ -816,7 +844,6 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an API key and kept apart |
 | 10.1 | Authentication (one Console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |
 | 11 | Removing, putting right and writing down values. Returning an Automation to the settings before. A time limit for invited people |
-| 13 | Counting rows read and the size of the storage |
 | 16 | A daily cap for each device (what is over it is refused without a row being written). What one request uses up when many are sent was counted. The material is chapter 18 of [Methods for each function](research/methods-by-function.ja.md) (Japanese) |
 | 14 | Going back to an earlier moment |
 

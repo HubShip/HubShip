@@ -12,9 +12,10 @@ const connect = async (id, more) => (await post(hub.connect, { id, ...more })).d
 const records = async (channel, q = 'hours=24') => (await get(`${key}/channels/${channel}?${q}`)).data.records;
 const line = async (url) => { const ws = new WebSocket(url.replace('http', 'ws')), got = []; ws.on('message', (m) => got.push(String(m) === 'pong' ? 'pong' : JSON.parse(m))); await new Promise((r, no) => { ws.on('open', r); ws.on('error', no); }); return { ws, got, say: (x) => ws.send(typeof x === 'string' ? x : JSON.stringify(x)), next: (f) => until(() => got.find(f)) }; };
 
-test('every wrong URL gets the same answer, and "/" leads to the console only once', async () => {
-  const wrong = [hub.origin + '/', `${hub.origin}/login`, `${hub.origin}/${'c'.padEnd(45, 'x')}`, hub.connect.slice(0, -1) + (hub.connect.endsWith('A') ? 'B' : 'A'), `${hub.shared}/a/b`, hub.console + 'nothing'];
-  for (const u of wrong) { const r = await fetch(u, { redirect: 'manual' }); assert.equal(r.status, 404, u); assert.equal(await r.text(), '{"error":"not found"}'); }
+test('a wrong URL under one of the paths gets the same answer, whatever is wrong with it', async () => {
+  const other = (u) => u.slice(0, -1) + (u.endsWith('A') ? 'B' : 'A'), token = (u) => u.split('/')[4];
+  const wrong = [`${hub.origin}/device/`, `${hub.origin}/device/login`, `${hub.origin}/device/${'c'.padEnd(45, 'x')}`, other(hub.connect), `${hub.shared}/a/b`, hub.console + 'nothing', `${hub.origin}/api/${token(hub.connect)}`, `${hub.origin}/console/${token(hub.shared)}/climate`, `${hub.origin}/device/${token(hub.console)}/`];
+  for (const u of wrong) for (const method of ['GET', 'POST']) { const r = await fetch(u, { method, redirect: 'manual', ...(method === 'POST' ? { body: '{}' } : {}) }); assert.equal(r.status, 404, `${method} ${u}`); assert.equal(await r.text(), '{"error":"not found"}'); }
 });
 test('sending once is enough, and two in the same millisecond are both kept', async () => {
   const all = await Promise.all([1, 2, 3, 4, 5].map((n) => post(`${hub.shared}/climate`, { temp: 20 + n })));

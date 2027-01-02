@@ -1,6 +1,6 @@
 // Devices: who connected, the URL each has for itself, what it should be like (settings), what it should do once (Commands).
 import { Bad } from './data.js';
-import { mint } from './keys.js';
+import { mint, urlOf } from './keys.js';
 import { show } from './time.js';
 const MINUTE = 60_000, DAY = 86_400_000, GUEST = 60 * MINUTE; // how long a device without an identifier is remembered after it was last heard
 const plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -50,7 +50,7 @@ export class Devices {
     if (!identifier) this.h.arm(expires);
     if (made) { this.h.tell({ devices: true }); this.h.automations.registered(d.id); }
     else this.h.tell({ device: this.id(d.id) });
-    return { url: `${origin}/${token}`, expires: show(expires, this.h.zone), ...this.handed(d.id) };
+    return { url: `${origin}/${urlOf(this.h.env, token)}`, expires: show(expires, this.h.zone), ...this.handed(d.id) };
   }
   #quick = new Map();
   #rivals(n, now) {

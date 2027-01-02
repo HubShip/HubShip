@@ -38,6 +38,11 @@ test('組み立てられて、切れたリンクがない', () => {
   assert.ok(away > 100);
 });
 
+test('Worker を動かさずに出る「/」のページから、ガイドのその場所へ行ける', () => {
+  const links = [...readFileSync(join(root, 'core/still/index.html'), 'utf8').matchAll(/href="https:\/\/hubship\.github\.io\/HubShip\/([^"#]+)#([^"]+)"/g)]; assert.equal(links.length, 2);
+  for (const [, page, place] of links) assert.ok(readFileSync(join(out, page), 'utf8').includes(`id="${place}"`), page);
+});
+
 test('どのページも、せまい画面で横にはみ出さず、外へ通信しない', async t => {
   if (skip) return t.skip('Chrome がない');
   const p = await open('index.html', { width: 360, height: 740 });

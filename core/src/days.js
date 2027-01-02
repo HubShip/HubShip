@@ -79,28 +79,25 @@ export class Days {
     for (const [a, { c, of, where, fields, kind, days }] of list.entries()) {
       if (!days.length) continue;
       const all = days.map((d) => d[0]), late = new Map(this.h.all('SELECT day, at FROM late WHERE channel = ? AND day BETWEEN ? AND ?', c.id, Math.min(...all), Math.max(...all)).map((x) => [x.day, x.at]));
-      const { clearedTo, clearedAt } = this.h.one('SELECT clearedTo, clearedAt FROM channel WHERE id = ?', c.id) ?? {}, devices = this.h.data.devicesIn(c.id).filter((n) => !of || of.includes(n));
+      const { clearedTo, clearedAt } = this.h.one('SELECT clearedTo, clearedAt FROM channel WHERE id = ?', c.id) ?? {};
       for (const [d, have] of days) {
         if (sent >= MUCH || read >= VERY_MUCH) return yield line({ rest: true });
         const end = dayStart(d + 1.2 * DAY, this.h.zone), anew = !same || !have || have < (late.get(d) ?? 0) || (have < clearedAt && d < clearedTo);
         if (!anew && have >= end + HOUR) continue; // it was over when it was read, and nothing came since
         const from = anew || kind !== 'raw' ? d : Math.max(d, have - HOUR), steps = new Map(), count = {};
         let part = [];
-        for (const n of devices) {
-          const id = this.h.devices.id(n);
-          for (const [time, text] of this.h.data.records.span(c.id, n, from, end)) { // one device of one day at a time
-            read++;
-            if (kind === 'raw') {
-              let data = text; if (fields) { const x = JSON.parse(text); data = line(Object.fromEntries(fields.filter((f) => ['number', 'boolean'].includes(typeof x[f])).map((f) => [f, x[f]]))); }
-              part.push(`[${time},${line(id)},${data}]`); sent++; if (part.length >= PART) { yield `{"a":${a},"d":${d},"r":[${part}]}`; part = []; }
-              continue;
-            }
-            const x = JSON.parse(text); if (!where.every((w) => fits(x[w.field], w))) continue;
-            count[id] = (count[id] ?? 0) + 1;
-            for (const [f, v0] of Object.entries(x)) {
-              const v = typeof v0 === 'boolean' ? Number(v0) : v0; if (typeof v !== 'number' || (fields && !fields.includes(f))) continue;
-              const b = Math.floor((time - d) / (kind * MIN)), k = `${n} ${b} ${f}`, s = steps.get(k); if (!s) steps.set(k, [id, f, b, 1, v, v, v, time - d]); else { s[3]++; s[4] += v; if (v < s[5]) s[5] = v; if (v > s[6]) s[6] = v; }
-            }
+        for (const { time, device: n, text } of this.h.data.records.all(c.id, of, from, end)) {
+          const id = this.h.devices.id(n); read++;
+          if (kind === 'raw') {
+            let data = text; if (fields) { const x = JSON.parse(text); data = line(Object.fromEntries(fields.filter((f) => ['number', 'boolean'].includes(typeof x[f])).map((f) => [f, x[f]]))); }
+            part.push(`[${time},${line(id)},${data}]`); sent++; if (part.length >= PART) { yield `{"a":${a},"d":${d},"r":[${part}]}`; part = []; }
+            continue;
+          }
+          const x = JSON.parse(text); if (!where.every((w) => fits(x[w.field], w))) continue;
+          count[id] = (count[id] ?? 0) + 1;
+          for (const [f, v0] of Object.entries(x)) {
+            const v = typeof v0 === 'boolean' ? Number(v0) : v0; if (typeof v !== 'number' || (fields && !fields.includes(f))) continue;
+            const b = Math.floor((time - d) / (kind * MIN)), k = `${n} ${b} ${f}`, s = steps.get(k); if (!s) steps.set(k, [id, f, b, 1, v, v, v, time - d]); else { s[3]++; s[4] += v; if (v < s[5]) s[5] = v; if (v > s[6]) s[6] = v; }
           }
         }
         if (kind === 'raw') yield `{"a":${a},"d":${d},"r":[${part}],"end":${from}}`; else { sent += steps.size; yield line({ a, d, s: [...steps.values()], count, end: d }); }

@@ -274,8 +274,8 @@ class Device:
         # Cloudflare may answer before HubShip is asked, and then not in JSON. Neither of these gets better in a minute.
         if m is None and status in (403, 429):
             raise _Trouble("what is free for today is used up (Cloudflare 1027)" if status == 429 else "Cloudflare did not let this program in (1010)", 3600 * (1 + random.random()))
-        if status == 404:
-            raise _Trouble("the connection URL was refused (404)" if body else "the own URL was refused (404)", refused=True)
+        if status in (404, 405):  # 405: not even the beginning of the URL is known
+            raise _Trouble(f"the {'connection' if body else 'own'} URL was refused ({status})", refused=True)
         raise _Trouble("what answered is not HubShip" if status == 200 else f"HubShip answered {status}")
 
     def _connect(self):
@@ -571,7 +571,7 @@ class App:
         except ValueError:
             m = None
         if status != 200 or m is None:
-            why = {404: "no such thing, or the API key is not right", 403: "this API key may not do that", 429: "more than the limit of a day"}.get(status)
+            why = {404: "no such thing, or the API key is not right", 405: "the URL of the API key is not right", 403: "this API key may not do that", 429: "more than the limit of a day"}.get(status)
             raise RuntimeError(f"HubShip answered {status}" + (f" ({m['error']})" if isinstance(m, dict) and m.get("error") else f" ({why})" if why else ""))
         return m
 

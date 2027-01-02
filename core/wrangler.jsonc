@@ -1,9 +1,12 @@
 {
-  // For working on the product on one's own machine. What is deployed is described by ../wrangler.jsonc.
+  // For working on the product on one's own machine, with paths that are easy to type: the console is at /console/. What is deployed
+  // is described by ../wrangler.jsonc, and has paths that nobody can guess (../tools/prepare.mjs).
   "name": "core-dev",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
+  "vars": { "CONSOLE_PATH": "/console/", "DEVICE_PATH": "/device/", "API_PATH": "/api/", "WEBHOOK_PATH": "/webhook/" },
+  "assets": { "directory": "still", "not_found_handling": "404-page", "run_worker_first": ["/console/*", "/device/*", "/api/*", "/webhook/*"] },
   "send_email": [{ "name": "EMAIL" }],
   "durable_objects": { "bindings": [{ "name": "HUBSHIP", "class_name": "HubShip" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubShip"] }]

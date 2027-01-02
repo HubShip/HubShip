@@ -14,7 +14,7 @@ const notify = (text, more) => ({ do: 'notify', text, ...more }), set = (items, 
 /** One HubShip in Tokyo, and what a scene does with it. */
 async function open() {
   const hub = await (await start({ main: clock })).open(), key = await hub.key(), me = { hub, key }; await hub.call('options', { zone: 'Asia/Tokyo' });
-  const skip = async (ms) => { const r = await get(`${hub.origin}/-clock?ms=${ms}`); assert.equal(r.status, 200, hub.log().slice(-800)); return r.data.now; };
+  const skip = async (ms) => { const r = await get(`${hub.origin}/console/-clock?ms=${ms}`); assert.equal(r.status, 200, hub.log().slice(-800)); return r.data.now; };
   me.skip = (minutes) => skip(minutes * MINUTE); me.now = () => skip(0);
   /** On to the next time it is so late in Tokyo (and, if said, on this day of the week: 1 is Monday). */
   me.at = async (hm, day) => { const [h, m] = hm.split(':').map(Number), now = await me.now(), t = (now + 9 * HOUR) % DAY; let by = (h * HOUR + m * MINUTE - t + DAY) % DAY; if (day !== undefined) while (new Date(now + by + 9 * HOUR).getUTCDay() !== day) by += DAY; await skip(by); };
@@ -171,7 +171,7 @@ describe('the five uses', { concurrency: 3 }, () => {
       assert.equal(String((await p.settings(wall)).made), '50'); assert.equal(typeof (await p.settings(wall)).made, 'number', 'a number that arrived stays a number'); assert.equal((await p.read('made', 'hours=1')).length, 60);
       await p.line(wall); assert.equal(wall.settings.made, 50);
       await p.make('Total', record('made'), { read: [{ name: 'total', channel: 'made', field: 'made', of: { tag: 'machine' }, how: 'sum' }] }, set({ total: '{total}' }, wall.d)); await post(`${machines[0].url}/made`, { made: 65 }); await until(() => wall.settings.total === 11 * 50 + 65);
-      const rows = async () => (await get(`${p.hub.origin}/-clock?rows`)).data, cost = async () => { await rows(); for (const m of machines) await post(`${m.url}/made`, { made: 70 }); return (await rows()).read / 12; }, first = await cost(), then = await cost(); t.diagnostic(`rows read for each record, with the total of 12: ${first}, then ${then}`); assert.ok(then < 40, `${then}`); await until(() => wall.settings.total === 12 * 70);
+      const rows = async () => (await get(`${p.hub.origin}/console/-clock?rows`)).data, cost = async () => { await rows(); for (const m of machines) await post(`${m.url}/made`, { made: 70 }); return (await rows()).read / 12; }, first = await cost(), then = await cost(); t.diagnostic(`rows read for each record, with the total of 12: ${first}, then ${then}`); assert.ok(then < 40, `${then}`); await until(() => wall.settings.total === 12 * 70);
     });
     await t.test('a machine stops: the system of the factory is called, again until it answers; if it never does, it is told', async () => {
       const mes = await service([503, 503]), dead = await service(Array(20).fill(503)); for (const s of [mes, dead]) await p.ok('hosts', { host: s.host }); await p.ok('secrets', { name: 'mes', value: 'key-1' });

@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { Device } from '../clients/js/device.js';
 
 const [url, id = 'pretend-1'] = process.argv.slice(2);
-if (!/^https?:\/\/[^/]+\/[\w-]+$/.test(url ?? '')) { console.error('usage: device.mjs <connection URL> [identifier]'); process.exit(2); }
+if (!/^https?:\/\/[^/]+(\/[\w-]+){1,2}$/.test(url ?? '')) { console.error('usage: device.mjs <connection URL> [identifier]'); process.exit(2); }
 const say = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 
 const device = new Device({ url, id, model: 'pretend', version: '1', keep: false, log: say });

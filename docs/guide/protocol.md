@@ -50,11 +50,11 @@ From then on, send to `url` with the channel after it.
 - `id` is the identifier. Use **something that does not change when you start again**.
 - Without `id`, it is a device for the moment only. It does not stay in the list.
 - Keep `url` where it survives, and use it again and again. It runs out after a week.
-- **When 404 comes back, connect again and send what was refused once more.** If the new URL is refused too, wait 1, 2, 4 minutes between tries.
+- **When 404 or 405 comes back, connect again and send what was refused once more.** If the new URL is refused too, wait 1, 2, 4 minutes between tries. 405 comes back when the beginning of the URL is wrong.
 
 ```text
 send ──200──▶ done
-  └──404──▶ connect ──▶ send again ──404──▶ wait
+  └──404, 405──▶ connect ──▶ send again ──404, 405──▶ wait
 ```
 
 - Each time you connect, the `url` from before stops working. Run two with the same `id`, and they keep cutting each other off.
@@ -149,7 +149,7 @@ Devices that only speak MQTT can be connected in the same way.
 ## 7. Checklist
 
 - [ ] It does not throw a value away before the answer came
-- [ ] After a 404 it connects again and sends the same thing again
+- [ ] After a 404 or 405 it connects again and sends the same thing again
 - [ ] The pause between tries gets longer
 - [ ] It does not stop at an item it does not know
 - [ ] There is a value for each setting that is not there

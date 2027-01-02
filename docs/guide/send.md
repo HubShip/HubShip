@@ -69,7 +69,7 @@ Your one sending was kept like this.
 
 | What you see | Where to look |
 |---|---|
-| `404` comes back | The URL was not copied correctly. Every unknown URL gets the same 404 |
+| `404` or `405` comes back | The URL was not copied correctly. With `405`, the mistake is near the beginning |
 | It was sent, but is not on the graph | The period at the top of the page. Is it "Today"? |
 | There are two `climate` | A typing mistake. Capital and small letters make different names. Delete the wrong one on the screen |
 

@@ -10,12 +10,12 @@ import { Devices } from './devices.js';
 import { Files } from './files.js';
 import { Jobs } from './jobs.js';
 import { readMail } from './mail.js';
-import { mint } from './keys.js';
+import { mint, urlOf } from './keys.js';
 import { compare, fetchNews } from './latest.js';
 import { Outside } from './outside.js';
 import { People } from './people.js';
 import { program } from './program.js';
-import { RECORD } from './records.js';
+import { PACK } from './records.js';
 import { shape } from './shape.js';
 import { Urls } from './urls.js';
 import { VERSION } from './version.js';
@@ -56,7 +56,6 @@ const STEPS = [
       'log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, who TEXT, what TEXT NOT NULL, detail TEXT NOT NULL)',
       'usage (day TEXT NOT NULL, device INTEGER NOT NULL, requests INTEGER NOT NULL, written INTEGER NOT NULL, read INTEGER NOT NULL, PRIMARY KEY (day, device)) WITHOUT ROWID',
     ]) sql.exec(`CREATE TABLE ${t}`);
-    sql.exec(RECORD);
     sql.exec('CREATE INDEX command_device ON command (device, id)');
     sql.exec('CREATE INDEX run_automation ON run (automation, id)');
   },
@@ -76,7 +75,11 @@ const STEPS = [
     for (const c of ['clearedTo', 'clearedAt']) sql.exec(`ALTER TABLE channel ADD COLUMN ${c} INTEGER`);
     sql.exec('DELETE FROM usage');
   },
-  (sql) => { sql.exec('CREATE TABLE pack (channel INTEGER NOT NULL, device INTEGER NOT NULL, start INTEGER NOT NULL, last INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (channel, device, start))'); }, // many records in one row (records.js)
+  () => {}, // a form of the records that lasted a day
+  (sql) => { // many records in one row (records.js). Those of the forms before are not taken along, and the browsers begin anew
+    for (const t of ['record', 'pack']) sql.exec(`DROP TABLE IF EXISTS ${t}`); sql.exec(PACK);
+    sql.exec('DELETE FROM late'); sql.exec("DELETE FROM setting WHERE key IN ('epoch', 'gather')");
+  },
 ];
 
 export class HubShip extends DurableObject {
@@ -88,7 +91,6 @@ export class HubShip extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking this
     ctx.blockConcurrencyWhile(async () => {
       await shape(ctx, STEPS); this.#alarm = await ctx.storage.getAlarm();
-      if (!this.data.records.gather(200_000)) this.jobs.add('gather', {}); // the rest in parts, while it is in use already
       await this.made();
       if (this.#alarm === null) this.arm(Date.now() + DAY);
     });
@@ -117,8 +119,8 @@ export class HubShip extends DurableObject {
   }
   async mark() { return (this.setting('made') ?? (await this.made())).mark; }
   async isDoor(hash) { return (await this.made()).doorHash === hash; }
-  /** For "/": the console, until it has been opened once. */
-  async front() { const m = await this.made(); return m.shown ? null : m.door; }
+  /** For CONSOLE_PATH alone: where the console is, until it has been opened once. */
+  async front() { const m = await this.made(); return m.shown ? null : '/' + urlOf(this.env, m.door); }
   /** How this one looks: its name, the colour at the top, and which pictures the owner gave (a number that changes with the picture). */
   get look() { const { name = 'HubShip', band = 'sun', icon = 0, photo = 0 } = this.setting('look') ?? {}; return { name, band, icon, photo }; }
   /** Changes the look. A picture comes as { type, data: base64 }, made small by the browser; null is ours again. */
@@ -140,11 +142,11 @@ export class HubShip extends DurableObject {
   }
   /** After going back to an earlier moment: what the browsers hold does not count any more. */
   async anew() { this.days.renew(); this.closeScreens(); }
-  async newDoor(by) { const m = await this.made(), door = await mint(m.mark, 'p'); this.set('made', { ...m, door: door.token, doorHash: door.hash, shown: true }); this.closeScreens(); this.log(by, 'new console URL', {}); return door.token; }
+  async newDoor(by) { const m = await this.made(), door = await mint(m.mark, 'p'); this.set('made', { ...m, door: door.token, doorHash: door.hash, shown: true }); this.closeScreens(); this.log(by, 'new console URL', {}); return urlOf(this.env, door.token); }
 
   // ---- requests ----
   async fetch(request) {
-    const url = new URL(request.url), [, token, ...rest] = url.pathname.split('/').map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+    const url = new URL(request.url), [, , token, ...rest] = url.pathname.split('/').map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
     try {
       const hash = await sha256hex(token), kind = token[0], no = () => { throw new Bad('not found', 404); };
       if (kind === 'p') { if (!(await this.isDoor(hash))) no(); return await consoleApi(this, request, url, rest.slice(1)); }
