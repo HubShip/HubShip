@@ -8,12 +8,12 @@
 
 | 置き方 | 向いている人 | 要るもの | あとで更新するとき |
 |---|---|---|---|
-| **A. 画面だけで置く** | コマンドを使わない人 | Cloudflare と GitHub のアカウント | GitHub で「Sync fork」を押す |
-| **B. コマンドで置く** | コマンドに慣れている人 | Cloudflare のアカウント。パソコンに [Node.js](https://nodejs.org/) と Git | `git pull` と `npx wrangler deploy` |
+| [画面だけで置く](#3-1-画面だけで置く) | コマンドを使わない人 | Cloudflare と GitHub のアカウント | GitHub で「Sync fork」を押す |
+| [コマンドで置く](#3-2-コマンドで置く) | コマンドに慣れている人 | Cloudflare のアカウント。パソコンに [Node.js](https://nodejs.org/) と Git | `git pull` と `npx wrangler deploy` |
 
 ## 2. アカウントを用意する
 
-1. A で置くなら、[GitHub のアカウント](https://github.com/signup)を作ります。無料のままで使えます。
+1. 画面だけで置くなら、[GitHub のアカウント](https://github.com/signup)を作ります。無料のままで使えます。
 2. [Cloudflare のアカウント](https://developers.cloudflare.com/fundamentals/account/create-account/)を作ります。こちらも無料のままで使えます。GitHub のアカウントでログインすることもできます。
 3. はじめて Workers を使うときに、**サブドメイン**（`○○.workers.dev`）を決めます。この名前は、HubShip のアドレスに入り、外からも見えます。**自分の名前や会社の名前は、入れないでください。**
 
@@ -21,14 +21,14 @@ Cloudflare のアカウントに入れる人は、置いたものを全部変え
 
 ## 3. 置く
 
-### 3-1. A: 画面だけで置く
+### 3-1. 画面だけで置く
 
 1. GitHub で [HubShip/HubShip](https://github.com/HubShip/HubShip) を開き、「Fork」を押す。自分のアカウントに、HubShip のフォーク（自分用のリポジトリ）ができる。
 2. Cloudflare の画面で、「Workers & Pages」→「Create application」→「Import a repository」を開く。
 3. GitHub とつなぐよう求められたら、つなぐ。アクセスを許可するリポジトリは、いま作ったフォークだけでよい。
 4. フォークを選び、**名前を決める**（下）。ほかは何も変えずに「Deploy」を押す。
 
-### 3-2. B: コマンドで置く
+### 3-2. コマンドで置く
 
 ```sh
 git clone https://github.com/HubShip/HubShip
@@ -66,8 +66,8 @@ npx wrangler deploy --name my-home     # my-home を、決めた名前にする
 
 | 置き方 | すること |
 |---|---|
-| A | GitHub の自分のフォークで、「Sync fork」→「Update branch」。置いた HubShip も、自動で更新される |
-| B | `git pull` のあとに、`npx wrangler deploy --name 決めた名前`。名前を付け忘れると、`hubship` という名前で別のものができる |
+| 画面だけで置いた | GitHub の自分のフォークで、「Sync fork」→「Update branch」。置いた HubShip も、自動で更新される |
+| コマンドで置いた | `git pull` のあとに、`npx wrangler deploy --name 決めた名前`。名前を付け忘れると、`hubship` という名前で別のものができる |
 
 つないだデバイス、ためた値、設定、URL は、そのまま続きます。うまく動かなければ、Cloudflare の画面の「Deployments」から、前のものに戻せます。
 
@@ -75,7 +75,7 @@ npx wrangler deploy --name my-home     # my-home を、決めた名前にする
 
 名前を変えて置くと、同じアカウントに、別の HubShip をもう1つ置けます。中身は別々です。**試すためのもの**と、ふだん使うものを分けるときに使います。
 
-A なら、同じフォークからアプリケーションをもう1つ作り、名前を変えます。B なら、`npx wrangler deploy --name 別の名前` です。
+画面だけで置いたなら、同じフォークからアプリケーションをもう1つ作り、名前を変えます。コマンドで置いたなら、`npx wrangler deploy --name 別の名前` です。
 
 ## 8. うまくいかないとき
 

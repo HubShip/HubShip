@@ -8,12 +8,12 @@ The result is the same either way.
 
 | How | For whom | What you need | Updating later |
 |---|---|---|---|
-| **A. On web pages only** | People who do not use commands | A Cloudflare account and a GitHub account | Press "Sync fork" on GitHub |
-| **B. With commands** | People used to commands | A Cloudflare account. [Node.js](https://nodejs.org/) and Git on your computer | `git pull` and `npx wrangler deploy` |
+| [On web pages only](#3-1-on-web-pages-only) | People who do not use commands | A Cloudflare account and a GitHub account | Press "Sync fork" on GitHub |
+| [With commands](#3-2-with-commands) | People used to commands | A Cloudflare account. [Node.js](https://nodejs.org/) and Git on your computer | `git pull` and `npx wrangler deploy` |
 
 ## 2. Prepare the accounts
 
-1. For A, make a [GitHub account](https://github.com/signup). The free plan is enough.
+1. To place it on web pages only, make a [GitHub account](https://github.com/signup). The free plan is enough.
 2. Make a [Cloudflare account](https://developers.cloudflare.com/fundamentals/account/create-account/). The free plan is enough here, too. You can also sign in with your GitHub account.
 3. The first time you use Workers, you choose a **subdomain** (`something.workers.dev`). It becomes part of the address of HubShip and can be seen from outside. **Do not put your own name or your company's name in it.**
 
@@ -21,14 +21,14 @@ Whoever can enter the Cloudflare account can change everything you place there. 
 
 ## 3. Place it
 
-### 3-1. A: On web pages only
+### 3-1. On web pages only
 
 1. On GitHub, open [HubShip/HubShip](https://github.com/HubShip/HubShip) and press "Fork". Your account now has a fork of HubShip: a repository of your own.
 2. On the Cloudflare dashboard, open "Workers & Pages" → "Create application" → "Import a repository".
 3. If it asks to connect to GitHub, connect. It only needs access to the fork you just made.
 4. Choose the fork and **choose a name** (below). Leave the rest as it is and press "Deploy".
 
-### 3-2. B: With commands
+### 3-2. With commands
 
 ```sh
 git clone https://github.com/HubShip/HubShip
@@ -66,8 +66,8 @@ What you placed keeps running as it is. Update only when you want a new feature 
 
 | How you placed it | What to do |
 |---|---|
-| A | On your fork on GitHub, "Sync fork" → "Update branch". Your HubShip is updated automatically |
-| B | `git pull`, then `npx wrangler deploy --name your-name-for-it`. Without the name, another one called `hubship` is made |
+| On web pages only | On your fork on GitHub, "Sync fork" → "Update branch". Your HubShip is updated automatically |
+| With commands | `git pull`, then `npx wrangler deploy --name your-name-for-it`. Without the name, another one called `hubship` is made |
 
 Connected devices, collected values, settings and URLs all stay. If the new one does not work well, go back to the one before from "Deployments" on the Cloudflare dashboard.
 
@@ -75,7 +75,7 @@ Connected devices, collected values, settings and URLs all stay. If the new one 
 
 With another name, you can place a second HubShip in the same account. The contents are separate. Use this to keep **one for trying things out** apart from the one you rely on.
 
-With A, make another application from the same fork and change its name. With B, `npx wrangler deploy --name another-name`.
+If you placed it on web pages only, make another application from the same fork and change its name. If you used commands, run `npx wrangler deploy --name another-name`.
 
 ## 8. When something is wrong
 
