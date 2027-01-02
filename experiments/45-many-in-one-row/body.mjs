@@ -1,5 +1,5 @@
 // Check 45: what HubShip itself reads and writes, before and after many records share a row. Run in a copy made by ../43-rows-read/prepare.py:
-//   node body.mjs rows | many [devices]        move <the folder of a copy of the form before> [days]: its data, opened by this one
+//   node body.mjs rows | sum | many [devices]        move <the folder of a copy of the form before> [days]: its data, opened by this one
 import { start, post, stopAll, sleep } from './test/local.mjs';
 const MIN = 60_000, now = Math.floor(Date.now() / MIN) * MIN, what = process.argv[2], iso = (t) => new Date(t).toISOString();
 const ready = async (o) => { const hub = await (await start(o)).open(); hub.take = async () => (await fetch(hub.console + 'api/debug/take')).json(); return hub; };
@@ -13,6 +13,12 @@ try {
     await say(hub, 'one record, with its time', async () => { for (let i = 0; i < 20; i++) await post(own[1], [{ time: iso(now + i * 1000), data: { temp: i, humidity: 40, battery: 88 } }]); }, 20);
     await say(hub, '60 together', () => post(own[2], Array.from({ length: 60 }, (_, i) => ({ time: iso(now + i * 1000), data: { temp: i } }))).then(() => undefined)); await say(hub, 'one that is five days late', () => post(own[3], [{ time: iso(now - 5 * 86_400_000 + 30_000), data: { temp: 1 } }]).then(() => undefined));
     for (const p of ['home?first=1', 'channels', 'devices']) await say(hub, p, () => size(hub, p)); for (const p of ['channels/climate/csv?hours=1', 'channels/climate/csv?hours=720', `channels/climate/csv?hours=720&where=${encodeURIComponent('temp>24')}`]) await say(hub, p, () => size(hub, p));
+  }
+  if (what === 'sum') { // a summary made, and a year of them looked at
+    const hub = await ready(), own = []; await hub.call('options', { zone: 'Asia/Tokyo' }); for (let d = 0; d < 5; d++) own.push((await post(hub.connect, { id: 'd' + d })).data.url); for (const [v, u] of own.entries()) await fill(u + '/climate', 3, 1, v);
+    for (const every of ['hour', 'day']) { await hub.call('automations', { name: every, when: { on: 'time', every, at: '00:10' }, then: [{ do: 'sum', channel: 'climate', every, fields: ['temp', 'humidity'], how: ['avg', 'max', 'min'], into: 'by_' + every }] }); const a = (await hub.get('automations')).automations.find((x) => x.name === every); await say(hub, `summary by ${every}, 5 devices`, async () => { await hub.call(`automations/${a.id}/run`, {}); }); await say(hub, `  once more`, async () => { await hub.call(`automations/${a.id}/run`, {}); }); }
+    console.log((await (await fetch(hub.console + 'api/channels/by_day/csv?hours=100')).text()).split('\r\n').slice(0, 2)); const one = (i) => ({ temp_avg: 20.123456789 + (i % 9), temp_max: 25.1, temp_min: 18.2, humidity_avg: 45.987654321, humidity_max: 60, humidity_min: 40 });
+    for (const u of own) for (let k = 8760; k > 0; k -= 2000) await post(u + '/year_hour', Array.from({ length: Math.min(k, 2000) }, (_, i) => ({ time: iso(now - (k - i) * 60 * MIN), data: one(i) }))); await say(hub, 'a year by hour, 5 devices, csv', () => size(hub, 'channels/year_hour/csv?hours=8760'));
   }
   if (what === 'many') {
     const hub = await ready(), N = Number(process.argv[3] ?? 1000), own = []; for (let d = 0; d < N; d++) own.push((await post(hub.connect, { id: 'd' + d })).data.url + '/climate'); for (const [v, u] of own.entries()) await fill(u, 8, 10, v % 5); console.log(N, 'devices,', N * 1152, 'records');
