@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { APP_JS, SW_JS } from '../core/src/screen.js';
 import { app } from '../core/src/screen/app.js';
+import { CHARS } from '../core/src/screen/font.js';
 import { graph } from '../core/src/screen/graph.js';
 import { WORDS } from '../core/src/screen/words.js';
 
@@ -22,4 +23,5 @@ test('every word the console asks for is there, and none is left over', () => {
   assert.deepEqual([...asked].filter((k) => !(k in WORDS.en)), []);
   assert.deepEqual(Object.keys(WORDS.en).filter((k) => !asked.has(k) && !starts.some((s) => k.startsWith(s)) && !new RegExp(`'${k}'`).test(code)), []);
 });
+test('the round letters hold every letter of the words, so that no heading is written in two kinds', () => { const have = new Set(CHARS), all = (x) => (typeof x === 'object' ? Object.values(x).flatMap(all) : [...String(x)]); assert.equal([...new Set(all(WORDS.ja))].filter((c) => c > '~' && !have.has(c) && !'°℃💰'.includes(c)).join(''), ''); });
 test('the scripts are scripts', () => { for (const js of [APP_JS, SW_JS]) assert.doesNotThrow(() => new Function(js)); });

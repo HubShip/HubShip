@@ -20,12 +20,12 @@ export class Data {
     return this.channels.get(name);
   }
   fields(c) {
-    if (!this.#fields.has(c.id)) this.#fields.set(c.id, new Map(this.h.all('SELECT name, label, unit FROM field WHERE channel = ? ORDER BY created, name', c.id).map((f) => [f.name, f])));
+    if (!this.#fields.has(c.id)) this.#fields.set(c.id, new Map(this.h.all('SELECT name, label, unit, hidden FROM field WHERE channel = ? ORDER BY created, name', c.id).map(({ hidden, ...f }) => [f.name, hidden ? { ...f, hidden: true } : f])));
     return this.#fields.get(c.id);
   }
   change(name, { fields, process, rename }) {
     const c = this.channel(name);
-    for (const [f, { label, unit }] of Object.entries(fields ?? {})) this.h.run('INSERT INTO field (channel, name, label, unit, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT (channel, name) DO UPDATE SET label = excluded.label, unit = excluded.unit', c.id, f, label || null, unit || null, Date.now());
+    for (const [f, { label, unit, hidden = this.fields(c).get(f)?.hidden }] of Object.entries(fields ?? {})) this.h.run('INSERT INTO field (channel, name, label, unit, created, hidden) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (channel, name) DO UPDATE SET label = excluded.label, unit = excluded.unit, hidden = excluded.hidden', c.id, f, label || null, unit || null, Date.now(), hidden ? 1 : null);
     if (process) { checkProcess(process); this.h.run('UPDATE channel SET process = ? WHERE id = ?', JSON.stringify(process), c.id); }
     if (rename) { if (this.channels.has(rename)) throw new Bad('there is such a channel already', 409); this.h.run('UPDATE channel SET name = ? WHERE id = ?', rename, c.id); }
     this.forget(); this.h.tell({ channels: true });
@@ -62,8 +62,8 @@ export class Data {
         if (time === undefined) time = this.#free(c.id, device, now); // two in one millisecond: both are kept, one a millisecond later
         else again = Boolean(this.h.one('SELECT 1 FROM record WHERE channel = ? AND device = ? AND time = ?', c.id, device, time));
         this.h.run('INSERT INTO record (channel, device, time, data) VALUES (?, ?, ?, ?) ON CONFLICT (channel, device, time) DO UPDATE SET data = excluded.data', c.id, device, time, JSON.stringify(data));
-        const have = this.fields(c);
-        for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now); have.set(f, { name: f, label: null, unit: null }); }
+        const have = this.fields(c); // in the order they were sent: what comes first is shown first
+        for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now + have.size); have.set(f, { name: f, label: null, unit: null }); }
         kept.push({ channel: c.name, device, time, data, again });
       }
     });
@@ -142,11 +142,11 @@ export class Data {
   }
   /** For a graph: each field that holds numbers, a line for each device. Many points become steps with their average, lowest, highest. */
   graph(c, q, only = null) {
-    const lines = new Map(), width = Math.max(1, Math.ceil((q.to - q.from) / 360)); let count = 0;
+    const lines = new Map(), width = Math.max(1, Math.ceil((q.to - q.from) / 360)), named = this.fields(c); let count = 0;
     for (const r of this.read(c, q)) if (r.fits) {
       count++;
       for (const [f, v0] of Object.entries(r.data)) {
-        const v = typeof v0 === 'boolean' ? Number(v0) : v0; if (typeof v !== 'number' || (only && !only.includes(f))) continue;
+        const v = typeof v0 === 'boolean' ? Number(v0) : v0; if (typeof v !== 'number' || (only ? !only.includes(f) : named.get(f)?.hidden)) continue; // a hidden one is drawn only where it is asked for by its name
         const key = f + '\u0000' + r.device; let l = lines.get(key); if (!l) lines.set(key, l = { field: f, device: r.device, raw: [], steps: new Map() });
         if (l.raw) { l.raw.push([r.time, v]); if (l.raw.length > 720) l.raw = null; }
         const b = Math.floor((r.time - q.from) / width), s = l.steps.get(b); if (!s) l.steps.set(b, [1, v, v, v]); else { s[0]++; s[1] += v; if (v < s[2]) s[2] = v; if (v > s[3]) s[3] = v; }

@@ -33,6 +33,8 @@ The graph says `temp`, the name as it was sent. In the list of fields of `climat
 
 The program of the board does not change. The name it sends stays short, and only what you see changes.
 
+If you once sent `tmep` instead of `temp`, take the mark off "Show" for `tmep` in the same list. **What arrived is not deleted.** It is only left out of the graphs, the lists and the dashboard. It stays in the CSV, and you can show it again at any time.
+
 ## 4. Sum it up by day
 
 A graph of a month does not need a point for every minute. In "Make a summary" of `climate`, choose:
@@ -45,17 +47,32 @@ A graph of a month does not need a point for every minute. In "Make a summary" o
 
 Every day after midnight, that day becomes one record in `climate_daily`. What you get is an ordinary channel: look at it on a graph and narrow it down in the same way. The original `climate` stays as it is.
 
-## 5. Take it out
+## 5. Put what you look at every day on the first page
+
+When you open the console, you see the **dashboard**. The "Values now" of each device are there by themselves. Add the graphs you want with "Add a graph".
+
+| Field of the form | For example |
+|---|---|
+| Title | Room temperature |
+| Channel | `climate` |
+| Fields | `temp` (empty: all of them) |
+| Period | Yesterday |
+
+While an alert is going on, it is shown in a red frame at the very top.
+
+You can change the name, the icon and the banner at the top in "Settings", under "Name and look". The banner can be a photo of your own.
+
+## 6. Take it out
 
 What you narrowed down can be saved as CSV and opened in a spreadsheet. The times carry their offset (`+09:00`), so you know when it was, even on a computer in another country.
 
-## 6. How long it stays
+## 7. How long it stays
 
 **If you do nothing, nothing is deleted.** Only if you want to, set something like "older than a year" in "Delete old ones" of `climate`.
 
 One a minute makes about 520,000 records a year. How much can be kept, and how much can be written in a day, is set by Cloudflare.
 
-## 7. If you are not sure how to divide
+## 8. If you are not sure how to divide
 
 | You want | Divide like this |
 |---|---|

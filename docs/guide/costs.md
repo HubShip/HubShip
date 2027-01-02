@@ -39,6 +39,8 @@ A rough guide, simply calculated with one row for each record. Automations and l
 
 "Settings" shows how much was used, and which devices use the most. When it passes 80 percent, you are notified.
 
+It is a rough count that HubShip makes itself. The free share is one amount for your whole Cloudflare account, so **if you run other Workers too, look at the total on the Cloudflare dashboard.**
+
 ## 4. When it suddenly rises
 
 Usually one or two devices are the cause.

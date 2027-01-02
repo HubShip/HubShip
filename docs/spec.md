@@ -616,15 +616,17 @@ For everything (invited people can use only signing in, and notifications to the
 
 ## 12. The Console and the Dashboard
 
-- The Console has eight tabs: Overview, Devices, Values, Act, Automations, Show, Events, Settings ("Settings" is the admin's).
+- The Console has seven pages: Dashboard, Data, Connections, Devices, Automations, Notifications, Settings. **The Dashboard comes first** (decided by the owner on 2027-01-02).
+- **The name, the icon and the banner of the Dashboard can be changed** (the same day). The name and the icon are at the top of every page, on the tab of the browser, and on the home screen of a phone. The banner is one of five colors, or a picture of your own. The browser makes a picture small before it sends it. The banner is handed only to those who are signed in.
+- **A field can be left out of the screens** (the same day). What arrived is not touched. The field is only taken out of the graphs, the lists and the Dashboard; the CSV and the API still have it.
 - **One device, a tag and all are chosen in the same field.**
-- **Graphs are looked at on the Dashboard** (below; settled in chapter 2 of [Use cases and range](use-cases.md)). The provisional body has graphs under "Data" and "Devices" of the Console as well. That does not agree with the document above. To make it agree, they would be taken out of the Console.
+- **The graphs you look at every day are put on the Dashboard** (chapter 2 of [Use cases and range](use-cases.md)). "Data" has graphs for looking into one channel, narrowed down by time span and conditions.
 - A graph of values can lay several fields or devices over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
 - What has the mark "manual only" (6.3) brings up a window that asks before it moves.
 - Files are put in under "Act" and handed out by choosing the target in the same field. As a value they appear with their original file name.
 - An Automation can be made from common shapes by filling in fields (the shape that switches with each press was added on trial. Its target is one device). What comes out is exactly the settings of chapter 7. What does not fit a shape is written as JSON.
 - Even without a device, you can send from the Console what it would send ("Simulate the device").
-- **The Dashboard is a separate page** (`view/` after the Console URL). You sign in with the same passkey, and you can only look. What to show and the time span are chosen there and stay in the URL (the document above says that "the screen for deciding what to show comes from the same Worker, too"; a form that decides and keeps it is not there yet). Besides values it can draw the total of a time span, and how much a number that counts up has grown. After it is opened it asks over the open line, so requests at the entrance do not grow ([the screen for looking at values](research/view-page.ja.md), Japanese. How to open it and how to decide are provisional).
+- **The Dashboard** shows the alerts that are going on, the latest values of each device, the graphs you chose, and the latest notifications. A viewer sees only the graphs. What else can be put there (switches, buttons and so on) is not decided.
 - While it is open, changes appear at once. Japanese and English. It can be used on a phone, too.
 - It loads not one file from outside.
 - **Handing out the files of the Console in a form that is not counted** (not yet; the form is not decided). Cloudflare does not count files that do not change and were deployed with the Worker (static assets), however often they are handed out. At present the Worker returns them as text, and each opening uses the entrance 3–4 times. There are three forms. With the second and the third, "whoever does not have a right URL gets no answer but 'not there'" in chapter 6 of [What it should be](vision.md) no longer holds for the files of the Console. To choose one of them, begin by looking again at how the document above says it.

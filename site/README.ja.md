@@ -53,7 +53,7 @@ node site/build.mjs && node site/images.mjs && node site/build.mjs
 node site/figures.mjs       # 図を、全部作り直す。言葉が lang/figures.mjs に全部そろった図だけ、英語でもできる
 ```
 
-画面の写真（`view`、`view-phone`、`told`、`devices`、`shop`）は、前の形の画面を写したもの。写すプログラムは、前の形の本体と一緒に外した。
+画面の写真（`view`、`view-phone`、`told`、`devices`）は、見本のデータを入れた本物の管理画面を、`node site/shots.mjs` で写す（Chrome が要る）。管理画面を変えたら、撮り直す。`shop` は店の画面の見本で、前に写したもの。
 
 ## 書体
 

@@ -22,7 +22,7 @@ export async function consoleApi(h, request, url, path) {
     const m = await h.made(); let first = false;
     if (!m.shown) { first = true; h.set('made', { ...m, shown: true }); } // opened for the first time: from now on "/" is not there
     if (h.setting('origin') !== url.origin) h.set('origin', url.origin);
-    const base = { version: VERSION, open: h.people.open(), first };
+    const base = { version: VERSION, open: h.people.open(), first, look: h.look };
     return Response.json(who ? { ...base, in: true, me: { name: who.name, role: who.role }, zone: h.zone, zoneSet: h.setting('zone') !== undefined, now: Date.now() } : base);
   }
   if (method === 'POST') { const w = await h.people.way(all, body, who, where); if (w) return Response.json(w.body, { headers: w.cookie ? { 'Set-Cookie': w.cookie } : {} }); }
@@ -63,6 +63,7 @@ export async function consoleApi(h, request, url, path) {
     if (all === 'automations') return Response.json({ automations: h.automations.list() });
     if (a === 'automations' && c === 'runs') return Response.json({ runs: h.automations.runs(h.automations.get(b).id) });
     if (all === 'destinations') return Response.json({ destinations: h.outside.destinations(), mail: h.setting('mail') ?? null, people: h.people.open() ? [] : h.people.list().map(({ id, name }) => ({ id, name })) });
+    if (all === 'home') return Response.json(home(h));
     if (all === 'notices') return Response.json({ notices: h.outside.notices(), asks: asks.list(h), browsers: h.one('SELECT count(*) AS n FROM subscription').n });
     if (all === 'inboxes') return Response.json({ mail: h.setting('mail') ?? null, inboxes: h.automations.inboxes() });
     if (all === 'settings') return Response.json({ zone: h.zone, mail: h.setting('mail') ?? null, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
@@ -101,6 +102,7 @@ export async function consoleApi(h, request, url, path) {
       if (body.mail !== undefined) { const m = String(body.mail ?? '').trim().toLowerCase(); if (m && !/^[^\s@+]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(m)) no(400, 'an address like hubship@example.com'); h.set('mail', m || null); }
       h.log(by, 'options', body); return ok();
     }
+    case 'look': h.dress(body); h.log(by, 'look', Object.fromEntries(Object.entries(body).map(([k, v]) => [k, ['icon', 'photo'].includes(k) ? Boolean(v) : v]))); return ok({ look: h.look });
     case 'connections': {
       const kind = body.kind === 'shared' ? 's' : 'c';
       if (b === 'remove') h.urls.remove(kind, body.id); else await h.urls.make(kind, { name: body.name || null });
@@ -137,6 +139,18 @@ export async function consoleApi(h, request, url, path) {
     case 'back': { const m = read(body.at, h.zone) ?? no(400, 'not a time'); h.log(by, 'back', { at: body.at }); return Response.json(await h.back(m.ms)); }
   }
   return no();
+}
+
+/** What the first page shows: what was heard last, of each device in each channel, and what is going on. */
+function home(h) {
+  const now = Date.now(), DAY = 86_400_000, made = new Set(h.automations.list().flatMap((a) => [...a.then, ...(a.back ?? [])].filter((x) => x.do === 'sum').map((x) => x.into))), values = []; // a summary is not what is measured now
+  for (const c of h.data.channels.values()) {
+    if (c.name.startsWith('_') || made.has(c.name)) continue;
+    const fields = [...h.data.fields(c).values()].filter((f) => !f.hidden);
+    for (const d of h.data.devicesIn(c.id)) { const r = h.one('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time > ? ORDER BY time DESC LIMIT 1', c.id, d, now - DAY); if (r) values.push({ channel: c.name, device: h.devices.id(d), name: h.devices.name(d), time: r.time, data: JSON.parse(r.data), fields }); }
+  }
+  const devices = h.devices.list().filter((d) => !d.guest), today = dayStart(now, h.zone);
+  return { values: values.sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || a.channel.localeCompare(b.channel)), devices: { all: devices.length, heard: devices.filter((d) => d.connected || d.seen > now - DAY).length }, going: h.automations.list().filter((a) => a.going?.length).map(({ id, name, going }) => ({ id, name, going })), notices: h.outside.notices(5), today: h.one('SELECT count(*) AS n FROM notice WHERE at >= ?', today).n, connect: h.urls.list('s')[0]?.url ?? null };
 }
 
 /** A period by its name, in the time zone of this HubShip. */

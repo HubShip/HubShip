@@ -69,6 +69,7 @@ const STEPS = [
     const hours = sql.exec("SELECT value FROM setting WHERE key = 'everyone'").toArray()[0]?.value ?? '{}', { id } = sql.exec("INSERT INTO destination (name, hours, own) VALUES ('Everyone', ?, 1) RETURNING id", hours).one();
     for (const a of sql.exec('SELECT id, def FROM automation').toArray()) { const def = JSON.parse(a.def); for (const x of [...def.then, ...(def.back ?? [])]) if (x.do === 'notify') x.to ??= id; sql.exec('UPDATE automation SET def = ? WHERE id = ?', JSON.stringify(def), a.id); }
   },
+  (sql) => { sql.exec('ALTER TABLE field ADD COLUMN hidden INTEGER'); }, // not shown on the console; what was kept stays
 ];
 
 export class HubShip extends DurableObject {
@@ -110,6 +111,25 @@ export class HubShip extends DurableObject {
   async isDoor(hash) { return (await this.made()).doorHash === hash; }
   /** For "/": the console, until it has been opened once. */
   async front() { const m = await this.made(); return m.shown ? null : m.door; }
+  /** How this one looks: its name, the colour at the top, and which pictures the owner gave (a number that changes with the picture). */
+  get look() { const { name = 'HubShip', band = 'sun', icon = 0, photo = 0 } = this.setting('look') ?? {}; return { name, band, icon, photo }; }
+  /** Changes the look. A picture comes as { type, data: base64 }, made small by the browser; null is ours again. */
+  dress(x) {
+    const now = this.look, no = (why) => { throw new Bad(why); };
+    if (x.name !== undefined) now.name = String(x.name ?? '').trim() || 'HubShip';
+    if (x.band !== undefined) { if (!['sun', 'sky', 'leaf', 'rose', 'night'].includes(x.band)) no('no such colour'); now.band = x.band; }
+    for (const k of ['icon', 'photo']) if (x[k] !== undefined) {
+      if (x[k] === null) { now[k] = 0; this.set(k, null); continue; }
+      const { type, data } = x[k]; if (!['image/png', 'image/jpeg', 'image/webp'].includes(type) || typeof data !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(data)) no('a picture is PNG, JPEG or WebP');
+      this.set(k, { type, data }); now[k] = Date.now();
+    }
+    this.set('look', now);
+  }
+  /** Name and pictures for the browser. The URL has to be that of the console; the banner is only for those who are let in. */
+  async face(hash, what, cookie) {
+    if (!(await this.isDoor(hash)) || (what === 'photo' && !(await this.people.who({ headers: new Headers({ Cookie: cookie }) })))) return null;
+    const x = this.look, p = x[what] ? this.setting(what) : null; return { name: x.name, own: Boolean(x.icon), ...(p ?? {}) };
+  }
   async newDoor(by) { const m = await this.made(), door = await mint(m.mark, 'p'); this.set('made', { ...m, door: door.token, doorHash: door.hash, shown: true }); this.closeScreens(); this.log(by, 'new console URL', {}); return door.token; }
 
   // ---- requests ----

@@ -20,10 +20,19 @@ test('from "/" to the first value on a graph', async () => {
   await page.getByRole('button', { name: 'Use this one' }).click(); await until(async () => (await hub.get('state')).zone === 'Asia/Tokyo');
   const curl = await page.locator('pre').innerText(), url = curl.match(/'(http[^']+)'$/)[1]; await shot('1-empty');
   for (const [i, temp] of [23.5, 24.1, 24.8].entries()) await post(url, [{ time: new Date(Date.now() - (3 - i) * 60_000).toISOString(), data: { temp, humidity: 41 + i, note: 'x' } }]);
-  await page.getByRole('link', { name: 'climate' }).click(); await page.locator('svg.graph').nth(1).waitFor(); assert.equal(await page.locator('svg.graph').count(), 2); // note is no number
+  await page.getByRole('heading', { name: 'Values now' }).waitFor(); await page.locator('.now a', { hasText: '24.8' }).waitFor(); await shot('1b-first-value'); assert.equal(await page.title(), 'HubShip'); // the first page fills by itself
+  await page.getByRole('link', { name: 'climate' }).click(); await page.locator('svg.graph').nth(1).waitFor(); assert.equal(await page.title(), 'climate — HubShip'); assert.equal(await page.locator('svg.graph').count(), 2); // note is no number
   const f = await opened('Names and units'); await f.locator('tr', { hasText: 'temp' }).locator('input').first().fill('Temperature'); await f.locator('tr', { hasText: 'temp' }).locator('input').nth(1).fill('°C'); await f.getByRole('button', { name: 'Save' }).click(); await page.getByRole('heading', { name: 'Temperature' }).waitFor();
   await page.getByRole('button', { name: 'Add a condition' }).first().click(); await page.getByLabel('Field').first().fill('temp'); await page.getByLabel('Value').first().fill('24'); await page.getByRole('button', { name: 'Show', exact: true }).click(); await page.getByText('Records: 2').waitFor(); await shot('2-channel');
   await page.locator('svg.graph').first().hover(); await page.locator('.tip:visible').waitFor();
+});
+test('a field that came by mistake is hidden, and what was kept stays', async () => {
+  const shared = `${hub.origin}/${(await hub.get('connections')).shared[0].url}`; await post(shared + '/climate', { temp: 24.9, tmep: 99 }); await to('#/dashboard'); await to('#/data/climate'); await page.getByRole('heading', { name: 'tmep' }).waitFor();
+  const f = await opened('Names and units'); await f.getByLabel('Show: tmep').uncheck(); await shot('2b-hide'); await f.getByRole('button', { name: 'Save' }).click(); await page.getByText('Hidden fields: tmep').waitFor(); assert.equal(await page.getByRole('heading', { name: 'tmep' }).count(), 0); assert.equal(await page.getByRole('columnheader', { name: 'tmep' }).count(), 0);
+  await post(shared + '/climate', { temp: 25, tmep: 98 }); await to('#/data'); await page.getByText('Temperature, humidity, note').waitFor(); await to('#/dashboard'); await page.locator('.now a', { hasText: '25' }).waitFor(); assert.ok(!(await page.locator('.now').innerText()).includes('tmep'));
+  const out = (await hub.call('channels/climate/csv?period=today')).data; assert.match(out, /tmep/); assert.match(out, /98/); await hub.call('channels/climate', { fields: { temp: { label: 'Temperature', unit: '°C' }, tmep: {} } }); assert.equal((await hub.get('channels')).channels.find((c) => c.name === 'climate').fields.find((x) => x.name === 'tmep').hidden, true); // giving a name does not show it again
+  await to('#/data/climate'); const g = await opened('Names and units'); await g.getByLabel('Show: tmep').check(); await g.getByRole('button', { name: 'Save' }).click(); await page.getByRole('heading', { name: 'tmep' }).waitFor();
+  await hub.call('channels/climate', { fields: { temp: { label: 'Temperature', unit: '°C' }, tmep: { hidden: true } } });
 });
 test('a device: settings, a Command, tags, and what arrives at once', async () => {
   await to('#/connections'); const url = (await section('Connection URL').locator('pre').innerText()).trim(), d = (await post(url, { id: 'aa:bb', model: 'board', version: '1' })).data; await shot('3-connections');
@@ -66,6 +75,20 @@ test('every kind of Automation comes out of the form as it went in', async () =>
     const is = await now(); for (const k of ['when', 'read', 'if', 'then', 'back', 'until']) assert.deepEqual(is[k], was[k], `${i} ${k}`); await hub.call(`automations/${id}/remove`, {});
   }
   await to('#/automations');
+});
+test('the first page tells of an alert; name, icon and banner are those the owner chose', async () => {
+  const hot = (await hub.call('automations', { name: 'Too hot', when: { on: 'state', channel: 'climate' }, if: { all: [{ field: 'temp', op: '>', value: 40 }] }, then: [{ do: 'notify', text: 'hot' }] })).data.id, d = (await post(`${hub.origin}/${(await hub.get('connections')).connect[0].url}`, { id: 'aa:bb' })).data;
+  await to('#/dashboard'); await page.getByText('No alerts').waitFor(); await post(d.url + '/climate', { temp: 41 }); await section('Alerts going on now').getByRole('link', { name: 'Too hot' }).waitFor(); await page.getByText('Alerts: 1').waitFor(); await section('Latest notifications').locator('td', { hasText: 'Too hot hot' }).waitFor(); await shot('7b-alert');
+  await post(d.url + '/climate', { temp: 25 }); await hub.call(`automations/${hot}/remove`, {});
+  const png = (w, h, type) => page.evaluate(([w, h, type]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#2c7a46'; x.fillRect(0, 0, w, h); return c.toDataURL(type).split(',')[1]; }, [w, h, type]), file = async (name, w, h, mimeType) => ({ name, mimeType, buffer: Buffer.from(await png(w, h, mimeType), 'base64') });
+  const size = (b) => page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, `${b}?t=${Date.now()}`), type = async (x) => (await fetch(base + x)).headers.get('content-type');
+  assert.deepEqual([await type('icon'), await type('icon.png'), (await fetch(base + 'photo')).status], ['image/svg+xml', 'image/png', 404]);
+  await to('#/settings'); const s = section('Name and look'); await s.getByLabel('Name').fill('Our house'); await s.getByRole('button', { name: 'Save' }).click(); await page.waitForFunction(() => document.title === 'Settings — Our house');
+  await s.getByLabel('Choose a picture for the icon').setInputFiles(await file('i.png', 500, 300, 'image/png')); await s.getByRole('button', { name: 'Back to the original' }).waitFor(); assert.deepEqual(await size('icon'), [256, 256]); assert.equal(await type('icon'), 'image/png');
+  await s.getByLabel('Use a picture of your own').setInputFiles(await file('p.jpg', 3000, 1000, 'image/jpeg')); await s.getByRole('button', { name: 'Your own picture' }).waitFor(); assert.deepEqual(await size('photo'), [1600, 533]);
+  const m = await (await fetch(base + 'manifest.json')).json(); assert.deepEqual([m.name, m.start_url, m.display], ['Our house', './', 'standalone']); await to('#/dashboard'); await page.locator('.band.photo h1', { hasText: 'Our house' }).waitFor(); await shot('7c-own-look');
+  for (const bad of [{ band: 'plaid' }, { icon: { type: 'image/svg+xml', data: 'aaaa' } }, { photo: { type: 'image/png', data: '<b>' } }]) assert.equal((await hub.call('look', bad)).status, 400);
+  await to('#/settings'); await s.getByRole('button', { name: 'Light blue' }).click(); await s.getByRole('button', { name: 'Your own picture' }).waitFor({ state: 'detached' }); await s.getByRole('button', { name: 'Back to the original' }).click(); await until(async () => (await type('icon')) === 'image/svg+xml'); await to('#/dashboard'); await page.locator('.band.sky svg').first().waitFor();
 });
 test('dashboard, API key, passkey, an invited viewer', async () => {
   await to('#/dashboard'); await opened('Add a graph'); await page.getByLabel('Title').fill('Room'); await page.getByLabel('Fields').fill('temp'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await page.locator('svg.graph').waitFor(); await shot('8-dashboard');

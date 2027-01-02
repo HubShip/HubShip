@@ -1,6 +1,6 @@
 // The console. It runs in the browser, as plain script: one page, a part for each word in the menu. What it can do is what
 // console.js lets it do.
-export function app(WORDS, graph) {
+export function app(WORDS, graph, CHARS) {
   const lang = (navigator.language || 'en').startsWith('ja') ? 'ja' : 'en', t = WORDS[lang], root = document.getElementById('app');
   document.documentElement.lang = lang;
   const invite = /^#invite=([\w-]+)/.exec(location.hash)?.[1];
@@ -12,7 +12,12 @@ export function app(WORDS, graph) {
     for (const [k, v] of Object.entries(props ?? {})) if (k.startsWith('aria')) e.setAttribute('aria-' + k.slice(4).toLowerCase(), v); else if (v !== undefined) e[k] = v;
     e.append(...kids.flat(5).filter((x) => x !== null && x !== undefined && x !== false && x !== '')); return e;
   }
-  const note = (text, cls = 'note') => el('p', { className: cls, textContent: text }), h2 = (text) => el('h2', { textContent: text }), chip = (text) => el('span', { className: 'chip', textContent: text });
+  const pic = (id, box = '0 0 64 64') => { const NS = 'http://www.w3.org/2000/svg', e = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use'); e.setAttribute('viewBox', box); e.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); e.append(u); return e; };
+  /** The round letters are those of CHARS only. A name with another one is written in the letters of this browser, all of it. */
+  const round = new Set(CHARS), own = (text) => ([...String(text)].every((c) => c <= '~' || round.has(c)) ? '' : 'own');
+  const ICONS = { dashboard: 'i-screen', data: 'i-chart', connections: 'i-antenna', devices: 'i-board', automations: 'i-auto', notifications: 'i-bell', settings: 'i-sliders' };
+  const head = (part, title, more, before) => el('div', { className: 'head' }, pic(ICONS[part]), el('div', null, more === undefined && link(part, t[part]), el('h1', { className: own(title) }, before, title), more && el('p', { textContent: more })));
+  const note = (text, cls = 'note') => el('p', { className: cls, textContent: text }), h2 = (text) => el('h2', { textContent: text, className: own(text) }), chip = (text) => el('span', { className: 'chip', textContent: text });
   const when = (ms) => (ms ? new Date(ms).toLocaleString(lang, { timeZone: zone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t.never);
   const text = (v) => (v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : typeof v === 'number' ? String(Number(v.toPrecision(8))) : String(v));
   /** 10 is a number, on is a text, true is yes. */
@@ -28,7 +33,7 @@ export function app(WORDS, graph) {
   const small = (words, go, o = {}) => button(words, go, { ...o, cls: 'small ' + (o.cls ?? '') }), del = (go, o = {}) => small(t.remove, go, { sure: t.sure, ...o });
   const field = (words, input) => el('label', { className: 'field' }, words, input), input = (o = {}) => el('input', { type: 'text', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', ...o });
   const choose = (list, value, onchange) => { const s = el('select', null, list.map(([v, words]) => el('option', { value: v, textContent: words, selected: v === value }))); if (onchange) s.onchange = () => onchange(s.value); return s; };
-  const tick = (words, checked, onchange) => { const i = el('input', { type: 'checkbox', checked }); if (onchange) i.onchange = () => onchange(i.checked, i); return Object.assign(el('label', { className: 'tick' }, i, words), { box: i }); };
+  const tick = (words, checked, onchange) => { const i = el('input', { type: 'checkbox', checked }); if (onchange) i.onchange = () => onchange(i.checked, i); return Object.assign(el('label', { className: 'tick' + (onchange ? ' switch' : '') }, i, words), { box: i }); };
   const row = (...x) => el('div', { className: 'row' }, x), part = (title, ...x) => el('section', null, title && h2(title), x), fold = (title, ...x) => el('details', null, el('summary', { textContent: title }), x);
   const table = (head, rows) => el('div', { className: 'scroll' }, el('table', null, head && el('thead', null, el('tr', null, head.map((h) => el('th', { textContent: h })))), el('tbody', null, rows.map((r) => el('tr', null, r.map((c) => (c instanceof HTMLTableCellElement ? c : el('td', null, c))))))));
   const copyable = (words) => row(el('pre', { textContent: words }), small(t.copy, async () => { await navigator.clipboard.writeText(words); }, { after: null, done: t.copied }));
@@ -70,25 +75,25 @@ export function app(WORDS, graph) {
     return Object.assign(el('div', null, el('datalist', { id: list }, fields.map((n) => el('option', { value: n }))), box, small(t.addCondition, () => add(), { after: null, done: '' })), { read: () => [...box.children].map((r) => r.read()).filter(Boolean) });
   };
   const PERIODS = ['hour', 'today', 'yesterday', 'week', 'month'];
-  const graphs = (g) => { // one graph for each field
+  const graphs = (g, half) => { // one graph for each field
     const fields = [...new Set(g.lines.map((l) => l.field))], named = new Map(g.fields.map((f) => [f.name, f]));
-    return fields.map((f) => graph({ el, t, lang, zone, when }, { lines: g.lines.filter((l) => l.field === f), from: g.from, to: Math.min(g.to, Math.max(...g.lines.flatMap((l) => l.points.map((p) => p[0])), g.from + 3600_000)), name: named.get(f)?.label || f, unit: named.get(f)?.unit, label: (d) => (d ? g.names[d] || d : '–') }));
+    return fields.map((f) => graph({ el, t, lang, zone, when }, { lines: g.lines.filter((l) => l.field === f), from: g.from, to: Math.min(g.to, Math.max(...g.lines.flatMap((l) => l.points.map((p) => p[0])), g.from + 3600_000)), name: named.get(f)?.label || f, unit: named.get(f)?.unit, half, label: (d) => (d ? g.names[d] || d : '–') }));
   };
 
   // ---- data ----
   async function data(name, ...more) {
     if (name) return channel(decodeURIComponent(name), ...more);
     const auto = (await ask('channels')).auto, conn = await ask('connections');
-    return [await fresh(async () => { const { channels } = await ask('channels'); return channels.length ? part(null, table([t.channel, t.fields, t.last], channels.map((c) => [link('data/' + encodeURIComponent(c.name), c.name), c.fields.map((f) => f.label || f.name).join(', '), at(c.last)]))) : part(null, note(t.noChannels), conn.shared[0] && [note(t.sendOnce), copyable(`curl -H 'Content-Type: application/json' -d '{"temp": 23.5, "humidity": 41}' '${full(conn.shared[0].url)}/climate'`)]); }, (m) => m.channels || m.records, 5),
+    return [await fresh(async () => { const { channels } = await ask('channels'); return channels.length ? part(null, table([t.channel, t.fields, t.last], channels.map((c) => [link('data/' + encodeURIComponent(c.name), c.name), c.fields.filter((f) => !f.hidden).map((f) => f.label || f.name).join(', '), at(c.last)]))) : part(null, note(t.noChannels), conn.shared[0] && [note(t.sendOnce), copyable(`curl -H 'Content-Type: application/json' -d '{"temp": 23.5, "humidity": 41}' '${full(conn.shared[0].url)}/climate'`)]); }, (m) => m.channels || m.records, 5),
       part(null, tick(t.autoChannel, auto, (on) => ask('options', { autoChannel: on }).then(() => say(t.saved), (e) => say(t.failed + e.message, 'bad'))), fold(t.add, (() => { const n = input(); return row(field(t.channel, n), button(t.add, () => ask('channels', { name: n.value.trim() }))); })()))];
   }
   async function channel(name) {
     const [{ channels }, { devices }] = await Promise.all([ask('channels'), ask('devices')]), c = channels.find((x) => x.name === name); if (!c) return part(name, note(t.none));
-    const path = 'channels/' + encodeURIComponent(name) + '/', fields = c.fields.map((f) => f.name), named = new Map(c.fields.map((f) => [f.name, f]));
+    const path = 'channels/' + encodeURIComponent(name) + '/', hidden = c.fields.filter((f) => f.hidden).map((f) => f.name), fields = c.fields.filter((f) => !f.hidden).map((f) => f.name), named = new Map(c.fields.map((f) => [f.name, f]));
     let period = 'today', from = '', to = '', after = null;
     const who = whom(devices, 'all'), cond = conditions([], fields), view = el('div'), list = el('div'), chips = el('div', { className: 'chips' }), span = el('div', { hidden: true });
     const q = () => { const p = new URLSearchParams({ period }); if (period === 'range') { p.set('from', from); p.set('to', to); } const w = who.to(); if (w !== 'all') p.set(w.tag ? 'tag' : 'device', w.tag ?? w); for (const x of cond.read()) p.append('where', `${x.field}${x.op}${x.value}`); return p; };
-    const rows = async (older) => { const p = q(); if (older) p.set('after', after); const r = await ask(path + 'records?' + p); after = r.after; const keys = [...new Set([...fields, ...r.records.flatMap((x) => Object.keys(x.data))])];
+    const rows = async (older) => { const p = q(); if (older) p.set('after', after); const r = await ask(path + 'records?' + p); after = r.after; const keys = [...new Set([...fields, ...r.records.flatMap((x) => Object.keys(x.data))])].filter((k) => !hidden.includes(k));
       const body = table([t.time, t.device, ...keys.map((k) => named.get(k)?.label || k)], r.records.map((x) => [x.at.slice(5, 23).replace('T', ' '), x.device ? link('devices/' + x.device, x.name) : '–', ...keys.map((k) => text(x.data[k]))]));
       if (!older) list.replaceChildren(); list.append(...(r.records.length || older ? [body] : []), ...(after ? [button(t.more, async () => { list.lastChild.remove(); await rows(true); }, { after: null, done: '' })] : [])); };
     const show = async () => { const g = await ask(path + 'graph?' + q()); view.replaceChildren(...(g.count ? [el('p', { className: 'soft', textContent: t.count(g.count.toLocaleString(lang)) }), ...graphs(g)] : [note(t.noRecords)])); await rows(); };
@@ -96,9 +101,9 @@ export function app(WORDS, graph) {
     for (const p of [...PERIODS, 'range']) { const b = el('button', { type: 'button', className: 'chip', value: p, textContent: t[p] }); b.onclick = () => pick(p); b.ariaPressed = String(p === period); chips.append(b); }
     const f = input({ type: 'datetime-local' }), u = input({ type: 'datetime-local' }); span.append(row(field(t.from, f), field(t.to, u)));
     who.onchange = go; await show(); live((m) => m.records?.some((r) => r.channel === name) && period !== 'yesterday' && period !== 'range' && !after, go, 10);
-    const names = c.fields.map((x) => ({ x, label: input({ value: x.label ?? '' }), unit: input({ value: x.unit ?? '' }) }));
-    return [el('h1', { textContent: name }), part(null, chips, span, row(field(t.device, who)), cond, row(button(t.show, async () => { from = f.value; to = u.value; await show(); }, { cls: 'main', after: null, done: '' }), button(t.csv, () => { open('api/' + path + 'csv?' + q(), '_self'); }, { after: null, done: '' }))), part(null, view), part(t.records, list),
-      part(null, fold(t.fieldNames, table([t.field, t.shownAs, t.unit], names.map((n) => [n.x.name, n.label, n.unit])), row(button(t.save, () => ask(path.slice(0, -1), { fields: Object.fromEntries(names.map((n) => [n.x.name, { label: n.label.value.trim(), unit: n.unit.value.trim() }])) }), { cls: 'main' })))),
+    const names = c.fields.map((x) => ({ x, label: input({ value: x.label ?? '' }), unit: input({ value: x.unit ?? '' }), shown: tick('', !x.hidden) })); for (const n of names) n.shown.box.ariaLabel = `${t.isShown}: ${n.x.name}`;
+    return [head('data', name), part(null, chips, span, row(field(t.device, who)), cond, row(button(t.show, async () => { from = f.value; to = u.value; await show(); }, { cls: 'main', after: null, done: '' }), button(t.csv, () => { open('api/' + path + 'csv?' + q(), '_self'); }, { after: null, done: '' }))), part(null, view, hidden.length > 0 && note(t.hiddenNow(hidden.join(', ')))), part(t.records, list),
+      part(null, fold(t.fieldNames, table([t.field, t.shownAs, t.unit, t.isShown], names.map((n) => [n.x.name, n.label, n.unit, n.shown])), note(t.hideNote), row(button(t.save, () => ask(path.slice(0, -1), { fields: Object.fromEntries(names.map((n) => [n.x.name, { label: n.label.value.trim(), unit: n.unit.value.trim(), hidden: !n.shown.box.checked }])) }), { cls: 'main' })))),
       part(null, fold(t.makeSum, summary(name, fields))), part(null, fold(t.deleteOld, note(t.deleteOldNote), (() => { const d = input({ type: 'number', min: 1, value: 365 }); return row(field(t.olderThan, d), button(t.save, () => ask('automations', { name: `${t.deleteOld}: ${name}`, when: { on: 'time', every: 'day', at: '03:00' }, then: [{ do: 'delete', channel: name, days: Number(d.value) }] }), { cls: 'main', after: () => { location.hash = '#/automations'; } })); })())),
       part(null, fold(t.arrival, arrival(c, fields, path.slice(0, -1)))), part(null, fold(t.removeChannel, note(t.removeChannelNote), row(del(() => ask(path + 'remove', {}), { sure: `${t.removeChannel}: ${name}?`, after: () => { location.hash = '#/data'; } }))))];
   }
@@ -145,7 +150,7 @@ export function app(WORDS, graph) {
   async function device(id) {
     let d = await ask('devices/' + id); const path = `devices/${id}`, result = (c) => (c.result === 'succeeded' ? el('span', { className: 'good', textContent: t.succeeded }) : c.result ? el('span', { className: 'bad', textContent: c.result === 'failed' ? t.failedC : t.timedOut }) : t.waiting);
     const again = (m) => m.device === id || m.devices, hand = (kind, x) => !d.manual[kind].includes(x) || confirm(t.byHandAsk(x));
-    const top = await fresh(async () => { d = await ask('devices/' + id); return [el('h1', null, dot(d), d.name || d.identifier || d.id), part(null, table(null, [['ID', d.id], [t.identifier, d.identifier ?? '–'], [t.lastHeard, [at(d.seen), d.connected && ` (${t.connected})`]], (d.model || d.version) && [t.model, [d.model, d.version].filter(Boolean).join(' / ')], d.program && [t.sent, [d.program.version, ' ', small(t.takeBack, () => ask('program', { to: d.id, version: null }))]], [t.addedAt, at(d.created)], d.channels.length && [t.data, d.channels.map((c) => [link('data/' + encodeURIComponent(c), c), ' '])]].filter(Boolean)))]; }, (m) => again(m) || m.records?.some((r) => r.device === id), 3);
+    const top = await fresh(async () => { d = await ask('devices/' + id); return [head('devices', d.name || d.identifier || d.id, undefined, dot(d)), part(null, table(null, [['ID', d.id], [t.identifier, d.identifier ?? '–'], [t.lastHeard, [at(d.seen), d.connected && ` (${t.connected})`]], (d.model || d.version) && [t.model, [d.model, d.version].filter(Boolean).join(' / ')], d.program && [t.sent, [d.program.version, ' ', small(t.takeBack, () => ask('program', { to: d.id, version: null }))]], [t.addedAt, at(d.created)], d.channels.length && [t.data, d.channels.map((c) => [link('data/' + encodeURIComponent(c), c), ' '])]].filter(Boolean)))]; }, (m) => again(m) || m.records?.some((r) => r.device === id), 3);
     const isNow = await fresh(async () => { const d = await ask(path); return d.state && [el('h3', { textContent: t.present }), table([t.item, t.wanted, t.present], [...new Set([...Object.keys(d.settings), ...Object.keys(d.state)])].map((k) => [k, text(d.settings[k]), el('td', { className: JSON.stringify(d.settings[k]) === JSON.stringify(d.state[k]) ? 'good' : 'bad', textContent: text(d.state[k]) })])), el('p', { className: 'soft' }, t.reported + ': ', at(d.stateAt))]; }, again, 1);
     let items = pairs(d.settings), shown = d.settings; const box = el('div', null, items); live(again, async () => { const now = (await ask(path)).settings; if (!box.contains(document.activeElement) && JSON.stringify(now) !== JSON.stringify(shown)) { shown = now; box.replaceChildren(items = pairs(now)); } }, 1);
     const save = async () => { const now = items.read(), was = (await ask(path)).settings, set = {}; for (const k of Object.keys(was)) if (!(k in now) && k in shown) set[k] = null; for (const [k, v] of Object.entries(now)) if (JSON.stringify(v) !== JSON.stringify(was[k])) set[k] = v; for (const k of Object.keys(set)) if (!hand('settings', k)) return false; await ask(path + '/settings', { set }); shown = (await ask(path)).settings; };
@@ -221,7 +226,7 @@ export function app(WORDS, graph) {
     for (const x of a?.back ?? []) add(x, backs);
     const read = () => ({ name: name.value, when: when_(), ...(reads.children.length ? { read: [...reads.children].map((r) => r.read()) } : {}), if: if_(), then: [...acts.children].map((r) => r.read()), ...(!$back.hidden && backs.children.length ? { back: [...backs.children].map((r) => r.read()) } : {}), ...(!$until.hidden && until.read().length ? { until: { all: until.read() } } : {}) });
     settle();
-    return [el('h1', { textContent: a?.name ?? t.newAutomation }), list, part(null, field(t.name, name)), a?.url && part(t.webhookUrl, copyable(full(a.url)), note(t.secretNote)), a?.when.on === 'mail' && part(t.mailSend, a.address ? copyable(a.address) : el('p', { className: 'note' }, link('settings', t.noMail))), part(t.trigger, row(kind), about, trig), part(t.reads, note(t.readsNote), reads, row(small(t.addRead, () => look(), { after: null, done: '' }))), $check, $until, $then, $back,
+    return [head('automations', a?.name ?? t.newAutomation), list, part(null, field(t.name, name)), a?.url && part(t.webhookUrl, copyable(full(a.url)), note(t.secretNote)), a?.when.on === 'mail' && part(t.mailSend, a.address ? copyable(a.address) : el('p', { className: 'note' }, link('settings', t.noMail))), part(t.trigger, row(kind), about, trig), part(t.reads, note(t.readsNote), reads, row(small(t.addRead, () => look(), { after: null, done: '' }))), $check, $until, $then, $back,
       row(button(t.save, () => ask('automations' + (a ? '/' + a.id : ''), read()), { cls: 'main', done: t.saved, after: a ? draw : async () => { location.hash = '#/automations/' + Math.max(...(await ask('automations')).automations.map((x) => x.id)); } }), a && button(t.run, () => ask(`automations/${a.id}/run`, {}), { after: null }), a && button(t.remove, () => ask(`automations/${a.id}/remove`, {}), { sure: t.sure, after: () => { location.hash = '#/automations'; } }))];
   }
 
@@ -260,15 +265,34 @@ export function app(WORDS, graph) {
     };
     return [await here(),
       open.length > 0 && part(t.requests, open.map((a) => el('div', { className: 'person' }, el('p', null, el('b', { textContent: a.by.replace(/^api:/, '') }), ` ${t.wants} ${t['r_' + a.what]}`), el('p', { textContent: a.why }), el('pre', { textContent: JSON.stringify(a.body, null, 1) }), row(button(t.yes, () => ask('asks/' + a.id, { yes: true }), { cls: 'main' }), button(t.no, () => ask('asks/' + a.id, { yes: false })))))),
-      await fresh(async () => { const l = (await ask('notices')).notices; return part(null, l.length ? table(null, l.map((x) => [at(x.at), [x.title !== 'HubShip' && el('b', { textContent: x.title + ' ' }), sentence(x), Boolean(x.dest || x.quiet) && el('span', { className: 'soft', textContent: ` — ${[x.dest, x.quiet && t.quietNow].filter(Boolean).join(', ')}` }), x.sent.filter((y) => y.error).map((y) => el('div', { className: 'bad', textContent: `${t.notArrived}: ${[t['way_' + y.by], y.to, wrongWith(y.error)].filter(Boolean).join(', ')}` }))]])) : note(t.none)); }, (m) => m.notices, 1),
+      await fresh(async () => { const l = (await ask('notices')).notices; return part(t.lately, l.length ? table(null, l.map((x) => [at(x.at), [x.title !== 'HubShip' && el('b', { textContent: x.title + ' ' }), sentence(x), Boolean(x.dest || x.quiet) && el('span', { className: 'soft', textContent: ` — ${[x.dest, x.quiet && t.quietNow].filter(Boolean).join(', ')}` }), x.sent.filter((y) => y.error).map((y) => el('div', { className: 'bad', textContent: `${t.notArrived}: ${[t['way_' + y.by], y.to, wrongWith(y.error)].filter(Boolean).join(', ')}` }))]])) : note(t.none)); }, (m) => m.notices, 1),
       part(t.dests, note(t.destsNote), !places.length && note(t.noDests), places.map((d) => fold(`${d.name} — ${[...d.ways.map(toWhom), hoursOf(d)].join(', ')}`, d.used.length > 0 && note(`${t.usedBy}: ${d.used.join(', ')}`), place(d))), fold(t.newDest, place()))];
   }
 
   // ---- dashboard ----
+  const KINDS = [['soil', /soil|土/], ['level', /level|distance|水位|距離/], ['rain', /rain|雨/], ['co2', /co2|ppm|換気/], ['temp', /temp|°c|温度|気温/], ['water', /humid|water|leak|moist|湿|水/], ['door', /door|window|扉|ドア|窓/], ['motion', /motion|pir|presence|人感/], ['battery', /batt|volt|電池|電圧/], ['current', /current|power|watt|amp|kwh|電流|電力/], ['weight', /weight|重/], ['lamp', /light|lamp|lux|bright|明|照/], ['fan', /fan|wind|風|扇/], ['button', /button|press|ボタン/]];
+  const kindOf = (...words) => { const w = words.join(' ').toLowerCase(); return 'i-' + (KINDS.find(([, x]) => x.test(w))?.[0] ?? 'chart'); };
+  /** One device in one channel: what it said last. */
+  const tile = (v) => el('a', { href: '#/data/' + encodeURIComponent(v.channel) }, el('div', { className: 'who' }, el('span', { textContent: v.name || v.channel }), el('span', { className: 'soft', textContent: [v.name && v.channel, clock(v.time)].filter(Boolean).join(' · ') })),
+    el('div', { className: 'values' }, v.fields.filter((f) => v.data[f.name] !== undefined && v.data[f.name] !== null && typeof v.data[f.name] !== 'object').map((f) => { const x = v.data[f.name], long = typeof x === 'string'; return el('span', null, pic(kindOf(f.name, f.label, f.unit)), el('span', null, el('small', { textContent: f.label || f.name }), el('b', { className: long ? 'long' : '' }, typeof x === 'number' ? Number(x.toPrecision(5)).toLocaleString(lang) : typeof x === 'boolean' ? (x ? t.yes : t.no) : x, f.unit && el('i', { textContent: f.unit })))); })));
+  const clock = (ms) => { const o = { timeZone: zone }, day = (x) => new Date(x).toLocaleDateString(lang, o); return new Date(ms).toLocaleString(lang, { ...o, ...(day(ms) === day(Date.now()) ? {} : { month: 'numeric', day: 'numeric' }), hour: '2-digit', minute: '2-digit' }); };
   async function dashboard() {
-    const { cards } = await ask('cards'), admin = me.role === 'admin', [chs, devs] = admin ? await Promise.all([ask('channels').then((x) => x.channels), ask('devices').then((x) => x.devices)]) : [[], []];
+    const admin = me.role === 'admin', [{ cards }, first, chs, devs] = await Promise.all([ask('cards'), admin ? ask('home') : null, admin ? ask('channels').then((x) => x.channels) : [], admin ? ask('devices').then((x) => x.devices) : []]), { name, band, photo } = me.look;
+    const stats = el('div', { className: 'stats' }), going = el('div'), now = el('div'), news = el('div'); let every = false;
+    const stat = (to, icon, words, cls = '', title = undefined) => el('a', { href: '#/' + to, className: cls, title }, pic(icon), words);
+    const paint = (h) => {
+      stats.replaceChildren(...(h.devices.all ? [stat('devices', 'i-board', t.heardN(h.devices.heard, h.devices.all), '', t.heardNote)] : []), stat('automations', 'i-auto', h.going.length ? t.goingN(h.going.reduce((n, a) => n + a.going.length, 0)) : t.noGoing, h.going.length ? 'going' : ''), stat('notifications', 'i-bell', t.todayN(h.today)));
+      going.replaceChildren(...(h.going.length ? [el('section', { className: 'alert' }, h2(t.goingOn), h.going.flatMap((a) => a.going.map((g) => el('p', null, link('automations/' + a.id, a.name), ' — ', g.device, g.since ? [' ', el('span', { className: 'soft' }, t.since(clock(g.since)))] : ''))))] : []));
+      const few = every ? h.values : h.values.slice(0, 12);
+      now.replaceChildren(...(h.values.length ? [h2(t.nowIs), el('div', { className: 'now' }, few.map(tile)), ...(few.length < h.values.length ? [row(button(t.showAll(h.values.length), async () => { every = true; paint(h); }, { after: null, done: '' }))] : [])] : []));
+      news.replaceChildren(...(h.notices.length ? [part(t.lately, table(null, h.notices.map((x) => [at(x.at), [x.title !== 'HubShip' && el('b', { textContent: x.title + ' ' }), sentence(x)]])), el('p', null, link('notifications', t.all)))] : []));
+    };
+    if (admin) { const again = async () => paint(await ask('home')); paint(first); live((m) => m.notices, again, 1); live((m) => m.records || m.devices || m.device, again, 15); if (!chs.length) live((m) => m.channels || m.records, draw, 1); }
     const add = () => { const ttl = input(), c = choose(chs.map((x) => [x.name, x.name]), chs[0]?.name), f = input({ placeholder: t.allFields }), d = whom(devs, 'all'), p = choose(PERIODS.map((x) => [x, t[x]]), 'today'); return [row(field(t.title, ttl), field(t.channel, c), field(t.fields, f), field(t.device, d), field(t.period, p)), row(button(t.add, () => { const w = d.to(), fs = f.value.split(/[,、]/).map((x) => x.trim()).filter(Boolean); return ask('cards', { title: ttl.value.trim(), channel: c.value, period: p.value, ...(fs.length ? { fields: fs } : {}), ...(w === 'all' ? {} : w.tag ? { tags: [w.tag] } : { devices: [w] }) }); }, { cls: 'main' }))]; };
-    return [!cards.length && part(null, note(t.noCards)), await Promise.all(cards.map(async (c) => { let period = c.period; const box = await fresh(async () => { const g = await ask(`cards/${c.id}/graph?period=${period}`); return g.count ? graphs(g) : note(t.noRecords); }, (m) => m.records?.some((r) => r.channel === c.channel), 30); return el('section', null, row(h2(c.title || c.channel), choose(PERIODS.map((x) => [x, t[x]]), period, (v) => { period = v; box.go(); }), admin && del(() => ask(`cards/${c.id}/remove`, {}))), box); })), admin && chs.length > 0 && part(null, fold(t.addCard, add())), !admin && await here()];
+    const drawn = await Promise.all(cards.map(async (c) => { let period = c.period; const box = await fresh(async () => { const g = await ask(`cards/${c.id}/graph?period=${period}`); return g.count ? graphs(g, cards.length > 1) : note(t.noRecords); }, (m) => m.records?.some((r) => r.channel === c.channel), 30); return el('section', null, row(h2(c.title || c.channel), choose(PERIODS.map((x) => [x, t[x]]), period, (v) => { period = v; box.go(); }), admin && del(() => ask(`cards/${c.id}/remove`, {}))), box); }));
+    return [el('div', { className: 'band ' + (photo ? 'photo' : band) }, photo > 0 && el('img', { src: 'photo?v=' + photo, alt: '' }), el('div', { className: 'in' }, el('div', { className: 'words' }, el('p', { className: 'day', textContent: new Date().toLocaleDateString(lang, { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' }) }), el('h1', { className: own(name), textContent: name }), admin && stats), !photo && Object.assign(el('div', { className: 'scene' }, pic('s-home', '0 -16 460 206'))))),
+      going, admin && !chs.length && el('div', { className: 'welcome' }, pic('i-antenna'), el('div', null, h2(t.start), note(t.noChannels), first.connect && [note(t.sendOnce), copyable(`curl -H 'Content-Type: application/json' -d '{"temp": 23.5, "humidity": 41}' '${full(first.connect)}/climate'`)], el('p', null, link('connections', t.startDevice)))),
+      now, (cards.length > 0 || !admin) && h2(t.graphs), !cards.length && !admin && part(null, note(t.noCards)), el('div', { className: 'graphs' }, drawn, admin && chs.length > 0 && el('section', { className: 'add' }, fold(t.addCard, add()))), news, !admin && await here()];
   }
 
   // ---- addresses that receive mail ----
@@ -286,13 +310,29 @@ export function app(WORDS, graph) {
     await ask('passkey/finish', { ...more, clientDataJSON: b64(c.response.clientDataJSON), authenticatorData: b64(c.response.getAuthenticatorData()), publicKey: b64(c.response.getPublicKey()) });
   }
   async function signIn() { const o = await ask('signin/start', {}), c = await navigator.credentials.get({ publicKey: { ...o, challenge: un(o.challenge) } }); await ask('signin/finish', { id: c.id, clientDataJSON: b64(c.response.clientDataJSON), authenticatorData: b64(c.response.authenticatorData), signature: b64(c.response.signature) }); }
+  /** A picture, made small in this browser: it is drawn anew, so nothing else of the file goes along. */
+  const drawnAs = async (file, w, h, type) => {
+    const url = await new Promise((done, no) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); }), img = new Image(); img.src = url; await img.decode().catch(() => { throw new Error(t.noPicture); });
+    const iw = img.naturalWidth || w, ih = img.naturalHeight || h, k = h ? Math.min(w / iw, h / ih) : Math.min(1, w / iw), c = el('canvas', { width: h ? w : Math.round(iw * k), height: h ?? Math.round(ih * k) }); c.getContext('2d').drawImage(img, (c.width - iw * k) / 2, (c.height - ih * k) / 2, iw * k, ih * k);
+    return { type, data: c.toDataURL(type, 0.82).split(',')[1] };
+  };
+  const wear = (look) => { me.look = look; for (const l of document.querySelectorAll('link[rel$=icon]')) l.href = l.href.split('?')[0] + '?v=' + look.icon; };
+  const face = () => (me.look.icon ? el('img', { src: 'icon?v=' + me.look.icon, alt: '' }) : pic('logo')), brand = () => [face(), el('span', { className: own(me.look.name), textContent: me.look.name })];
+  function looks() {
+    const { name, band, photo, icon } = me.look, n = input({ value: name }), dress = async (x) => { wear((await ask('look', x)).look); await draw(); say(t.saved); }, wrong = (e) => say(t.failed + e.message, 'bad');
+    const choosePicture = (words, key, ...size) => { const f = input({ type: 'file', accept: 'image/*' }); f.onchange = () => f.files[0] && drawnAs(f.files[0], ...size).then((x) => dress({ [key]: x })).catch(wrong); return field(words, f); };
+    return part(t.look, note(t.lookNote), row(field(t.name, n), button(t.save, () => dress({ name: n.value }), { after: null, done: t.saved })),
+      el('h3', { textContent: t.icon }), row(el('span', { className: 'iconNow' }, face()), choosePicture(t.iconFile, 'icon', 256, 256, 'image/png'), icon > 0 && button(t.asBefore, () => dress({ icon: null }), { after: null, done: t.saved })),
+      el('h3', { textContent: t.banner }), el('div', { className: 'swatches' }, ['sun', 'sky', 'leaf', 'rose', 'night'].map((b) => { const x = el('button', { type: 'button', className: b, ariaLabel: t['b_' + b], title: t['b_' + b], ariaPressed: String(!photo && b === band) }); x.onclick = () => dress({ band: b, photo: null }).catch(wrong); return x; }), photo > 0 && el('button', { type: 'button', ariaLabel: t.bannerOwn, title: t.bannerOwn, ariaPressed: 'true' }, el('img', { src: 'photo?v=' + photo, alt: '' }))),
+      row(choosePicture(t.bannerFile, 'photo', 1600, undefined, 'image/jpeg')));
+  }
   async function settings() {
     const [s, m] = await Promise.all([ask('settings'), ask('inboxes')]), zones = Intl.supportedValuesOf('timeZone'), z = input({ value: s.zone }), list = el('datalist', { id: 'zones' }, zones.map((x) => el('option', { value: x }))); z.setAttribute('list', 'zones');
     const once = el('div'), show = (words, url) => { once.replaceChildren(el('section', { className: 'once' }, note(words), copyable(url))); once.scrollIntoView({ block: 'center' }); };
     const kn = input(), kc = choose(['look', 'move', 'ai-look', 'ai-move'].map((k) => [k, t['k_' + k]]), 'look'), sn = input(), sv = input({ type: 'password' }), hn = input(), yn = input(), pn = input(), pr = choose([['viewer', t.viewer], ['admin', t.admin]], 'viewer'), ml = input({ value: s.mail ?? '', placeholder: 'hubship@example.com' }), bk = input({ type: 'datetime-local' }), rf = input({ type: 'file' });
     const usage = el('div'), ver = el('div'); ask('usage').then((u) => { const n = (v) => v.toLocaleString(lang), line = (k, words) => [words, `${n(u.today[k])} / ${n(u.free[k])}`, el('meter', { value: u.today[k] / u.free[k], max: 1, high: 0.8 })]; usage.replaceChildren(table(null, [line('requests', t.requestsU), line('written', t.written), line('read', t.read), [t.stored, (u.size / 1e6).toFixed(1) + ' MB', '']]), ...(u.most.some((m) => m.device) ? [el('h3', { textContent: t.most }), table([t.device, t.requestsU, t.written], u.most.filter((m) => m.device).map((m) => [link('devices/' + m.device, m.name), n(m.requests), n(m.written)]))] : [])); }, () => {});
     ask('updates').then((u) => ver.replaceChildren(el('p', null, u.version, u.known && ' — ' + (u.waiting.length ? t.newerIs(u.waiting.at(-1).version) : t.newest))), () => {});
-    return [once, part(t.zone, note(t.zoneNote), list, row(field(t.zone, z), button(t.save, async () => { await ask('options', { zone: z.value.trim() }); zone = z.value.trim(); }, { done: t.saved }))), part(t.usage, note(t.usageNote), usage),
+    return [once, looks(), part(t.zone, note(t.zoneNote), list, row(field(t.zone, z), button(t.save, async () => { await ask('options', { zone: z.value.trim() }); zone = z.value.trim(); }, { done: t.saved }))), part(t.usage, note(t.usageNote), usage),
       part(t.keys, note(t.keysNote), s.keys.length > 0 && table(null, s.keys.map((k) => [k.name, t['k_' + k.can], at(k.created), del(() => ask('keys/remove', { id: k.id }))])), row(field(t.name, kn), field(t.can, kc), button(t.add, async () => { const r = await ask('keys', { name: kn.value.trim(), can: kc.value }); await draw(); document.querySelector('.slot')?.show(t.once, full(r.url)); }, { after: null, done: '' }))),
       part(t.secrets, note(t.secretsNote), s.secrets.length > 0 && table(null, s.secrets.map((x) => [x.name, at(x.created), del(() => ask('secrets/remove', { name: x.name }))])), row(field(t.name, sn), field(t.value, sv), button(t.save, () => ask('secrets', { name: sn.value.trim(), value: sv.value }), { done: t.saved })), el('h3', { textContent: t.hosts }), s.hosts.map((x) => row(el('span', { textContent: x }), del(() => ask('hosts/remove', { host: x })))), row(field(t.host, hn), button(t.add, () => ask('hosts', { host: hn.value.trim() })))),
       part(t.mail, el('p', null, chip('💰 ' + t.paid)), note(t.mailNote), el('details', { open: Boolean(s.mail || m.inboxes.length) }, el('summary', { textContent: t.mailUse }), el('ol', null, t.mailSteps.map((x) => el('li', { textContent: x }))), row(field(t.mailAddress, ml), button(t.save, () => ask('options', { mail: ml.value }), { done: t.saved })),
@@ -306,21 +346,23 @@ export function app(WORDS, graph) {
   }
 
   // ---- the page ----
-  const PARTS = { data, connections, devices, automations, notifications, dashboard, settings }, TITLES = { notifications: t.notifications };
+  const PARTS = { dashboard, data, connections, devices, automations, notifications, settings };
   let turn = 0;
   async function draw() {
     const mine = ++turn, [, first, ...rest] = location.hash.split('/'), allowed = me.role === 'admin' ? Object.keys(PARTS) : ['dashboard'], name = allowed.includes(first) ? first : allowed[0]; hears = [];
     let page; try { page = [await PARTS[name](...rest)].flat(5).filter(Boolean); } catch (e) { if (!me) return; page = [note(t.failed + e.message, 'bad')]; }
-    if (mine !== turn) return;
+    if (mine !== turn) return; let nav; const band = page[0]?.classList?.contains('band') ? page.shift() : null;
     const tips = [me.first && el('section', { className: 'once' }, note(t.bookmark)), me.role === 'admin' && !me.zoneSet && Intl.DateTimeFormat().resolvedOptions().timeZone !== 'UTC' && el('section', { className: 'once' }, note(t.zoneAsk(Intl.DateTimeFormat().resolvedOptions().timeZone)), row(small(t.useThis, async () => { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; await ask('options', { zone }); me.zoneSet = true; })))];
-    root.replaceChildren(el('header', null, el('div', { className: 'in' }, el('nav', null, allowed.map((p) => el('a', { href: '#/' + p, textContent: TITLES[p] ?? t[p], className: p === name ? 'here' : '', ariaCurrent: p === name ? 'page' : 'false' })), me.role !== 'admin' && small(t.signOut, () => ask('signout', {}), { after: begin, done: '' })))), el('main', null, tips.filter(Boolean), page));
-    document.title = (rest[0] && rest[0] !== 'new' && document.querySelector('h1')?.textContent) || t[name];
+    root.replaceChildren(el('header', null, el('div', { className: 'in' }, el('a', { href: '#/' + allowed[0], className: 'brand' }, brand()), nav = el('nav', null, allowed.map((p) => el('a', { href: '#/' + p, className: p === name ? 'here' : '', ariaCurrent: p === name ? 'page' : 'false' }, pic(ICONS[p]), t[p])), me.role !== 'admin' && small(t.signOut, () => ask('signout', {}), { after: begin, done: '' })))), band ?? '', el('main', null, tips.filter(Boolean), name !== 'dashboard' && !rest[0] && head(name, t[name], t['d_' + name]), page));
+    const here = nav.querySelector('.here'); nav.scrollLeft = here.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+    document.title = [name !== 'dashboard' && ((rest[0] && rest[0] !== 'new' && document.querySelector('h1')?.textContent) || t[name]), me.look.name].filter(Boolean).join(' — ');
   }
   async function begin() {
     let s; try { s = await fetch('api/state').then((r) => (r.ok ? r.json() : Promise.reject(new Error(t.offline)))); } catch (e) { root.replaceChildren(el('main', { className: 'door' }, note(e.message, 'bad'))); return; }
-    if (invite && !me) { history.replaceState(null, '', '#/'); root.replaceChildren(el('main', { className: 'door' }, h2(t.welcome), note(t.enterNote), button(t.makeKey, () => makeKey({ code: invite }), { cls: 'main', after: () => location.reload() }))); return; }
-    if (!s.in) { me = null; root.replaceChildren(el('main', { className: 'door' }, note(t.enterNote), button(t.enter, signIn, { cls: 'main', after: begin, done: '' }))); return; }
-    me = { ...s.me, first: s.first, zoneSet: s.zoneSet }; zone = s.zone; listen(); await draw();
+    const door = (...x) => { root.replaceChildren(el('main', { className: 'door' }, el('div', { className: 'brand' }, brand()), x)); document.title = s.look.name; }; if (!me) me = { look: s.look }; wear(s.look);
+    if (invite && !me.role) { history.replaceState(null, '', '#/'); door(h2(t.welcome), note(t.enterNote), button(t.makeKey, () => makeKey({ code: invite }), { cls: 'main', after: () => location.reload() })); return; }
+    if (!s.in) { door(note(t.enterNote), button(t.enter, signIn, { cls: 'main', after: begin, done: '' })); me = null; return; }
+    me = { ...s.me, look: s.look, first: s.first, zoneSet: s.zoneSet }; zone = s.zone; listen(); await draw();
   }
   addEventListener('hashchange', () => { if (me) { scrollTo(0, 0); draw(); } });
   begin();

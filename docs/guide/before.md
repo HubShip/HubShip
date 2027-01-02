@@ -6,9 +6,9 @@ HubShip is a system of your own, deployed to your own Cloudflare account. It con
 
 You deploy HubShip to your own GitHub and Cloudflare accounts (put it there and set it running). The records and the settings stay in your own account. All you borrow is the place. HubShip is a finished product that works as soon as it is deployed: nothing to build from scratch, and no server to look after.
 
-![The Dashboard of HubShip: the temperature of two greenhouses, yesterday](img/view.png)
+![The Dashboard of HubShip: the latest values of two greenhouses, and a graph of yesterday](img/view.png)
 
-*Yesterday in two greenhouses, side by side on the Dashboard. Filled with sample data.*
+*The dashboard, the first page of the console: the latest values of two greenhouses, and yesterday's temperature. Filled with sample data.*
 
 ## Five things
 
@@ -98,7 +98,7 @@ The 32°C, the fan and the phone are all your choice, and you can change them at
 
 ![The Console of HubShip: the list of connected things](img/devices.png)
 
-*Everything that is connected. A green dot means it is online; it turns red when it goes offline. Sample data.*
+*Everything that is connected. A green dot means it is online; it turns grey when it goes offline. Sample data.*
 
 ## Because it is yours
 

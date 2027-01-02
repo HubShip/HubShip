@@ -1,6 +1,6 @@
 // A graph: one field over time, a line for each device. It runs in the browser.
-export function graph({ el, t, lang, zone, when }, { lines, from, to, name, unit, label }) {
-  const W = Math.max(280, Math.min(960, innerWidth - 32) - 34), H = 210, L = 50, B = 22, NS = 'http://www.w3.org/2000/svg';
+export function graph({ el, t, lang, zone, when }, { lines, from, to, name, unit, label, half }) {
+  const all = Math.min(1184, innerWidth) - 32, W = Math.max(280, (half && innerWidth > 1040 ? (all - 16) / 2 : all) - 43), H = 210, L = 50, B = 22, NS = 'http://www.w3.org/2000/svg';
   const s = (tag, props, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); e.append(...kids); return e; };
   const number = (v) => Number(v.toPrecision(5)).toLocaleString(lang) + (unit ? ' ' + unit : '');
   const colour = (i) => (i < 4 ? 's' + i : 'other'), steps = lines.some((l) => l.points[0]?.length > 2), one = lines.length === 1;

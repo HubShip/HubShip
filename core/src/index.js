@@ -4,7 +4,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readToken } from './keys.js';
 import { HubShip } from './hubship.js';
-import { APP_CSS, APP_JS, PAGE, SW_JS } from './screen.js';
+import { APP_CSS, APP_JS, LOGO, PAGE, SW_JS } from './screen.js';
+import FONT from './screen/font.bin';
+import ICON from './screen/icon.bin';
 import { isQuota, untilReset } from './usage.js';
 
 export { HubShip };
@@ -16,10 +18,11 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const nothing = () => Response.json({ error: 'not found' }, { status: 404, headers: { 'Cache-Control': 'no-store', ...CORS } });
 // The page may load only its own files and talk only to its own address. The URL is what lets one in, so it is never passed on.
 const GUARD = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
 };
 const file = (body, type) => new Response(body, { headers: { 'Content-Type': `${type}; charset=utf-8`, ...GUARD } });
+const kept = (body, type, seconds) => new Response(body, { headers: { 'Content-Type': type, ...GUARD, 'Cache-Control': `private, max-age=${seconds}` } });
 const go = (to) => new Response(null, { status: 302, headers: { Location: to, ...GUARD } });
 
 const MAIL = 1_500_000; // of a mail, so much is read: what it says has to fit into one record (Cloudflare: 2 MB)
@@ -50,6 +53,13 @@ export default {
           if (path === 'app.js') return file(APP_JS, 'text/javascript');
           if (path === 'app.css') return file(APP_CSS, 'text/css');
           if (path === 'sw.js') return file(SW_JS, 'text/javascript');
+          if (path === 'font') return kept(FONT, 'font/woff2', 30 * 86400);
+          if (['icon', 'icon.png', 'photo', 'manifest.json'].includes(path)) {
+            const look = await inside.face(token.hash, path.split('.')[0], request.headers.get('Cookie') ?? ''); if (!look) return nothing(); // the picture that was chosen, or else ours
+            if (path === 'manifest.json') return Response.json({ name: look.name, short_name: look.name, start_url: './', display: 'standalone', background_color: '#eef6fa', theme_color: '#ffffff', icons: [{ src: 'icon', sizes: 'any' }, { src: 'icon.png', sizes: look.own ? '256x256' : '180x180' }] }, { headers: GUARD });
+            if (look.data) return kept(Uint8Array.from(atob(look.data), (c) => c.charCodeAt(0)), look.type, 600);
+            return path === 'icon' ? kept(LOGO, 'image/svg+xml', 600) : path === 'icon.png' ? kept(ICON, 'image/png', 600) : nothing();
+          }
         }
         if (!path.startsWith('api/') || !['GET', 'POST'].includes(request.method)) return nothing();
         const r = await inside.fetch(request);

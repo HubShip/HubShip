@@ -6,7 +6,7 @@ The document right below the [concept](concept.md). It chooses the uses and sepa
 |---|---|
 | There are five typical ways to use it. None of them is required | Chapter 2 (as in the concept) |
 | One device, a tag and all of them can be pointed at in the same form | Chapter 2, "How many devices is a matter of the target" |
-| The screen for looking at collected values comes from the Worker of HubShip. It is separate from the screen for managing. Opening it costs almost nothing | Chapter 2, "The screen for looking at values" |
+| The screen for looking at collected values comes from the Worker of HubShip. It is the first page of the Console. Opening it costs almost nothing | Chapter 2, "The screen for looking at values" |
 | Sending to the outside at set times (regular reports) is not "collect". It is a way to use what was collected | Chapter 2, "Using what was collected outside" |
 | First see how far the standard (only the Worker of HubShip placed) goes; extensions come after that. Cost is looked at in five kinds | Chapter 2, "The standard, and extensions" |
 | HubShip is installed and updated by deploying from the repository | Chapter 2, "The standard, and extensions" |
@@ -44,7 +44,7 @@ The five "typical ways to use it" of the [concept](concept.md), in more detail s
 You choose a place and look at the collected values: "How was it yesterday?" This belongs to "Use".
 
 - **It comes from the Worker of HubShip.** It is not left to an outside tool. The screen for deciding what to show comes from the same Worker, too.
-- **It is separate from the screen for managing.** The screen for managing deals with devices and settings. Graphs are not looked at there.
+- **It is the first page of the Console (the Dashboard).** Settled on 2027-01-02. The earlier form, separate from the screen for managing, was given up.
 - **Opening it costs almost nothing.** "Almost" does not mean 0 but a cost close to the smallest possible with the standard. With only the Worker of HubShip placed, opening the screen, looking at the same thing again and narrowing it down do not count; each day or time span looked at for the first time uses the entrance once ([check 25](research/check-25-standard.ja.md), Japanese). That is within "almost nothing".
 - When values are renewed (arriving while it is open, fetched when you press, once an hour or once a day) is not settled. All of them are possible.
 - A page shown to many people without a key, which does not count when opened, is an extension ("The standard, and extensions" below).

@@ -27,7 +27,7 @@ export class Outside {
     const { id } = this.h.one('INSERT INTO notice (at, title, text, say, dest, quiet) VALUES (?, ?, ?, ?, ?, ?) RETURNING id', Date.now(), title, text, say ? JSON.stringify(say) : null, all.length ? all.map((d) => d.name).join(', ') : null, all.length && !open.length ? 1 : 0); this.h.tell({ notices: true });
     for (const d of open) for (const way of this.#each(d)) this.h.jobs.add('deliver', { notice: id, title, text, say, way });
   }
-  notices = () => this.h.all('SELECT * FROM notice ORDER BY id DESC LIMIT 100').map((n) => ({ ...n, say: n.say && JSON.parse(n.say), sent: JSON.parse(n.sent ?? '[]') }));
+  notices = (most = 100) => this.h.all('SELECT * FROM notice ORDER BY id DESC LIMIT ?', most).map((n) => ({ ...n, say: n.say && JSON.parse(n.say), sent: JSON.parse(n.sent ?? '[]') }));
   /** One errand for each address: one that does not work does not hold up the others. */
   #each = (d) => d.ways.flatMap((w) => (w.by === 'mail' ? w.to.map((to) => ({ by: 'mail', to })) : [w]));
   #words = (say) => WORDS[this.h.setting('lang', 'en')].say[say[0]]?.(...say.slice(1)) ?? say.join(' ');

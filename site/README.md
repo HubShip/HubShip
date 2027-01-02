@@ -53,7 +53,7 @@ The figures and the pictures of the screen are in `docs/guide/img/`. The plain n
 node site/figures.mjs       # all figures. A figure is made in English when all of its words are in lang/figures.mjs
 ```
 
-The pictures of the screen (`view`, `view-phone`, `told`, `devices`, `shop`) show the earlier form. The program that took them went away with it.
+The pictures of the screen (`view`, `view-phone`, `told`, `devices`) are taken from the real console with sample data: `node site/shots.mjs` (needs Chrome). Take them again when the console changes. `shop` is a sample of a screen in a shop, taken earlier.
 
 ## Typeface
 
