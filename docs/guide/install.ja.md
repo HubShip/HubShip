@@ -6,25 +6,27 @@
 
 置かれるものは、どちらも同じです。
 
-| 置き方 | 向いている人 | あとで新しくするとき |
-|---|---|---|
-| **A. 画面だけで置く** | コマンドを使わない人 | GitHub で「Sync fork」を押す |
-| **B. コマンドで置く** | [Node.js](https://nodejs.org/) と Git が入っている人 | `git pull` と `npx wrangler deploy` |
+| 置き方 | 向いている人 | 要るもの | あとで更新するとき |
+|---|---|---|---|
+| **A. 画面だけで置く** | コマンドを使わない人 | Cloudflare と GitHub のアカウント | GitHub で「Sync fork」を押す |
+| **B. コマンドで置く** | コマンドに慣れている人 | Cloudflare のアカウント。パソコンに [Node.js](https://nodejs.org/) と Git | `git pull` と `npx wrangler deploy` |
 
-## 1. Cloudflare のアカウントを用意する
+## 1. アカウントを用意する
 
-1. [Cloudflare のアカウント](https://developers.cloudflare.com/fundamentals/account/create-account/)を作ります。無料のままで使えます。
-2. **2段階の認証**を付けます。このアカウントに入れる人は、置いたものを全部変えられるからです。
+1. A で置くなら、[GitHub のアカウント](https://github.com/signup)を作ります。無料のままで使えます。
+2. [Cloudflare のアカウント](https://developers.cloudflare.com/fundamentals/account/create-account/)を作ります。こちらも無料のままで使えます。GitHub のアカウントでログインすることもできます。
 3. はじめて Workers を使うときに、**サブドメイン**（`○○.workers.dev`）を決めます。この名前は、HubShip のアドレスに入り、外からも見えます。**自分の名前や会社の名前は、入れないでください。**
+
+Cloudflare のアカウントに入れる人は、置いたものを全部変えられます。2段階認証は必須ではありませんが、ログインは守っておくと安心です。GitHub や Google のアカウントで Cloudflare にログインするなら、そちらの2段階認証で守れます。
 
 ## 2. 置く
 
 ### A. 画面だけで置く
 
-1. GitHub で [HubShip/HubShip](https://github.com/HubShip/HubShip) を開き、「Fork」を押す。自分のアカウントに、写しができる。
+1. GitHub で [HubShip/HubShip](https://github.com/HubShip/HubShip) を開き、「Fork」を押す。自分のアカウントに、HubShip のフォーク（自分用のリポジトリ）ができる。
 2. Cloudflare の画面で、「Workers & Pages」→「Create application」→「Import a repository」を開く。
-3. GitHub とつなぐよう求められたら、つなぐ。許すリポジトリは、いま作った写しだけでよい。
-4. 写しを選び、何も変えずに「Deploy」を押す。
+3. GitHub とつなぐよう求められたら、つなぐ。アクセスを許可するリポジトリは、いま作ったフォークだけでよい。
+4. フォークを選び、**名前を決める**（下）。ほかは何も変えずに「Deploy」を押す。
 
 ### B. コマンドで置く
 
@@ -32,14 +34,20 @@
 git clone https://github.com/HubShip/HubShip
 cd HubShip
 npx wrangler login     # ブラウザーが開くので、許す。はじめの1回だけ
-npx wrangler deploy
+npx wrangler deploy --name my-home     # my-home を、決めた名前にする
 ```
 
-終わると、アドレス（`https://hubship.○○.workers.dev`）が出ます。
+終わると、アドレス（`https://my-home.○○.workers.dev`）が出ます。
+
+### 名前を決める
+
+はじめの名前は `hubship` です。`my-home` や `farm` のように、**使い道の分かる名前に変えておくことをすすめます。** 名前はアドレスに入るので、あとで変えると、つないだデバイスを全部つなぎ直すことになります。外からも見えるので、自分の名前や会社の名前は避けてください。
+
+試すだけのときや、1つしか置かないときは、`hubship` のままでもかまいません。
 
 ## 3. 管理画面を開く
 
-1. **置いたら、すぐに** `https://hubship.○○.workers.dev/` を開く。管理画面へ送られる。
+1. **置いたら、すぐに** `https://決めた名前.○○.workers.dev/` を開く。管理画面へ送られる。
 2. 開いたページを、**ブックマークする**。これが、**管理画面の URL** です。長い乱数が入っています。
 
 管理画面が1回開かれると、`/` は何もないページ（404）になります。それまでは、`/` を開いた人がだれでも管理画面に入れます。だから、すぐに開いてください。
@@ -52,14 +60,14 @@ npx wrangler deploy
 
 人ごとに分けたくなったら、あとからパスキーでの認証を足せます（[URL とキーを守る](security.ja.md)）。
 
-## 新しくする
+## 更新する
 
-置いたものは、そのまま動き続けます。新しくするのは、欲しい機能や直しがあるときだけで足ります。
+置いたものは、そのまま動き続けます。更新するのは、欲しい機能や直しがあるときだけで足ります。
 
 | 置き方 | すること |
 |---|---|
-| A | GitHub の自分の写しで、「Sync fork」→「Update branch」。Cloudflare が、ひとりでに置き直す |
-| B | `git pull` のあとに、`npx wrangler deploy` |
+| A | GitHub の自分のフォークで、「Sync fork」→「Update branch」。置いた HubShip も、自動で更新される |
+| B | `git pull` のあとに、`npx wrangler deploy --name 決めた名前`。名前を付け忘れると、`hubship` という名前で別のものができる |
 
 つないだデバイス、ためた値、設定、URL は、そのまま続きます。うまく動かなければ、Cloudflare の画面の「Deployments」から、前のものに戻せます。
 
@@ -67,7 +75,7 @@ npx wrangler deploy
 
 名前を変えて置くと、同じアカウントに、別の HubShip をもう1つ置けます。中身は別々です。**試すためのもの**と、ふだん使うものを分けるときに使います。
 
-A なら、同じ写しからアプリケーションをもう1つ作り、名前を変えます。B なら、`npx wrangler deploy --name 別の名前` です。
+A なら、同じフォークからアプリケーションをもう1つ作り、名前を変えます。B なら、`npx wrangler deploy --name 別の名前` です。
 
 ## うまくいかないとき
 
@@ -81,7 +89,7 @@ A なら、同じ写しからアプリケーションをもう1つ作り、名�
 Cloudflare のアカウントに入れる人が、します。
 
 1. Cloudflare の画面で、Worker の「Settings」→「Variables and Secrets」に、`RESET` という名前の Secret を足す。値は、何でもよい。
-2. `https://hubship.○○.workers.dev/` を、1回開く。新しい管理画面の URL へ送られるので、ブックマークする。
+2. `https://決めた名前.○○.workers.dev/` を、1回開く。新しい管理画面の URL へ送られるので、ブックマークする。
 
 **消えるのは、** パスキーと人の一覧、前の管理画面の URL です。**デバイス、ためた値、設定、デバイスの URL は残ります。** もう一度戻したいときは、`RESET` の値を変えます。
 

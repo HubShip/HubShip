@@ -1,4 +1,5 @@
 // Markdown を HTML にする。ガイドで使っている書き方だけ。外のライブラリは使わない
+import { color } from './color.mjs';
 export const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // GitHub の見出しのアンカーと同じ付け方
 export const slug = s => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
@@ -32,7 +33,7 @@ export function render(text, link) {
         const ind = l.match(/^\s*/)[0].length, code = []; i++;
         while (i < L.length && !L[i].trim().startsWith(m[1])) { code.push(L[i].slice(Math.min(ind, L[i].match(/^\s*/)[0].length))); i++; }
         i++; const lang = m[2];
-        out += `<div class="code${lang === 'text' || !lang ? ' plain' : ''}"><pre tabindex="0"><code>${esc(code.join('\n'))}</code></pre></div>`; continue;
+        out += `<div class="code${lang === 'text' || !lang ? ' plain' : ''}"><pre tabindex="0"><code>${color(code.join('\n'), lang)}</code></pre></div>`; continue;
       }
       if ((m = l.match(/^(#{1,6})\s+(.*?)\s*#*$/))) { const a = id(m[2]), n = m[1].length; heads.push({ n, id: a, text: m[2] }); out += `<h${n} id="${a}">${inline(m[2], link)}</h${n}>`; i++; continue; }
       if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out += '<hr>'; i++; continue; }

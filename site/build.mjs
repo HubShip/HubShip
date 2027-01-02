@@ -128,7 +128,7 @@ for (const l of LANGS) {
     const toc = heads.filter(h => h.n === 2).map(h => `<li><a href="#${h.id}">${esc(plain(h.text))}</a></li>`).join('');
     const k = order.indexOf(f), pn = (x, t, c) => x ? `<a class="${c}" href="${link(x)}"><span>${t}</span>${esc(nameOf[x])}</a>` : '<i></i>';
     const about = plain(items.find(i => i.f === f)?.d ?? '');
-    const fill = { title: esc(title), desc: esc(first), about: about ? `<p class="about">${esc(about)}</p>` : '', art: `<svg viewBox="0 0 200 110" aria-hidden="true">${(ART[nameOfFile(f)] ?? ['book']).map((i, n, a) => `<use href="#${i === 'logo' ? 'logo' : 'i-' + i}" x="${a.length === 1 ? 55 : n * 102 + 5}" y="10" width="90" height="90"/>`).join('')}</svg>`, side: side(f), toc: toc ? `<nav class="toc" aria-label="${l.onThis}"><details><summary>${l.onThis}</summary><ul>${toc}</ul></details></nav>` : '', body: html, next: pn(order[k - 1], l.prev, 'prev') + pn(order[k + 1], l.next, 'nxt'), edit: `${REPO}/blob/main/docs/guide/${f}` };
+    const fill = { title: esc(title), desc: esc(first), about: about ? `<p class="about">${esc(about)}</p>` : '', art: `<svg viewBox="0 0 200 110" aria-hidden="true">${(ART[nameOfFile(f)] ?? ['book']).map((i, n, a) => `<use href="#${i === 'logo' ? 'logo' : 'i-' + i}" x="${a.length === 1 ? 55 : n * 102 + 5}" y="10" width="90" height="90"/>`).join('')}</svg>`, side: side(f), toc: toc ? `<nav class="toc" aria-label="${l.onThis}"><details open><summary>${l.onThis}</summary><ul>${toc}</ul></details></nav>` : '', body: html, next: pn(order[k - 1], l.prev, 'prev') + pn(order[k + 1], l.next, 'nxt'), edit: `${REPO}/blob/main/docs/guide/${f}` };
     page(l, pageOf(f).slice(l.dir.length), tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => fill[k]));
   }
 

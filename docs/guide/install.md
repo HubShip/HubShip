@@ -6,25 +6,27 @@ You place HubShip in your own Cloudflare account and open its console. No server
 
 The result is the same either way.
 
-| How | For whom | Updating later |
-|---|---|---|
-| **A. On web pages only** | People who do not use commands | Press "Sync fork" on GitHub |
-| **B. With commands** | People who have [Node.js](https://nodejs.org/) and Git | `git pull` and `npx wrangler deploy` |
+| How | For whom | What you need | Updating later |
+|---|---|---|---|
+| **A. On web pages only** | People who do not use commands | A Cloudflare account and a GitHub account | Press "Sync fork" on GitHub |
+| **B. With commands** | People used to commands | A Cloudflare account. [Node.js](https://nodejs.org/) and Git on your computer | `git pull` and `npx wrangler deploy` |
 
-## 1. Prepare a Cloudflare account
+## 1. Prepare the accounts
 
-1. Make a [Cloudflare account](https://developers.cloudflare.com/fundamentals/account/create-account/). The free plan is enough.
-2. Turn on **two-factor authentication**. Whoever can enter this account can change everything you place there.
+1. For A, make a [GitHub account](https://github.com/signup). The free plan is enough.
+2. Make a [Cloudflare account](https://developers.cloudflare.com/fundamentals/account/create-account/). The free plan is enough here, too. You can also sign in with your GitHub account.
 3. The first time you use Workers, you choose a **subdomain** (`something.workers.dev`). It becomes part of the address of HubShip and can be seen from outside. **Do not put your own name or your company's name in it.**
+
+Whoever can enter the Cloudflare account can change everything you place there. Two-factor authentication is not required, but it is good to protect the sign-in. If you sign in to Cloudflare with a GitHub or Google account, the two-factor authentication of that account protects it.
 
 ## 2. Place it
 
 ### A. On web pages only
 
-1. On GitHub, open [HubShip/HubShip](https://github.com/HubShip/HubShip) and press "Fork". Your account now has a copy.
+1. On GitHub, open [HubShip/HubShip](https://github.com/HubShip/HubShip) and press "Fork". Your account now has a fork of HubShip: a repository of your own.
 2. On the Cloudflare dashboard, open "Workers & Pages" → "Create application" → "Import a repository".
-3. If it asks to connect to GitHub, connect. It only needs access to the copy you just made.
-4. Choose the copy and press "Deploy" without changing anything.
+3. If it asks to connect to GitHub, connect. It only needs access to the fork you just made.
+4. Choose the fork and **choose a name** (below). Leave the rest as it is and press "Deploy".
 
 ### B. With commands
 
@@ -32,14 +34,20 @@ The result is the same either way.
 git clone https://github.com/HubShip/HubShip
 cd HubShip
 npx wrangler login     # a browser opens: allow it. Only the first time
-npx wrangler deploy
+npx wrangler deploy --name my-home     # the name you choose, instead of my-home
 ```
 
-At the end it shows the address (`https://hubship.something.workers.dev`).
+At the end it shows the address (`https://my-home.something.workers.dev`).
+
+### Choose a name
+
+At first the name is `hubship`. **We advise you to change it to one that says what it is for,** such as `my-home` or `farm`. The name is part of the address, so changing it later means connecting every device again. It can be seen from outside, so leave out your own name and your company's.
+
+If you are only trying it out, or will only ever have one, `hubship` is fine.
 
 ## 3. Open the console
 
-1. **Right after placing it**, open `https://hubship.something.workers.dev/`. It sends you to the console.
+1. **Right after placing it**, open `https://your-name-for-it.something.workers.dev/`. It sends you to the console.
 2. **Bookmark** the page you land on. This is the **console URL**. It contains a long random part.
 
 Once the console has been opened, `/` becomes an empty page (404). Until then, anyone who opens `/` gets into the console. That is why you open it right away.
@@ -58,8 +66,8 @@ What you placed keeps running as it is. Update only when you want a new feature 
 
 | How you placed it | What to do |
 |---|---|
-| A | On your copy on GitHub, "Sync fork" → "Update branch". Cloudflare places it again by itself |
-| B | `git pull`, then `npx wrangler deploy` |
+| A | On your fork on GitHub, "Sync fork" → "Update branch". Your HubShip is updated automatically |
+| B | `git pull`, then `npx wrangler deploy --name your-name-for-it`. Without the name, another one called `hubship` is made |
 
 Connected devices, collected values, settings and URLs all stay. If the new one does not work well, go back to the one before from "Deployments" on the Cloudflare dashboard.
 
@@ -67,7 +75,7 @@ Connected devices, collected values, settings and URLs all stay. If the new one 
 
 With another name, you can place a second HubShip in the same account. The contents are separate. Use this to keep **one for trying things out** apart from the one you rely on.
 
-With A, make another application from the same copy and change its name. With B, `npx wrangler deploy --name another-name`.
+With A, make another application from the same fork and change its name. With B, `npx wrangler deploy --name another-name`.
 
 ## When something is wrong
 
@@ -81,7 +89,7 @@ With A, make another application from the same copy and change its name. With B,
 Done by someone who can enter the Cloudflare account.
 
 1. On the Cloudflare dashboard, in "Settings" → "Variables and Secrets" of the Worker, add a Secret named `RESET`. Any value will do.
-2. Open `https://hubship.something.workers.dev/` once. It sends you to a new console URL. Bookmark it.
+2. Open `https://your-name-for-it.something.workers.dev/` once. It sends you to a new console URL. Bookmark it.
 
 **What goes** are the passkeys, the list of people, and the old console URL. **Devices, values, settings and the URLs of devices stay.** To do it again another time, change the value of `RESET`.
 

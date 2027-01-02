@@ -76,7 +76,7 @@ Even so, this does not prevent a fault of the board itself. What is dangerous un
 
 ## Checklist
 
-- [ ] The Cloudflare account has two-factor authentication
+- [ ] The sign-in to the Cloudflare account is protected (two-factor authentication, or that of the GitHub or Google account you sign in with)
 - [ ] You bookmarked the console URL
 - [ ] There are no URLs or passwords in anything you published
 - [ ] The API key of a page for others can only look
