@@ -73,12 +73,13 @@
 
 手元（`wrangler dev`）で、時計を進めて流した（[オートメーション](../../test/automations.test.mjs)、[使い道](../../test/uses.test.mjs)、[人と通知先](../../test/people.test.mjs)、[管理画面](../../test/console-browser.test.mjs)）。**本物のスマホへの通知は、流していない。**
 
-## 7. メール
+## 7. 届け方とメール
 
-方針（2027-01-02）: 標準はブラウザーの通知のまま。メールは、自分のドメインを持つ人が、通知先に足せるものにする。**作っていない。試してもいない。** 下は、どれも文書で見たこと。
+オーナーが決めた（2027-01-02）: 届け方に標準はなく、いろいろある。メールは、無料で使える範囲で対応する。届いたメールは、トリガーにする。**作っていない。試してもいない。** 下は、どれも文書で見たこと。
 
-- Cloudflare の DNS に置いた、自分のドメインが要る（[送る手順](https://developers.cloudflare.com/email-service/get-started/send-emails/)）。
-- 無料のプランで送れるのは、アカウントに登録して、確かめを済ませたあて先だけ。その分は、送る数の上限に数えない（[料金](https://developers.cloudflare.com/email-service/platform/pricing/)、[無料のプランで使えるようになった知らせ](https://developers.cloudflare.com/changelog/post/2026-11-24-email-sending-workers-free/)）。
-- 受けるほうは、どちらのプランでも無制限。Worker に渡せるので、トリガーにできる（私の読み）。
+- Cloudflare の DNS に置いた、自分のドメインが要る（[送る手順](https://developers.cloudflare.com/email-service/get-started/send-emails/)）。ドメインの登録は、ダッシュボードでする。
+- 無料のプランで送れるのは、アカウントに登録して、確かめを済ませたあて先だけ（[上限](https://developers.cloudflare.com/email-service/platform/limits/)）。その分は無料で、1日に送れる数にも数えない（[料金](https://developers.cloudflare.com/email-service/platform/pricing/)）。あて先は、アカウントで200まで。
+- 受けるほうは、どちらのプランでも無制限。1通は25 MiB まで。受けた Worker の計算時間は、ふつうの上限のとおりで、無料のプランでは、重い処理は失敗することがある（[上限](https://developers.cloudflare.com/email-service/platform/limits/)）。
+- どのあて先をどの Worker に渡すかの決まりは、1つのドメインで200まで。
 
-作る前に確かめること: 確かめを済ませたあて先だけに送るときも、送る側のドメインの登録が要るか。届くまでの時間と、迷惑メールに入らないか。受け取る人ごとの確かめを、HubShip の画面から頼めるか。
+作る前に確かめること: ドメインのないアカウントでも、メールを送る設定を付けたまま置けるか（置けなければ、置く手順が分かれる）。届くまでの時間と、迷惑メールに入らないか。
