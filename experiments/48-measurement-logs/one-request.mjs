@@ -1,0 +1,6 @@
+// how large one request may be, and a long log on Cloudflare
+import { post, sleep, start } from '../../test/local.mjs';
+const hub = await (await start()).open(); 
+const url = (await post(hub.connect, { id: 'zz-check-one' })).data.url, made = [], send = async (body, type) => { const t = Date.now(); const r = await fetch(`${url}/logs/zz-check`, { method: 'POST', body, headers: { 'Content-Type': type } }).catch((e) => ({ status: 0, text: async () => e.message })); const s = await r.text(); let d = {}; try { d = JSON.parse(s); } catch { d = { error: s.slice(0, 80).replace(/\s+/g, ' ') }; } if (d.log) made.push(d.log); return `${r.status} in ${Date.now() - t} ms ${d.error ?? d.bytes}`; };
+try { for (const mb of [8, 16, 32, 48]) { const line = '1234567,1.25,-3.5,100\n', n = Math.floor(mb * 1e6 / line.length); console.log(mb, 'MB of text in one JSON request:', await send(JSON.stringify({ unit: 'ms', fields: ['a', 'b', 'c'], data: line.repeat(n), end: true }), 'application/json')); await sleep(500); } }
+finally { for (const id of made) await hub.call(`log/${id}/remove`, {}); const d = (await hub.get('devices')).devices.find((x) => x.identifier === 'zz-check-one'); if (d) await hub.call(`devices/${d.id}/remove`, {}); console.log('logs left in zz-check:', (await hub.get('logs/zz-check')).logs.length); process.exit(0); }

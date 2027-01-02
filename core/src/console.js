@@ -51,7 +51,7 @@ export async function consoleApi(h, request, url, path) {
     if (a === 'channels' && c === 'fixes') return Response.json(h.fixes.list(b, q.has('before') ? Number(q.get('before')) : undefined));
     if (a === 'channels' && c === 'used') return Response.json({ used: h.automations.uses(b) });
     if (all === 'logs') return Response.json({ categories: h.logs.categories() }); if (a === 'logs' && b && !c) return Response.json({ logs: h.logs.list(b) });
-    if (a === 'log' && b && !c) return Response.json(h.logs.get(b)); if (a === 'log' && c === 'data') return h.logs.data(b, Number(q.get('from')) || 0);
+    if (a === 'log' && b && !c) return Response.json(h.logs.get(b)); if (a === 'log' && c === 'data') return h.logs.data(b, Number(q.get('from')) || 0, q.has('to') ? Number(q.get('to')) : undefined);
     if (all === 'devices') return Response.json({ devices: h.devices.list(), accept: h.setting('accept', true) });
     if (a === 'devices' && b && !c) return Response.json(h.devices.full(h.devices.get(b)));
     if (all === 'connections') return Response.json({ shared: h.urls.list('s'), connect: h.urls.list('c'), accept: h.setting('accept', true), days: h.setting('urlDays', 7) });

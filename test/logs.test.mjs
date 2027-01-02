@@ -44,12 +44,13 @@ test('numbers as they are in memory, over the line and over HTTP', async () => {
   w.ws.send(Buffer.alloc(7)); await until(() => w.got.some((m) => /8 bytes/.test(m.error))); w.ws.close();
   const h = (await post(`${url}/logs/test`, { form: 'f32', fields: ['v'] })).data.log, f = Buffer.alloc(8); f.writeFloatLE(1.5, 4); assert.equal((await raw(`${url}/logs/test/${h}`, f, 'application/octet-stream')).data.bytes, 8);
 });
-test('up to 8 MB, over several rows, and read back as it was; then it is full', async () => {
+test('as long as it gets: over many rows, and read back as it was', async () => {
   const url = await device('big'), { log } = (await post(`${url}/logs/test`, { fields: ['a'], form: 'i16' })).data, part = (k) => { const b = Buffer.alloc(300_000); for (let i = 0; i < 50_000; i++) { b.writeUInt32LE(k * 50_000 + i, i * 6); b.writeInt16LE((i * 7 + k) % 30_000, i * 6 + 4); } return b; };
-  const all = []; for (let k = 0; k < 26; k++) { all.push(part(k)); assert.equal((await raw(`${url}/logs/test/${log}?n=${k}`, all[k], 'application/octet-stream')).status, 200); }
-  assert.ok(Buffer.concat(all).equals(Buffer.from(await data(log)))); assert.ok(Buffer.concat(all).subarray(4_000_000).equals(Buffer.from(await data(log, 4_000_000))));
-  const r = await raw(`${url}/logs/test/${log}?n=26`, part(26), 'application/octet-stream'); assert.equal(r.status, 413); const l = await hub.get(`log/${log}`); assert.deepEqual([l.over, l.bytes], [true, 7_800_000]);
-  const one = await raw(`${url}/logs/test`, JSON.stringify({ fields: ['a'], data: '0,1\n'.repeat(600_000), end: true }), 'application/json'); assert.equal(one.status, 200); assert.equal((await data(one.data.log)).length, 2_400_000);
+  const all = []; for (let k = 0; k < 40; k++) { all.push(part(k)); assert.equal((await raw(`${url}/logs/test/${log}?n=${k}`, all[k], 'application/octet-stream')).status, 200); } // 12 MB
+  const whole = Buffer.concat(all); assert.ok(whole.equals(Buffer.from(await data(log)))); for (const from of [4_000_000, 899_999, 900_000, 11_999_999]) assert.ok(whole.subarray(from).equals(Buffer.from(await data(log, from))), `from ${from}`);
+  const long = Array.from({ length: 200_000 }, (_, i) => `${i},${i % 97}.5\n`).join(''), one = await post(`${url}/logs/test`, { fields: ['a'], data: long, end: true }); assert.equal(one.status, 200); assert.equal(await text(one.data.log), long);
+  const two = (await post(`${url}/logs/test`, { fields: ['a'] })).data.log; assert.equal((await raw(`${url}/logs/test/${two}`, long.trimEnd(), 'text/csv')).status, 200); await raw(`${url}/logs/test/${two}`, '200000,1', 'text/csv'); assert.equal(await text(two), long + '200000,1\n'); // the last line may come without its end
+  const bad = await raw(`${url}/logs/test/${two}`, long + 'x,1\n', 'text/csv'); assert.equal(bad.status, 400); assert.equal((await hub.get(`log/${two}`)).upto, 200_000);
   await hub.call(`log/${log}/remove`, {}); assert.equal((await hub.call(`log/${log}`)).status, 404); await sleep(0);
 });
 test('categories are there by themselves, hold only their own logs, and go with the last of them', async () => {

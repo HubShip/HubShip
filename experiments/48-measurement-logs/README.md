@@ -5,6 +5,10 @@
 ```sh
 # 書く時間、読む時間。Cloudflare に置いた HubShip で。HUBSHIP_AT: 管理画面の URL だけを書いたファイル
 HUBSHIP_AT=<ファイル> node experiments/48-measurement-logs/times.mjs
+# 長いログを、ブラウザーで開く。数字は MB。HUBSHIP_AT を付けなければ手元で
+node experiments/48-measurement-logs/large.mjs 32 100
+# 1回に送れる大きさ。Cloudflare で
+HUBSHIP_AT=<ファイル> node experiments/48-measurement-logs/one-request.mjs
 # 測っている途中に、新しい版にしたとき。流している間に deploy する。5分ほど
 HUBSHIP_AT=<ファイル> node experiments/48-measurement-logs/new-version.mjs
 # 読み書きした行。手元で

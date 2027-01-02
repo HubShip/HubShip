@@ -189,10 +189,9 @@ export class HubShip extends DurableObject {
   /** Logs over HTTP: POST …/logs/<category> begins one, POST …/logs/<category>/<id> adds to it. JSON says more than the data; anything else is the data. ?n= numbers the pieces. */
   async #log(request, url, n, category, id, device) {
     const bytes = await request.arrayBuffer(), type = request.headers.get('Content-Type') ?? '', q = url.searchParams.get('n'); let x;
-    if (type.startsWith('application/octet-stream')) x = { data: bytes }; else { const text = new TextDecoder().decode(bytes); if (text.trimStart().startsWith('{')) { try { x = JSON.parse(text); } catch { throw new Bad('not JSON'); } } else x = { data: text }; }
+    if (type.startsWith('application/octet-stream')) x = { data: bytes }; else if (/^\s*\{/.test(new TextDecoder().decode(bytes.slice(0, 100)))) { try { x = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new Bad('not JSON'); } } else x = { data: bytes };
     if (device) this.devices.heard(device, Date.now(), 0);
-    try { return Response.json(this.ctx.storage.transactionSync(() => { const { data, end } = x, into = id ?? `l${this.logs.begin(n, category, x)}`; return this.logs.said(n, into, id ? x : { data, end }, { category, piece: q === null ? null : Number(q) }); })); }
-    catch (e) { if (e.status === 413 && id) this.logs.end(Number(id.slice(1))); throw e; } // full: that is its end, too
+    return Response.json(this.ctx.storage.transactionSync(() => { const { data, end } = x, into = id ?? `l${this.logs.begin(n, category, x)}`; return this.logs.said(n, into, id ? x : { data, end }, { category, piece: q === null ? null : Number(q) }); }));
   }
   /** A mail came. False when nobody here is waiting for it. */
   async mail(to, bytes) {

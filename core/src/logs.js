@@ -4,10 +4,13 @@
 // memory (form i16 or f32: the time as an unsigned 32-bit number, then the values, all little-endian).
 import { Bad } from './data.js';
 import { utf8 } from './bytes.js';
-const FULL = 8_000_000, ROW = 1_000_000; // of a log; of a row: adding to a row takes longer the larger it is (check 44)
+const ROW = 1_000_000; // bytes of a row: adding to one takes longer the larger it is (check 44). A log is as many rows as it needs
 const SIZE = { i16: 2, f32: 4 }, plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x), some = (v) => (v === undefined || v === null || v === '' ? null : String(v));
 export const LOGS = ['CREATE TABLE logs (id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, device INTEGER NOT NULL, title TEXT, note TEXT, unit TEXT NOT NULL, fields TEXT NOT NULL, form TEXT NOT NULL, line INTEGER NOT NULL, started INTEGER NOT NULL, ended INTEGER)', 'CREATE INDEX logs_category ON logs (category, id)',
   'CREATE TABLE logdata (log INTEGER NOT NULL, n INTEGER NOT NULL, before INTEGER NOT NULL, at INTEGER NOT NULL, piece INTEGER, upto REAL, data BLOB NOT NULL, PRIMARY KEY (log, n)) WITHOUT ROWID'];
+
+/** The lines of a text, a part at a time: a large piece is not in memory twice as a list of texts. */
+function* lines(bytes) { const d = new TextDecoder(); for (let i = 0, to; i < bytes.length; i = to) { to = i + 262_144 >= bytes.length ? bytes.length : bytes.lastIndexOf(10, i + 262_144) + 1; if (to <= i) to = bytes.indexOf(10, i) + 1; const l = d.decode(bytes.subarray(i, to)).split('\n'); l.pop(); yield* l; } }
 
 export class Logs {
   constructor(h) { this.h = h; }
@@ -45,18 +48,16 @@ export class Logs {
     return { log: id, bytes: e ? e.before + e.size : 0 };
   }
   #add(l, e, data, piece) {
-    const bytes = typeof data === 'string' ? utf8(data.endsWith('\n') || !data ? data : data + '\n') : new Uint8Array(data), wide = JSON.parse(l.fields).length; let upto;
-    if (!bytes.length) return e;
+    let bytes = typeof data === 'string' && l.form === 'text' ? utf8(data) : new Uint8Array(data), upto; const wide = JSON.parse(l.fields).length;
+    if (!bytes.length && typeof data !== 'string') return e; if (!data) return e;
     if (l.form === 'text') {
-      const lines = (typeof data === 'string' ? data : new TextDecoder().decode(bytes)).split('\n'); if (lines.at(-1) === '') lines.pop();
-      for (const s of lines) { const v = s.split(','); if (v.length !== wide + 1 || v[0].trim() === '' || v.some((y) => !Number.isFinite(Number(y)))) throw new Bad(`a line is the time and ${wide} value${wide > 1 ? 's' : ''}: ${s.slice(0, 80)}`); }
-      upto = Number(lines.at(-1).split(',')[0]);
+      if (bytes.at(-1) !== 10) { const whole = new Uint8Array(bytes.length + 1); whole.set(bytes); whole[bytes.length] = 10; bytes = whole; }
+      for (const s of lines(bytes)) { const v = s.split(','); if (v.length !== wide + 1 || v[0].trim() === '' || v.some((y) => !Number.isFinite(Number(y)))) throw new Bad(`a line is the time and ${wide} value${wide > 1 ? 's' : ''}: ${s.slice(0, 80)}`); upto = Number(v[0]); }
     } else {
       const row = 4 + SIZE[l.form] * wide; if (typeof data === 'string' || bytes.length % row) throw new Bad(`a row is ${row} bytes`);
       upto = new DataView(bytes.buffer, bytes.byteOffset).getUint32(bytes.length - row, true);
     }
     const had = e ? e.before + e.size : 0, now = Date.now();
-    if (had + bytes.length > FULL) { this.end(l.id); throw new Bad('the log is full', 413); }
     if (e && e.size + bytes.length <= ROW) { this.h.run('UPDATE logdata SET data = CAST(data || ? AS BLOB), at = ?, piece = ?, upto = ? WHERE log = ? AND n = ?', bytes, now, piece, upto, l.id, e.n); return { ...e, size: e.size + bytes.length }; }
     let last; for (let i = 0; i < bytes.length; i += ROW) { const part = bytes.slice(i, i + ROW); last = { n: (last ?? e ?? { n: -1 }).n + 1, before: had + i, size: part.length }; this.h.run('INSERT INTO logdata (log, n, before, at, piece, upto, data) VALUES (?, ?, ?, ?, ?, ?, ?)', l.id, last.n, last.before, now, piece, upto, part); }
     return last;
@@ -64,9 +65,9 @@ export class Logs {
   end(n) { const l = this.h.one('UPDATE logs SET ended = ? WHERE id = ? AND ended IS NULL RETURNING category', Date.now(), n); if (l) this.h.tell({ log: `l${n}`, category: l.category, now: this.get(`l${n}`) }); }
   change(id, x) { const l = this.#get(id); this.h.run('UPDATE logs SET title = ?, note = ? WHERE id = ?', x.title === undefined ? l.title : some(x.title), x.note === undefined ? l.note : some(x.note), l.id); }
   remove(id) { const l = this.#get(id); this.h.run('DELETE FROM logdata WHERE log = ?', l.id); this.h.run('DELETE FROM logs WHERE id = ?', l.id); }
-  /** The data as it was kept, from that byte on. */
-  data(id, from = 0) {
-    const l = this.#get(id), h = this.h, e = this.#end(l.id); let n = h.one('SELECT max(n) AS n FROM logdata WHERE log = ? AND before <= ?', l.id, from)?.n ?? 0; const to = e ? e.before + e.size : 0; let at = from;
+  /** The data as it was kept, from that byte on (and up to that one). */
+  data(id, from = 0, until = Infinity) {
+    const l = this.#get(id), h = this.h, e = this.#end(l.id); let n = h.one('SELECT n FROM logdata WHERE log = ? AND before <= ? ORDER BY n DESC LIMIT 1', l.id, from)?.n ?? 0; const to = Math.min(until, e ? e.before + e.size : 0); let at = from;
     const body = new ReadableStream({ pull(c) { const p = at < to && h.one('SELECT before, data FROM logdata WHERE log = ? AND n = ?', l.id, n++); if (!p) return c.close(); const b = new Uint8Array(p.data, Math.max(0, at - p.before), undefined); const all = b.subarray(0, to - at); at += all.length; if (all.length) c.enqueue(all); } });
     return new Response(body, { headers: { 'Content-Type': 'application/octet-stream' } });
   }
