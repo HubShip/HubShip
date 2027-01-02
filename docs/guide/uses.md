@@ -111,7 +111,7 @@ Where neither Wi-Fi, nor a mobile network, nor a gateway reaches, the device kee
 
 ## 7. Look up by part
 
-### Parts that measure
+### 7-1. Parts that measure
 
 | What it measures | Common part | Wires | On a battery | Good to know |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ Where neither Wi-Fi, nor a mobile network, nor a gateway reaches, the device kee
 - On an ESP32 **only certain pins can read voltage.** While Wi-Fi is in use, take [32 to 39](https://docs.espressif.com/projects/esp-faq/en/latest/software-framework/peripherals/adc.html).
 - Do not connect the signal of a 5 V part directly to an ESP32, which is 3.3 V.
 
-### Parts that move things
+### 7-2. Parts that move things
 
 | What it moves | Common part | Good to know |
 |---|---|---|
@@ -140,7 +140,7 @@ Where neither Wi-Fi, nor a mobile network, nor a gateway reaches, the device kee
 | Locks, valves, lids | Servo, motorised valve | Decide first whether it opens or closes when the power fails |
 | Sound, text | Buzzer, small display | |
 
-### How to choose the type
+### 7-3. How to choose the type
 
 1. **Does the device move something?** Yes → A.
 2. **Is there a socket?** Yes → A. It is the least trouble.

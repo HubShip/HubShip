@@ -134,7 +134,7 @@ device.send("climate", {"temp": 23.5})
 
 `start()` works in the background and keeps the program running until `stop()`. A program that is started now and then does not call `start()`: it calls `send()`, then `sync()`, and ends.
 
-### Where its own URL is kept
+### 7-1. Where its own URL is kept
 
 | | Place | To choose yourself |
 |---|---|---|
@@ -150,7 +150,7 @@ With `keep: false` (`keep=False` in Python) it is kept nowhere, and it connects 
 - **Do not name fields after parts.** `temp`, not `sht30`. Change the part, and the graph goes on.
 - **Make numbers you may want to change into settings.** How often to send, limits, brightness. You can change them after it is on the ceiling.
 
-## When something is wrong
+## 9. When something is wrong
 
 First, let the library say what it is doing. In Arduino, write `hub.onLog([](const char *words) { Serial.println(words); });`; in JavaScript, add `log: console.log`; in Python, `log=print`. The URLs do not appear in it.
 

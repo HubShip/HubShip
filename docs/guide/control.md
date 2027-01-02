@@ -112,7 +112,7 @@ Three things cannot be left to the library.
 - **When you change it on the board, say so with `hub.change`.** Otherwise it goes back the next time settings arrive. If both the screen and the button changed it, the one that reached HubShip later counts.
 - **Do not stop `loop()` for long.** During a `delay(60000)` nothing can be received. That is why the interval is measured with `millis()`.
 
-## When something is wrong
+## 6. When something is wrong
 
 | What you see | Where to look |
 |---|---|

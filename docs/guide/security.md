@@ -66,7 +66,7 @@ From then on, everyone needs a passkey. To add a person, choose what they can do
 | Administrator | Everything |
 | Viewer | Look at the dashboard. Receive notifications on their own phone or computer |
 
-**Have two or more administrators, or make passkeys on two or more devices.** With only one, you cannot get in after losing it. If nobody can get in, you can go [back to the first state](install.md#back-to-the-first-state).
+**Have two or more administrators, or make passkeys on two or more devices.** With only one, you cannot get in after losing it. If nobody can get in, you can go [back to the first state](install.md#8-1-back-to-the-first-state).
 
 ## 7. Things that must not move by themselves
 
@@ -74,7 +74,7 @@ Mark the lock of the front door, the heating, and water valves **"By hand only"*
 
 Even so, this does not prevent a fault of the board itself. What is dangerous unless it stops should be [stopped on the board](automation.md).
 
-## Checklist
+## 8. Checklist
 
 - [ ] The sign-in to the Cloudflare account is protected (two-factor authentication, or that of the GitHub or Google account you sign in with)
 - [ ] You bookmarked the console URL

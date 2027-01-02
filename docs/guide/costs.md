@@ -49,7 +49,7 @@ Usually one or two devices are the cause.
 | It sends too often | Lengthen `interval` in the settings. No need to upload again |
 | A value sent at every change trembles a little | Do not send small changes, or send an average |
 | Two devices have the same identifier | They keep reconnecting. Give them different ones |
-| Your own program reads again and again | Read less often, or [have it call you](app.md#4-have-it-call-you) |
+| Your own program reads again and again | Read less often, or [have it call you](app.md#5-have-it-call-you) |
 | A lot comes from somewhere unknown | Renew the URL that leaked ([Keep URLs and keys safe](security.md)) |
 
 ## 5. How to use less

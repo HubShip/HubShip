@@ -5,7 +5,7 @@ No company runs HubShip for you. Backing up and updating are up to you. But ther
 ## 1. What to do at the beginning
 
 - **Send a test notification.** Press "Send a test" in a destination under "Notifications" and see it arrive. Without a destination, messages only stay on that page. Let one of them also take what HubShip says about itself.
-- **Make "tell me when it stops coming".** It is in chapter 4 of [Let it run by itself](automation.md). Let it cover all devices.
+- **Make "tell me when it stops coming".** It is in chapter 5 of [Let it run by itself](automation.md). Let it cover all devices.
 - **See whether mail from Cloudflare reaches you.** When the free share is used up, HubShip stops as well, so HubShip cannot tell you that.
 
 ## 2. What to look at now and then
@@ -20,7 +20,7 @@ No company runs HubShip for you. Backing up and updating are up to you. But ther
 
 ## 3. Update
 
-It keeps running if you do not. HubShip never rewrites itself. How to do it is in [Set up HubShip](install.md#updating). Before a big change, make a backup.
+It keeps running if you do not. HubShip never rewrites itself. How to do it is in [Set up HubShip](install.md#6-updating). Before a big change, make a backup.
 
 ## 4. Make a backup
 
@@ -71,7 +71,7 @@ We advise you to practise restoring once, with a HubShip for trying out.
 
 Even if the people who make HubShip stop, what you placed keeps running. The program is public, so you can mend it yourself.
 
-## When the console does not open
+## 9. When the console does not open
 
 | Look at these in order | What it tells you |
 |---|---|

@@ -146,7 +146,7 @@ Small sensors without Wi-Fi (BLE, LoRa, wired) cannot send to HubShip themselves
 
 Devices that only speak MQTT can be connected in the same way.
 
-## Checklist
+## 7. Checklist
 
 - [ ] It does not throw a value away before the answer came
 - [ ] After a 404 it connects again and sends the same thing again

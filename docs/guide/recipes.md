@@ -2,7 +2,7 @@
 
 Find one close to yours, and change the names and numbers. How to make one is in [Let it run by itself](automation.md). They all have the same shape: **trigger → check → action**.
 
-## Tell me
+## 1. Tell me
 
 | What you want | Trigger | Check | Action |
 |---|---|---|---|
@@ -14,11 +14,11 @@ Find one close to yours, and change the names and numbers. How to make one is in
 | Be told of motion only while you are away | A record arrived in `motion` | The value read first `away` (a setting of the device "Home") is yes | Notify "Something moved at {device}" |
 | Every morning, last night's lowest | It is 7:00, every day | — | Notify the lowest `temp` of the night |
 
-If you also want to know that it is cold again, closed again or back again, add a notification under "When it recovers". "A state began" and "A device stopped coming" do not tell you again and again while it goes on (chapter 3 of [Let it run by itself](automation.md)).
+If you also want to know that it is cold again, closed again or back again, add a notification under "When it recovers". "A state began" and "A device stopped coming" do not tell you again and again while it goes on (chapter 4 of [Let it run by itself](automation.md)).
 
 **"For 10 minutes" is the trick.** A fridge gets a little warmer each time it is opened. Without it, you are told every time, and soon stop looking.
 
-## Move something
+## 2. Move something
 
 | What you want | Trigger | Check | Action |
 |---|---|---|---|
@@ -31,7 +31,7 @@ If you also want to know that it is cold again, closed again or back again, add 
 - Make both "on" and "off". For what goes on for a while, put "off" under "When it recovers". With only one of them, it stays on.
 - **For things that must not be left running, like watering**, use a Command "open for 5 minutes". If it waits for a signal to close, it stays open when the connection drops. With "Not again within" at one hour, it waters once an hour even if dry values keep arriving.
 
-## Sum up, tidy up
+## 3. Sum up, tidy up
 
 | What you want | Trigger | Action |
 |---|---|---|
@@ -40,9 +40,9 @@ If you also want to know that it is cold again, closed again or back again, add 
 | Keep the visitors of each shop as one record a day | It is 0:00, every day | Sum up yesterday's `visits` with a field for each tag, and write to `visits_daily` |
 | Give new boards their first settings | A device was registered | Set `interval` to `60` and `light` to `off`. Give the tag "new" |
 
-## Connect to the outside
+## 4. Connect to the outside
 
-### Tell Slack and others
+### 4-1. Tell Slack and others
 
 Under "Notifications", make a destination, choose "Another service" as the way to deliver, and enter the URL of a Slack Incoming Webhook. Discord, Google Chat, Mattermost and ntfy work the same way. Then choose this destination in the usual "Notify" action.
 
@@ -50,7 +50,7 @@ Whoever has the URL can write there. HubShip never shows it again once you have 
 
 For services that want a form of their own (such as LINE), use the action "call outside".
 
-### Do not water when rain is forecast
+### 4-2. Do not water when rain is forecast
 
 Make two.
 
@@ -59,7 +59,7 @@ Make two.
 
 So that a day without a forecast is not decided by the day before, leave out values of `rain` older than 120 minutes. Without a value, there is no watering.
 
-### With an iPhone, light when I come home
+### 4-3. With an iPhone, light when I come home
 
 No app is needed.
 
@@ -72,7 +72,7 @@ The place itself (latitude and longitude) does not reach HubShip. Only "arrived"
 
 **Do not use it for the lock of the front door.** Anyone who knows the Webhook URL can call it.
 
-### When a build fails, make the lamp red
+### 4-4. When a build fails, make the lamp red
 
 1. Make the trigger "a Webhook was received".
 2. Make the check: `status` in what arrived is `failure`.
@@ -80,7 +80,7 @@ The place itself (latitude and longitude) does not reach HubShip. Only "arrived"
 
 Make the one that turns it green again after a success, too.
 
-## After making it, check
+## 5. After making it, check
 
 - [ ] You put the limit right next to the present value and saw it run
 - [ ] You made the one that puts it back

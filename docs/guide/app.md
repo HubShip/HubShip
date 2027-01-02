@@ -2,7 +2,7 @@
 
 You can make programs and pages of your own that read what was collected and move devices. At the end of this page there is one file that shows the temperature and changes `light` with buttons.
 
-## A program does not talk to devices directly
+## 1. A program does not talk to devices directly
 
 A program always talks to HubShip. Whether the device is cut off or asleep on a battery, you write your program in the same way.
 
@@ -10,10 +10,10 @@ A program always talks to HubShip. Whether the device is cut off or asleep on a 
 |---|---|
 | Read values, move devices | **An API key** (this page) |
 | Send values from your own program | Connect it as a device ([The library](library.md)) |
-| Have your program called when something happens | The action "call outside" of an Automation (chapter 4) |
+| Have your program called when something happens | The action "call outside" of an Automation (chapter 5) |
 | Move HubShip from another service | The trigger "Webhook" of an Automation ([examples](recipes.md)) |
 
-## 1. Make an API key
+## 2. Make an API key
 
 Make it in "API keys" of "Settings". You choose what it can do.
 
@@ -28,7 +28,7 @@ A URL is shown once. Whoever knows it can use it, too.
 https://<address>/<API key>
 ```
 
-## 2. Read
+## 3. Read
 
 ```sh
 A='https://<address>/<API key>'
@@ -52,7 +52,7 @@ curl "$A/channels/climate?from=2027-01-01&to=2027-01-02"  # a period
 - If there is a lot, it comes in parts, and `next` holds the URL of the next one.
 - For a graph over months, do not read `climate` but [the summary by day](look.md). There is far less to read.
 
-## 3. Move
+## 4. Move
 
 ```sh
 # Settings. One device (its ID or identifier), a tag, or all
@@ -68,7 +68,7 @@ curl -X POST "$A/commands" -d '{"to": "d1", "name": "beep", "timeout": 60}'
 - For a setting, look whether `state` in `$A/devices/d1` (the present state, reported by the device) has become the same.
 - For a Command, look at `$A/commands/<number>` with the number in the answer. It ends as succeeded, failed or timed out.
 
-## 4. Have it call you
+## 5. Have it call you
 
 A program that reads every 10 seconds to see whether something changed soon uses up what is free. Being called when it happens is faster and lighter.
 
@@ -77,7 +77,7 @@ Choose "call outside" as the action of an Automation and enter the URL of your p
 - It can only call those an administrator has allowed. Put the key of the other side into "Secrets", and it appears neither on the screen nor in the history.
 - When the answer is lost on the way, **the same call may arrive once more.** If the `Idempotency-Key` that comes with it is the same, do nothing the second time.
 
-## 5. A page with the temperature and a switch
+## 6. A page with the temperature and a switch
 
 Save this as `room.html`, change the two lines at the top, and open it in a browser.
 
@@ -118,7 +118,7 @@ It says "Asked" and not "It is on", because the board may be cut off.
 
 > **Do not publish this file as it is.** Whoever sees the page can also read the API key in it. To show it to others, use an API key that can only look, and leave out the switch.
 
-## 6. Where to put an API key
+## 7. Where to put an API key
 
 | Where | What may go there |
 |---|---|
@@ -129,13 +129,13 @@ It says "Asked" and not "It is on", because the board may be cut off.
 
 An API key sees all data of that HubShip. If there is something you do not want seen, place a second HubShip and keep them apart.
 
-## 7. From an AI
+## 8. From an AI
 
 When making an API key, choose "For an AI", and you get a URL to give to an AI that speaks MCP. Ask it "When was it hottest last week?", or have it draft an Automation.
 
 Begin with "look". What the AI wants to move then appears in the console as a **request**, and nothing moves until a person says yes.
 
-## When something is wrong
+## 9. When something is wrong
 
 | What you see | Where to look |
 |---|---|

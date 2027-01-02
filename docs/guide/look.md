@@ -55,7 +55,7 @@ What you narrowed down can be saved as CSV and opened in a spreadsheet. The time
 
 One a minute makes about 520,000 records a year. How much can be kept, and how much can be written in a day, is set by Cloudflare.
 
-## If you are not sure how to divide
+## 7. If you are not sure how to divide
 
 | You want | Divide like this |
 |---|---|

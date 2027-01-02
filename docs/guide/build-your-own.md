@@ -86,7 +86,7 @@ There is one Durable Object for each name. **What you give one name to** almost 
 
 ## 5. Calculating back from the free allowance
 
-### What counts as one
+### 5-1. What counts as one
 
 | What | How it is counted | Allowance (free) |
 |---|---|---|
@@ -100,7 +100,7 @@ There is one Durable Object for each name. **What you give one name to** almost 
 
 The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cloudflare refuses without running the Worker (error 1027)](https://developers.cloudflare.com/workers/platform/limits/). [When the rows written or read are used up, Objects can no longer wake](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 
-### Writing it so that it uses little
+### 5-2. Writing it so that it uses little
 
 | Aim | What to do | Effect |
 |---|---|---|
@@ -121,7 +121,7 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 - Devices that sleep (on a battery, sending only when awake) cannot keep a line. Each message is 1 at the entrance, 1 at the Object and a few rows. Build it so that they **send less often, with much in one message.**
 - Once it is used up, nothing can connect or write. Put in a **notification at 80% of the allowance** from the beginning. It is sent once (and not again until it has fallen below 70%).
 
-### Counting what was used yourself
+### 5-3. Counting what was used yourself
 
 Cloudflare's usage can be seen in the dashboard. To read it from a program you need a Cloudflare API token, which is one more step for the user. **So count it yourself.**
 
@@ -263,7 +263,7 @@ Not every refusal a device meets comes from your own program.
 
 ## 14. Updating, and handing it out
 
-### Changing to a new version
+### 14-1. Changing to a new version
 
 - **Only add to the form of the data.** Do not remove or rename what the version before reads. Then rolling back to it works.
 - **Number the steps that change the form, and apply them in order.** When an Object wakes, begin with the first number not yet applied.
@@ -271,7 +271,7 @@ Not every refusal a device meets comes from your own program.
 - **After deploying, check the answer, and roll back if it is wrong.** Versions stay for 30 days.
 - **The program itself holds no Cloudflare API token to rewrite itself.** If it did, a defect in it would be a defect of the whole account. All it does is say that there is a new version.
 
-### How it gets into the user's account
+### 14-2. How it gets into the user's account
 
 | Way | What the user needs | Updating | Mind |
 |---|---|---|---|
@@ -355,7 +355,7 @@ With [the paid plan](https://developers.cloudflare.com/workers/platform/pricing/
 | Deploying | Light the first time, safe afterwards | — |
 | Cost | Calculated back from the free allowance. Notify at 80% | It does not fit → the same thing, on the paid plan |
 
-## The research behind it
+## 19. The research behind it
 
 In Japanese.
 

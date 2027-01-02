@@ -108,7 +108,7 @@ Once it passes, break something on purpose. Remove the line with `report` and wa
 
 For every bug you fixed, make one test.
 
-## Checklist
+## 9. Checklist
 
 - [ ] It passed with the pretend device first
 - [ ] Every test begins from the same state

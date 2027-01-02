@@ -8,7 +8,7 @@
 .side summary{font-weight:700;padding:10px 0;cursor:pointer}
 .side li li a{display:block;padding:8px 12px;border-radius:10px;text-decoration:none}.side li li a:hover{background:var(--soft)}.side a[aria-current]{background:var(--sky2);font-weight:700}
 .toc{background:var(--soft);border-radius:18px;padding:14px 22px;margin-bottom:36px}.toc summary{font-weight:700;cursor:pointer;min-height:32px}
-.toc ul{list-style:none;margin:6px 0 4px;padding:0;columns:2;column-gap:28px}.toc li{break-inside:avoid}.toc a{display:inline-block;padding:5px 0;line-height:1.5}
+.toc ul{list-style:none;margin:6px 0 4px;padding:0;columns:2;column-gap:28px}.toc li{break-inside:avoid}.toc a{display:inline-block;padding:5px 0;line-height:1.5}.toc ul ul{columns:1;margin:0;padding-left:1.4em;font-size:.93em}
 article{max-width:800px;overflow-wrap:anywhere}
 article>*{margin-block:0 18px}article p,article li{max-width:44em}
 article h2{font-size:clamp(24px,2.700vw,32px);margin:64px 0 18px}article h3{font-size:21px;margin:42px 0 12px}article h4{font-size:17px;margin:30px 0 8px}

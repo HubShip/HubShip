@@ -2,7 +2,7 @@
 
 To run for long on a battery, repeat **measure, send, sleep**. What uses most of the power is Wi-Fi, so you keep the time it is connected short.
 
-## The program
+## 1. The program
 
 What changes with the board (`startBoard()` and `readTemp()`) is the same as in [Connect a board](board.md).
 
@@ -33,13 +33,13 @@ void loop() {}
 - **Instead of `hub.loop()`, call `hub.sync()` once.** It waits until everything is sent and the settings in the answer are received. If it cannot connect, it gives up and returns.
 - The library keeps the device's own URL where it survives the sleep. It does not connect anew every time it wakes.
 
-## Instructions arrive at the next waking
+## 2. Instructions arrive at the next waking
 
 While asleep it can receive nothing. A setting changed on the screen arrives in the answer, the next time it wakes and sends.
 
 A Command easily times out during the sleep, so use settings for things on batteries.
 
-## The interval decides
+## 3. The interval decides
 
 | Interval | Wakes a day |
 |---|---|
@@ -53,7 +53,7 @@ How many days it lasts differs a lot between boards, because on some the screen 
 
 If your board can read the voltage of its battery, send something like `{"battery": 85}` to the channel `_device`, and a graph appears on the page of the device. You can also be [told](recipes.md) when it is low.
 
-## Hold out of range, send later
+## 4. Hold out of range, send later
 
 Where there is no signal, keep the values with the time they were measured in a place that survives, and send them together when it is connected. Keeping them through a power cut is not something the library does. The form is in [The protocol](protocol.md#3-add-the-time). With the time attached, sending the same thing twice still makes one record.
 

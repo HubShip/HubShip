@@ -2,7 +2,7 @@
 
 The words of the guide and the screens, in one line each.
 
-## Data
+## 1. Data
 
 | Word | Meaning |
 |---|---|
@@ -12,7 +12,7 @@ The words of the guide and the screens, in one line each.
 | **Summary** | Average, highest, lowest and so on, put together. Written to an ordinary channel |
 | **Time zone** | Decides the times on the screen and where a day ends. One for each HubShip |
 
-## Devices
+## 2. Devices
 
 | Word | Meaning |
 |---|---|
@@ -25,7 +25,7 @@ The words of the guide and the screens, in one line each.
 | **ID reset** | Starting the same board again as a new device |
 | **Stopped coming** | Nothing has arrived for the time you set |
 
-## Operating
+## 3. Operating
 
 | Word | Meaning |
 |---|---|
@@ -35,7 +35,7 @@ The words of the guide and the screens, in one line each.
 | **Timeout** | How long a Command waits. After that, it is not delivered |
 | **By hand only** | A mark that lets only people move it |
 
-## Running by itself
+## 4. Running by itself
 
 | Word | Meaning |
 |---|---|
@@ -50,7 +50,7 @@ The words of the guide and the screens, in one line each.
 | **Destination** | In which ways somebody is told, and at which hours: browser notifications, mail, another service. It has a name, and Automations choose it |
 | **Webhook** | A way for another service to tell you something by calling a URL |
 
-## URLs and keys
+## 5. URLs and keys
 
 | Word | Meaning |
 |---|---|
@@ -63,7 +63,7 @@ The words of the guide and the screens, in one line each.
 | **Passkey** | Coming in with a fingerprint or face instead of a password |
 | **Invitation link** | A link for adding a person. It works once |
 
-## What other services call them
+## 6. What other services call them
 
 | HubShip | Elsewhere |
 |---|---|

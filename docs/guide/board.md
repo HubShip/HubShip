@@ -100,7 +100,7 @@ What to write depends on the part. For M5Stack units there are examples on the [
 - **Do not return 0 when it could not be read.** Later you could not tell a loose cable from a real 0°C.
 - If it measures humidity too, add `record["humidity"] = …` and send it in the same record.
 
-## What is going on
+## 5. What is going on
 
 Behind the one line `hub.send`, the library does this.
 
@@ -113,7 +113,7 @@ If the identifier is the same, HubShip treats it as **the same device**. Rewrite
 
 Try switching your router off for a few minutes. When it is back, the points in between are filled in as well.
 
-## When it does not connect
+## 6. When it does not connect
 
 Check from the top. If an earlier step has not worked, looking further down finds nothing.
 

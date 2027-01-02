@@ -4,8 +4,6 @@ Send notifications by mail, and let a mail that arrives start an Automation. Tha
 
 > 💰 **An extra that costs money.** It takes a domain of your own, and a domain has a yearly fee. At Cloudflare, the free plan is enough. If you do not use mail, you do not need this page.
 
-## The steps
-
 | | Where | What you do |
 |---|---|---|
 | 1 | The pages of Cloudflare | Have a domain ready |
@@ -30,7 +28,7 @@ We advise against a domain you already use.
 | To receive | Even if you receive on a subdomain only, receiving mail for the whole domain switches to Cloudflare. **Your present mail stops arriving** |
 | To send only | With a subdomain such as `iot.example.com` it does not get in the way of your mail |
 
-Without a domain, [something close is possible](#without-a-domain).
+Without a domain, [something close is possible](#6-without-a-domain).
 
 ## 2. Make it able to send
 
@@ -104,9 +102,9 @@ You can mix them. A domain can have up to 200 rules.
 
 Choose an added address in the trigger, under "Address that received it". Left at "any", the Automation runs on every mail that comes to this HubShip. When a mail fits two Automations, both run.
 
-## Without a domain
+## 6. Without a domain
 
-### Tell only yourself by mail
+### 6-1. Tell only yourself by mail
 
 Use a service that sends mail, such as [Resend](https://resend.com), with "call outside". Without a domain, Resend sends **only to your own address, the one you signed up with**. It is meant for trying things out, so add another way to be told of what matters.
 
@@ -130,7 +128,7 @@ The body:
 }
 ```
 
-### Act on a mail that came to Gmail
+### 6-2. Act on a mail that came to Gmail
 
 Let [Apps Script](https://developers.google.com/apps-script) of Google look every five minutes.
 
@@ -156,7 +154,7 @@ function check() {
 
 In the check, `subject` and `text` are used in the same way as with the mail trigger.
 
-## When it does not work
+## 7. When it does not work
 
 | What you see | Where to look |
 |---|---|

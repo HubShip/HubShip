@@ -2,7 +2,7 @@
 
 On the page before, a person changed `light` on the screen. Next, **when it gets hot, it goes on by itself and you are told.**
 
-## There is only one shape
+## 1. There is only one shape
 
 ![The trigger: a record arrived in button. The check: it is night. The action: turn light on](img/fig-tca.svg)
 
@@ -12,7 +12,7 @@ It runs inside HubShip, not on the board. So you can change the limit without up
 
 In return, **it does not run while the connection is down.** Anything that is dangerous unless it stops at once, like fire or water, should be decided and stopped on the board itself.
 
-## 1. Make it
+## 2. Make it
 
 In "Automations", make one.
 
@@ -22,7 +22,7 @@ In "Automations", make one.
 | Trigger | "A state began". The channel is `climate` |
 | Alert condition | `temp > 30` |
 | Recovery condition | `temp < 28` |
-| When the alert begins | Set `light` to `on`. Notify "The living room is getting hot" (how it reaches you: chapter 6) |
+| When the alert begins | Set `light` to `on`. Notify "The living room is getting hot" (how it reaches you: chapter 7) |
 | When it recovers | Set `light` to `off` |
 
 To try it, use numbers just above and just below the present temperature instead of `30` and `28`. Warm the sensor with your finger: the light goes on and a notification comes. Let go, it cools, and the light goes off.
@@ -31,7 +31,7 @@ It acts **once when the alert begins, and once when it recovers.** However many 
 
 Whether it ran is kept in the history of the Automation. When it did not run, the reason is kept too.
 
-## 2. Why 30 and 28 are apart
+## 3. Why 30 and 28 are apart
 
 Even in one room the temperature moves back and forth between 29.9 and 30.1. Without a recovery condition, it recovers as soon as it is not above 30, so it would go on and off every time, with a notification each time.
 
@@ -43,7 +43,7 @@ It matters most when you connect a motor or a relay. Switching many times in a s
 
 A condition that is yes or no, like "the door is open", needs no recovery condition. When the door is closed, it has recovered.
 
-## 3. A state, or an event?
+## 4. A state, or an event?
 
 Two triggers begin with values that arrive. If in doubt, ask whether it goes on for a while.
 
@@ -56,7 +56,7 @@ If you mix them up, notifications keep coming as long as it is hot, or the secon
 
 With "A state began" you can also say **how long it has to stay so.** With 10 minutes, opening the fridge does not set it off.
 
-## 4. Change the trigger
+## 5. Change the trigger
 
 With the same shape, you can change only the trigger.
 
@@ -74,7 +74,7 @@ The "summary by day" you made in [Look at what you collected](look.md) is really
 
 **We advise you always to make one for "stopped coming".** It, too, acts once when the device stops and once when it comes again. When the thermometer stops, no values arrive, so "Hot" does not run. When nothing tells you anything, you would not know whether it is cool or the thermometer is dead.
 
-## 5. Move another board with a button
+## 6. Move another board with a button
 
 Boards connect to each other through HubShip, too. To light the board in the living room with the button of a board at the front door:
 
@@ -83,7 +83,7 @@ Boards connect to each other through HubShip, too. To light the board in the liv
 
 The board at the door knows nothing about the one in the living room. To move something else instead, change it on the screen.
 
-## 6. Who is told, and when
+## 7. Who is told, and when
 
 A notification stays on the "Notifications" page. To have it reach a phone as well, make a **destination** there. One destination can hold any number of ways to deliver.
 
@@ -108,7 +108,7 @@ In an Automation, each action that notifies names a destination. **When the peop
 
 A message that keeps coming is soon ignored. Send what is not urgent to "By day".
 
-## 7. Look at other devices, too
+## 8. Look at other devices, too
 
 The check can look not only at the record that arrived, but also at values of other devices. Under "Values to read first", give a name to what is read. The name can be used in the check and in the text of a notification, just like a field.
 
@@ -122,7 +122,7 @@ The check can look not only at the record that arrived, but also at values of ot
 - **When a thermometer stops, its last value stays.** So that old values do not keep things running, set "Not older than (minutes)".
 - If there is no value at all, the check does not fit.
 
-## When it does not run
+## 9. When it does not run
 
 | What you see | Where to look |
 |---|---|

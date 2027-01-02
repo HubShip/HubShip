@@ -67,14 +67,14 @@ Even with kind 1, **the free allowance is counted separately for each part.** Wh
 
 How they are counted and how to write for them is in chapters 5 to 8 of [Building a service like this](build-your-own.md). Here are only the main points, for comparing them with the others.
 
-### Workers
+### 3-1. Workers
 
 - **What it is:** a small program that runs only when a request comes. It runs near whoever called, all over the world. It remembers nothing.
 - **Money and effort:** free, 100,000 a day, 10 ms of CPU each time, 128 MB of memory, 100 for an account. Paid, from 5 dollars a month, 10 million a month (beyond that 0.30 dollars per million), 30 seconds of CPU each time (up to 5 minutes if you extend it).
 - **What it can do:** check tokens, decide where a request goes, refuse. It is the only spot where you can **refuse without waking an Object.**
 - **Mind:** the 10 ms of CPU on the free plan are exceeded if you do cryptography many times. Give it no heavy calculation.
 
-### Durable Objects (SQLite)
+### 3-2. Durable Objects (SQLite)
 
 - **What it is:** processing and storage together, exactly one for each name. Requests to the same name arrive at the same one from anywhere in the world and are handled in order.
 - **Money and effort:** free, 100,000 requests a day, 13,000 GB-seconds, 5 million rows read, 100,000 rows written, 5 GB in total. Paid, 1 million requests a month (beyond that 0.15 dollars per million), 50 million rows written (1.00 dollar per million), 25 billion rows read (0.001 dollars per million), 5 GB (0.20 dollars per GB a month). While it sleeps, no time is charged, even with lines open.
@@ -83,7 +83,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 
 ## 4. Parts that remember
 
-### KV
+### 4-1. KV
 
 - **What it is:** a store of keys and values. Copies are kept all over the world, and reading is fast.
 - **Money and effort (kind 1):** free, 100,000 reads a day, 1,000 each of writing, deleting and listing, 1 GB. Paid, 10 million reads a month (0.50 dollars per million), 1 million writes (5.00 dollars per million), 0.50 dollars per GB a month. [Prices](https://developers.cloudflare.com/kv/platform/pricing/)
@@ -92,7 +92,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **When to choose it:** "Does it matter if it is a minute old?" If not, KV. Do not put in it what is read right after writing, such as values, state and Commands.
 - **Mind:** if you note in KV that a token was stopped, it still passes for about a minute afterwards. Check stopped tokens inside the Object.
 
-### D1
+### 4-2. D1
 
 - **What it is:** a database of SQLite. A Worker reads and writes it with SQL. From outside (from the command line, by an HTTP API) it can be looked at with the same SQL.
 - **Money and effort (kind 1):** free, 5 million rows read a day, 100,000 rows written, 5 GB in total (500 MB each, up to 10). Paid, 25 billion rows read a month (0.001 dollars per million), 50 million rows written (1.00 dollar per million), 5 GB (0.75 dollars per GB a month). You can go back 7 days on the free plan and 30 on the paid one. [Prices](https://developers.cloudflare.com/d1/platform/pricing/)
@@ -101,7 +101,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **When to choose it:** tables that are mostly read and span groups (lists, registers, summaries). Do not put it where something is written each time a value arrives (there and back each time, and the order leaves the Object).
 - **Together:** write values into the Object, and once a day copy only a summary to D1. For totals and reports, ask D1.
 
-### R2
+### 4-3. R2
 
 - **What it is:** a store of files. You can communicate with it the way you do with S3.
 - **Money and effort (kind 2):** free, 10 GB a month, 1 million writing operations, 10 million reading operations. **Data going out costs nothing.** Beyond that, 0.015 dollars per GB a month (0.0185 from January 2027 for new sign-ups), 4.50 dollars per million writing operations, 0.36 dollars per million reading operations. **Even within the free allowance, you have to sign up (register a way to pay) before using it.** [Prices](https://developers.cloudflare.com/r2/pricing/)
@@ -110,7 +110,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **When to choose it:** one file is larger than a few MB, the total goes beyond GBs, or much of it goes out. Otherwise rows of an Object are enough.
 - **Mind:** you ask users to register a way to pay. It cannot be part of the standard.
 
-### Analytics Engine
+### 4-4. Analytics Engine
 
 - **What it is:** a record of numbers and short texts into which you only write. Later you read it in summaries, with SQL.
 - **Money and effort (kind 1):** free, 100,000 points written and 10,000 reads a day. Paid, 10 million points a month (0.25 dollars per million) and 1 million reads (1.00 dollar per million). The page of prices says that it is not charged at present. [Prices](https://developers.cloudflare.com/analytics/analytics-engine/pricing/)
@@ -119,7 +119,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **When to choose it:** numbers that may be lost, and that nobody needs after 3 months. A rough guide to what was used, numbers for watching how things run. Not the values that users look at.
 - **Mind:** do not use it for numbers of which "none may be lost". If you count what is left of an allowance with it, expect that it may show too little.
 
-### Other stores
+### 4-5. Other stores
 
 | Part | What it is | Money and effort | What it makes possible | When to choose it |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 
 ## 5. Parts that run and wait
 
-### Cron Triggers
+### 5-1. Cron Triggers
 
 - **What it is:** wakes a Worker at set times.
 - **Money and effort (kind 0):** only a line in the configuration. Free, 5 for an account (paid, 1,000). Times are in UTC. One run can take up to 15 minutes. After changing the configuration, it can take 15 minutes until it works. [Explanation](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
@@ -138,7 +138,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **How it differs from the clock of an Object (alarm):** there is one alarm for each Object, the program decides the time, and there is no limit to how many. Cron has only the times written in the configuration, 5 for the whole account. **For times users choose, the alarm. For a round of which one is enough for everything, Cron.**
 - **Mind:** the 5 for an account are shared with the user's other Workers. Do not let the core depend on Cron.
 
-### Queues
+### 5-2. Queues
 
 - **What it is:** a box. Put a message in, and later it is handed to another Worker (or to a program outside).
 - **Money and effort (kind 1):** free, 10,000 operations a day. Handing on one message takes about 3 (write, read, delete), so **about 3,300 messages a day.** They stay for 24 hours (you cannot change that). Paid, 1 million operations a month (0.40 dollars per million), kept up to 14 days. 128 KB a message, 100 at a time, delayed by up to 24 hours. [Prices](https://developers.cloudflare.com/queues/platform/pricing/), [limits](https://developers.cloudflare.com/queues/platform/limits/)
@@ -147,7 +147,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **When to choose it:** when work leaves the Object (another Worker, a program outside). If it stays within one Object, rows and the alarm.
 - **Mind:** the free 10,000 operations are few for passing on each value of the devices. Do not make it the road for values.
 
-### Workflows
+### 5-3. Workflows
 
 - **What it is:** goes on with a procedure written as a program (a row of steps) from where it was, even after a stop. It tries each step again. It can sleep and wait.
 - **Money and effort (kind 1):** free, 3,000 steps a day (requests and CPU come out of the allowance of Workers), up to 1,024 steps in one procedure, 100 at the same time, 3 days of records after the end. It can sleep up to 5 years. Paid, from 500,000 steps a month. The page of prices says that steps and storage are charged from August 10, 2026. [Prices](https://developers.cloudflare.com/workflows/reference/pricing/), [limits](https://developers.cloudflare.com/workflows/reference/limits/)
@@ -156,7 +156,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **When to choose it:** procedures that are fixed, few and long (handing out, closing a month). Rules that run each time a value comes belong inside the Object.
 - **Mind the name:** an "Automation" of HubShip is a setting that runs inside the Object. It is something other than Cloudflare Workflows.
 
-### Service bindings (one more Worker)
+### 5-4. Service bindings (one more Worker)
 
 - **What it is:** a Worker calls another Worker of the same account like a function.
 - **Money and effort (kind 0):** **calling costs nothing more** (it does not count as another request). Up to 32 Workers can run within one request. [Explanation](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/)
@@ -164,7 +164,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **How it differs from putting everything into one:** there is more to deploy, and more effort to keep the versions together. With one, deploying and updating are once each.
 - **When to choose it:** when you want to keep things that "only those who want them add" apart from the core. If everyone uses it, put it into the one.
 
-### Work that does not fit into Workers
+### 5-5. Work that does not fit into Workers
 
 | Part | What it is | Money and effort | What it makes possible | When to choose it |
 |---|---|---|---|---|
@@ -176,7 +176,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 
 ## 6. Parts for the entrance and its protection
 
-### Static assets
+### 6-1. Static assets
 
 - **What it is:** files that do not change (HTML, JavaScript, pictures), deployed together with the Worker. Cloudflare hands them out without running the Worker.
 - **Money and effort (kind 0):** **free and not counted, however often.** Free, 20,000 files in one version, up to 25 MiB each. [Explanation](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
@@ -185,7 +185,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **Letting it refuse paths that do not exist, instead of the Worker:** if you write both "only paths that begin like this go to the Worker first" and "a path without a file gets the 404 page", paths that begin differently become 404 without running the Worker (later in this chapter; [check 31](../research/check-31-assets-in-front.ja.md), Japanese).
 - **When to choose it:** if the files of the screen hold no secrets, static assets. If you want to hide that there is a screen at all, return them from the Worker.
 
-### A domain of your own
+### 6-2. A domain of your own
 
 - **What it is:** place your own domain at Cloudflare and make it the entrance of the Worker.
 - **Money and effort (kind 2):** the yearly price of the domain. It has to be a domain placed at Cloudflare (a zone). Connecting it to a Worker costs nothing. Up to 100 for a domain. [Explanation](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
@@ -193,7 +193,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 - **How it differs from the free URL (workers.dev):** the protection of the free URL cannot be changed (the check for looking like a browser is always on). The documents say that it is for personal and hobby use.
 - **Mind:** **when a certificate is made, the host name goes into records that anyone can see (Certificate Transparency).** A random name does not hide it. Put the secret into the path.
 
-### Parts that refuse by number
+### 6-3. Parts that refuse by number
 
 | Part | Where it counts | How exact | Money and effort | What it suits |
 |---|---|---|---|---|
@@ -203,7 +203,7 @@ How they are counted and how to write for them is in chapters 5 to 8 of [Buildin
 
 **When to use which:** what you want to count exactly, the Object. What should not wake an Object, the binding. What should not run the Worker either, the WAF.
 
-### Refusing costs money, too: spend limits, and stopping requests before the Worker
+### 6-4. Refusing costs money, too: spend limits, and stopping requests before the Worker
 
 On the paid plan, the bill depends on how often the Worker ran. **Running only to answer "not there" counts, too.** Putting a part that refuses by number inside the Worker does not lower the bill (it runs in order to refuse).
 
@@ -261,14 +261,14 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 - Do not put pages shown to people (whose URL spreads) and the entrance only devices and you use (whose URL does not) into the same Worker. If the one that spreads is attacked, the other is drawn into the same bill and the same limit.
 - With the free URL, the name of the Worker is not in the records of certificates (only up to the subdomain of the account; this was judged from the names in the certificate, [check 02](../research/check-02-on-account.ja.md), Japanese). If the name of the Worker is random, the host name is hard to guess. With a domain of your own, the host name is in the records. **At being hard to find, the free URL is better.** Not letting requests through by the beginning of the path works with both. What a domain of your own adds is rules that stop even someone who knows the beginning (by country, by kind of caller, a check for being human).
 
-### Parts that check people
+### 6-5. Parts that check people
 
 | Part | What it is | Money and effort | What it makes possible | How it differs from keeping passkeys yourself |
 |---|---|---|---|---|
 | **[Access](https://developers.cloudflare.com/cloudflare-one/)** | Puts a sign-in in front of the entrance | Kind 2. Free up to 50 people, beyond that 7 dollars a person a month. Works with the free URL, too. In HubShip's checks, a way to pay had to be registered before using it | Signing in with Google or a company's sign-in. A log of who came in (24 hours on the free plan) | Less to build yourself. For the users, more registering and e-mail. The paths for devices have to be kept open separately |
 | **[Turnstile](https://developers.cloudflare.com/turnstile/plans/)** | A check for "is this a human?" | Kind 1. Free. Up to 20. Can be used without the other parts | Protecting input fields on pages anyone can open (accepting an invitation, a public form) from machines | It does not replace signing in. It is an addition |
 
-### Parts that check devices
+### 6-6. Parts that check devices
 
 - **[Client certificates (mTLS)](https://developers.cloudflare.com/ssl/client-certificates/):** put a certificate into the device and check it at the entrance of Cloudflare.
   - **Money and effort (kind 2):** needs a domain of your own. **It can be used on the free plan, too** (checking with certificates Cloudflare issues; [list of features](https://developers.cloudflare.com/ssl/reference/all-features/)). Up to 100 valid ones for a domain (revoking one makes room). Bringing your own certificate authority is for Enterprise only.
@@ -276,7 +276,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
   - **How it differs from a token in the path:** more effort to put a certificate and a private key into the device, and to replace them when they expire. 100 are not enough for many devices.
   - **When to choose it:** few devices, and you do not want the token in the path. It cannot be part of the standard.
 
-### Parts that connect to the outside
+### 6-7. Parts that connect to the outside
 
 | Part | What it is | Money and effort | What it makes possible | Mind |
 |---|---|---|---|---|
@@ -286,7 +286,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 
 ## 7. Parts that notify people and connect
 
-### E-mail (Email Service)
+### 7-1. E-mail (Email Service)
 
 - **What it is:** receives e-mail and forwards it or hands it to a Worker (Routing). Sends e-mail from a Worker (Sending; beta).
 - **Money and effort (kind 2):** the domain of the sender has to be registered (**you need a domain of your own**). On the free plan you can send **only to addresses that were confirmed** (free). Sending to others needs the paid plan. Up to 50 recipients and 25 MiB for one e-mail. [Explanation](https://developers.cloudflare.com/email-service/)
@@ -294,7 +294,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 - **How it differs from notifications in the browser:** those need neither registration nor a domain. E-mail also reaches people who never opened the page, and it stays.
 - **When to choose it:** when you have a domain. To receive, it has to be one that is not used for mail.
 
-### Sound and video (Realtime)
+### 7-2. Sound and video (Realtime)
 
 - **What it is:** a relay for WebRTC (SFU), TURN, and parts for meetings.
 - **Money and effort:** the relay (SFU) and TURN are free up to 1,000 GB a month together. Beyond that, 0.05 dollars per GB (counted by what leaves Cloudflare). The parts for meetings (RealtimeKit) cost 0.002 dollars for each participant and minute; a free part is not written. [Prices](https://developers.cloudflare.com/realtime/sfu/pricing/) (December 26, 2026)
@@ -345,7 +345,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 5. **Does anything stay when removing?** Each part added is one more thing to remove when somebody stops using it. Stores (KV, D1, R2) stay even if you remove the Worker. Write how to remove it together with how to deploy it.
 6. **Is it in beta?** Parts in public beta (sending e-mail, Secrets Store, Smart Placement) may change their form. Do not use them for what the core promises.
 
-## The research behind it
+## 11. The research behind it
 
 - Cloudflare's official documents (read on December 25, 2026). The pages of prices and limits of each part are linked in the text.
 - [The limits of Cloudflare](../research/cloudflare.ja.md) and [The standard, and beyond](../research/standard-and-beyond.ja.md) (both Japanese)

@@ -2,7 +2,7 @@
 
 Before connecting a board, you send one value from your computer. That way you already know where it goes and how it looks. It takes five minutes.
 
-## The whole shape
+## 1. The whole shape
 
 ![Devices and people do not connect to each other directly. Both connect to HubShip in between](img/fig-whole.svg)
 
@@ -12,7 +12,7 @@ This way you never have to touch the settings of your router. A device in your h
 
 ![From outside, nobody can call a device in the house. When the device connects to HubShip first, the answer carries the instruction](img/fig-mailbox.svg)
 
-## 1. Copy the URL to send to
+## 2. Copy the URL to send to
 
 "Connections" in the console shows the **shared sending URL**.
 
@@ -22,7 +22,7 @@ https://<address>/<shared sending>
 
 It contains a long random part, and only those who know it can send. Do not show it to others or write it in a program you publish.
 
-## 2. Send
+## 3. Send
 
 Put the name `climate` after the URL and send.
 
@@ -42,13 +42,13 @@ Invoke-RestMethod -Method Post -ContentType 'application/json' -Body '{"temp": 2
 
 If there is no error, it arrived.
 
-## 3. Look
+## 4. Look
 
 Open "Data" in the console: `climate` is there. You did not have to make it first. Open it, and you see the one you just sent.
 
 Change the value and send once more. With `temp` at `24.1`, the points on the graph are joined by a line.
 
-## What happened
+## 5. What happened
 
 Your one sending was kept like this.
 
@@ -65,7 +65,7 @@ Your one sending was kept like this.
 - **Send temperature and humidity together, in one go.** They were measured at the same moment, and being in one record makes them easier to compare later.
 - **Something of quite another kind** (a door opening, a log) goes into a channel of its own.
 
-## When something is wrong
+## 6. When something is wrong
 
 | What you see | Where to look |
 |---|---|

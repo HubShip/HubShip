@@ -125,7 +125,7 @@ for (const l of LANGS) {
     const body = text.replace(/^# .*\n/, '').replace(new RegExp(`\\n${l.onThis}\\n\\n(?:\\s*- .*\\n)+`), '\n');
     // "Previous" and "Next" are for reading on GitHub; the page has its own.
     const { html, heads } = render(body.replace(new RegExp(`\\n---\\n\\n(?:${l.prev}|${l.next}|前へ|次へ): .*`), ''), link);
-    const toc = heads.filter(h => h.n === 2).map(h => `<li><a href="#${h.id}">${esc(plain(h.text))}</a></li>`).join('');
+    const at = h => `<a href="#${h.id}">${esc(plain(h.text))}</a>`, toc = heads.map((h, i) => { if (h.n !== 2) return ''; const end = heads.findIndex((x, k) => k > i && x.n <= 2), in_ = heads.slice(i + 1, end < 0 ? undefined : end).filter(x => x.n === 3); return `<li>${at(h)}${in_.length ? `<ul>${in_.map(x => `<li>${at(x)}</li>`).join('')}</ul>` : ''}</li>`; }).join('');
     const k = order.indexOf(f), pn = (x, t, c) => x ? `<a class="${c}" href="${link(x)}"><span>${t}</span>${esc(nameOf[x])}</a>` : '<i></i>';
     const about = plain(items.find(i => i.f === f)?.d ?? '');
     const fill = { title: esc(title), desc: esc(first), about: about ? `<p class="about">${esc(about)}</p>` : '', art: `<svg viewBox="0 0 200 110" aria-hidden="true">${(ART[nameOfFile(f)] ?? ['book']).map((i, n, a) => `<use href="#${i === 'logo' ? 'logo' : 'i-' + i}" x="${a.length === 1 ? 55 : n * 102 + 5}" y="10" width="90" height="90"/>`).join('')}</svg>`, side: side(f), toc: toc ? `<nav class="toc" aria-label="${l.onThis}"><details open><summary>${l.onThis}</summary><ul>${toc}</ul></details></nav>` : '', body: html, next: pn(order[k - 1], l.prev, 'prev') + pn(order[k + 1], l.next, 'nxt'), edit: `${REPO}/blob/main/docs/guide/${f}` };
@@ -158,6 +158,8 @@ for (const l of LANGS) {
   page(l, 'overview.html', hand(l, 'overview.html').replace('{{count}}', count));
 }
 pages['404.html'] = src('404.html').replaceAll('{{SITE}}', SITE);
+// Links to other sites open in a window of their own.
+for (const p in pages) pages[p] = pages[p].replace(/<a (?=[^>]*\bhref="(https?:[^"]*)")/g, (a, u) => u === SITE || u.startsWith(SITE + '/') ? a : '<a target="_blank" rel="noopener" ');
 
 /* ---- Writing ---- */
 rmSync(out, { recursive: true, force: true });

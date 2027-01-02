@@ -32,6 +32,8 @@ test('組み立てられて、切れたリンクがない', () => {
     assert.ok(h.includes('hreflang="en" href="https://example.test/x/"') && h.includes('hreflang="ja" href="https://example.test/x/ja/"'), 'もう1つの言葉へ案内する'); assert.ok(readdirSync(join(out, 'img')).includes(`${og}.png`));
   }
   for (const p of pages()) { const t = readFileSync(join(out, p), 'utf8'); assert.doesNotMatch(t, /\{\{(title|desc|side|toc|body|next|edit)\}\}|<!--(head|nav|foot|icons)|\u0000/, p); }
+  // ほかのサイトへのリンクだけが、別のウインドウで開く
+  let away = 0; for (const p of pages()) for (const [x] of readFileSync(join(out, p), 'utf8').matchAll(/<a [^>]*>/g)) { const out_ = /href="https?:\/\/(?!example\.test\/x\/)/.test(x); away += out_; assert.equal(x.includes('target="_blank"'), out_, `${p}: ${x}`); } assert.ok(away > 100);
 });
 
 test('どのページも、せまい画面で横にはみ出さず、外へ通信しない', async t => {

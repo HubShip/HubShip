@@ -16,4 +16,4 @@ Look it up by what you see.
 | A setting goes back without your doing | The history of the Automations | After a person changed it, an Automation changed it again |
 | From some point in the day, everything stops | The usage on the Cloudflare dashboard | The share of the day is used up. Send less often |
 
-See also "when it does not connect" on each page: [Connect a board](board.md#when-it-does-not-connect), [Move it from the screen](control.md#when-something-is-wrong), [Let it run by itself](automation.md#when-it-does-not-run), [The library](library.md#when-something-is-wrong).
+See also "when it does not connect" on each page: [Connect a board](board.md#6-when-it-does-not-connect), [Move it from the screen](control.md#6-when-something-is-wrong), [Let it run by itself](automation.md#9-when-it-does-not-run), [The library](library.md#9-when-something-is-wrong).

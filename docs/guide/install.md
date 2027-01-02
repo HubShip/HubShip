@@ -2,7 +2,7 @@
 
 You place HubShip in your own Cloudflare account and open its console. No server is needed. What you place is yours alone.
 
-## Choose how to place it
+## 1. Choose how to place it
 
 The result is the same either way.
 
@@ -11,7 +11,7 @@ The result is the same either way.
 | **A. On web pages only** | People who do not use commands | A Cloudflare account and a GitHub account | Press "Sync fork" on GitHub |
 | **B. With commands** | People used to commands | A Cloudflare account. [Node.js](https://nodejs.org/) and Git on your computer | `git pull` and `npx wrangler deploy` |
 
-## 1. Prepare the accounts
+## 2. Prepare the accounts
 
 1. For A, make a [GitHub account](https://github.com/signup). The free plan is enough.
 2. Make a [Cloudflare account](https://developers.cloudflare.com/fundamentals/account/create-account/). The free plan is enough here, too. You can also sign in with your GitHub account.
@@ -19,16 +19,16 @@ The result is the same either way.
 
 Whoever can enter the Cloudflare account can change everything you place there. Two-factor authentication is not required, but it is good to protect the sign-in. If you sign in to Cloudflare with a GitHub or Google account, the two-factor authentication of that account protects it.
 
-## 2. Place it
+## 3. Place it
 
-### A. On web pages only
+### 3-1. A: On web pages only
 
 1. On GitHub, open [HubShip/HubShip](https://github.com/HubShip/HubShip) and press "Fork". Your account now has a fork of HubShip: a repository of your own.
 2. On the Cloudflare dashboard, open "Workers & Pages" → "Create application" → "Import a repository".
 3. If it asks to connect to GitHub, connect. It only needs access to the fork you just made.
 4. Choose the fork and **choose a name** (below). Leave the rest as it is and press "Deploy".
 
-### B. With commands
+### 3-2. B: With commands
 
 ```sh
 git clone https://github.com/HubShip/HubShip
@@ -39,13 +39,13 @@ npx wrangler deploy --name my-home     # the name you choose, instead of my-home
 
 At the end it shows the address (`https://my-home.something.workers.dev`).
 
-### Choose a name
+### 3-3. Choose a name
 
 At first the name is `hubship`. **We advise you to change it to one that says what it is for,** such as `my-home` or `farm`. The name is part of the address, so changing it later means connecting every device again. It can be seen from outside, so leave out your own name and your company's.
 
 If you are only trying it out, or will only ever have one, `hubship` is fine.
 
-## 3. Open the console
+## 4. Open the console
 
 1. **Right after placing it**, open `https://your-name-for-it.something.workers.dev/`. It sends you to the console.
 2. **Bookmark** the page you land on. This is the **console URL**. It contains a long random part.
@@ -54,13 +54,13 @@ Once the console has been opened, `/` becomes an empty page (404). Until then, a
 
 Next, look in "Settings" whether the time zone is yours (for example `Europe/London`). It decides the times on the graphs and where one day ends.
 
-## 4. Who can come in
+## 5. Who can come in
 
 At first, **whoever knows the console URL can do everything.** If you use it alone or with your family, that is enough. Do not show the URL to others.
 
 If you want to treat people separately, you can add sign-in with passkeys later ([Keep URLs and keys safe](security.md)).
 
-## Updating
+## 6. Updating
 
 What you placed keeps running as it is. Update only when you want a new feature or a fix.
 
@@ -71,20 +71,20 @@ What you placed keeps running as it is. Update only when you want a new feature 
 
 Connected devices, collected values, settings and URLs all stay. If the new one does not work well, go back to the one before from "Deployments" on the Cloudflare dashboard.
 
-## Placing a second one
+## 7. Placing a second one
 
 With another name, you can place a second HubShip in the same account. The contents are separate. Use this to keep **one for trying things out** apart from the one you rely on.
 
 With A, make another application from the same fork and change its name. With B, `npx wrangler deploy --name another-name`.
 
-## When something is wrong
+## 8. When something is wrong
 
 | What you see | What to do |
 |---|---|
 | Right after placing it, `/` says `not found` | Wait about a minute and open it again |
-| You lost the console URL. Nobody can get in any more | "Back to the first state", below |
+| You lost the console URL. Nobody can get in any more | [8-1. Back to the first state](#8-1-back-to-the-first-state) |
 
-### Back to the first state
+### 8-1. Back to the first state
 
 Done by someone who can enter the Cloudflare account.
 
