@@ -7,7 +7,7 @@ export default {
   about: '自分の Cloudflare に置いて使う、自分専用のしくみ。',
   learn: '知る', costs: '無料で使える量', use: '使う', install: 'HubShip を置く', library: 'ライブラリ', build: '作る', own: '似たものを作る',
   card: 'HubShip。山のふもとの、ビニールハウスと家と店の絵',
-  onThis: 'このページの内容', prev: '前', next: '次',
+  onThis: 'このページの内容', away: '別のウインドウで開く', prev: '前', next: '次',
   places: { home: '家', farm: '畑、ハウス、牧場', shop: '店、宿', factory: '工場、倉庫、機械室', wild: '山、川、留守の建物、学校、趣味' },
   icons: [['CO2', 'co2'], ['水もれセンサー', 'water'], ['土の水分', 'soil'], ['溶存酸素', 'fish'], ['重さ', 'weight'], ['雨量', 'rain'], ['気圧', 'rain'], ['超音波', 'level'], ['押しボタン', 'button'], ['数えるボタン', 'motion'], ['電気柵', 'current'], ['電流', 'current'], ['振動', 'current'], ['光のセンサー', 'machine'], ['磁石', 'door'], ['人感', 'motion'], ['温', 'temp'], ['プログラム', 'pc']],
   kinds: { temp: '温度、湿度', door: '扉、わな', button: 'ボタン', co2: '空気（CO2）', water: '水もれ', soil: '土', level: '水位', rain: '雨、気象', motion: '人の動き', current: '電気、振動', machine: '機械', weight: '重さ', fish: 'いけす', screen: '画面', pc: 'コンピューター' },

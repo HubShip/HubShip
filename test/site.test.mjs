@@ -33,7 +33,9 @@ test('組み立てられて、切れたリンクがない', () => {
   }
   for (const p of pages()) { const t = readFileSync(join(out, p), 'utf8'); assert.doesNotMatch(t, /\{\{(title|desc|side|toc|body|next|edit)\}\}|<!--(head|nav|foot|icons)|\u0000/, p); }
   // ほかのサイトへのリンクだけが、別のウインドウで開く
-  let away = 0; for (const p of pages()) for (const [x] of readFileSync(join(out, p), 'utf8').matchAll(/<a [^>]*>/g)) { const out_ = /href="https?:\/\/(?!example\.test\/x\/)/.test(x); away += out_; assert.equal(x.includes('target="_blank"'), out_, `${p}: ${x}`); } assert.ok(away > 100);
+  let away = 0; for (const p of pages()) for (const [x] of readFileSync(join(out, p), 'utf8').matchAll(/<a [^>]*>/g)) { const out_ = /href="https?:\/\/(?!example\.test\/x\/)/.test(x); away += out_; assert.equal(x.includes('target="_blank"'), out_, `${p}: ${x}`); }
+  for (const p of pages()) { const t = readFileSync(join(out, p), 'utf8'); assert.equal(t.split('class="away"').length, t.split('target="_blank"').length, `${p}: 印が付いている`); }
+  assert.ok(away > 100);
 });
 
 test('どのページも、せまい画面で横にはみ出さず、外へ通信しない', async t => {

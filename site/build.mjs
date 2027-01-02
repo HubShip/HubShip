@@ -158,8 +158,9 @@ for (const l of LANGS) {
   page(l, 'overview.html', hand(l, 'overview.html').replace('{{count}}', count));
 }
 pages['404.html'] = src('404.html').replaceAll('{{SITE}}', SITE);
-// Links to other sites open in a window of their own.
-for (const p in pages) pages[p] = pages[p].replace(/<a (?=[^>]*\bhref="(https?:[^"]*)")/g, (a, u) => u === SITE || u.startsWith(SITE + '/') ? a : '<a target="_blank" rel="noopener" ');
+// Links to other sites open in a window of their own, and have a mark that says so. The mark and the last letter stay on one line.
+for (const p in pages) { const l = LANGS.find(x => x.dir && p.startsWith(x.dir)) ?? en, away = `<svg class="away" viewBox="0 0 12 12" role="img" aria-label="${l.away}"><path d="M4.5 1.5h6v6M10 2L2 10"/></svg>`;
+  pages[p] = pages[p].replace(/<a (?=[^>]*\bhref="(https?:[^"]*)")([^>]*>[\s\S]*?)<\/a>/g, (a, u, rest) => u === SITE || u.startsWith(SITE + '/') ? a : `<a target="_blank" rel="noopener" ${rest.trimEnd().replace(/(?:&#?\w+;|[^<>]|<\/\w+>)$/, x => x[0] === '<' ? x + away : `<span class="with-mark">${x}${away}</span>`)}</a>`); }
 
 /* ---- Writing ---- */
 rmSync(out, { recursive: true, force: true });

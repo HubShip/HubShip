@@ -10,7 +10,7 @@ h1,h2,h3{font-family:var(--head);font-weight:900;line-height:1.25;margin:0;text-
 h2{font-size:clamp(30px,4.4vw,50px)}
 h3{font-size:clamp(20px,2.2vw,26px)}
 p{margin:0;max-width:36em}
-a{color:inherit;text-underline-offset:.2em}
+a{color:inherit;text-underline-offset:.2em}a .with-mark{white-space:nowrap}a svg.away{display:inline-block;flex:none;width:.68em;height:.68em;margin:0 .14em 0 .2em;vertical-align:.02em;fill:none;stroke:currentColor;stroke-width:1.8}
 img{max-width:100%;height:auto;display:block}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}

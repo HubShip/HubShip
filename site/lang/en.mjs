@@ -5,7 +5,7 @@ export default {
   about: 'A system of your own, placed on your own Cloudflare account.',
   learn: 'Learn', costs: 'What fits for free', use: 'Use', install: 'Set up HubShip', library: 'The library', build: 'Build', own: 'Build something like it',
   card: 'HubShip. A greenhouse, a house and a shop at the foot of the mountains',
-  onThis: 'On this page', prev: 'Previous', next: 'Next',
+  onThis: 'On this page', away: 'opens in a new window', prev: 'Previous', next: 'Next',
   places: { home: 'Home', farm: 'Fields, greenhouses, barns', shop: 'Shops, inns', factory: 'Factories, warehouses, machine rooms', wild: 'Hills, rivers, empty houses, schools, hobbies' },
   // the first word found in "What the node has" picks the drawing
   icons: [['CO2', 'co2'], ['leak sensor', 'water'], ['soil moisture', 'soil'], ['dissolved oxygen', 'fish'], ['weight', 'weight'], ['rain', 'rain'], ['air pressure', 'rain'], ['ultrasonic', 'level'], ['push button', 'button'], ['counting button', 'motion'], ['electric fence', 'current'], ['current', 'current'], ['vibration', 'current'], ['light sensor', 'machine'], ['magnetic', 'door'], ['motion', 'motion'], ['temperature', 'temp'], ['program', 'pc']],
