@@ -11,3 +11,4 @@ npm run check:44
 |---|---|
 | `src/index.js` | SQLite の Durable Object。5台、1分ごと、30日の記録を、形ごとに入れて、HubShip がすることごとに、数えられた行を返す |
 | `check.mjs` | 確かめの本体。形の名前を1つ渡すと、それだけを測る |
+| `src/size.js`、`size.mjs` | 1行を大きさで区切るとき、何KBがよいか。`node size.mjs`。1分ほど |
