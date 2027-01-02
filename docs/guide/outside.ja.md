@@ -12,7 +12,7 @@ HubShip の中の設定は、HubShip の画面でできます。**置く、更�
 |---|---|---|
 | 置く。名前を決める。もう1つ置く | GitHub と Cloudflare | [HubShip を置く](install.ja.md) |
 | 更新する。前のものに戻す | GitHub。戻すのは Cloudflare | [更新する](install.ja.md#6-更新する) |
-| 管理画面に入れなくなったとき、入り直す | Cloudflare | [最初の状態に戻す](install.ja.md#8-1-最初の状態に戻す) |
+| 管理画面に入れなくなったとき、入り直す | Cloudflare | [管理画面の URL を再発行する](install.ja.md#8-1-管理画面の-url-を再発行する) |
 | やめる（消す） | Cloudflare | [やめる](operate.ja.md#8-やめる) |
 
 ### 1-2. 使いたい人だけがすること

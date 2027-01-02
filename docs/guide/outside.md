@@ -12,7 +12,7 @@ Whatever is marked 💰 costs money. HubShip works in full without it.
 |---|---|---|
 | Set it up. Choose its name. Place a second one | GitHub and Cloudflare | [Set up HubShip](install.md) |
 | Update. Go back to the one before | GitHub. Going back: Cloudflare | [Update](install.md#6-updating) |
-| Get in again when nobody can open the console | Cloudflare | [Back to the first state](install.md#8-1-back-to-the-first-state) |
+| Get in again when nobody can open the console | Cloudflare | [Get a new console URL](install.md#8-1-get-a-new-console-url) |
 | Stop (delete it) | Cloudflare | [Stop](operate.md#8-stop) |
 
 ### 1-2. Only if you want it

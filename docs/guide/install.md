@@ -58,7 +58,9 @@ Next, look in "Settings" whether the time zone is yours (for example `Europe/Lon
 
 At first, **whoever knows the console URL can do everything.** If you use it alone or with your family, that is enough. Do not show the URL to others.
 
-If you want to treat people separately, you can add sign-in with passkeys later ([Keep URLs and keys safe](security.md)).
+**If you forget the URL, you cannot get in any more** ([how to get a new one](#8-1-get-a-new-console-url)). With a new one, the collected values and the devices go on as before.
+
+If you want to treat people separately, you can add sign-in with passkeys later ([Keep URLs and keys safe](security.md#6-let-people-in-separately)).
 
 ## 6. Updating
 
@@ -82,9 +84,9 @@ If you placed it on web pages only, make another application from the same fork 
 | What you see | What to do |
 |---|---|
 | Right after placing it, `/` says `not found` | Wait about a minute and open it again |
-| You lost the console URL. Nobody can get in any more | [8-1. Back to the first state](#8-1-back-to-the-first-state) |
+| You lost the console URL. Nobody can get in any more | [8-1. Get a new console URL](#8-1-get-a-new-console-url) |
 
-### 8-1. Back to the first state
+### 8-1. Get a new console URL
 
 Done by someone who can enter the Cloudflare account.
 
