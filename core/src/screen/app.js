@@ -16,7 +16,7 @@ export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine, col
   /** The round letters are those of CHARS only. A name with another one is written in the letters of this browser, all of it. */
   const round = new Set(CHARS), own = (text) => ([...String(text)].every((c) => c <= '~' || round.has(c)) ? '' : 'own');
   const ICONS = { dashboard: 'i-screen', data: 'i-chart', logs: 'i-book', connections: 'i-antenna', devices: 'i-board', automations: 'i-auto', notifications: 'i-bell', settings: 'i-sliders' };
-  const head = (part, title, more, before) => el('div', { className: 'head' }, pic(ICONS[part]), el('div', null, more === undefined && link(part, t[part]), el('h1', { className: own(title) }, before, title), more && el('p', { textContent: more })));
+  const head = (part, title, more, before, within) => el('div', { className: 'head' }, pic(ICONS[part]), el('div', null, more === undefined && link(part, t[part]), within && [' › ', link(`${part}/${encodeURIComponent(within)}`, within)], el('h1', { className: own(title) }, before, title), more && el('p', { textContent: more })));
   const note = (text, cls = 'note') => el('p', { className: cls, textContent: text }), h2 = (text) => el('h2', { textContent: text, className: own(text) }), chip = (text) => el('span', { className: 'chip', textContent: text });
   const when = (ms) => (ms ? new Date(ms).toLocaleString(lang, { timeZone: zone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t.never);
   const text = (v) => (v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : typeof v === 'number' ? String(Number(v.toPrecision(8))) : String(v));
@@ -236,21 +236,23 @@ export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine, col
 
   // ---- logs ----
   const amount = (n) => (n < 1e6 ? Math.ceil(n / 1000).toLocaleString(lang) + '\u00a0KB' : (n / 1e6).toFixed(1) + '\u00a0MB'), logName = (l) => l.title || when(l.started), lasted = (l) => (l.upto === null ? '' : `${l.upto.toLocaleString(lang)} ${l.unit}`);
-  async function logs(id) {
-    if (id) return oneLog(id);
-    return [await fresh(async () => { const { logs: l } = await ask('logs'); return l.length ? part(null, table([t.title, t.device, t.started, t.length, t.note, t.size], l.map((x) => [[link('logs/' + x.id, logName(x)), x.going && !x.over && [' ', chip(t.recording)]], x.name ?? '', at(x.started), lasted(x), x.note ?? '', amount(x.bytes)]))) : part(null, note(t.noLogs)); }, (m) => m.log, 3)];
+  async function logs(name, id) {
+    if (id) return oneLog(decodeURIComponent(name), id);
+    if (!name) return [await fresh(async () => { const { categories: l } = await ask('logs'); return part(null, l.length ? table([t.category, t.logs, t.last], l.map((c) => [link('logs/' + encodeURIComponent(c.name), c.name), c.logs.toLocaleString(lang), at(c.last)])) : note(t.noLogs)); }, (m) => m.log, 3)];
+    const category = decodeURIComponent(name);
+    return [head('logs', category), await fresh(async () => { const { logs: l } = await ask('logs/' + name); return part(null, l.length ? table([t.title, t.device, t.started, t.length, t.note, t.size], l.map((x) => [[link(`logs/${name}/${x.id}`, logName(x)), x.going && !x.over && [' ', chip(t.recording)]], x.name ?? '', at(x.started), lasted(x), x.note ?? '', amount(x.bytes)])) : note(t.none)); }, (m) => m.category === category, 3)];
   }
-  async function oneLog(id) {
-    let l; try { l = await ask('logs/' + id); } catch { return part(null, note(t.none)); }
+  async function oneLog(category, id) {
+    let l; try { l = await ask('log/' + id); } catch { l = null; } if (l?.category !== category) return part(null, note(t.none));
     const c = columns(l), view = el('div', { className: 'traces' }), facts = el('p', { className: 'soft' }), back = small(t.whole, () => { range = null; paint(); }, { after: null, done: '' }); let have = 0, range = null, missed = false;
-    const more = async () => { const b = new Uint8Array(await (await call(`logs/${id}/data?from=${have}`)).arrayBuffer()); have += b.length; c.take(b); };
+    const more = async () => { const b = new Uint8Array(await (await call(`log/${id}/data?from=${have}`)).arrayBuffer()); have += b.length; c.take(b); };
     const groups = new Map(); l.fields.forEach((f, i) => { const k = f.unit ? 'u' + f.unit : 'f' + i; if (!groups.has(k)) groups.set(k, []); groups.get(k).push({ i, name: f.name, unit: f.unit }); }); // those of one unit in one graph
     const paint = () => { const [from, to] = range ?? [Math.min(0, c.x[0] ?? 0), c.n ? c.x[c.n - 1] : 1]; back.hidden = !range; facts.replaceChildren([l.name, when(l.started), `${c.n.toLocaleString(lang)} × ${l.fields.length}`, c.n > 0 && lasted({ ...l, upto: c.x[c.n - 1] }), amount(have), l.going && !l.over && t.recording].filter(Boolean).join(' · ')); view.replaceChildren(...(c.n ? [...groups.values()].map((g) => trace({ el, lang }, { x: c.x, n: c.n, lines: g.map((f) => ({ name: f.name, y: c.y[f.i] })), from, to, unit: g[0].unit, xUnit: l.unit, pick: (x, y) => { range = [x, y]; paint(); } })) : [note(t.noLogs)])); };
-    await more(); paint(); hears.push((m) => { if (m.back) missed = true; if (m.log === id && m.now) l = m.now; }); live((m) => m.log === id, async () => { if (missed) { missed = false; l = await ask('logs/' + id); } if (l.bytes > have) await more(); paint(); }, 1);
+    await more(); paint(); hears.push((m) => { if (m.back) missed = true; if (m.log === id && m.now) l = m.now; }); live((m) => m.log === id, async () => { if (missed) { missed = false; l = await ask('log/' + id); } if (l.bytes > have) await more(); paint(); }, 1);
     const title = input({ value: l.title ?? '' }), words = el('textarea', { rows: 3, value: l.note ?? '', ariaLabel: t.note });
-    const csv = () => { const out = ['\uFEFF' + csvLine([l.unit, ...l.fields.map((f) => f.name + (f.unit ? ` (${f.unit})` : ''))])]; for (let i = 0; i < c.n; i++) { let s = String(c.x[i]); for (const y of c.y) s += ',' + (y[i] === y[i] ? Number(y[i].toPrecision(7)) : ''); out.push(s + '\r\n'); } save_(`${logName(l)}.csv`, new Blob(out)); };
-    return [head('logs', logName(l)), part(null, facts, view, row(back, el('span', { className: 'soft', textContent: t.markPart }), small(t.csv, csv, { after: null, done: '' }))),
-      part(t.note, words, row(field(t.title, title), button(t.save, () => ask('logs/' + id, { title: title.value.trim(), note: words.value.trim() }), { cls: 'main', done: t.saved }))), part(null, fold(t.removeLog, row(del(() => ask(`logs/${id}/remove`, {}), { after: () => { location.hash = '#/logs'; } }))))];
+    const csv = () => { const out = ['\uFEFF' + csvLine([l.unit, ...l.fields.map((f) => f.name + (f.unit ? ` (${f.unit})` : ''))])]; for (let i = 0; i < c.n; i++) { let s = String(c.x[i]); for (const y of c.y) s += ',' + (y[i] === y[i] ? Number(y[i].toPrecision(7)) : ''); out.push(s + '\r\n'); } save_(`${category} ${logName(l)}.csv`, new Blob(out)); };
+    return [head('logs', logName(l), undefined, undefined, category), part(null, facts, view, row(back, el('span', { className: 'soft', textContent: t.markPart }), small(t.csv, csv, { after: null, done: '' }))),
+      part(t.note, words, row(field(t.title, title), button(t.save, () => ask('log/' + id, { title: title.value.trim(), note: words.value.trim() }), { cls: 'main', done: t.saved }))), part(null, fold(t.removeLog, row(del(() => ask(`log/${id}/remove`, {}), { after: () => { location.hash = '#/logs/' + encodeURIComponent(category); } }))))];
   }
 
   // ---- connections ----

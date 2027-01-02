@@ -55,9 +55,9 @@ static void connectTo(const char *url, const char *id) {
 }
 static void run(bool ws, bool text, uint32_t hz, uint32_t seconds, uint32_t ms, uint32_t ahead) {
   const size_t rows = (size_t)hz * ms / 1000; HTTPClient http; JsonDocument m; std::string log, out; const char *fields = "\"fields\":[{\"name\":\"ax\",\"unit\":\"g\",\"scale\":0.000122},{\"name\":\"ay\",\"unit\":\"g\",\"scale\":0.000122},{\"name\":\"az\",\"unit\":\"g\",\"scale\":0.000122},{\"name\":\"gx\",\"unit\":\"dps\",\"scale\":0.061},{\"name\":\"gy\",\"unit\":\"dps\",\"scale\":0.061},{\"name\":\"gz\",\"unit\":\"dps\",\"scale\":0.061}]";
-  const std::string head = std::string("\"title\":\"ESP32 ") + (ws ? "ws " : "http ") + (text ? "text " : "i16 ") + std::to_string(hz) + " Hz\",\"unit\":\"us\",\"form\":\"" + (text ? "text" : "i16") + "\"," + fields;
+  const std::string head = std::string("\"category\":\"robot\",\"title\":\"ESP32 ") + (ws ? "ws " : "http ") + (text ? "text " : "i16 ") + std::to_string(hz) + " Hz\",\"unit\":\"us\",\"form\":\"" + (text ? "text" : "i16") + "\"," + fields;
   http.setReuse(true); if (ws) { if (!openLine() || !wait(m)) { Serial.println("RESULT {\"error\":\"no line\"}"); return; } const std::string s = "{\"n\":1,\"log\":{" + head + "}}"; frame(1, (const uint8_t *)s.data(), s.size()); m.clear(); wait(m); }
-  else { http.begin(tls, (own + "/logs/new").c_str()); http.addHeader("Content-Type", "application/json"); http.POST(("{" + head + "}").c_str()); deserializeJson(m, http.getString()); }
+  else { http.begin(tls, (own + "/logs/robot").c_str()); http.addHeader("Content-Type", "application/json"); http.POST(("{" + head + "}").c_str()); deserializeJson(m, http.getString()); }
   log = m["log"] | ""; if (log.empty()) { Serial.println("RESULT {\"error\":\"no log\"}"); return; }
   const uint32_t heap = ESP.getFreeHeap(); if (text) { if (ESP.getMaxAllocHeap() < rows * 48 + 200) { Serial.printf("RESULT {\"error\":\"no memory for a piece: %lu at most\"}\n", (unsigned long)ESP.getMaxAllocHeap()); tls.stop(); return; } out.reserve(rows * 48 + 64); } // the largest first
   const uint32_t room = min<uint32_t>(max<int32_t>((int32_t)ESP.getFreeHeap() - 70000, 20000), ESP.getMaxAllocHeap() - 1000); // most of what is free is the ring
@@ -79,11 +79,11 @@ static void run(bool ws, bool text, uint32_t hz, uint32_t seconds, uint32_t ms, 
       if (ws) out += "\"}"; data = (const uint8_t *)out.data(); size = out.size(); } else { data = (const uint8_t *)(ring + from); size = k * sizeof(Row); }
     building += micros() - t; sentAt[pieces % 16] = millis(); t = micros(); pieces++;
     if (ws) { if (!frame(text ? 1 : 2, data, size)) bad = "writing failed"; }
-    else { http.begin(tls, (own + "/logs/" + log + "?n=" + std::to_string(++n)).c_str()); http.addHeader("Content-Type", text ? "text/csv" : "application/octet-stream"); const int s = http.POST((uint8_t *)data, size); JsonDocument a; deserializeJson(a, http.getString()); if (s != 200) bad = "refused"; else answer(a); }
+    else { http.begin(tls, (own + "/logs/robot/" + log + "?n=" + std::to_string(++n)).c_str()); http.addHeader("Content-Type", text ? "text/csv" : "application/octet-stream"); const int s = http.POST((uint8_t *)data, size); JsonDocument a; deserializeJson(a, http.getString()); if (s != 200) bad = "refused"; else answer(a); }
     writing += micros() - t; bytes += size; taken = taken + k;
   }
   if (!stopped) esp_timer_stop(timer); esp_timer_delete(timer); const uint32_t took = (esp_timer_get_time() - began) / 1000;
-  if (ws) { const std::string s = "{\"n\":3,\"log\":\"" + log + "\",\"end\":true,\"note\":\"" + (bad ? "failure" : "success") + "\"}"; frame(1, (const uint8_t *)s.data(), s.size()); JsonDocument a; wait(a, 5000); } else { http.begin(tls, (own + "/logs/" + log).c_str()); http.addHeader("Content-Type", "application/json"); http.POST("{\"end\":true,\"note\":\"success\"}"); http.end(); } tls.stop();
+  if (ws) { const std::string s = "{\"n\":3,\"log\":\"" + log + "\",\"end\":true,\"note\":\"" + (bad ? "failure" : "success") + "\"}"; frame(1, (const uint8_t *)s.data(), s.size()); JsonDocument a; wait(a, 5000); } else { http.begin(tls, (own + "/logs/robot/" + log).c_str()); http.addHeader("Content-Type", "application/json"); http.POST("{\"end\":true,\"note\":\"success\"}"); http.end(); } tls.stop();
   Serial.printf("RESULT {\"log\":\"%s\",\"bad\":\"%s\",\"made\":%lu,\"lost\":%lu,\"saved\":%.0f,\"sent\":%.0f,\"pieces\":%lu,\"ring\":%lu,\"most\":%lu,\"worst_us\":%lld,\"build_ms\":%.1f,\"write_ms\":%.1f,\"slowest_ms\":%lu,\"heap\":%lu,\"least\":%lu,\"took\":%lu,\"rssi\":%d}\n", log.c_str(), bad ? bad : "", (unsigned long)made, (unsigned long)lost, saved, bytes, (unsigned long)pieces, (unsigned long)ringSize, (unsigned long)most, (long long)worst, building / 1000.0 / max<uint32_t>(pieces, 1), writing / 1000.0 / max<uint32_t>(pieces, 1), (unsigned long)slowest, (unsigned long)heap, (unsigned long)least, (unsigned long)took, WiFi.RSSI());
   free(ring); ring = nullptr;
 }

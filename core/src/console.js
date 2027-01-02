@@ -50,8 +50,8 @@ export async function consoleApi(h, request, url, path) {
     if (a === 'channels' && c === 'csv') return download(h.data.csv(h.data.channel(b), asked(h, q)), 'text/csv; charset=utf-8', `${b}.csv`);
     if (a === 'channels' && c === 'fixes') return Response.json(h.fixes.list(b, q.has('before') ? Number(q.get('before')) : undefined));
     if (a === 'channels' && c === 'used') return Response.json({ used: h.automations.uses(b) });
-    if (all === 'logs') return Response.json({ logs: h.logs.list() });
-    if (a === 'logs' && b && !c) return Response.json(h.logs.get(b)); if (a === 'logs' && c === 'data') return h.logs.data(b, Number(q.get('from')) || 0);
+    if (all === 'logs') return Response.json({ categories: h.logs.categories() }); if (a === 'logs' && b && !c) return Response.json({ logs: h.logs.list(b) });
+    if (a === 'log' && b && !c) return Response.json(h.logs.get(b)); if (a === 'log' && c === 'data') return h.logs.data(b, Number(q.get('from')) || 0);
     if (all === 'devices') return Response.json({ devices: h.devices.list(), accept: h.setting('accept', true) });
     if (a === 'devices' && b && !c) return Response.json(h.devices.full(h.devices.get(b)));
     if (all === 'connections') return Response.json({ shared: h.urls.list('s'), connect: h.urls.list('c'), accept: h.setting('accept', true), days: h.setting('urlDays', 7) });
@@ -76,7 +76,7 @@ export async function consoleApi(h, request, url, path) {
       if (c === 'fix') return ok(h.fixes.make(b, body, who.name)); if (c === 'undo') return ok(h.fixes.undo(b, body.id, who.name));
       if (c === 'remove') h.data.remove(b); else if (!c) h.data.change(b, body); else no();
       return ok();
-    case 'logs': if (c === 'remove') { const { title } = h.logs.get(b); h.logs.remove(b); h.log(by, 'log removed', { log: b, title }); } else if (b && !c) h.logs.change(b, body); else no(); return ok();
+    case 'log': if (c === 'remove') { const { category, title } = h.logs.get(b); h.logs.remove(b); h.log(by, 'log removed', { category, log: b, title }); } else if (b && !c) h.logs.change(b, body); else no(); return ok();
     case 'devices': {
       if (!b) return Response.json(h.devices.add(body, by));
       const d = h.devices.get(b);

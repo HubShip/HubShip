@@ -90,7 +90,8 @@ const STEPS = [
   },
   (sql) => { sql.exec('ALTER TABLE file ADD COLUMN report INTEGER'); }, // 1: a table that an Automation kept
   (sql) => { for (const c of ['controls', 'panel']) sql.exec(`ALTER TABLE device ADD COLUMN ${c} TEXT`); }, // what can be moved: as the device says it, and as a person wrote it (controls.js)
-  (sql) => { for (const t of LOGS) sql.exec(t); }, // one measurement as one thing (logs.js)
+  () => {}, // a form of the logs that lasted a day
+  (sql) => { for (const t of ['logs', 'logdata']) sql.exec(`DROP TABLE IF EXISTS ${t}`); for (const t of LOGS) sql.exec(t); }, // one measurement as one thing (logs.js)
 ];
 
 export class HubShip extends DurableObject {
@@ -166,7 +167,7 @@ export class HubShip extends DurableObject {
         const device = this.devices.owner(hash); if (!device) no();
         if (upgrade) return rest.length ? no() : this.#line(device);
         if (request.method === 'GET') return rest.length ? no() : Response.json(this.devices.handed(device));
-        if (rest[0] === 'logs' && rest.length === 2) return await this.#log(request, url, this.#keeps(device), rest[1], device);
+        if (rest[0] === 'logs' && rest.length > 1 && rest.length < 4) return await this.#log(request, url, this.#keeps(device), rest[1], rest[2], device);
         const body = await json(request); if (rest.length > 1) no();
         const more = rest[0] ? this.data.take(rest[0], this.#keeps(device), body) : (this.devices.told(device, body), {});
         if (rest[0]) this.devices.heard(device, Date.now(), Date.now());
@@ -176,7 +177,7 @@ export class HubShip extends DurableObject {
       const u = this.urls.find(hash, kind); if (!u) no();
       if (kind === 'a') return await program(this, u, request, url, rest, request.method === 'POST' ? await json(request) : null);
       if (request.method !== 'POST') no();
-      if (kind === 's') { if (rest[0] === 'logs' && rest.length === 2) return await this.#log(request, url, 0, rest[1]); if (rest.length !== 1 || !rest[0]) no(); return Response.json(this.data.take(rest[0], 0, await json(request))); }
+      if (kind === 's') { if (rest[0] === 'logs' && rest.length > 1 && rest.length < 4) return await this.#log(request, url, 0, rest[1], rest[2]); if (rest.length !== 1 || !rest[0]) no(); return Response.json(this.data.take(rest[0], 0, await json(request))); }
       if (kind === 'c') { if (rest.length) no(); return Response.json(await this.devices.connect(url.origin, await json(request), url)); }
       if (kind === 'w') { const text = await request.text(); let data; try { data = JSON.parse(text); } catch { data = /^[^=&\s]+=/.test(text) ? Object.fromEntries(new URLSearchParams(text)) : text ? { text } : {}; } this.automations.webhook(u.ref, data); return Response.json({ ok: true }); }
       return no();
@@ -185,13 +186,13 @@ export class HubShip extends DurableObject {
       return Response.json({ error: e.message }, { status: e.status });
     }
   }
-  /** Logs over HTTP: POST …/logs/new begins one, POST …/logs/<id> adds to it. JSON says more than the data; anything else is the data. ?n= numbers the pieces. */
-  async #log(request, url, n, id, device) {
+  /** Logs over HTTP: POST …/logs/<category> begins one, POST …/logs/<category>/<id> adds to it. JSON says more than the data; anything else is the data. ?n= numbers the pieces. */
+  async #log(request, url, n, category, id, device) {
     const bytes = await request.arrayBuffer(), type = request.headers.get('Content-Type') ?? '', q = url.searchParams.get('n'); let x;
     if (type.startsWith('application/octet-stream')) x = { data: bytes }; else { const text = new TextDecoder().decode(bytes); if (text.trimStart().startsWith('{')) { try { x = JSON.parse(text); } catch { throw new Bad('not JSON'); } } else x = { data: text }; }
     if (device) this.devices.heard(device, Date.now(), 0);
-    try { return Response.json(this.ctx.storage.transactionSync(() => { const { data, end } = x, into = id === 'new' ? `l${this.logs.begin(n, x)}` : id; return this.logs.said(n, into, id === 'new' ? { data, end } : x, { piece: q === null ? null : Number(q) }); })); }
-    catch (e) { if (e.status === 413 && id !== 'new') this.logs.end(Number(id.slice(1))); throw e; } // full: that is its end, too
+    try { return Response.json(this.ctx.storage.transactionSync(() => { const { data, end } = x, into = id ?? `l${this.logs.begin(n, category, x)}`; return this.logs.said(n, into, id ? x : { data, end }, { category, piece: q === null ? null : Number(q) }); })); }
+    catch (e) { if (e.status === 413 && id) this.logs.end(Number(id.slice(1))); throw e; } // full: that is its end, too
   }
   /** A mail came. False when nobody here is waiting for it. */
   async mail(to, bytes) {
@@ -242,7 +243,7 @@ export class HubShip extends DurableObject {
       if (m.channel !== undefined) { if (!Array.isArray(m.records)) throw new Bad('records: a list'); more = this.data.take(m.channel, this.#keeps(device), m.records); }
       if (m.log !== undefined) {
         const keeps = this.#keeps(device); let { log: id, ...x } = m;
-        if (typeof id !== 'string') { const n = this.logs.begin(keeps, id, true); ws.serializeAttachment({ ...mine, logs: mine.logs = [...(mine.logs ?? []), n] }); x = { data: id.data }; id = `l${n}`; }
+        if (typeof id !== 'string') { const n = this.logs.begin(keeps, id?.category, id, true); ws.serializeAttachment({ ...mine, logs: mine.logs = [...(mine.logs ?? []), n] }); x = { data: id.data }; id = `l${n}`; }
         more = this.logs.said(keeps, id, x, { line: mine.logs }); if (x.end) ws.serializeAttachment({ ...mine, logs: mine.logs.filter((n) => `l${n}` !== id) });
       }
       if (m.done || m.change || m.state || m.controls) this.devices.told(device, m); else this.devices.heard(device, Date.now(), Date.now());

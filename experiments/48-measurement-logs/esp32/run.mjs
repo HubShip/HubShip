@@ -15,12 +15,12 @@ if (code) console.log(hide(said).split('\n').filter((l) => !/ READY\r?$/.test(l)
 let lines = []; try { lines = readFileSync(out, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { /* none */ }
 for (const r of lines) {
   if (r.error) { console.log(r.what, '→', r.error); continue; }
-  const b = Buffer.from(await (await fetch(`${hub.console}api/logs/${r.log}/data`)).arrayBuffer()), text = r.what.split(' ')[1] === 'text', t = [], ok = []; let wrong = 0;
+  const b = Buffer.from(await (await fetch(`${hub.console}api/log/${r.log}/data`)).arrayBuffer()), text = r.what.split(' ')[1] === 'text', t = [], ok = []; let wrong = 0;
   if (text) for (const l of b.toString().trim().split('\n')) t.push(Number(l.split(',')[0])); else for (let p = 0; p < b.length; p += 16) t.push(b.readUInt32LE(p));
   const first = (k, v) => v === (k % 16000) - 8000; if (text) b.toString().trim().split('\n').forEach((l, k) => { if (!first(k, Number(l.split(',')[1]))) wrong++; }); else for (let k = 0; k < t.length; k++) if (!first(k, b.readInt16LE(k * 16 + 4))) wrong++;
-  const gaps = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y), l = await hub.get(`logs/${r.log}`);
+  const gaps = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y), l = await hub.get(`log/${r.log}`);
   console.log(`${r.what}: taken ${r.made}, lost ${r.lost}, kept ${t.length} rows${wrong ? `, WRONG ${wrong}` : ''} = ${b.length} bytes; between two ${gaps[0]}…${gaps[gaps.length >> 1]}…${gaps.at(-1)} us; ring ${r.ring} rows, at most ${r.most} waiting; building ${r.build_ms} ms, writing ${r.write_ms} ms, slowest answer ${r.slowest_ms} ms; free memory ${r.heap}, least ${r.least}; RSSI ${r.rssi}; ${r.bad || l.note}`);
-  if (!process.env.KEEP) await hub.call(`logs/${r.log}/remove`, {});
+  if (!process.env.KEEP) await hub.call(`log/${r.log}/remove`, {});
 }
 if (!process.env.KEEP) { const d = (await hub.get('devices')).devices.find((x) => x.identifier === name); if (d) await hub.call(`devices/${d.id}/remove`, {}); }
 rmSync(dir, { recursive: true, force: true }); process.exit(code);
