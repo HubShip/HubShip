@@ -477,6 +477,7 @@ Puts several values in order and hands them to the screens of devices.
   - "Everyone" is there from the beginning, and is used when none is chosen.
   - A notification outside the hours is not delivered. It stays in the Console.
   - There is no sorting of notifications by marks put on things.
+- **Browser notifications are the standard. Email is something that people with a domain of their own can add** (policy, 2027-01-02). It would be added to a destination, as "deliver by email, too". The details are not decided.
 
 What is below is of the earlier form.
 
