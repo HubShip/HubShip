@@ -268,7 +268,7 @@ For devices that do not reach the internet, a relaying device **connects with th
 ### 5.2 Narrowing down
 
 - Choose a channel, then narrow down by **period** (always there), device, tag, and the value of a field. Any field can be used.
-- That a search is heavy is no reason to stop it. What is looked at again and again can be worked out beforehand by a summary at a set time (chapter 7).
+- That a search is heavy is no reason to stop it. What is looked at again and again stays in the browser (chapter 13).
 - **Tags are on devices.** They may be left out. Changing one changes how the past is seen, too.
 
 ### 5.3 Working on data as it arrives
@@ -297,6 +297,26 @@ For each channel, work to be done before storing can be set: adding a field (a f
 | Commands | One instruction. Belongs to a session |
 
 A registered device has one session row, which stays until the device is removed. The rows of unregistered devices are cleaned up by HubShip itself when their time is over.
+
+### 5.7 Correcting values, hiding fields
+
+Decided (2027-01-02). Parts of it are not built yet (chapter 18).
+
+- **A wrong value is corrected itself, and a history of changes is kept.** There is no mark that says "do not use": everything that reads would have to look at the mark.
+  - One value can be removed, one value can be rewritten, and for a period and some devices values can be corrected or removed together. The other fields of a record stay.
+  - The history holds when, who, which value, from what, to what. From there it can be put back.
+  - Notifications that were sent and devices that were moved are not done over.
+- **A hidden field disappears from all of them: the screens, CSV and the API,** so that the columns do not differ from place to place. The values that arrived are still there, and when the field is shown again, those from the time it was hidden come out, too. An export of everything includes them. When a field is hidden, the Automations that use it are named. They go on as before.
+
+### 5.8 Reports
+
+Decided (2027-01-02). Not built yet (chapter 18).
+
+- **A report is one table.** Down: hours, days or months. Across: devices, tags or fields. Inside: average, highest, lowest, sum or number.
+- **It is not stored but worked out from the records when it is looked at.** When a value is corrected, the table is, too. For a table of days and devices over a year that 5 devices sent every 5 minutes (520,000 records), 1,454 rows were read and it took 1.3 seconds (measured on a local machine).
+- The Dashboard, CSV and the API give the same table.
+- **Keeping one at a set time is an action of an Automation** (chapter 7): the table becomes a CSV inside HubShip. How to send it by mail or to a spreadsheet is not decided.
+- A summary written into another channel is not used for looking at tables. It is there for keeping the daily average after old records were removed. What it reduces is the size, not the number of rows (many records share a row already; chapter 13).
 
 ## 6. Operating
 
@@ -342,6 +362,14 @@ An admin marks **what must not move by itself**, such as the lock of the front d
 | Outside (releases of GitHub, R2 and so on) | Put it there yourself | Large files, and what is already looked after there |
 
 Static files put into a forked repository can be seen by anyone. Put files that hold secrets inside HubShip.
+
+### 6.6 How the screen knows what can be operated
+
+Decided (2027-01-02). Not built yet (chapter 18).
+
+- **The device tells it.** When it sends "`light` is on or off, `level` is 0–100, there is a Command `beep`", the fitting parts (a switch, a slider, a button) appear on the screen.
+- **People can correct it and add to it in the Console.** Where the name is the same as one the device told, what the person wrote is shown. A device that tells nothing can be operated in the same way once a person has written it.
+- Without any of this, operating by name and value works as before.
 
 ## 7. Automations
 
@@ -522,7 +550,10 @@ The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.j
 | **Cloudflare account owner** | Signing in at Cloudflare | Deploy, update, return to the first state. Not a role inside the Console |
 | **People who use the Console** (no authentication) | The Console URL | Everything. All the same |
 | **Admin** (with authentication) | The Console URL and a passkey | Everything. Add and remove people |
-| **Viewer** (with authentication) | The same | Not decided (on trial: only the Dashboard) |
+| **Operator** (with authentication; not yet) | The same | What a viewer can do, and in addition use the switches and buttons on the Dashboard, and mark an alert as being handled |
+| **Viewer** (with authentication) | The same | See the Dashboard. Receive their own notifications |
+
+**These three are the roles** (decided, 2027-01-02; the names are provisional). Everyone but an admin sees only the Dashboard. **What they see and what they can operate is set by what an admin puts on the Dashboard.** There are no settings that give rights channel by channel or device by device. If people should see different things, there can be several Dashboards, given to different people (it can be added later).
 
 - **There is one Console URL.** It holds long random text. Everyone uses the same one. There are no URLs for each person. It can be regenerated from the Console (the earlier URL stops).
 - **Opening it for the first time:** open the Worker's URL with the value of `CONSOLE_PATH` (3.2) after it. It sends you to the Console URL. This works once; afterwards it sends you to the page at `/`.
@@ -540,9 +571,8 @@ The form settled on 2026-12-31 (chapter 5 of [check 38](research/check-38-fork.j
 
 Not decided.
 
-- **Which roles.** There may be more than two. Which ones is not decided. What a viewer is shown is not decided either.
 - **What a person may do in each Workspace** (view, control, control and change). In the earlier form it was given to invited people Workspace by Workspace. The present provisional body does not have it. For API keys (10.2) and the AI (10.4) one chooses "view" or "view and control", for the whole HubShip.
-- What the earlier form kept "only for the owner" (Automations that call other services, Secrets, the mark "manual only", API keys, export and removal, settings, people) is the admin's now. It will be divided again when roles are added.
+- What the earlier form kept "only for the owner" (Automations that call other services, Secrets, the mark "manual only", API keys, export and removal, settings, people) is the admin's now.
 
 ### 10.2 API keys
 
@@ -636,7 +666,7 @@ For everything (invited people can use only signing in, and notifications to the
 
 - The Console has seven pages: Dashboard, Data, Connections, Devices, Automations, Notifications, Settings. **The Dashboard comes first** (decided by the owner on 2027-01-02).
 - **The name, the icon and the banner of the Dashboard can be changed** (the same day). The name and the icon are at the top of every page, on the tab of the browser, and on the home screen of a phone. The banner is one of five colors, or a picture of your own. The browser makes a picture small before it sends it. The banner is handed only to those who are signed in.
-- **A field can be left out of the screens** (the same day). What arrived is not touched. The field is only taken out of the graphs, the lists and the Dashboard; the CSV and the API still have it.
+- **A field can be left out of the screens** (the same day). What arrived is not touched. The field is taken out of the graphs, the lists, the Dashboard, the CSV and the API (5.7; the present provisional body still has it in the CSV and the API).
 - **One device, a tag and all are chosen in the same field.**
 - **The graphs you look at every day are put on the Dashboard** (chapter 2 of [Use cases and range](use-cases.md)). "Data" has graphs for looking into one channel, narrowed down by time span and conditions.
 - A graph of values can lay several fields or devices over each other. When you look at only one, the time span before it or a year ago can be laid under it faintly on the same time axis.
@@ -644,7 +674,7 @@ For everything (invited people can use only signing in, and notifications to the
 - Files are put in under "Act" and handed out by choosing the target in the same field. As a value they appear with their original file name.
 - An Automation can be made from common shapes by filling in fields (the shape that switches with each press was added on trial. Its target is one device). What comes out is exactly the settings of chapter 7. What does not fit a shape is written as JSON.
 - Even without a device, you can send from the Console what it would send ("Simulate the device").
-- **The Dashboard** shows the alerts that are going on, the latest values of each device, the graphs you chose, and the latest notifications. A viewer sees only the graphs. What else can be put there (switches, buttons and so on) is not decided.
+- **The Dashboard** shows the alerts that are going on, the latest values of each device, the graphs you chose, and the latest notifications. Switches and buttons (6.6) and the tables of reports (5.8) can be put there, too (not yet). This is all that viewers and operators see (10.1).
 - While it is open, changes appear at once. Japanese and English. It can be used on a phone, too.
 - It loads not one file from outside.
 - **Handing out the files of the Console in a form that is not counted** (not yet; the form is not decided). Cloudflare does not count files that do not change and were deployed with the Worker (static assets), however often they are handed out. At present the Worker returns them as text, and each opening uses the entrance 3–4 times. There are two forms. With the second, "whoever does not have a right URL gets no answer but 'not there'" in chapter 6 of [What it should be](vision.md) no longer holds for the files of the Console. To choose it, begin by looking again at how the document above says it.
@@ -829,6 +859,15 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | Handing out the files of the Console in a form that is not counted | 12 |
 | Undoing, in the Console, that the installation went back to an earlier moment | 14 |
 
+What has its form decided (2027-01-02):
+
+| What | Chapter |
+|---|---|
+| Correcting values, the history of changes, leaving hidden fields out of CSV and the API, too | 5.7 |
+| Reports (tables worked out when looked at), keeping them as CSV at a set time | 5.8, 7 |
+| What can be operated: told by the device, corrected by people. Switches and buttons on the Dashboard | 6.6, 12 |
+| The role of operator | 10.1 |
+
 ### On trial (built in a small form and run. Not decided to go in)
 
 | Chapter | What |
@@ -869,10 +908,9 @@ There is no hurry. "The present form" is the one written in this document; some 
 |---|---|---|
 | How long the manual override lasts after a person moved something | 15 minutes. One for everything | Choosing it for each Automation |
 | How far "Show" goes | Only putting values in order and handing them out. The device draws | The Console's side also makes the page that is shown |
-| Which roles, and what a viewer is shown | Admin and viewer. A viewer: only the Dashboard | More roles (one that may only operate, for example) |
 | How long the Device URL of an unregistered device lasts | Not decided | From some minutes to 1 day |
 | Whether an issued URL can be shown again | It cannot (shown once; only the hash is stored) | Store it encrypted and show it to admins |
-| The form of reports and where they go | Not decided | Static pages, CSV, spreadsheets outside and so on |
+| Where reports are sent outside | Not decided. They are kept as CSV inside HubShip (5.8) | Mail, spreadsheets outside and so on |
 
 ## 20. The five typical uses, written in these words
 

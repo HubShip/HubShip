@@ -33,7 +33,7 @@ The concept that meets the eye is kept small. On top of it there is learning mat
 | Who | What they are |
 |---|---|
 | Owner of the Cloudflare account | The person who installs and updates HubShip. Does only the work at Cloudflare. Can return it to the first state when nobody can get into the console any more |
-| People who use the console | People who were given the console URL. While there is no authentication, all of them can do everything. Once authentication is on, each of them has a role (admin, viewer and so on; which roles there are is not decided yet) |
+| People who use the console | People who were given the console URL. While there is no authentication, all of them can do everything. Once authentication is on, each of them has a role (admin, operator or viewer. Everyone but an admin sees only the dashboard) |
 | Devices | What the people who use it provide. Any kind |
 
 The owner of the Cloudflare account and the people who use the console may be the same person or different people.
@@ -85,7 +85,7 @@ How to run it is theirs. HubShip does not decide it.
 - The table of terms is [Terms](guide/words.md).
 - What is connected is called a **device.** The word "equipment" is used only for what a device moves (lights, valves, home appliances and so on).
 - One deployed instance is called **a HubShip.** "Worker" is used only inside the steps that operate the Cloudflare dashboard. "App" is used only for your own program that connects to HubShip.
-- People are the **owner of the Cloudflare account** and the **people who use the console.** The roles given when authentication is on are **admin,** **viewer** and so on.
+- People are the **owner of the Cloudflare account** and the **people who use the console.** The roles given when authentication is on are **admin,** **operator** and **viewer.**
 - A kind of data that is collected is called a **channel**. One send is a **record**, and each item in it is a **field**. Places that notifications go to, such as Slack, are called "notification destinations", not channels.
 - "Hub" is a word of the concept, and so is 「端末」 in the Japanese concept (a wider word than "device" in the other documents). Other documents say concretely what they point at (HubShip, the Worker of HubShip, a device).
 
@@ -107,4 +107,3 @@ How to run it is theirs. HubShip does not decide it.
 ## 10. What is not settled
 
 - **Everything about how to make it.** What is in [Ideas for how to make it](vision-options.ja.md) (Japanese) is all ideas. It will be settled along the concept when it is built.
-- **Which roles there are, and what a viewer is shown.** This is about when authentication is on (chapter 3).
