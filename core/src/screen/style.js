@@ -90,7 +90,7 @@ p.good, .good { color: var(--good); }
 #said p { background: #20242c; color: #fff; border-radius: 1.5rem; padding: .7rem 1.5rem; margin: 0; box-shadow: 0 4px 20px #0005; max-width: 40rem; font-weight: 600; } #said p.bad { background: #b92c13; border-radius: 1rem; }
 table { border-collapse: collapse; width: 100%; font-size: .94rem; }
 td, th { text-align: left; padding: .65rem .8rem .65rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--soft); font-size: .82rem; font-weight: 600; padding-top: .1rem; white-space: nowrap; } .logs td:is(:first-child, :nth-child(6):not(:empty)) { min-width: 11rem; } .logs td:is(:nth-child(5), :nth-child(7)) { white-space: nowrap; } tbody tr:last-child td { border-bottom: 0; padding-bottom: .2rem; }
+th { color: var(--soft); font-size: .82rem; font-weight: 600; padding-top: .1rem; white-space: nowrap; } .logs td:is(:first-child, :nth-child(7):not(:empty)) { min-width: 11rem; } .logs td:is(:nth-child(5), :nth-child(8)) { white-space: nowrap; } tbody tr:last-child td { border-bottom: 0; padding-bottom: .2rem; }
 table:not(:has(thead)) td:first-child { width: 14rem; }
 button.cell { min-height: 1.9rem; padding: 0 .6rem; margin: -.15rem -.6rem; border-radius: .5rem; box-shadow: none; background: var(--field); font-weight: 400; text-decoration: underline dotted; text-underline-offset: .25em; } tr.edit td { background: var(--field); border-radius: .7rem; padding: .3rem .9rem; }
 td.long { word-break: break-word; color: var(--soft); }

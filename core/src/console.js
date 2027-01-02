@@ -76,7 +76,7 @@ export async function consoleApi(h, request, url, path) {
       if (c === 'fix') return ok(h.fixes.make(b, body, who.name)); if (c === 'undo') return ok(h.fixes.undo(b, body.id, who.name));
       if (c === 'remove') h.data.remove(b); else if (!c) h.data.change(b, body); else no();
       return ok();
-    case 'log': if (c === 'remove') { const { category, title } = h.logs.get(b); h.logs.remove(b); h.log(by, 'log removed', { category, log: b, title }); } else if (b && !c) h.logs.change(b, body); else no(); return ok();
+    case 'log': if (c === 'remove') { const { category, title } = h.logs.get(b); h.logs.remove(b); h.log(by, 'log removed', { category, log: b, title }); } else if (b && !c) h.logs.write(b, body); else no(); return ok();
     case 'devices': {
       if (!b) return Response.json(h.devices.add(body, by));
       const d = h.devices.get(b);

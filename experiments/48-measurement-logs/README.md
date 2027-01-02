@@ -13,6 +13,10 @@ HUBSHIP_AT=<ファイル> node experiments/48-measurement-logs/one-request.mjs
 HUBSHIP_AT=<ファイル> node experiments/48-measurement-logs/new-version.mjs
 # 読み書きした行。手元で
 python3 experiments/43-rows-read/prepare.py /tmp/count; cp experiments/48-measurement-logs/rows.mjs /tmp/count; cd /tmp/count; node rows.mjs
+# 終わりを待つオートメーションがあるときの、読み書きした行。上と同じ用意をして、手元で
+cp experiments/48-measurement-logs/rows-automations.mjs /tmp/count; cd /tmp/count; node rows-automations.mjs
+# 「ログが終わった」が、いつ動くか。Cloudflare で。1分ほど
+HUBSHIP_AT=<ファイル> node experiments/48-measurement-logs/ended.mjs
 # ESP32 から送る。ARDUINO_TESTS: hubship-arduino の tests フォルダ（.env に、ポートと Wi-Fi）
 HUBSHIP_AT=<ファイル> ARDUINO_TESTS=<フォルダ> node experiments/48-measurement-logs/esp32/run.mjs "ws i16 1000 10 1000 1"
 ```

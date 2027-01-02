@@ -11,6 +11,9 @@
 //         { on: 'mail', to?, from?: [address or domain] }   a mail came; its fields: from, name, subject, text
 //           to: '+power' (hubship+power@…), or a whole address that a rule at Cloudflare gives to this Worker; left out: any
 //         { on: 'webhook' }   { on: 'registered' }   { on: 'stopped', minutes, of? }
+//         { on: 'log', category?, of?, silent?, within? }   a log has ended: the device said so, or its line was cut. Once for each log
+//           silent, within (minutes): one that nobody ends is taken as ended when no data came for that long, or that long after it began; it is still added to
+//           its fields: how ('ended' | 'cut' | 'silent' | 'late'), result, title, note, category, rows, last (the last index)
 //   if    { all: [{ field, op, value }], between?: ['18:00', '06:00'], days?: [1, 2, …], for?: minutes, none?: minutes }
 //         for, none: with "state" only. It has to stay so for this long; no record came for this long.
 //   until { all: [ … ] } (may be left out) with "state" only: when it is over, if that is not simply the opposite: begins above 30, over below 28
@@ -88,6 +91,27 @@ export class Automations {
     const x = this.inboxes().find((i) => i.to === to); if (!x) throw new Bad('no such address', 404); if (x.used.length) throw new Bad(`it is used by: ${x.used.join(', ')}`, 409);
     this.h.set('inboxes', this.h.setting('inboxes').filter((i) => i !== to));
   }
+  // ---- the logs (logs.js). In "waiting" a log stands with its number below 0, where others have a device ----
+  #about = ({ def: { when: w } }, l) => (!w.category || w.category === l.category) && this.#covers(w.of, l.device);
+  #told = (a, l) => Boolean(l.told?.split(',').includes(String(a.id)));
+  #ofLog(a, l, how) { return this.#checked(a, { device: l.device, time: Date.now(), depth: 0, data: { how, result: l.result ?? '', title: l.title ?? clock.show(l.started, this.h.zone).slice(0, 16).replace('T', ' '), note: l.note ?? '', category: l.category, rows: l.rows, last: l.upto } }); }
+  /** It is being written. That is noted once; when the last piece came is looked at only when the time has come. */
+  logging(l) {
+    for (const a of this.#on('log')) {
+      const { silent, within } = a.def.when; if (!(silent || within) || this.waiting.has(`${a.id} ${-l.id}`) || this.#told(a, l) || !this.#about(a, l)) continue;
+      const now = Date.now(), end = within ? l.started + within * MINUTE : Infinity, late = end <= now, due = Math.min(silent ? now + silent * MINUTE : Infinity, late ? Infinity : end);
+      if (due < Infinity) this.#wait(a, -l.id, due, false, { late });
+    }
+  }
+  logged(l, how) { for (const a of this.#on('log')) { this.#unwait(a, -l.id); if (!this.#told(a, l) && this.#about(a, l)) this.#ofLog(a, l, how); } }
+  /** One that nobody ended so far: is it time? Returns when to look again. */
+  #open(a, w, now) {
+    const l = this.h.logs.now(-w.device), { silent, within } = a.def.when; if (!l || l.ended !== null) { this.#unwait(a, w.device); return Infinity; }
+    const quiet = silent ? l.at + silent * MINUTE : Infinity, late = within && !JSON.parse(w.what)?.late ? l.started + within * MINUTE : Infinity; if (Math.min(quiet, late) > now) return Math.min(quiet, late);
+    this.#unwait(a, w.device); if (this.#ofLog(a, l, late <= now ? 'late' : 'silent')) { this.h.logs.told(l.id, a.id); return Infinity; }
+    if (late <= now && silent) { this.#wait(a, w.device, quiet, false, { late: true }); return quiet; } // the check did not fit: the other one is still to come
+    return Infinity;
+  }
   /** A device had stopped coming, and here it is again: the next time counts anew. */
   back(device) { for (const a of this.#on('stopped')) { const w = this.waiting.get(`${a.id} ${device}`); if (w?.fired) { this.#unwait(a, device); this.h.arm(Date.now() + a.def.when.minutes * MINUTE); if (!JSON.parse(w.what)?.mute) this.#go(a, { device, data: {}, time: Date.now(), depth: 0, read: this.#look(a) }, 'back'); } } }
 
@@ -147,6 +171,7 @@ export class Automations {
     }
     for (const w of [...this.waiting.values()]) {
       const a = this.all.find((x) => x.id === w.automation); if (!a) { this.h.run('DELETE FROM waiting WHERE automation = ?', w.automation); this.waiting.delete(`${w.automation} ${w.device}`); continue; }
+      if (a.def.when.on === 'log') { again = Math.min(again, this.#open(a, w, now)); continue; }
       if (w.fired || a.def.when.on === 'stopped') continue;
       const c = a.def.if ?? {}, what = { ...JSON.parse(w.what) }; let due = w.due;
       if (c.none && !c.all?.length) { const ch = this.h.data.channels.get(what.channel), last = ch && this.h.data.last(ch.id, w.device); if (last) due = Math.max(due, last + c.none * MINUTE); }
@@ -283,7 +308,8 @@ export class Automations {
   remove(id, by) { const a = this.get(id); for (const t of ['waiting', 'run']) this.h.run(`DELETE FROM ${t} WHERE automation = ?`, a.id); this.h.run('DELETE FROM automation WHERE id = ?', a.id); this.h.run('DELETE FROM setting WHERE key LIKE ?', `told ${a.id} %`); this.h.urls.drop('w', a.id); this.forget(); this.h.log(by, 'automation removed', { name: a.name }); this.h.tell({ automations: true }); }
   /** Runs its actions now, once, with the newest record there is. */
   now(id) {
-    const a = this.get(id), w = a.def.when, rec = ['record', 'state'].includes(w.on) ? this.h.data.lastRecord(w.channel, this.h.devices.number(w.of)) : null, some = this.h.one('SELECT id FROM device WHERE guest = 0 ORDER BY id LIMIT 1')?.id ?? 0;
+    const a = this.get(id), w = a.def.when, log = w.on === 'log' && this.h.logs.now(this.h.logs.newest(w.category) ?? 0); if (log) { this.#ofLog({ ...a, def: { ...a.def, if: undefined } }, log, 'ended'); return this.runs(a.id)[0]; }
+    const rec = ['record', 'state'].includes(w.on) ? this.h.data.lastRecord(w.channel, this.h.devices.number(w.of)) : null, some = this.h.one('SELECT id FROM device WHERE guest = 0 ORDER BY id LIMIT 1')?.id ?? 0;
     this.#go(a, rec ? { ...rec, depth: 0, read: this.#look(a) } : { device: ['registered', 'stopped'].includes(w.on) ? some : 0, data: {}, time: Date.now(), depth: 0, read: this.#look(a) });
     return this.runs(a.id)[0];
   }
@@ -291,8 +317,9 @@ export class Automations {
   /** Takes an Automation as it was written, or says what is wrong with it. */
   check({ when, read, if: c, then, back, until }) {
     const wrong = (why) => { throw new Bad(why); }, only = (x, keys, where) => { for (const k of Object.keys(x)) if (!keys.includes(k)) wrong(`${where}: "${k}" is not known`); };
-    if (!plain(when) || !['record', 'state', 'time', 'mail', 'webhook', 'registered', 'stopped'].includes(when.on)) wrong('choose a trigger');
-    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'date', 'minutes', 'to', 'from'], 'when');
+    if (!plain(when) || !['record', 'state', 'time', 'mail', 'webhook', 'registered', 'stopped', 'log'].includes(when.on)) wrong('choose a trigger');
+    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'date', 'minutes', 'to', 'from', 'category', 'silent', 'within'], 'when');
+    if (when.on === 'log') { when = { ...when }; for (const k of ['category', 'silent', 'within']) if (when[k] === undefined || when[k] === null || when[k] === '') delete when[k]; if (when.category !== undefined && typeof when.category !== 'string') wrong('the category is a word'); for (const k of ['silent', 'within']) if (when[k] !== undefined && !(when[k] > 0)) wrong('say after how many minutes'); }
     if (when.on === 'mail') {
       when = { ...when }; if (!when.to) delete when.to;
       if (when.from !== undefined) { if (!Array.isArray(when.from)) wrong('senders: a list'); when.from = when.from.map((x) => String(x).trim().toLowerCase()); if (!when.from.length) delete when.from; else if (!when.from.every((x) => /^([^\s@]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x))) wrong('a sender is an address, or a domain like example.com'); }

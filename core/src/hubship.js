@@ -90,7 +90,7 @@ const STEPS = [
   },
   (sql) => { sql.exec('ALTER TABLE file ADD COLUMN report INTEGER'); }, // 1: a table that an Automation kept
   (sql) => { for (const c of ['controls', 'panel']) sql.exec(`ALTER TABLE device ADD COLUMN ${c} TEXT`); }, // what can be moved: as the device says it, and as a person wrote it (controls.js)
-  () => {}, () => {}, // forms of the logs that lasted a day
+  () => {}, () => {}, () => {}, // forms of the logs that lasted a day
   (sql) => { for (const t of ['logs', 'logdata']) sql.exec(`DROP TABLE IF EXISTS ${t}`); for (const t of LOGS) sql.exec(t); }, // one measurement as one thing (logs.js)
 ];
 
@@ -252,7 +252,7 @@ export class HubShip extends DurableObject {
       say({ ...(m?.n !== undefined ? { n: m.n } : {}), status: e.status ?? 500, error: e.status ? e.message : 'something went wrong here' });
     }
   }
-  async webSocketClose(ws) { const { device: d, logs } = ws.deserializeAttachment() ?? {}; for (const n of logs ?? []) this.logs.end(n); if (d) this.tell({ device: this.devices.id(d) }); }
+  async webSocketClose(ws) { const { device: d, logs } = ws.deserializeAttachment() ?? {}; for (const n of logs ?? []) this.logs.end(n, 'cut'); if (d) this.tell({ device: this.devices.id(d) }); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 
   // ---- by the clock ----
