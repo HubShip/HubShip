@@ -83,7 +83,7 @@
 ```json
 {
   "name": "暑い",
-  "when": { "on": "record", "channel": "climate", "of": { "tag": "1号ハウス" } },
+  "when": { "on": "state", "channel": "climate", "of": { "tag": "1号ハウス" } },
   "read": [{ "name": "いちばん暑い", "channel": "climate", "field": "temp", "of": { "tag": "1号ハウス" }, "within": 30, "how": "max" }],
   "if": { "all": [{ "field": "いちばん暑い", "op": ">", "value": 32 }], "for": 15 },
   "then": [{ "do": "set", "to": { "tag": "1号ハウス 換気扇" }, "items": { "fan": "on" } }]

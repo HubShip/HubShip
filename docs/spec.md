@@ -331,7 +331,11 @@ Not a program but **settings**. They have one form: **trigger → check (may be 
 - **Summaries at a set time, and removing old records, have this form, too.** The trigger is a time, and the action is "write the result of a query into another channel" or "remove old records". There is an easy way to make these two; what it makes is the same as what you make yourself.
 - **A Webhook received from an outside service is a trigger.** It does not go into a channel directly. To keep it, write it into a channel with an action.
 - Work on data as it arrives (5.3) happens before storing, so it is not part of this.
-- **Which triggers, checks and actions there are is not decided.** What is below is of the earlier form. `point` in the JSON stands for a field, and `{{dataset}}` for the name of a channel.
+- **Two kinds of trigger move when a value arrives** (decided, 2027-01-02; [what was compared](research/alerts-and-destinations.ja.md), Japanese).
+  - **A state began:** the same as an alert. It moves once when the alert condition comes to fit, and once when the recovery condition does. The recovery condition may be left out (it has recovered when the alert condition no longer fits). "How long it goes on" and "how long nothing arrives" belong to this one only. A device that stopped coming moves in the same way.
+  - **A record arrived:** it moves every time the check fits. For things that happen one at a time, such as a button.
+  - Alerts are not made a thing apart from Automations, so that a notification and an operation can be written in one.
+- **Which other triggers, checks and actions there are is not decided.** What is below is of the earlier form. `point` in the JSON stands for a field, and `{{dataset}}` for the name of a channel.
 
 To look at when deciding: whether past data sent together may move things now. Whether replacing a record of the same time starts it again. How data that arrives late gets into a summary already made (written again with the same time, it is replaced).
 
@@ -468,6 +472,13 @@ Puts several values in order and hands them to the screens of devices.
 - **Making a browser the screen as it is** (on trial). `GET /<device>/screen` returns a page that becomes that device. It shows the `show` that arrives in large letters. No signing in is needed (the secret is in the URL). When returning the page, only the mark of the URL is looked at, and the Object is not woken. Each opening uses the entrance 4 times (page, program, style, line). After that it is like any device on a persistent connection.
 
 ## 9. Notifications and Events
+
+- **Destinations are kept apart from Automations** (decided, 2027-01-02; [what was compared](research/alerts-and-destinations.ja.md), Japanese). A destination has a name, the people it reaches, and the hours in which it reaches them. "Notify" in an Automation only chooses a destination, so when people or hours change there is one place to fix.
+  - "Everyone" is there from the beginning, and is used when none is chosen.
+  - A notification outside the hours is not delivered. It stays in the Console.
+  - There is no sorting of notifications by marks put on things.
+
+What is below is of the earlier form.
 
 - **A notification** first stays in the HubShip, then arrives at open Consoles and registered browsers: those of admins and of the invited people.
 - That a notification failed to arrive stays beside the notification.
@@ -791,7 +802,7 @@ Parts not in the table above, listed as material for adding them (2026-12-25. No
 | 7.1 | Triggers: values of a time span, days of the month, sunrise and sunset, by hand |
 | 7.2 | Actions: `keep`, `read`, `calc`, `ask`. `later` and `to` of `notify`. `data` of `check`. Secrets inside a URL |
 | 7 | Reading values of other devices, or of several together, before the check ([material](research/judging-several-devices.ja.md), Japanese) |
-| 7 | Actions for when it is over. An action that gives or takes tags. A time within which a Command or a call is not repeated. Keeping the answer from the outside as a record. Summaries as one record for everything, or with a field for each tag ([check 42](research/check-42-five-uses.ja.md), Japanese) |
+| 7 | An action that gives or takes tags. A time within which a Command or a call is not repeated. Keeping the answer from the outside as a record. Summaries as one record for everything, or with a field for each tag ([check 42](research/check-42-five-uses.ja.md), Japanese) |
 | 8 | The page that makes a browser the screen of a device |
 | 10.2 | Writing the number of uses together. Listening to changes while staying connected. A page of one's own, shown under an API key and kept apart |
 | 10.1 | Authentication (one Console URL, no authentication at first, admin and viewer, back with `RESET`). A third role (operator: can operate, cannot change settings) was added at the API only |

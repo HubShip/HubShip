@@ -8,7 +8,7 @@ import { after, describe, test } from 'node:test';
 import { get, post, start, stopAll, until } from './local.mjs';
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, clock = new URL('./clock.js', import.meta.url).pathname, servers = [];
 after(() => { stopAll(); for (const s of servers) { s.close(); s.closeAllConnections(); } });
-const all = (...x) => ({ all: x.map(([field, op, value]) => ({ field, op, value })) }), record = (channel, of) => ({ on: 'record', channel, ...(of ? { of } : {}) });
+const all = (...x) => ({ all: x.map(([field, op, value]) => ({ field, op, value })) }), record = (channel, of) => ({ on: 'record', channel, ...(of ? { of } : {}) }), state = (channel, of) => ({ ...record(channel, of), on: 'state' });
 const notify = (text, more) => ({ do: 'notify', text, ...more }), set = (items, to) => ({ do: 'set', items, ...(to ? { to } : {}) });
 
 /** One HubShip in Tokyo, and what a scene does with it. */
@@ -44,7 +44,7 @@ describe('the five uses', { concurrency: 3 }, () => {
       assert.deepEqual(r.filter((x) => x.what === 'ran').map((x) => new Date(x.at + 9 * HOUR).toISOString().slice(11, 16)), Array(5).fill('07:00')); assert.deepEqual(r.filter((x) => x.what !== 'ran').map((x) => x.what), ['check']);
     });
     await t.test('a window left open for ten minutes is told once, and that it is closed only after that; a short airing is not told at all', async () => {
-      const w = await p.device('window'); await p.make('Window', record('window'), { ...all(['open', '=', true]), for: 10, back: [notify('{device} is closed')] }, notify('{device} is still open'));
+      const w = await p.device('window'); await p.make('Window', state('window'), { ...all(['open', '=', true]), for: 10, back: [notify('{device} is closed')] }, notify('{device} is still open'));
       const was = (await p.told()).length, told = async () => (await p.told()).slice(was);
       await w.send('window', { open: true }); await p.skip(9); await w.send('window', { open: false }); await p.skip(30); await w.send('window', { open: false }); assert.deepEqual(await told(), []);
       await w.send('window', { open: true }); await p.skip(120); await w.send('window', { open: true }); assert.deepEqual(await told(), ['window is still open']); await w.send('window', { battery: 80 }); assert.equal((await told()).length, 1, 'a record that says nothing of the window changes nothing');
@@ -65,7 +65,7 @@ describe('the five uses', { concurrency: 3 }, () => {
       await post(`${p.hub.origin}/${url}`, ''); await w[1].send('windows', { open: false }); await post(`${p.hub.origin}/${url}`, ''); assert.deepEqual((await p.told()).slice(was), ['a window is open']);
     });
     await t.test('someone lives alone: nothing moved for twelve hours is told once, and again only after something moved', async () => {
-      const k = await p.device('kitchen'); await p.make('Quiet', record('moved'), { none: 12 * 60 }, notify('nothing moved for twelve hours')); const was = (await p.told()).length, n = async () => (await p.told()).slice(was).length;
+      const k = await p.device('kitchen'); await p.make('Quiet', state('moved'), { none: 12 * 60 }, notify('nothing moved for twelve hours')); const was = (await p.told()).length, n = async () => (await p.told()).slice(was).length;
       for (let i = 0; i < 5; i++) { await k.send('moved', {}); await p.skip(6 * 60); } assert.equal(await n(), 0); await p.skip(7 * 60); assert.equal(await n(), 1); await p.skip(48 * 60); assert.equal(await n(), 1); await k.send('moved', {}); await p.skip(13 * 60); assert.equal(await n(), 2);
     });
   });
@@ -73,7 +73,7 @@ describe('the five uses', { concurrency: 3 }, () => {
   test('farm', async (t) => {
     const p = await open(), house = { tag: 'house 1' }, s = [await p.device('sensor 1', ['house 1']), await p.device('sensor 2', ['house 1'])], fan = await p.line(await p.device('fan', ['house 1 fan']));
     await t.test('over 32 degrees for 15 minutes the fan runs, and it is told once; cool again, it stops; an hour of days later the same', async () => {
-      const hot = await p.make('Hot', record('climate', house), { ...all(['temp', '>', 32]), for: 15 }, set({ fan: 'on' }, { tag: 'house 1 fan' }), notify('{device}: {temp}', { every: 60 })); await p.make('Cool', record('climate', house), all(['temp', '<', 31]), set({ fan: 'off' }, { tag: 'house 1 fan' }));
+      const hot = await p.make('Hot', state('climate', house), { ...all(['temp', '>', 32]), for: 15 }, set({ fan: 'on' }, { tag: 'house 1 fan' }), notify('{device}: {temp}', { every: 60 })); await p.make('Cool', record('climate', house), all(['temp', '<', 31]), set({ fan: 'off' }, { tag: 'house 1 fan' }));
       const say = async (a, b, minutes) => { for (let m = 0; m < minutes; m += 5) { await s[0].send('climate', { temp: a }); await s[1].send('climate', { temp: b }); await p.skip(5); } };
       await say(35, 32.5, 10); assert.equal(fan.settings.fan, undefined); await say(35, 32.5, 10); await until(() => fan.settings.fan === 'on'); assert.deepEqual(await p.told(), ['sensor 1: 35', 'sensor 2: 32.5']);
       await say(31.5, 31.5, 30); assert.equal(fan.settings.fan, 'on'); await say(29, 29, 5); await until(() => fan.settings.fan === 'off'); assert.equal((await p.told()).length, 2); assert.ok((await p.runs(hot)).some((r) => r.what === 'ran'));
@@ -81,7 +81,7 @@ describe('the five uses', { concurrency: 3 }, () => {
       await say(35, 29, 20); assert.equal((await p.settings(fan)).fan, 'off');
     });
     await t.test('two sensors in one house: the hottest counts, for both together; one that stopped at 35 degrees does not count for ever', async () => {
-      const two = [await p.device('east', ['house 2']), await p.device('west', ['house 2'])], f = await p.device('fan 2'), read = [{ name: 'hottest', channel: 'climate', field: 'temp', of: { tag: 'house 2' }, within: 30, how: 'max' }], when = record('climate', { tag: 'house 2' });
+      const two = [await p.device('east', ['house 2']), await p.device('west', ['house 2'])], f = await p.device('fan 2'), read = [{ name: 'hottest', channel: 'climate', field: 'temp', of: { tag: 'house 2' }, within: 30, how: 'max' }], when = state('climate', { tag: 'house 2' });
       const hot = await p.make('Hot 2', when, { read, ...all(['hottest', '>', 32]), for: 15, until: all(['hottest', '<', 30]), back: [set({ fan: 'off' }, f.d)] }, set({ fan: 'on' }, f.d), notify('house 2: {hottest}'));
       const was = (await p.told()).length, told = async () => (await p.told()).slice(was), is = async () => (await p.settings(f)).fan, say = async (a, b, minutes) => { for (let m = 0; m < minutes; m += 5) { if (a !== null) await two[0].send('climate', { temp: a }); await two[1].send('climate', { temp: b }); await p.skip(5); } };
       await say(35, 25, 10); assert.equal(await is(), undefined); await say(36, 25, 30); await say(31, 25, 10); assert.equal(await is(), 'on'); assert.deepEqual(await told(), ['house 2: 36'], 'once, not once for each sensor'); await say(29, 25, 5); assert.equal(await is(), 'off');
@@ -148,11 +148,11 @@ describe('the five uses', { concurrency: 3 }, () => {
       assert.deepEqual((await p.read('visitors_by_shop', 'hours=48')).map((r) => [r.time.slice(11, 19), r.device, r.data]), [['00:00:00', null, { 'shop 1': 12, 'shop 2': 20 }]]); assert.deepEqual((await p.read('visitors_all', 'hours=48')).map((r) => r.data), [{ guests_sum: 32, guests_avg: 4 }]);
     });
     await t.test('a fridge too warm for ten minutes is told; opening it for a moment is not', async () => {
-      const f = await p.device('fridge'); await p.make('Fridge', record('fridge'), { ...all(['temp', '>', 8]), for: 10 }, notify('fridge at {temp}')); const say = async (temp, n) => { for (let i = 0; i < n; i++) { await f.send('fridge', { temp }); await p.skip(5); } }, was = (await p.told()).length, told = async () => (await p.told()).slice(was);
+      const f = await p.device('fridge'); await p.make('Fridge', state('fridge'), { ...all(['temp', '>', 8]), for: 10 }, notify('fridge at {temp}')); const say = async (temp, n) => { for (let i = 0; i < n; i++) { await f.send('fridge', { temp }); await p.skip(5); } }, was = (await p.told()).length, told = async () => (await p.told()).slice(was);
       await say(9, 1); await say(5, 4); assert.deepEqual(await told(), []); await say(9.5, 6); assert.deepEqual(await told(), ['fridge at 9.5']); await say(4, 3); await say(9, 4); assert.deepEqual(await told(), ['fridge at 9.5', 'fridge at 9']);
     });
     await t.test('the back door, open for five minutes, is told only after closing time, even when it was opened before', async () => {
-      const d = await p.device('back door'); await p.make('Door', record('door'), { ...all(['open', '=', true]), for: 5, between: ['21:00', '07:00'] }, notify('the back door is open')); const was = (await p.told()).length, told = async () => (await p.told()).slice(was);
+      const d = await p.device('back door'); await p.make('Door', state('door'), { ...all(['open', '=', true]), for: 5, between: ['21:00', '07:00'] }, notify('the back door is open')); const was = (await p.told()).length, told = async () => (await p.told()).slice(was);
       await p.at('14:00'); await d.send('door', { open: true }); await p.skip(60); await d.send('door', { open: false }); assert.deepEqual(await told(), []);
       await p.at('22:00'); await d.send('door', { open: true }); await p.skip(10); assert.deepEqual(await told(), ['the back door is open']); await d.send('door', { open: false });
       await p.at('20:30'); await d.send('door', { open: true }); await p.at('20:59'); assert.equal((await told()).length, 1); await p.at('21:10'); assert.equal((await told()).length, 2, 'opened at 20:30, and still open at closing time');
@@ -181,7 +181,7 @@ describe('the five uses', { concurrency: 3 }, () => {
       const never = await p.make('Never', record('alarm'), null, call(dead)); await post(`${machines[0].url}/alarm`, {}); for (let i = 0; i < 20; i++) await p.skip(20); assert.equal((await p.runs(never))[0].what, 'failed'); assert.ok((await p.hub.get('notices')).notices.filter((n) => n.say?.[0] === 'callFailed').map((n) => n.say[1]).join() === 'Never', 'a call that was given up is told');
     });
     await t.test('a job at night that did not report is told; where a cart was last seen', async () => {
-      const job = await p.device('backup'); await p.make('Backup', record('backup'), { none: 25 * 60 }, notify('the backup did not run')); const was = (await p.told()).length; for (let i = 0; i < 3; i++) { await p.at('02:00'); await job.send('backup', { ok: true }); await p.skip(1); } assert.equal((await p.told()).length, was); await p.skip(26 * 60); assert.equal((await p.told()).at(-1), 'the backup did not run');
+      const job = await p.device('backup'); await p.make('Backup', state('backup'), { none: 25 * 60 }, notify('the backup did not run')); const was = (await p.told()).length; for (let i = 0; i < 3; i++) { await p.at('02:00'); await job.send('backup', { ok: true }); await p.skip(1); } assert.equal((await p.told()).length, was); await p.skip(26 * 60); assert.equal((await p.told()).at(-1), 'the backup did not run');
       const gates = [await p.device('gate a'), await p.device('gate b')]; await gates[0].send('seen', { tag: 'cart 7' }); await p.skip(5); await gates[1].send('seen', { tag: 'cart 7' }); await gates[0].send('seen', { tag: 'cart 8' }); const last = (await p.read('seen', 'hours=24&where=' + encodeURIComponent('tag=cart 7'))).at(-1); assert.equal(last.device, gates[1].d);
     });
   });

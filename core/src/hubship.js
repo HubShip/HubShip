@@ -58,6 +58,10 @@ const STEPS = [
     sql.exec('CREATE INDEX command_device ON command (device, id)');
     sql.exec('CREATE INDEX run_automation ON run (automation, id)');
   },
+  (sql) => { // who is told, and when
+    sql.exec('CREATE TABLE destination (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, people TEXT, hours TEXT)');
+    for (const c of ['dest TEXT', 'quiet INTEGER']) sql.exec(`ALTER TABLE notice ADD COLUMN ${c}`);
+  },
 ];
 
 export class HubShip extends DurableObject {

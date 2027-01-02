@@ -6,15 +6,15 @@ Find one close to yours, and change the names and numbers. How to make one is in
 
 | What you want | Trigger | Check | Action |
 |---|---|---|---|
-| The fridge stays warm | A record arrived in `fridge` | `temp > 8`, for 10 minutes | Notify "The fridge is at {temp} degrees" |
-| A door left open | A record arrived in `door` | `open` has been "yes" for 5 minutes | Notify "The back door is open" |
+| The fridge stays warm | A state began in `fridge` | `temp > 8`, for 10 minutes | Notify "The fridge is at {temp} degrees" |
+| A door left open | A state began in `door` | `open` has been "yes" for 5 minutes | Notify "The back door is open" |
 | The thermometer stopped | A device stopped coming | — | Notify "Nothing comes from {device} any more" |
-| A battery is low | A record arrived in `_device` | `battery < 20` | Notify "Please change the battery of {device}" |
-| The washing is done | A record arrived in `washer` | `watt < 5`, for 3 minutes | Notify "The washing is done" |
+| A battery is low | A state began in `_device` | `battery < 20`. Recovery: `battery > 50` | Notify "Please change the battery of {device}" |
+| The washing is done | A state began in `washer` | `watt < 5`, for 3 minutes | Notify "The washing is done" |
 | Be told of motion only while you are away | A record arrived in `motion` | The value read first `away` (a setting of the device "Home") is yes | Notify "Something moved at {device}" |
 | Every morning, last night's lowest | It is 7:00, every day | — | Notify the lowest `temp` of the night |
 
-If you also want to know that it is cold again, closed again or back again, add a notification under "When it is over" (chapter 6 of [Let it run by itself](automation.md)).
+If you also want to know that it is cold again, closed again or back again, add a notification under "When it recovers". "A state began" and "A device stopped coming" do not tell you again and again while it goes on (chapter 3 of [Let it run by itself](automation.md)).
 
 **"For 10 minutes" is the trick.** A fridge gets a little warmer each time it is opened. Without it, you are told every time, and soon stop looking.
 
@@ -22,14 +22,13 @@ If you also want to know that it is cold again, closed again or back again, add 
 
 | What you want | Trigger | Check | Action |
 |---|---|---|---|
-| Run the fan only when it is hot | A record arrived in `climate` | `temp > 30` | Set `fan` to `on` |
-| Stop it when it is cool | A record arrived in `climate` | `temp < 28` | Set `fan` to `off` |
+| Run the fan only when it is hot | A state began in `climate` | `temp > 30`. Recovery: `temp < 28` | Set `fan` to `on`. When it recovers, to `off` |
 | Light when someone comes, at night only | A record arrived in `motion` | Between 18:00 and 6:00 | Set `light` to `on` |
-| Off when nobody is there | A record arrived in `motion` | None came for 10 minutes | Set `light` to `off` |
+| Off when nobody is there | A state began in `motion` | None came for 10 minutes | Set `light` to `off` |
 | On in the morning | It is 7:00, every day | A weekday | Set `light` to `on` |
 | On and off with a button | A record arrived in `button` | — | Set `light` to the opposite of now |
 
-- Make both "on" and "off". They can be two Automations, or one with "off" under "When it is over". With only one of them, it stays on.
+- Make both "on" and "off". For what goes on for a while, put "off" under "When it recovers". With only one of them, it stays on.
 - **For things that must not be left running, like watering**, use a Command "open for 5 minutes". If it waits for a signal to close, it stays open when the connection drops. With "Not again within" at one hour, it waters once an hour even if dry values keep arriving.
 
 ## Sum up, tidy up
@@ -88,7 +87,7 @@ Make the one that turns it green again after a success, too.
 - [ ] You put the limit right next to the present value and saw it run
 - [ ] You made the one that puts it back
 - [ ] The history shows the reason when it did not run
-- [ ] Notifications do not come many times a week
+- [ ] Notifications do not come many times a week. Only what may wake you comes at night
 - [ ] It does not stop in a dangerous state when the connection drops
 
 ---

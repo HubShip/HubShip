@@ -1,6 +1,7 @@
 // Who may come in, taking everything out and back in, and back to the first state, against the real product on this machine.
 //   node --test test/people.test.mjs
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { after, test } from 'node:test';
 import WebSocket from 'ws';
 import { get, passkey, post, start, stopAll, until } from './local.mjs';
@@ -30,6 +31,22 @@ test('open at first; with a passkey everyone signs in; viewers see the dashboard
   await hub.stop(); const again = await start({ store: hub.store, vars: { RESET: 'x' } }); await again.open(); // "/" leads to a new console URL
   assert.notEqual(again.console.slice(-46), hub.console.slice(-46)); assert.equal((await again.get('state')).open, true); assert.equal((await again.get('channels')).channels[0].name, 'climate'); assert.equal((await post(again.shared.replace(/:\d+/, ':' + new URL(again.origin).port) + '/climate', { temp: 1 })).status, 200);
   assert.equal((await fetch(again.origin + '/')).status, 404); // the same value does it once
+});
+test('destinations: who is told and when; an Automation only names one', async () => {
+  const hub = await (await start()).open(), got = [], other = createServer((q, r) => { got.push(q.url.slice(1)); q.resume(); r.statusCode = 201; r.end(); }); await new Promise((r) => other.listen(0, '127.0.0.1', r)); after(() => other.close());
+  const browser = async (who, name) => { const k = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), b = (x) => Buffer.from(x).toString('base64url'), r = await who.call('notify/subscribe', { endpoint: `http://127.0.0.1:${other.address().port}/${name}`, keys: { p256dh: b(await crypto.subtle.exportKey('raw', k.publicKey)), auth: b(crypto.getRandomValues(new Uint8Array(16))) } }); assert.equal(r.status, 200, JSON.stringify(r.data)); };
+  assert.deepEqual((await hub.get('destinations')).destinations, [{ id: 0, name: null, people: null, browsers: 0, used: [] }]); // everyone is there from the beginning
+  assert.equal((await create(hub, passkey(), hub, { name: 'Mika' })).status, 200); const { code } = (await hub.call('people', { name: 'Ken', role: 'viewer' })).data, ken = hub.browser(); assert.equal((await create(ken, passkey(), hub, { code })).status, 200); await browser(hub, 'mika'); await browser(ken, 'ken');
+  const { people } = await hub.get('destinations'), kens = people.find((p) => p.name === 'Ken').id, minute = new Date().getUTCMinutes(), h = new Date().getUTCHours(), clock = (n) => `${String((h + n + 24) % 24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`; await hub.call('options', { zone: 'UTC' });
+  const night = (await hub.call('destinations', { name: 'Night watch', people: [kens] })).data.id, make = (name, to) => hub.call('automations', { name, when: { on: 'record', channel: name }, then: [{ do: 'notify', text: name, ...(to === undefined ? {} : { to }) }] }), tell = async (channel, n) => { const was = got.length; await post(`${hub.shared}/${channel}`, { a: 1 }); await until(async () => (await hub.get('notices')).notices[0].text === channel); await until(() => got.length >= was + n); await new Promise((r) => setTimeout(r, 300)); return got.slice(was).sort(); };
+  assert.equal((await make('wide')).status, 200); assert.equal((await make('narrow', night)).status, 200); assert.equal((await make('none', 99)).status, 400);
+  assert.deepEqual(await tell('wide', 2), ['ken', 'mika']); assert.deepEqual(await tell('narrow', 1), ['ken']); assert.deepEqual((await hub.get('destinations')).destinations.map((d) => [d.id, d.browsers, d.used]), [[0, 2, ['wide']], [night, 1, ['narrow']]]);
+  const shut = { between: [clock(2), clock(4)] }, open = { between: [clock(-1), clock(1)] }; // the hours are changed here, and not in the Automation
+  await hub.call(`destinations/${night}`, { name: 'Night watch', people: [kens], ...shut }); assert.deepEqual(await tell('narrow', 0), []); const [n] = (await hub.get('notices')).notices; assert.deepEqual([n.dest, n.quiet], ['Night watch', 1]);
+  await hub.call(`destinations/${night}`, { name: 'Night watch', people: [kens], ...open }); assert.deepEqual(await tell('narrow', 1), ['ken']); await hub.call('destinations/0', shut); assert.deepEqual(await tell('wide', 0), []); await hub.call('destinations/0', {});
+  assert.equal((await hub.call(`destinations/${night}/remove`, {})).status, 409); assert.equal((await hub.call('destinations/0/remove', {})).status, 409); for (const bad of [{ name: '' }, { name: 'x', people: [] }, { name: 'x', people: [77] }, { name: 'x', between: ['9', '10:00'] }, { name: 'x', days: [7] }]) assert.equal((await hub.call('destinations', bad)).status, 400, JSON.stringify(bad));
+  const was = got.length; await hub.call('destinations/0/test', {}); assert.deepEqual(got.slice(was).sort(), ['ken', 'mika']); assert.equal((await ken.call('notify/test', {})).status, 403); assert.equal((await ken.call('notices')).status, 403);
+  assert.equal((await ken.call('destinations')).status, 403); await hub.call('people/remove', { id: kens }); assert.deepEqual(await tell('narrow', 1), ['mika']); // nobody is left there: then everyone
 });
 test('everything out, and into an empty one', async () => {
   const hub = await (await start()).open(), d = (await post(hub.connect, { id: 'x:1' })).data.url;

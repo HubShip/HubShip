@@ -80,7 +80,7 @@ export class People {
       const p = this.#person(body?.id);
       if (p.role === 'admin' && !this.h.one("SELECT 1 FROM passkey k JOIN person q ON q.id = k.person WHERE q.role = 'admin' AND q.id != ?", p.id)) throw new Bad('the last administrator stays', 409);
       for (const t of ['passkey', 'login', 'invite', 'subscription']) this.h.run(`DELETE FROM ${t} WHERE person = ?`, p.id);
-      this.h.run('DELETE FROM person WHERE id = ?', p.id); this.h.closeScreens(p.id); this.h.log(who.name, 'person removed', { name: p.name });
+      this.h.run('DELETE FROM person WHERE id = ?', p.id); this.h.outside.without(p.id); this.h.closeScreens(p.id); this.h.log(who.name, 'person removed', { name: p.name });
       return { ok: true };
     }
     if (path === 'people/off') { this.clear(); this.h.log(who.name, 'sign-in off', {}); return { ok: true }; }
@@ -92,5 +92,5 @@ export class People {
     this.h.run('DELETE FROM login WHERE person = ? AND hash IS NOT ?', who.id, who.login); // whoever held it is out
   }
   /** Back to no signing in. */
-  clear() { for (const t of ['person', 'passkey', 'login', 'challenge', 'invite', 'subscription']) this.h.run(`DELETE FROM ${t}`); this.h.closeScreens(); }
+  clear() { for (const t of ['person', 'passkey', 'login', 'challenge', 'invite', 'subscription']) this.h.run(`DELETE FROM ${t}`); this.h.outside.without(); this.h.closeScreens(); }
 }

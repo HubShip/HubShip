@@ -4,7 +4,7 @@ On the page before, a person changed `light` on the screen. Next, **when it gets
 
 ## There is only one shape
 
-![The trigger: a record arrived in climate. The check: temp is above 30. The action: turn light on, and notify](img/fig-tca.svg)
+![The trigger: a record arrived in button. The check: it is night. The action: turn light on](img/fig-tca.svg)
 
 Everything that runs by itself has this shape. The check can be left out.
 
@@ -14,20 +14,26 @@ In return, **it does not run while the connection is down.** Anything that is da
 
 ## 1. Make it
 
-In "Automations", make two.
+In "Automations", make one.
 
-| Name | Trigger | Check | Action |
-|---|---|---|---|
-| Hot | A record arrived in `climate` | `temp > 30` | Set `light` to `on`. Notify "The living room is getting hot" |
-| Back to normal | A record arrived in `climate` | `temp < 28` | Set `light` to `off` |
+| Field | What to enter |
+|---|---|
+| Name | Hot |
+| Trigger | "A state began". The channel is `climate` |
+| Alert condition | `temp > 30` |
+| Recovery condition | `temp < 28` |
+| When the alert begins | Set `light` to `on`. Notify "The living room is getting hot" |
+| When it recovers | Set `light` to `off` |
 
 To try it, use numbers just above and just below the present temperature instead of `30` and `28`. Warm the sensor with your finger: the light goes on and a notification comes. Let go, it cools, and the light goes off.
+
+It acts **once when the alert begins, and once when it recovers.** However many values arrive while it stays hot, no more notifications come. As long as it goes on, the list of Automations shows "Now".
 
 Whether it ran is kept in the history of the Automation. When it did not run, the reason is kept too.
 
 ## 2. Why 30 and 28 are apart
 
-Even in one room the temperature moves back and forth between 29.9 and 30.1. With both at 30, it would go on and off every time.
+Even in one room the temperature moves back and forth between 29.9 and 30.1. Without a recovery condition, it recovers as soon as it is not above 30, so it would go on and off every time, with a notification each time.
 
 ![On above 30 degrees, off below 28. In the two degrees between, nothing changes](img/fig-band.svg)
 
@@ -35,9 +41,20 @@ With a gap, nothing changes between 28 and 30. Air conditioners and refrigerator
 
 It matters most when you connect a motor or a relay. Switching many times in a short while wears them out.
 
-## 3. Tell people seldom
+A condition that is yes or no, like "the door is open", needs no recovery condition. When the door is closed, it has recovered.
 
-A message that keeps coming is soon ignored. Set "do not repeat within" for a notification. For the temperature of a room, once an hour is enough.
+## 3. A state, or an event?
+
+Two triggers begin with values that arrive. If in doubt, ask whether it goes on for a while.
+
+| Trigger | When it acts | Good for |
+|---|---|---|
+| **A state began** | Once when it begins, once when it recovers | What goes on for a while. It is hot, the door is open, the battery is low |
+| **A record arrived** | Every time the check fits | What happens once at a time. A button, a visitor, the report of an error |
+
+If you mix them up, notifications keep coming as long as it is hot, or the second press of a button does nothing.
+
+With "A state began" you can also say **how long it has to stay so.** With 10 minutes, opening the fridge does not set it off.
 
 ## 4. Change the trigger
 
@@ -45,7 +62,8 @@ With the same shape, you can change only the trigger.
 
 | Trigger | For example |
 |---|---|
-| A record arrived | It got hot. The door opened |
+| A state began | It got hot. The door stays open |
+| A record arrived | A button was pressed |
 | It is a certain time | Every midnight, write yesterday's average. At 7, turn on the light |
 | A Webhook was received | When a build fails, make the lamp red |
 | A device was registered | Give a new board its first settings |
@@ -53,7 +71,7 @@ With the same shape, you can change only the trigger.
 
 The "summary by day" you made in [Look at what you collected](look.md) is really one of these. Its trigger is "every midnight", and its action "sum up and write to `climate_daily`".
 
-**We advise you always to make one for "stopped coming".** When the thermometer stops, no values arrive, so "Hot" does not run. When nothing tells you anything, you would not know whether it is cool or the thermometer is dead.
+**We advise you always to make one for "stopped coming".** It, too, acts once when the device stops and once when it comes again. When the thermometer stops, no values arrive, so "Hot" does not run. When nothing tells you anything, you would not know whether it is cool or the thermometer is dead.
 
 ## 5. Move another board with a button
 
@@ -64,17 +82,24 @@ Boards connect to each other through HubShip, too. To light the board in the liv
 
 The board at the door knows nothing about the one in the living room. To move something else instead, change it on the screen.
 
-## 6. Tell when it is over, too
+## 6. Who is told, and when
 
-Once you were told that the refrigerator is getting warm, you also want to know when it is cold again. Put an action into "When it is over".
+At first, notifications go to "Everyone", at any time. If you use it alone, that is enough.
 
-| Check | Action | When it is over |
+When you do not want to be woken at night, or want to tell only those on duty, add a **destination** on the "Notifications" page.
+
+| Destination | Who | Hours |
 |---|---|---|
-| `temp > 8`, for 10 minutes | Notify "The refrigerator is at {temp} degrees" | Notify "Cold again: {temp} degrees" |
+| By day | Everyone | 7:00 to 22:00 |
+| Urgent | Mika, Ken | At any time |
 
-With "When it is over", the actions run once when it begins and once when it ends. You are never told that something is over when you were not told that it began.
+In an Automation, each action that notifies names a destination. **When the people or the hours change, you change only the destination,** and not one Automation after another.
 
-If you do nothing else, it is over when the check does not fit any more. To leave a gap as in chapter 2, enter something like `temp < 6` under "Count it as over only when".
+- Outside its hours, a notification is not sent. It stays on the "Notifications" page, so you can see it in the morning.
+- To choose people, first give each of them a passkey ([Keep URLs and keys safe](security.md)).
+- Those who are to be told allow notifications once, on their own phone or computer.
+
+A message that keeps coming is soon ignored. Send what is not urgent to "By day".
 
 ## 7. Look at other devices, too
 

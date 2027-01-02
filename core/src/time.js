@@ -74,3 +74,9 @@ export function span(name, now, zone) {
   const today = dayStart(now, zone);
   return name === 'yesterday' ? { from: dayStart(today - 1, zone), to: today } : { from: name === 'hour' ? now - 3_600_000 : today, to: now + 60_000 };
 }
+/** null when this moment is within the hours and on the days; else what does not fit. { between: ['21:00', '07:00'], days: [0…6] } */
+export function within({ days, between }, now, zone) {
+  if (days?.length && !days.includes(weekday(now, zone))) return { day: weekday(now, zone) };
+  if (between) { const m = minuteOfDay(now, zone), [f, t] = between.map((x) => { const [h, mi] = x.split(':').map(Number); return h * 60 + mi; }); if (!(f <= t ? m >= f && m < t : m >= f || m < t)) return { time: show(now, zone).slice(11, 16) }; }
+  return null;
+}

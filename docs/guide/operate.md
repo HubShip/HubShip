@@ -49,7 +49,7 @@ A backup goes into **an empty HubShip that was just placed**. Moving to another 
 
 1. Place a new HubShip and restore the backup.
 2. Make a connection URL and put it into the devices. Their identifiers are the same, so **they come back to their own names and records.**
-3. Enter the secrets again, add the people again, allow notifications again.
+3. Enter the secrets again, add the people again, allow notifications again. Choose the people of your destinations again, too (until then they reach everyone).
 4. When all devices send to the new one, delete the old HubShip.
 
 You cannot walk to a board far away to change its URL. If you plan to move, [send out](fleet.md#6-replace-the-program-from-afar) a program with the new URL from the old HubShip. **Try it on one first.** If it is wrong, you can no longer reach that board.

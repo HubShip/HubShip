@@ -40,6 +40,9 @@ export async function consoleApi(h, request, url, path) {
   const cards = () => h.all('SELECT id, def FROM card ORDER BY id').map((x) => ({ id: x.id, ...JSON.parse(x.def) }));
   if (method === 'GET' && all === 'cards') return Response.json({ cards: cards() });
   if (method === 'GET' && a === 'cards' && c === 'graph') { const card = cards().find((x) => x.id === Number(b)) ?? no(); return Response.json(graph({ ...card, period: q.get('period') ?? card.period })); }
+  if (method === 'GET' && all === 'push') return Response.json({ key: (await h.outside.key()).publicKey }); // everybody may have this browser of theirs told
+  if (all === 'notify/subscribe') { h.outside.subscribe(body, who.id); return ok(); }
+  if (all === 'notify/unsubscribe') { h.run('DELETE FROM subscription WHERE endpoint = ? AND person IS ?', String(body.endpoint), who.id); return ok(); }
   if (who.role !== 'admin') no(403, 'you can look at the dashboard');
 
   // ---- data ----
@@ -59,7 +62,8 @@ export async function consoleApi(h, request, url, path) {
     if (all === 'connections') return Response.json({ shared: h.urls.list('s'), connect: h.urls.list('c'), accept: h.setting('accept', true), days: h.setting('urlDays', 7) });
     if (all === 'automations') return Response.json({ automations: h.automations.list() });
     if (a === 'automations' && c === 'runs') return Response.json({ runs: h.automations.runs(h.automations.get(b).id) });
-    if (all === 'notices') return Response.json({ notices: h.outside.notices(), asks: asks.list(h), key: (await h.outside.key()).publicKey, browsers: h.one('SELECT count(*) AS n FROM subscription').n });
+    if (all === 'destinations') return Response.json({ destinations: h.outside.destinations(), people: h.people.open() ? [] : h.people.list().map(({ id, name }) => ({ id, name })) });
+    if (all === 'notices') return Response.json({ notices: h.outside.notices(), asks: asks.list(h), browsers: h.one('SELECT count(*) AS n FROM subscription').n });
     if (all === 'settings') return Response.json({ zone: h.zone, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
     if (all === 'usage') return Response.json(h.usage.view());
     if (all === 'updates') return Response.json({ version: VERSION, ...(await fetchNews(h.env, VERSION)) });
@@ -104,9 +108,14 @@ export async function consoleApi(h, request, url, path) {
       if (!b) return Response.json(await h.automations.save(null, body, by));
       if (c === 'remove') h.automations.remove(b, by); else if (c === 'on') h.automations.active(b, body.on, by); else if (c === 'run') return Response.json({ run: h.automations.now(b) }); else if (!c) await h.automations.save(Number(b), body, by); else no();
       return ok();
+    case 'destinations': {
+      if (c === 'test') return ok({ pushed: await h.outside.push({ title: 'HubShip', text: '', say: ['test'], people: h.outside.destination(Number(b)).people }) });
+      if (c === 'remove') h.outside.removeDestination(Number(b)); else if (c) no(); else return ok(h.outside.keepDestination(b === undefined ? null : Number(b), body));
+      return ok();
+    }
     case 'asks': await asks.answer(h, b, Boolean(body.yes), who); return ok();
     case 'notify': // "Send a test"
-      if (b === 'subscribe') h.outside.subscribe(body, who.id); else if (b === 'unsubscribe') h.run('DELETE FROM subscription WHERE endpoint = ?', String(body.endpoint)); else if (b === 'test') return ok({ pushed: await h.outside.push({ title: 'HubShip', text: '', say: ['test'] }) }); else no();
+      if (b === 'test') return ok({ pushed: await h.outside.push({ title: 'HubShip', text: '', say: ['test'] }) }); else no();
       return ok();
     case 'cards':
       if (b && c === 'remove') h.run('DELETE FROM card WHERE id = ?', Number(b));

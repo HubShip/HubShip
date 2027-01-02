@@ -3,7 +3,7 @@ import { Bad } from './data.js';
 import { inValue, outRow, schemaOf } from './shape.js';
 import { show } from './time.js';
 import { VERSION } from './version.js';
-const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'card', 'file', 'part', 'host', 'log', 'record'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays'], FORMAT = 3;
+const TABLES = ['channel', 'field', 'device', 'tag', 'automation', 'destination', 'card', 'file', 'part', 'host', 'log', 'record'], KEPT = ['zone', 'accept', 'autoChannel', 'urlDays', 'everyone'], FORMAT = 3;
 const line = (x) => JSON.stringify(x) + '\n';
 
 export function exported(h) {
@@ -12,7 +12,7 @@ export function exported(h) {
     yield line({ hubship: FORMAT, version: VERSION, schema: schemaOf(h.sql), at: show(Date.now(), h.zone) });
     let n = 0;
     for (const k of KEPT) if (h.setting(k) !== undefined) { n++; yield line({ setting: k, value: h.setting(k) }); }
-    for (const t of TABLES) for (const row of h.sql.exec(`SELECT * FROM ${t}${t === 'device' ? ' WHERE guest = 0' : ''}`)) { n++; yield line({ table: t, row: outRow(row) }); }
+    for (const t of TABLES) for (const row of h.sql.exec(`SELECT * FROM ${t}${t === 'device' ? ' WHERE guest = 0' : ''}`)) { n++; yield line({ table: t, row: outRow(t === 'destination' ? { ...row, people: null } : row) }); } // people are not in the file: a destination is for everyone until they are chosen anew
     for (const s of h.sql.exec('SELECT s.device, s.settings, s.state, s.stateAt FROM session s JOIN device d ON d.id = s.device WHERE d.guest = 0')) { n++; yield line({ table: 'session', row: s }); }
     yield line({ end: true, lines: n });
   })();
