@@ -236,11 +236,12 @@ export function app(WORDS, graph, CHARS, store, fits, sheet, heads, csvLine, col
 
   // ---- logs ----
   const amount = (n) => (n < 1e6 ? Math.ceil(n / 1000).toLocaleString(lang) + '\u00a0KB' : (n / 1e6).toFixed(1) + '\u00a0MB'), logName = (l) => l.title || when(l.started), lastIndex = (l) => (l.upto === null ? '' : l.upto.toLocaleString(lang, { maximumFractionDigits: 9 }) + (l.unit ? ' ' + l.unit : ''));
+  const logTable = (...x) => { const e = table(...x); e.classList.add('logs'); return e; };
   async function logs(name, id) {
     if (id) return oneLog(decodeURIComponent(name), id);
     if (!name) return [await fresh(async () => { const { categories: l } = await ask('logs'); return part(null, l.length ? table([t.category, t.logs, t.last], l.map((c) => [link('logs/' + encodeURIComponent(c.name), c.name), c.logs.toLocaleString(lang), at(c.last)])) : note(t.noLogs)); }, (m) => m.log, 3)];
     const category = decodeURIComponent(name);
-    return [head('logs', category), await fresh(async () => { const { logs: l } = await ask('logs/' + name); return part(null, l.length ? table([t.title, t.device, t.started, t.rows, t.lastIndex, t.note, t.size], l.map((x) => [[link(`logs/${name}/${x.id}`, logName(x)), x.going && !x.over && [' ', chip(t.recording)]], x.name ?? '', at(x.started), x.rows.toLocaleString(lang), lastIndex(x), x.note ?? '', amount(x.bytes)])) : note(t.none)); }, (m) => m.category === category, 3)];
+    return [head('logs', category), await fresh(async () => { const { logs: l } = await ask('logs/' + name); return part(null, l.length ? logTable([t.title, t.device, t.started, t.rows, t.lastIndex, t.note, t.size], l.map((x) => [[link(`logs/${name}/${x.id}`, logName(x)), x.going && !x.over && [' ', chip(t.recording)]], x.name ?? '', at(x.started), x.rows.toLocaleString(lang), lastIndex(x), x.note ?? '', amount(x.bytes)])) : note(t.none)); }, (m) => m.category === category, 3)];
   }
   async function oneLog(category, id) {
     let l; try { l = await ask('log/' + id); } catch { l = null; } if (l?.category !== category) return part(null, note(t.none));
