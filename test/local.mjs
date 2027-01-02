@@ -57,7 +57,7 @@ function dress(hub, known) {
       const text = await r.text(); let data = text; try { data = JSON.parse(text); } catch { /* a download */ }
       return { status: r.status, data, headers: r.headers };
     };
-    return { call, get: async (path) => (await call(path)).data, forget: () => { cookie = ''; } };
+    return { call, get: async (path) => (await call(path)).data, forget: () => { cookie = ''; }, cookie: () => cookie };
   };
   Object.assign(hub, hub.browser());
   /** Opens the console for the first time, as "/" leads there; then the URLs are known. */

@@ -13,7 +13,7 @@ It starts again from 0 at midnight universal time (9 in the morning in Japan).
 | Visits to the entrance | 100,000 | A device sending, opening a page, and what was refused |
 | Times the inside ran | 100,000 | A device sending. Over an open line (WebSocket), 20 messages count as 1 |
 | Rows written | 100,000 | **One record is about one row** |
-| Rows read | 5 million | Opening a graph, narrowing down, summing up |
+| Rows read | 5 million | Opening a graph of days you have not looked at yet, summing up |
 
 How much can be kept has a limit of its own as well.
 
@@ -37,13 +37,11 @@ A rough guide, simply calculated with one row for each record. Automations and l
 - The library holds what it could not send in memory, with the time, and sends it when it can. What does not fit is lost.
 - Make things that must not stop work on the board itself.
 
-"Settings" shows how much was used, and which devices use the most. When it passes 80 percent, you are notified.
-
-It is a rough count that HubShip makes itself. The free share is one amount for your whole Cloudflare account, so **if you run other Workers too, look at the total on the Cloudflare dashboard.**
+**How much was used is shown on the Cloudflare dashboard.** You can open it from "Settings", under "Space and usage". The free share is one amount for your whole account, other Workers included, so only Cloudflare knows the number. HubShip does not count.
 
 ## 4. When it suddenly rises
 
-Usually one or two devices are the cause.
+Usually one or two devices are the cause. Open the channel in "Data" and choose a device: you see how many records came from that one.
 
 | What is happening | How to fix it |
 |---|---|
@@ -62,6 +60,8 @@ What helps most comes first.
 2. Put what was measured together into one record.
 3. Look at long periods through the summary by day.
 4. Delete fine-grained values you no longer need, oldest first.
+
+**How often you look does not matter.** The values of days you have looked at stay in the browser, so opening them again reads next to nothing. A page that is left open only gets the values that arrive. Values are read only for a period or a condition you use for the first time, and in another browser.
 
 ## 6. With a paid plan
 

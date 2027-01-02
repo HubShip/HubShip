@@ -4,10 +4,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { readToken } from './keys.js';
 import { HubShip } from './hubship.js';
-import { APP_CSS, APP_JS, LOGO, PAGE, SW_JS } from './screen.js';
+import { APP_CSS, APP_JS, LOGO, MARK, PAGE, SW_JS } from './screen.js';
 import FONT from './screen/font.bin';
 import ICON from './screen/icon.bin';
-import { isQuota, untilReset } from './usage.js';
+import { isQuota, untilReset } from './quota.js';
 
 export { HubShip };
 // The form before this one kept its data under these names. Cloudflare deletes what a class kept when the class goes, so they stay, and do nothing.
@@ -25,11 +25,16 @@ const file = (body, type) => new Response(body, { headers: { 'Content-Type': `${
 const kept = (body, type, seconds) => new Response(body, { headers: { 'Content-Type': type, ...GUARD, 'Cache-Control': `private, max-age=${seconds}` } });
 const go = (to) => new Response(null, { status: 302, headers: { Location: to, ...GUARD } });
 
+/** The Object starts again on its older data; only then can it be told that every browser has to begin anew. */
+async function goneBack(env) {
+  for (let i = 0; i < 5; i++) { await new Promise((r) => setTimeout(r, 1500)); try { await env.HUBSHIP.getByName('hubship').anew(); return; } catch (e) { console.error('after going back', e.message); } }
+}
+
 const MAIL = 1_500_000; // of a mail, so much is read: what it says has to fit into one record (Cloudflare: 2 MB)
 let secret = null, opened = false; // kept while this isolate lives; the secret of the marks never changes
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url), [, first, ...rest] = url.pathname.split('/'), path = rest.join('/');
     // Plain HTTP has already crossed the network in the clear. LOCAL is for working on the product on one's own machine.
     if (url.protocol !== 'https:' && env.LOCAL !== '1') return nothing();
@@ -50,8 +55,8 @@ export default {
         if (request.method === 'GET') {
           if (!rest.length) return go(`/${first}/`);
           if (path === '') return (await inside.isDoor(token.hash)) ? file(PAGE, 'text/html') : nothing();
-          if (path === 'app.js') return file(APP_JS, 'text/javascript');
-          if (path === 'app.css') return file(APP_CSS, 'text/css');
+          const part = { 'app.js': [APP_JS, 'text/javascript'], 'app.css': [APP_CSS, 'text/css'] }[path]; // the page names them by what is in them: the browser may keep them until that changes
+          if (part) return url.searchParams.get('v') === MARK ? kept(part[0], part[1] + '; charset=utf-8', 365 * 86400) : file(...part);
           if (path === 'sw.js') return file(SW_JS, 'text/javascript');
           if (path === 'font') return kept(FONT, 'font/woff2', 30 * 86400);
           if (['icon', 'icon.png', 'photo', 'manifest.json'].includes(path)) {
@@ -64,6 +69,7 @@ export default {
         if (!path.startsWith('api/') || !['GET', 'POST'].includes(request.method)) return nothing();
         const r = await inside.fetch(request);
         if (r.status === 101) return r;
+        if (path === 'api/back' && r.ok) ctx.waitUntil(goneBack(env)); // what the browsers hold is from after that moment
         const out = new Response(r.body, r);
         for (const [k, v] of Object.entries(GUARD)) out.headers.set(k, v);
         return out;

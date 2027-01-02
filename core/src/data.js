@@ -32,21 +32,21 @@ export class Data {
   }
   remove(name) {
     const c = this.channel(name);
-    this.h.run('DELETE FROM channel WHERE id = ?', c.id); this.h.run('DELETE FROM field WHERE channel = ?', c.id);
+    this.h.run('DELETE FROM late WHERE channel = ?', c.id); this.h.run('DELETE FROM channel WHERE id = ?', c.id); this.h.run('DELETE FROM field WHERE channel = ?', c.id);
     this.h.jobs.add('clear', { channel: c.id }); // the records go a part at a time
     this.forget(); this.h.tell({ channels: true });
   }
   list() {
     return [...this.channels.values()].sort((a, b) => a.name.localeCompare(b.name)).map((c) => {
       let last = null; for (const d of this.devicesIn(c.id)) { const t = this.last(c.id, d); if (t > (last ?? 0)) last = t; }
-      return { name: c.name, fields: [...this.fields(c).values()], process: c.process, last };
+      return { id: c.id, name: c.name, fields: [...this.fields(c).values()], process: c.process, last };
     });
   }
 
   // ---- keeping ----
   /** Takes what was sent: one record as it is, or a list [{ time?, data }]. Returns what the answer should say besides "kept". */
   take(name, device, body, { depth = 0 } = {}) {
-    const now = Date.now(), zone = this.h.zone; let guessed = false;
+    const now = Date.now(), at = this.h.days.stamp(), zone = this.h.zone; let guessed = false;
     const rows = (Array.isArray(body) ? body : [{ data: body }]).map((r) => {
       if (!plain(r) || !plain(r.data)) throw new Bad('not a record');
       if (r.time === undefined || r.time === null) return { data: r.data };
@@ -54,7 +54,7 @@ export class Data {
       guessed ||= t.guessed; return { time: t.ms, data: r.data };
     });
     if (!this.channels.has(name) && this.h.setting('autoChannel', true) === false) throw new Bad('no such channel');
-    const first = this.make(name), kept = [];
+    const first = this.make(name), kept = []; let added = false;
     this.h.ctx.storage.transactionSync(() => {
       for (const r of rows) {
         const [c, data] = this.#process(first, r.data, device); if (!c) continue;
@@ -63,16 +63,18 @@ export class Data {
         else again = Boolean(this.h.one('SELECT 1 FROM record WHERE channel = ? AND device = ? AND time = ?', c.id, device, time));
         this.h.run('INSERT INTO record (channel, device, time, data) VALUES (?, ?, ?, ?) ON CONFLICT (channel, device, time) DO UPDATE SET data = excluded.data', c.id, device, time, JSON.stringify(data));
         const have = this.fields(c); // in the order they were sent: what comes first is shown first
-        for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now + have.size); have.set(f, { name: f, label: null, unit: null }); }
+        for (const f of Object.keys(data)) if (!have.has(f)) { this.h.run('INSERT OR IGNORE INTO field (channel, name, created) VALUES (?, ?, ?)', c.id, f, now + have.size); have.set(f, { name: f, label: null, unit: null }); added = true; }
         kept.push({ channel: c.name, device, time, data, again });
       }
     });
     if (kept.length) {
       for (const k of kept) { // what is kept in memory follows
-        const id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key); this.#senders.get(id)?.add(device);
+        const id = this.channels.get(k.channel).id, key = `${id} ${device}`, known = this.#newest.get(key); this.#senders.get(id)?.add(device); this.h.days.late(id, k.time, at);
         if (k.again || k.time > now + 60_000) this.#newest.delete(key); else if (known) for (const [f, v] of Object.entries(k.data)) if (known.has(f) && v !== null && k.time >= (known.get(f)?.[0] ?? 0)) known.set(f, [k.time, v]);
       }
-      this.h.tell({ records: kept.slice(-200).map((k) => ({ channel: k.channel, device: this.h.devices.id(device), time: k.time, data: k.data })) });
+      if (added) this.h.tell({ channels: true });
+      const more = new Map(); for (const k of kept.slice(0, -200)) { const m = more.get(k.channel) ?? more.set(k.channel, { channel: k.channel, from: k.time, to: k.time }).get(k.channel); m.from = Math.min(m.from, k.time); m.to = Math.max(m.to, k.time); } // too many for one message: the pages ask for those
+      this.h.tell({ at, ...(more.size ? { again: [...more.values()] } : {}), records: kept.slice(-200).map((k) => ({ channel: k.channel, device: this.h.devices.id(device), name: this.h.devices.name(device), time: k.time, data: k.data, ...(k.again ? { again: true } : {}) })) });
       this.h.devices.heard(device, now, Math.max(...kept.map((k) => k.time)));
       for (const k of kept) this.h.automations.arrived(k, depth);
     }
@@ -139,20 +141,6 @@ export class Data {
       if (r.fits) { records.push({ time: r.time, device: r.device, data: r.data }); size += r.size; }
     }
     return { records, after: null };
-  }
-  /** For a graph: each field that holds numbers, a line for each device. Many points become steps with their average, lowest, highest. */
-  graph(c, q, only = null) {
-    const lines = new Map(), width = Math.max(1, Math.ceil((q.to - q.from) / 360)), named = this.fields(c); let count = 0;
-    for (const r of this.read(c, q)) if (r.fits) {
-      count++;
-      for (const [f, v0] of Object.entries(r.data)) {
-        const v = typeof v0 === 'boolean' ? Number(v0) : v0; if (typeof v !== 'number' || (only ? !only.includes(f) : named.get(f)?.hidden)) continue; // a hidden one is drawn only where it is asked for by its name
-        const key = f + '\u0000' + r.device; let l = lines.get(key); if (!l) lines.set(key, l = { field: f, device: r.device, raw: [], steps: new Map() });
-        if (l.raw) { l.raw.push([r.time, v]); if (l.raw.length > 720) l.raw = null; }
-        const b = Math.floor((r.time - q.from) / width), s = l.steps.get(b); if (!s) l.steps.set(b, [1, v, v, v]); else { s[0]++; s[1] += v; if (v < s[2]) s[2] = v; if (v > s[3]) s[3] = v; }
-      }
-    }
-    return { count, lines: [...lines.values()].map((l) => ({ field: l.field, device: this.h.devices.id(l.device), points: l.raw ?? [...l.steps].map(([b, s]) => [q.from + (b + 0.5) * width, s[1] / s[0], s[2], s[3]]) })) };
   }
   csv(c, q) {
     const fields = [...this.fields(c).keys()], it = this.read(c, q), zone = this.h.zone, h = this.h, text = new TextEncoder();
@@ -223,7 +211,7 @@ export class Data {
     this.#senders.delete(channel); this.#newest.clear();
     for (const d of this.devicesIn(channel)) {
       const n = this.h.sql.exec('DELETE FROM record WHERE channel = ?1 AND device = ?2 AND time IN (SELECT time FROM record WHERE channel = ?1 AND device = ?2 AND time < ?3 ORDER BY time LIMIT 10000)', channel, d, to).rowsWritten;
-      if (n > 0) return false;
+      if (n > 0) { this.h.days.cleared(channel, to); return false; }
     }
     return true;
   }

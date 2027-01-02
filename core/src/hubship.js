@@ -5,6 +5,7 @@ import { Automations } from './automations.js';
 import { random, sha256hex } from './bytes.js';
 import { consoleApi } from './console.js';
 import { Bad, Data } from './data.js';
+import { Days } from './days.js';
 import { Devices } from './devices.js';
 import { Files } from './files.js';
 import { Jobs } from './jobs.js';
@@ -16,7 +17,6 @@ import { People } from './people.js';
 import { program } from './program.js';
 import { shape } from './shape.js';
 import { Urls } from './urls.js';
-import { Usage } from './usage.js';
 import { VERSION } from './version.js';
 const DAY = 86_400_000;
 
@@ -70,14 +70,19 @@ const STEPS = [
     for (const a of sql.exec('SELECT id, def FROM automation').toArray()) { const def = JSON.parse(a.def); for (const x of [...def.then, ...(def.back ?? [])]) if (x.do === 'notify') x.to ??= id; sql.exec('UPDATE automation SET def = ? WHERE id = ?', JSON.stringify(def), a.id); }
   },
   (sql) => { sql.exec('ALTER TABLE field ADD COLUMN hidden INTEGER'); }, // not shown on the console; what was kept stays
+  (sql) => { // the browsers keep what they have read: which days that are over were touched again. And nothing is counted any more
+    sql.exec('CREATE TABLE late (channel INTEGER NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (channel, day)) WITHOUT ROWID');
+    for (const c of ['clearedTo', 'clearedAt']) sql.exec(`ALTER TABLE channel ADD COLUMN ${c} INTEGER`);
+    sql.exec('DELETE FROM usage');
+  },
 ];
 
 export class HubShip extends DurableObject {
-  #rows = { rowsWritten: 0, rowsRead: 0 }; #settings = new Map(); #alarm = null;
+  #settings = new Map(); #alarm = null;
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    for (const [k, C] of Object.entries({ data: Data, devices: Devices, automations: Automations, outside: Outside, people: People, files: Files, urls: Urls, jobs: Jobs, usage: Usage })) this[k] = new C(this);
+    for (const [k, C] of Object.entries({ data: Data, devices: Devices, automations: Automations, outside: Outside, people: People, files: Files, urls: Urls, jobs: Jobs, days: Days })) this[k] = new C(this);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answered without waking this
     ctx.blockConcurrencyWhile(async () => {
       await shape(ctx, STEPS); this.#alarm = await ctx.storage.getAlarm();
@@ -85,12 +90,12 @@ export class HubShip extends DurableObject {
       if (this.#alarm === null) this.arm(Date.now() + DAY);
     });
   }
-  all(query, ...args) { const c = this.sql.exec(query, ...args), rows = c.toArray(); this.#rows.rowsWritten += c.rowsWritten; this.#rows.rowsRead += c.rowsRead; return rows; }
+  all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
   one(query, ...args) { return this.all(query, ...args)[0]; }
   run(query, ...args) { this.all(query, ...args); }
   setting(key, other) { if (!this.#settings.has(key)) { const r = this.one('SELECT value FROM setting WHERE key = ?', key); this.#settings.set(key, r ? JSON.parse(r.value) : undefined); } return this.#settings.get(key) ?? other; }
   set(key, value) { this.run('INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value)); this.#settings.set(key, value); }
-  forget() { this.#settings.clear(); this.data.forget(); this.devices.forget(); this.automations.forget(); }
+  forget() { this.#settings.clear(); this.data.forget(); this.days.forget(); this.devices.forget(); this.automations.forget(); }
   get zone() { return this.setting('zone', 'UTC'); }
   log(who, what, detail) { this.run('INSERT INTO log (at, who, what, detail) VALUES (?, ?, ?, ?)', Date.now(), who ?? null, what, JSON.stringify(detail)); }
   arm(at) { if (Number.isFinite(at) && (this.#alarm === null || at < this.#alarm)) { this.#alarm = Math.max(at, Date.now()); this.ctx.storage.setAlarm(this.#alarm); } }
@@ -130,18 +135,19 @@ export class HubShip extends DurableObject {
     if (!(await this.isDoor(hash)) || (what === 'photo' && !(await this.people.who({ headers: new Headers({ Cookie: cookie }) })))) return null;
     const x = this.look, p = x[what] ? this.setting(what) : null; return { name: x.name, own: Boolean(x.icon), ...(p ?? {}) };
   }
+  /** After going back to an earlier moment: what the browsers hold does not count any more. */
+  async anew() { this.days.renew(); this.closeScreens(); }
   async newDoor(by) { const m = await this.made(), door = await mint(m.mark, 'p'); this.set('made', { ...m, door: door.token, doorHash: door.hash, shown: true }); this.closeScreens(); this.log(by, 'new console URL', {}); return door.token; }
 
   // ---- requests ----
   async fetch(request) {
     const url = new URL(request.url), [, token, ...rest] = url.pathname.split('/').map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
-    this.#rows = { rowsWritten: 0, rowsRead: 0 }; let device = 0;
     try {
       const hash = await sha256hex(token), kind = token[0], no = () => { throw new Bad('not found', 404); };
       if (kind === 'p') { if (!(await this.isDoor(hash))) no(); return await consoleApi(this, request, url, rest.slice(1)); }
       const upgrade = request.headers.get('Upgrade') === 'websocket';
       if (kind === 'd') {
-        device = this.devices.owner(hash); if (!device) no();
+        const device = this.devices.owner(hash); if (!device) no();
         if (upgrade) return rest.length ? no() : this.#line(device);
         if (request.method === 'GET') return rest.length ? no() : Response.json(this.devices.handed(device));
         const body = await json(request); if (rest.length > 1) no();
@@ -160,12 +166,11 @@ export class HubShip extends DurableObject {
     } catch (e) {
       if (!e.status) { console.error('inside', e.stack ?? e.message); throw e; }
       return Response.json({ error: e.message }, { status: e.status });
-    } finally { this.usage.count(device || 0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
+    }
   }
   /** A mail came. False when nobody here is waiting for it. */
   async mail(to, bytes) {
-    this.#rows = { rowsWritten: 0, rowsRead: 0 };
-    try { return this.automations.mail(to, readMail(new Uint8Array(bytes))); } finally { this.usage.count(0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
+    return this.automations.mail(to, readMail(new Uint8Array(bytes)));
   }
   /** Records of a device that gave no identifier belong to no device. */
   #keeps(n) { return this.one('SELECT guest FROM device WHERE id = ?', n)?.guest ? 0 : n; }
@@ -183,18 +188,24 @@ export class HubShip extends DurableObject {
   screen(who) {
     const { 0: theirs, 1: ours } = new WebSocketPair();
     this.ctx.acceptWebSocket(ours, ['screen']); ours.serializeAttachment({ person: who.id, role: who.role });
+    ours.send(JSON.stringify({ at: this.days.listened() }));
     return new Response(null, { status: 101, webSocket: theirs });
   }
   tell(what) {
-    const screens = this.ctx.getWebSockets('screen'); if (!screens.length) return; const text = JSON.stringify(what);
-    for (const ws of screens) { if (ws.readyState !== WebSocket.READY_STATE_OPEN || (ws.deserializeAttachment()?.role !== 'admin' && !what.records)) continue; try { ws.send(text); } catch { /* it is going */ } }
+    if (what.channels || what.devices || what.device) this.days.changed();
+    const screens = this.ctx.getWebSockets('screen'); if (!screens.length) return; const text = JSON.stringify(what); let less; // who sees the dashboard only hears of what is on it
+    for (const ws of screens) {
+      if (ws.readyState !== WebSocket.READY_STATE_OPEN) continue; const admin = ws.deserializeAttachment()?.role === 'admin';
+      if (!admin && less === undefined) { const on = new Set(what.records || what.again ? this.days.cards().map((c) => c.channel) : []), records = (what.records ?? []).map((r) => this.days.seen(r)).filter(Boolean), again = (what.again ?? []).filter((x) => on.has(x.channel)); less = records.length || again.length ? JSON.stringify({ at: what.at, again, records }) : null; }
+      if (admin || less) try { ws.send(admin ? text : less); } catch { /* it is going */ }
+    }
   }
   /** person: only the pages of this one (null: those of nobody in particular); left out: all. */
   closeScreens(person) { for (const ws of this.ctx.getWebSockets('screen')) if (person === undefined || (ws.deserializeAttachment()?.person ?? null) === person) try { ws.close(4003, 'not let in any more'); } catch { /* gone */ } }
 
   async webSocketMessage(ws, raw) {
     const { device } = ws.deserializeAttachment() ?? {}; if (!device) return;
-    this.#rows = { rowsWritten: 0, rowsRead: 0 }; let m = null; const say = (x) => { try { ws.send(JSON.stringify(x)); } catch { /* gone */ } };
+    let m = null; const say = (x) => { try { ws.send(JSON.stringify(x)); } catch { /* gone */ } };
     try {
       if (raw === 'ping') return ws.send('pong');
       try { m = JSON.parse(raw); } catch { throw new Bad('not JSON'); }
@@ -206,7 +217,7 @@ export class HubShip extends DurableObject {
     } catch (e) {
       if (!e.status) console.error('line', e.stack);
       say({ ...(m?.n !== undefined ? { n: m.n } : {}), status: e.status ?? 500, error: e.status ? e.message : 'something went wrong here' });
-    } finally { this.usage.count(device, { requests: 1 / 20, written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); } // twenty messages count as one request
+    }
   }
   async webSocketClose(ws) { const d = ws.deserializeAttachment()?.device; if (d) this.tell({ device: this.devices.id(d) }); }
   async webSocketError(ws) { return this.webSocketClose(ws); }

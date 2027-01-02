@@ -84,7 +84,8 @@
     "check:33:lag": "cd 33-core-back-on-account && node check.mjs lag",
     "check:35": "cd 35-headed-on-account && node check.mjs up",
     "delete:35": "cd 35-headed-on-account && node check.mjs down",
-    "check:40": "node 40-data-shapes/check.mjs"
+    "check:40": "node 40-data-shapes/check.mjs",
+    "check:44": "node 44-record-shapes/check.mjs"
   },
   "devDependencies": {
     "wrangler": "4.177.0"

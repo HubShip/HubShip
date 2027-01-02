@@ -12,7 +12,7 @@ No company runs HubShip for you. Backing up and updating are up to you. But ther
 
 | When | What |
 |---|---|
-| Once a week | How much was used, in "Settings". Whether one device uses far more than the others. Devices that stopped |
+| Once a week | How much was used, on the Cloudflare dashboard (open it from "Settings"). Devices that stopped |
 | Once a month | Make a backup. What is left in the batteries |
 | Once a year | Delete API keys and URLs you do not use. Go through the list of people |
 

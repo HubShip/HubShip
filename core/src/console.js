@@ -23,7 +23,7 @@ export async function consoleApi(h, request, url, path) {
     if (!m.shown) { first = true; h.set('made', { ...m, shown: true }); } // opened for the first time: from now on "/" is not there
     if (h.setting('origin') !== url.origin) h.set('origin', url.origin);
     const base = { version: VERSION, open: h.people.open(), first, look: h.look };
-    return Response.json(who ? { ...base, in: true, me: { name: who.name, role: who.role }, zone: h.zone, zoneSet: h.setting('zone') !== undefined, now: Date.now() } : base);
+    return Response.json(who ? { ...base, in: true, me: { name: who.name, role: who.role }, zone: h.zone, zoneSet: h.setting('zone') !== undefined, now: Date.now(), good: h.days.good(who) } : base);
   }
   if (method === 'POST') { const w = await h.people.way(all, body, who, where); if (w) return Response.json(w.body, { headers: w.cookie ? { 'Set-Cookie': w.cookie } : {} }); }
   if (!who) no(401, 'not let in');
@@ -31,15 +31,8 @@ export async function consoleApi(h, request, url, path) {
 
   // ---- also for viewers ----
   if (live && all === 'live') return h.screen(who);
-  const graph = (x) => { // from and to as the page names them; "today" is the day of this HubShip
-    const c0 = h.data.channels.get(x.channel); if (!c0) return { count: 0, lines: [] };
-    const p = new URLSearchParams(); for (const d of x.devices ?? []) p.append('device', d); for (const t of x.tags ?? []) p.append('tag', t); for (const w of x.where ?? []) p.append('where', w);
-    const span = spanOf(h, x.period ?? 'today', x.from, x.to); p.set('from', String(span.from)); p.set('to', String(span.to));
-    const r = h.data.graph(c0, asked(h, p), x.fields); return { ...r, ...span, fields: [...h.data.fields(c0).values()], names: Object.fromEntries([...new Set(r.lines.map((l) => l.device))].map((d) => [d ?? '', h.devices.name(h.devices.number(d)) ?? ''])) };
-  };
-  const cards = () => h.all('SELECT id, def FROM card ORDER BY id').map((x) => ({ id: x.id, ...JSON.parse(x.def) }));
-  if (method === 'GET' && all === 'cards') return Response.json({ cards: cards() });
-  if (method === 'GET' && a === 'cards' && c === 'graph') { const card = cards().find((x) => x.id === Number(b)) ?? no(); return Response.json(graph({ ...card, period: q.get('period') ?? card.period })); }
+  if (method === 'GET' && all === 'cards') { const cards = h.days.cards(); return Response.json({ cards, names: h.days.names(cards) }); }
+  if (all === 'days') return h.days.answer(who, body); // what this browser has not got yet
   if (method === 'GET' && all === 'push') return Response.json({ key: (await h.outside.key()).publicKey }); // everybody may have this browser of theirs told
   if (all === 'notify/subscribe') { h.outside.subscribe(body, who.id); return ok(); }
   if (all === 'notify/unsubscribe') { h.run('DELETE FROM subscription WHERE endpoint = ? AND person IS ?', String(body.endpoint), who.id); return ok(); }
@@ -48,26 +41,17 @@ export async function consoleApi(h, request, url, path) {
   // ---- data ----
   if (method === 'GET') {
     if (all === 'channels') return Response.json({ channels: h.data.list(), auto: h.setting('autoChannel', true) });
-    if (a === 'channels' && ['records', 'graph', 'csv'].includes(c)) {
-      const ch = h.data.channel(b), span = spanOf(h, q.get('period') ?? 'today', q.get('from'), q.get('to'));
-      if (c === 'graph') return Response.json(graph({ channel: b, period: q.get('period') ?? 'today', from: q.get('from'), to: q.get('to'), devices: q.getAll('device'), tags: q.getAll('tag'), where: q.getAll('where') }));
-      q.set('from', String(span.from)); q.set('to', String(span.to)); q.delete('hours');
-      const p = asked(h, q);
-      if (c === 'csv') return download(h.data.csv(ch, p), 'text/csv; charset=utf-8', `${b}.csv`);
-      const r = h.data.page(ch, { ...p, newest: true }, 100);
-      return Response.json({ records: r.records.map((x) => ({ ...x, device: h.devices.id(x.device), name: h.devices.name(x.device), at: show(x.time, h.zone) })), after: r.after && `${r.after.time}.${r.after.device}` });
-    }
+    if (a === 'channels' && c === 'csv') return download(h.data.csv(h.data.channel(b), asked(h, q)), 'text/csv; charset=utf-8', `${b}.csv`);
     if (all === 'devices') return Response.json({ devices: h.devices.list(), accept: h.setting('accept', true) });
     if (a === 'devices' && b && !c) return Response.json(h.devices.full(h.devices.get(b)));
     if (all === 'connections') return Response.json({ shared: h.urls.list('s'), connect: h.urls.list('c'), accept: h.setting('accept', true), days: h.setting('urlDays', 7) });
     if (all === 'automations') return Response.json({ automations: h.automations.list() });
     if (a === 'automations' && c === 'runs') return Response.json({ runs: h.automations.runs(h.automations.get(b).id) });
     if (all === 'destinations') return Response.json({ destinations: h.outside.destinations(), mail: h.setting('mail') ?? null, people: h.people.open() ? [] : h.people.list().map(({ id, name }) => ({ id, name })) });
-    if (all === 'home') return Response.json(home(h));
+    if (all === 'home') { const cards = q.has('first') ? h.days.cards() : null; return Response.json({ ...home(h), ...(cards ? { cards, names: h.days.names(cards), channels: h.data.list(), list: h.devices.list() } : {}) }); } // first: all that the page begins with, in one answer
     if (all === 'notices') return Response.json({ notices: h.outside.notices(), asks: asks.list(h), browsers: h.one('SELECT count(*) AS n FROM subscription').n });
     if (all === 'inboxes') return Response.json({ mail: h.setting('mail') ?? null, inboxes: h.automations.inboxes() });
-    if (all === 'settings') return Response.json({ zone: h.zone, mail: h.setting('mail') ?? null, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
-    if (all === 'usage') return Response.json(h.usage.view());
+    if (all === 'settings') return Response.json({ zone: h.zone, size: h.sql.databaseSize, mail: h.setting('mail') ?? null, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
     if (all === 'updates') return Response.json({ version: VERSION, ...(await fetchNews(h.env, VERSION)) });
     if (all === 'files') return Response.json({ files: h.files.list() });
     if (all === 'export') { h.log(by, 'export', {}); return download(exported(h), 'application/x-ndjson; charset=utf-8', `hubship-${show(Date.now(), h.zone).slice(0, 10)}.ndjson`); }
@@ -96,7 +80,7 @@ export async function consoleApi(h, request, url, path) {
       h.devices.program(l, body.version === null ? null : { version: String(body.version), url: String(body.url) }, by); return ok({ devices: l.length });
     }
     case 'options': {
-      if (body.zone !== undefined) { if (!zoneOk(body.zone)) no(400, 'not a time zone'); h.set('zone', body.zone); h.run('UPDATE automation SET next = NULL'); h.automations.forget(); h.arm(Date.now()); }
+      if (body.zone !== undefined) { if (!zoneOk(body.zone)) no(400, 'not a time zone'); h.set('zone', body.zone); h.run('UPDATE automation SET next = NULL'); h.automations.forget(); h.days.rezoned(); h.arm(Date.now()); }
       for (const k of ['accept', 'autoChannel']) if (typeof body[k] === 'boolean') h.set(k, body[k]);
       if (body.urlDays !== undefined) { if (!(body.urlDays > 0)) no(400, 'not a number of days'); h.set('urlDays', Number(body.urlDays)); }
       if (body.mail !== undefined) { const m = String(body.mail ?? '').trim().toLowerCase(); if (m && !/^[^\s@+]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(m)) no(400, 'an address like hubship@example.com'); h.set('mail', m || null); }
@@ -122,7 +106,7 @@ export async function consoleApi(h, request, url, path) {
     case 'cards':
       if (b && c === 'remove') h.run('DELETE FROM card WHERE id = ?', Number(b));
       else { if (!body.channel) no(400, 'choose a channel'); const def = JSON.stringify({ title: body.title || null, channel: body.channel, fields: body.fields, devices: body.devices, tags: body.tags, period: body.period ?? 'today' }); if (b) h.run('UPDATE card SET def = ? WHERE id = ?', def, Number(b)); else h.run('INSERT INTO card (def) VALUES (?)', def); }
-      return ok();
+      h.days.changed(); return ok();
     case 'keys': {
       if (b === 'remove') { h.urls.remove('a', body.id); h.log(by, 'API key removed', {}); return ok(); }
       if (!['look', 'move', 'ai-look', 'ai-move'].includes(body.can) || !body.name) no(400, 'an API key has a name, and what it can do');
@@ -146,20 +130,9 @@ function home(h) {
   const now = Date.now(), DAY = 86_400_000, made = new Set(h.automations.list().flatMap((a) => [...a.then, ...(a.back ?? [])].filter((x) => x.do === 'sum').map((x) => x.into))), values = []; // a summary is not what is measured now
   for (const c of h.data.channels.values()) {
     if (c.name.startsWith('_') || made.has(c.name)) continue;
-    const fields = [...h.data.fields(c).values()].filter((f) => !f.hidden);
+    const fields = [...h.data.fields(c).values()];
     for (const d of h.data.devicesIn(c.id)) { const r = h.one('SELECT time, data FROM record WHERE channel = ? AND device = ? AND time > ? ORDER BY time DESC LIMIT 1', c.id, d, now - DAY); if (r) values.push({ channel: c.name, device: h.devices.id(d), name: h.devices.name(d), time: r.time, data: JSON.parse(r.data), fields }); }
   }
   const devices = h.devices.list().filter((d) => !d.guest), today = dayStart(now, h.zone);
-  return { values: values.sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || a.channel.localeCompare(b.channel)), devices: { all: devices.length, heard: devices.filter((d) => d.connected || d.seen > now - DAY).length }, going: h.automations.list().filter((a) => a.going?.length).map(({ id, name, going }) => ({ id, name, going })), notices: h.outside.notices(5), today: h.one('SELECT count(*) AS n FROM notice WHERE at >= ?', today).n, connect: h.urls.list('s')[0]?.url ?? null };
-}
-
-/** A period by its name, in the time zone of this HubShip. */
-function spanOf(h, name, from, to) {
-  const now = Date.now(), today = dayStart(now, h.zone), DAY = 86_400_000;
-  if (name === 'hour') return { from: now - 3_600_000, to: now + 60_000 };
-  if (name === 'yesterday') return { from: dayStart(today - 1, h.zone), to: today };
-  if (name === 'week') return { from: dayStart(today - 6 * DAY + DAY / 4, h.zone), to: now + 60_000 };
-  if (name === 'month') return { from: dayStart(today - 29 * DAY + DAY / 4, h.zone), to: now + 60_000 };
-  if (name === 'range') { const p = asked(h, new URLSearchParams({ from: from ?? '', to: to || String(now) })); return { from: p.from, to: p.to }; }
-  return { from: today, to: dayStart(today + DAY * 1.2, h.zone) };
+  return { apart: [...made], values: values.sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || a.channel.localeCompare(b.channel)), devices: { all: devices.length, heard: devices.filter((d) => d.connected || d.seen > now - DAY).length }, going: h.automations.list().filter((a) => a.going?.length).map(({ id, name, going }) => ({ id, name, going })), notices: h.outside.notices(5), today: h.one('SELECT count(*) AS n FROM notice WHERE at >= ?', today).n, connect: h.urls.list('s')[0]?.url ?? null };
 }

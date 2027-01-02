@@ -1,10 +1,10 @@
 // The console. It runs in the browser, as plain script: one page, a part for each word in the menu. What it can do is what
 // console.js lets it do.
-export function app(WORDS, graph, CHARS) {
+export function app(WORDS, graph, CHARS, store, fits) {
   const lang = (navigator.language || 'en').startsWith('ja') ? 'ja' : 'en', t = WORDS[lang], root = document.getElementById('app');
   document.documentElement.lang = lang;
   const invite = /^#invite=([\w-]+)/.exec(location.hash)?.[1];
-  let me = null, zone = 'UTC', line = null, hears = [];
+  let me = null, zone = 'UTC', line = null, hears = [], wakes = [];
 
   // ---- small parts ----
   function el(tag, props, ...kids) {
@@ -24,10 +24,16 @@ export function app(WORDS, graph, CHARS) {
   const typed = (v) => { const s = v.trim(); try { return JSON.parse(s); } catch { return s; } };
   let saying = 0; const said = document.body.appendChild(el('div', { id: 'said', role: 'status' }));
   const say = (words, cls = 'good') => { said.replaceChildren(note(words, cls)); clearTimeout(saying); saying = setTimeout(() => said.replaceChildren(), 5000); };
-  async function ask(path, body, raw) {
+  const asking = new Map(); // parts of one page that want the same get one answer
+  async function call(path, body, raw) {
     let r; try { r = await fetch('api/' + path, body === undefined ? {} : { method: 'POST', body: raw ? body : JSON.stringify(body) }); } catch { throw new Error(t.offline); }
-    const x = await r.json().catch(() => ({})); if (r.status === 401 && me) { me = null; begin(); } if (!r.ok) throw new Error(x.error ?? String(r.status)); return x;
+    if (r.ok) return r; if (r.status === 401 && me) { me = null; begin(); } throw new Error((await r.json().catch(() => ({}))).error ?? String(r.status));
   }
+  async function ask(path, body, raw) {
+    if (body !== undefined) { asking.clear(); try { return await (await call(path, body, raw)).json(); } finally { asking.clear(); } }
+    if (!asking.has(path)) { const x = call(path).then((r) => r.json()); asking.set(path, x); const gone = () => setTimeout(() => asking.get(path) === x && asking.delete(path), 500); x.then(gone, gone); } return asking.get(path);
+  }
+  const kept = store(fits, (body) => call('days', body)); // what this browser holds
   /** A button that does something: it waits, says how it went, and shows the page anew. */
   const button = (words, go, { cls = '', sure, after = draw, done = t.done } = {}) => { const b = el('button', { type: 'button', className: cls, textContent: words }); b.onclick = async () => { if (sure && !confirm(sure)) return; b.disabled = true; try { const r = await go(); if (r !== false) { if (done) say(typeof r === 'string' ? r : done); await after?.(); } } catch (e) { say(t.failed + e.message, 'bad'); } b.disabled = false; }; return b; };
   const small = (words, go, o = {}) => button(words, go, { ...o, cls: 'small ' + (o.cls ?? '') }), del = (go, o = {}) => small(t.remove, go, { sure: t.sure, ...o });
@@ -39,18 +45,30 @@ export function app(WORDS, graph, CHARS) {
   const copyable = (words) => row(el('pre', { textContent: words }), small(t.copy, async () => { await navigator.clipboard.writeText(words); }, { after: null, done: t.copied }));
   const link = (to, words) => el('a', { href: '#/' + to, textContent: words }), full = (token) => location.origin + '/' + token;
   const at = (ms) => el('time', { dateTime: new Date(ms || 0).toISOString(), textContent: when(ms) });
-  /** Hears what changes, and answers at most once in so many seconds. */
-  const live = (fits, go, seconds = 1) => { let wait = null, last = 0; hears.push((m) => { if (!fits(m) || wait) return; wait = setTimeout(async () => { wait = null; last = Date.now(); try { await go(m); } catch { /* the next one */ } }, Math.max(150, last + seconds * 1000 - Date.now())); }); };
+  /** Hears what changes, and answers at most once in so many seconds; less often when that takes long, and not before somebody looks. */
+  const live = (fits, go, seconds = 1) => {
+    let wait = null, last = 0, took = 0, due = false;
+    const run = () => { if (wait) return; if (document.hidden) { due = true; return; } wait = setTimeout(async () => { wait = null; due = false; const from = performance.now(); last = Date.now(); try { await go(); } catch { /* the next one */ } took = performance.now() - from; }, Math.max(150, last + Math.max(seconds * 1000, took * 10) - Date.now())); };
+    hears.push((m) => { if (m.back || fits(m)) run(); }); wakes.push(() => { if (due) run(); });
+  };
   /** A part of the page that is made anew by itself. */
-  const fresh = async (make, fits, seconds) => { const box = el('div'), go = async () => { box.replaceChildren(...[await make()].flat(3).filter(Boolean)); }; await go(); if (fits) live(fits, go, seconds); return Object.assign(box, { go }); };
+  const fresh = async (make, fits, seconds) => { const box = el('div'), go = async (x) => { box.replaceChildren(...[await make(x)].flat(3).filter(Boolean)); }; await go(); if (fits) live(fits, () => go(), seconds); return Object.assign(box, { go }); };
 
   // ---- the line on which changes arrive ----
+  let opened = null, lost = false, beat = () => {};
+  /** Resolves when the line is there, or cannot be had: from then on nothing is missed. */
   function listen() {
-    if (line) return; const ws = line = new WebSocket(location.href.split('#')[0].replace(/^http/, 'ws') + 'api/live'); let ping;
-    ws.onopen = () => { ping = setInterval(() => ws.send('ping'), 30_000); };
-    ws.onmessage = (e) => { if (e.data !== 'pong') { const m = JSON.parse(e.data); for (const h of hears) h(m); } };
-    ws.onclose = (e) => { clearInterval(ping); line = null; if (e.code === 4003) return begin(); setTimeout(() => me && listen(), 5000); };
+    if (line) return opened; const ws = line = new WebSocket(location.href.split('#')[0].replace(/^http/, 'ws') + 'api/live'); let ping, quiet = false;
+    beat = () => { if (ws.readyState !== 1) return; if (quiet) return ws.close(); quiet = true; ws.send('ping'); }; // no answer to the last one: it only looks as if it were there
+    return opened = new Promise((ready) => {
+      ws.onopen = () => { ping = setInterval(beat, 30_000); };
+      ws.onmessage = (e) => { quiet = false; if (e.data === 'pong') return; asking.clear(); const m = JSON.parse(e.data); if (m.at !== undefined) kept.hear(m); if (m.at !== undefined && !m.records) { ready(); if (!lost) return; lost = false; m.back = true; } for (const h of hears) h(m); };
+      ws.onclose = (e) => { clearInterval(ping); ready(); if (line !== ws) return; line = null; lost = e.code !== 4003; kept.deaf(); if (!lost) return begin(); setTimeout(() => me && !document.hidden && listen(), 5000); };
+    });
   }
+  const hangUp = () => { const ws = line; line = null; lost = false; kept.deaf(); ws?.close(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return kept.flush(); if (!me) return; if (line) beat(); else listen(); for (const w of wakes) w(); });
+  setInterval(() => kept.flush(), 300_000);
 
   // ---- whom something is for ----
   const whom = (devices, value, { it, all = true } = {}) => {
@@ -75,34 +93,43 @@ export function app(WORDS, graph, CHARS) {
     return Object.assign(el('div', null, el('datalist', { id: list }, fields.map((n) => el('option', { value: n }))), box, small(t.addCondition, () => add(), { after: null, done: '' })), { read: () => [...box.children].map((r) => r.read()).filter(Boolean) });
   };
   const PERIODS = ['hour', 'today', 'yesterday', 'week', 'month'];
-  const graphs = (g, half) => { // one graph for each field
-    const fields = [...new Set(g.lines.map((l) => l.field))], named = new Map(g.fields.map((f) => [f.name, f]));
-    return fields.map((f) => graph({ el, t, lang, zone, when }, { lines: g.lines.filter((l) => l.field === f), from: g.from, to: Math.min(g.to, Math.max(...g.lines.flatMap((l) => l.points.map((p) => p[0])), g.from + 3600_000)), name: named.get(f)?.label || f, unit: named.get(f)?.unit, half, label: (d) => (d ? g.names[d] || d : '–') }));
+  const label = (d) => (d ? kept.names[d] || d : '–');
+  /** One graph for each field. named: the fields, with their names and units. */
+  const graphs = (g, named, half) => {
+    const known = [...named.keys()], fields = [...new Set(g.lines.map((l) => l.field))].sort((a, b) => (known.indexOf(a) + 1 || 1e6) - (known.indexOf(b) + 1 || 1e6));
+    return fields.map((f) => graph({ el, t, lang, zone, when }, { lines: g.lines.filter((l) => l.field === f), from: g.from, to: Math.min(g.to, Math.max(...g.lines.flatMap((l) => l.points.map((p) => p[0])), g.from + 3600_000)), name: named.get(f)?.label || f, unit: named.get(f)?.unit, half, label }));
   };
+  /** The channels that are there: what is held of others goes. */
+  let swept = false; const sweep = (ids) => { if (swept) return; swept = true; kept.prune((_, base) => ids.has(base.split('|')[0])); };
 
   // ---- data ----
   async function data(name, ...more) {
     if (name) return channel(decodeURIComponent(name), ...more);
-    const auto = (await ask('channels')).auto, conn = await ask('connections');
-    return [await fresh(async () => { const { channels } = await ask('channels'); return channels.length ? part(null, table([t.channel, t.fields, t.last], channels.map((c) => [link('data/' + encodeURIComponent(c.name), c.name), c.fields.filter((f) => !f.hidden).map((f) => f.label || f.name).join(', '), at(c.last)]))) : part(null, note(t.noChannels), conn.shared[0] && [note(t.sendOnce), copyable(`curl -H 'Content-Type: application/json' -d '{"temp": 23.5, "humidity": 41}' '${full(conn.shared[0].url)}/climate'`)]); }, (m) => m.channels || m.records, 5),
-      part(null, tick(t.autoChannel, auto, (on) => ask('options', { autoChannel: on }).then(() => say(t.saved), (e) => say(t.failed + e.message, 'bad'))), fold(t.add, (() => { const n = input(); return row(field(t.channel, n), button(t.add, () => ask('channels', { name: n.value.trim() }))); })()))];
+    let { channels, auto } = await ask('channels'); const conn = channels.length ? null : await ask('connections'), box = el('div'); sweep(new Set(channels.map((c) => String(c.id))));
+    const paint = () => box.replaceChildren(channels.length ? part(null, table([t.channel, t.fields, t.last], channels.map((c) => [link('data/' + encodeURIComponent(c.name), c.name), c.fields.filter((f) => !f.hidden).map((f) => f.label || f.name).join(', '), at(c.last)]))) : part(null, note(t.noChannels), conn?.shared[0] && [note(t.sendOnce), copyable(`curl -H 'Content-Type: application/json' -d '{"temp": 23.5, "humidity": 41}' '${full(conn.shared[0].url)}/climate'`)])); paint();
+    hears.push((m) => { for (const r of m.records ?? []) { const c = channels.find((x) => x.name === r.channel); if (c && r.time > (c.last ?? 0)) c.last = r.time; } }); live((m) => m.records, paint, 5); live((m) => m.channels, async () => { ({ channels } = await ask('channels')); paint(); }, 1);
+    return [box, part(null, tick(t.autoChannel, auto, (on) => ask('options', { autoChannel: on }).then(() => say(t.saved), (e) => say(t.failed + e.message, 'bad'))), fold(t.add, (() => { const n = input(); return row(field(t.channel, n), button(t.add, () => ask('channels', { name: n.value.trim() }))); })()))];
   }
   async function channel(name) {
     const [{ channels }, { devices }] = await Promise.all([ask('channels'), ask('devices')]), c = channels.find((x) => x.name === name); if (!c) return part(name, note(t.none));
+    for (const d of devices) kept.names[d.id] = d.name || d.identifier || d.id;
     const path = 'channels/' + encodeURIComponent(name) + '/', hidden = c.fields.filter((f) => f.hidden).map((f) => f.name), fields = c.fields.filter((f) => !f.hidden).map((f) => f.name), named = new Map(c.fields.map((f) => [f.name, f]));
-    let period = 'today', from = '', to = '', after = null;
+    let period = 'today', from = '', to = '', many = 100, where = [], round = 0;
     const who = whom(devices, 'all'), cond = conditions([], fields), view = el('div'), list = el('div'), chips = el('div', { className: 'chips' }), span = el('div', { hidden: true });
-    const q = () => { const p = new URLSearchParams({ period }); if (period === 'range') { p.set('from', from); p.set('to', to); } const w = who.to(); if (w !== 'all') p.set(w.tag ? 'tag' : 'device', w.tag ?? w); for (const x of cond.read()) p.append('where', `${x.field}${x.op}${x.value}`); return p; };
-    const rows = async (older) => { const p = q(); if (older) p.set('after', after); const r = await ask(path + 'records?' + p); after = r.after; const keys = [...new Set([...fields, ...r.records.flatMap((x) => Object.keys(x.data))])].filter((k) => !hidden.includes(k));
-      const body = table([t.time, t.device, ...keys.map((k) => named.get(k)?.label || k)], r.records.map((x) => [x.at.slice(5, 23).replace('T', ' '), x.device ? link('devices/' + x.device, x.name) : '–', ...keys.map((k) => text(x.data[k]))]));
-      if (!older) list.replaceChildren(); list.append(...(r.records.length || older ? [body] : []), ...(after ? [button(t.more, async () => { list.lastChild.remove(); await rows(true); }, { after: null, done: '' })] : [])); };
-    const show = async () => { const g = await ask(path + 'graph?' + q()); view.replaceChildren(...(g.count ? [el('p', { className: 'soft', textContent: t.count(g.count.toLocaleString(lang)) }), ...graphs(g)] : [note(t.noRecords)])); await rows(); };
-    const pick = (p) => { period = p; for (const b of chips.children) b.ariaPressed = String(b.value === p); span.hidden = p !== 'range'; if (p !== 'range') go(); }, go = () => show().catch((e) => say(t.failed + e.message, 'bad'));
+    const want = () => { const w = who.to(); return kept.want({ id: c.id, channel: name, of: w === 'all' ? null : w.tag ? devices.filter((d) => d.tags.includes(w.tag)).map((d) => d.id) : [w], where, not: hidden }, period, from, to); };
+    const short = (ms) => { const d = new Date(ms); return d.toLocaleDateString('sv', { timeZone: zone }).slice(5) + ' ' + d.toLocaleTimeString('sv', { timeZone: zone }) + '.' + String(ms % 1000).padStart(3, '0'); };
+    const paint = async () => {
+      const mine = ++round, w = want(); if (!kept.current(w)) await kept.need([w]); if (mine !== round) return; const g = kept.series(w); view.replaceChildren(...(g.count ? [el('p', { className: 'soft', textContent: t.count(g.count.toLocaleString(lang)) }), ...graphs(g, named)] : [note(t.noRecords)]));
+      const { records, more } = await kept.newest(w, many); if (mine !== round) return; const keys = [...new Set([...fields, ...records.flatMap((r) => Object.keys(r[2]))])].filter((k) => !hidden.includes(k));
+      list.replaceChildren(...(records.length ? [table([t.time, t.device, ...keys.map((k) => named.get(k)?.label || k)], records.map((r) => [short(r[0]), r[1] ? link('devices/' + r[1], label(r[1])) : '–', ...keys.map((k) => text(r[2][k]))]))] : []), ...(more ? [button(t.more, async () => { many += 100; await paint(); }, { after: null, done: '' })] : []));
+    };
+    const show = () => { many = 100; where = cond.read(); return paint(); }, go = () => show().catch((e) => say(t.failed + e.message, 'bad'));
+    const pick = (p) => { period = p; for (const b of chips.children) b.ariaPressed = String(b.value === p); span.hidden = p !== 'range'; if (p !== 'range') go(); };
     for (const p of [...PERIODS, 'range']) { const b = el('button', { type: 'button', className: 'chip', value: p, textContent: t[p] }); b.onclick = () => pick(p); b.ariaPressed = String(p === period); chips.append(b); }
-    const f = input({ type: 'datetime-local' }), u = input({ type: 'datetime-local' }); span.append(row(field(t.from, f), field(t.to, u)));
-    who.onchange = go; await show(); live((m) => m.records?.some((r) => r.channel === name) && period !== 'yesterday' && period !== 'range' && !after, go, 10);
+    const f = input({ type: 'datetime-local' }), u = input({ type: 'datetime-local' }), q = () => { const w = want(), p = new URLSearchParams({ from: w.from, to: w.to }), x = who.to(); if (x !== 'all') p.set(x.tag ? 'tag' : 'device', x.tag ?? x); for (const y of cond.read()) p.append('where', `${y.field}${y.op}${y.value}`); return p; }; span.append(row(field(t.from, f), field(t.to, u)));
+    who.onchange = go; await show(); live((m) => [...(m.records ?? []), ...(m.again ?? [])].some((r) => r.channel === name), paint, 2);
     const names = c.fields.map((x) => ({ x, label: input({ value: x.label ?? '' }), unit: input({ value: x.unit ?? '' }), shown: tick('', !x.hidden) })); for (const n of names) n.shown.box.ariaLabel = `${t.isShown}: ${n.x.name}`;
-    return [head('data', name), part(null, chips, span, row(field(t.device, who)), cond, row(button(t.show, async () => { from = f.value; to = u.value; await show(); }, { cls: 'main', after: null, done: '' }), button(t.csv, () => { open('api/' + path + 'csv?' + q(), '_self'); }, { after: null, done: '' }))), part(null, view, hidden.length > 0 && note(t.hiddenNow(hidden.join(', ')))), part(t.records, list),
+    return [head('data', name), part(null, chips, span, row(field(t.device, who)), cond, row(button(t.show, async () => { from = f.value; to = u.value; await show(); }, { cls: 'main', after: null, done: '' }), button(t.csv, () => { from = f.value; to = u.value; open('api/' + path + 'csv?' + q(), '_self'); }, { after: null, done: '' }))), part(null, view, hidden.length > 0 && note(t.hiddenNow(hidden.join(', ')))), part(t.records, list),
       part(null, fold(t.fieldNames, table([t.field, t.shownAs, t.unit, t.isShown], names.map((n) => [n.x.name, n.label, n.unit, n.shown])), note(t.hideNote), row(button(t.save, () => ask(path.slice(0, -1), { fields: Object.fromEntries(names.map((n) => [n.x.name, { label: n.label.value.trim(), unit: n.unit.value.trim(), hidden: !n.shown.box.checked }])) }), { cls: 'main' })))),
       part(null, fold(t.makeSum, summary(name, fields))), part(null, fold(t.deleteOld, note(t.deleteOldNote), (() => { const d = input({ type: 'number', min: 1, value: 365 }); return row(field(t.olderThan, d), button(t.save, () => ask('automations', { name: `${t.deleteOld}: ${name}`, when: { on: 'time', every: 'day', at: '03:00' }, then: [{ do: 'delete', channel: name, days: Number(d.value) }] }), { cls: 'main', after: () => { location.hash = '#/automations'; } })); })())),
       part(null, fold(t.arrival, arrival(c, fields, path.slice(0, -1)))), part(null, fold(t.removeChannel, note(t.removeChannelNote), row(del(() => ask(path + 'remove', {}), { sure: `${t.removeChannel}: ${name}?`, after: () => { location.hash = '#/data'; } }))))];
@@ -137,7 +164,9 @@ export function app(WORDS, graph, CHARS) {
   async function devices(id) {
     if (id) return device(id);
     const have = (await ask('devices')).devices, i = input(), n = input(), to = whom(have, 'all'), items = pairs({}, [...new Set(have.flatMap((d) => Object.keys(d.settings)))]);
-    return [await fresh(async () => { const l = (await ask('devices')).devices; return part(null, l.length ? table([t.device, t.tags, t.lastHeard, t.version], l.map((d) => [[dot(d), link('devices/' + d.id, d.name || d.identifier || d.id), d.guest && el('span', { className: 'soft', textContent: ` (${t.guest})` })], d.tags.map(chip), at(d.seen), d.version ?? ''])) : note(t.noDevices)); }, (m) => m.devices || m.device || m.records, 5),
+    let l = have; hears.push((m) => { for (const r of m.records ?? []) { const d = l.find((x) => x.id === r.device); if (d) d.seen = m.at; } });
+    const box = el('div'), paint = () => box.replaceChildren(part(null, l.length ? table([t.device, t.tags, t.lastHeard, t.version], l.map((d) => [[dot(d), link('devices/' + d.id, d.name || d.identifier || d.id), d.guest && el('span', { className: 'soft', textContent: ` (${t.guest})` })], d.tags.map(chip), at(d.seen), d.version ?? ''])) : note(t.noDevices))); paint(); live((m) => m.records, paint, 5); live((m) => m.devices || m.device, async () => { l = (await ask('devices')).devices; paint(); }, 5);
+    return [box,
       have.length > 0 && part(null, fold(t.together, note(t.togetherNote), row(field(t.target, to)), items, row(button(t.save, async () => t.setN((await ask('settings', { to: to.to(), set: items.read() })).devices), { cls: 'main' })))),
       have.length > 0 && part(null, fold(t.program, await programs(have))), part(null, fold(t.register, row(field(t.identifier, i), field(t.name, n), button(t.add, () => ask('devices', { identifier: i.value.trim(), name: n.value.trim() }))))), part(null, fold(t.files, await files()))];
   }
@@ -150,14 +179,16 @@ export function app(WORDS, graph, CHARS) {
   async function device(id) {
     let d = await ask('devices/' + id); const path = `devices/${id}`, result = (c) => (c.result === 'succeeded' ? el('span', { className: 'good', textContent: t.succeeded }) : c.result ? el('span', { className: 'bad', textContent: c.result === 'failed' ? t.failedC : t.timedOut }) : t.waiting);
     const again = (m) => m.device === id || m.devices, hand = (kind, x) => !d.manual[kind].includes(x) || confirm(t.byHandAsk(x));
-    const top = await fresh(async () => { d = await ask('devices/' + id); return [head('devices', d.name || d.identifier || d.id, undefined, dot(d)), part(null, table(null, [['ID', d.id], [t.identifier, d.identifier ?? '–'], [t.lastHeard, [at(d.seen), d.connected && ` (${t.connected})`]], (d.model || d.version) && [t.model, [d.model, d.version].filter(Boolean).join(' / ')], d.program && [t.sent, [d.program.version, ' ', small(t.takeBack, () => ask('program', { to: d.id, version: null }))]], [t.addedAt, at(d.created)], d.channels.length && [t.data, d.channels.map((c) => [link('data/' + encodeURIComponent(c), c), ' '])]].filter(Boolean)))]; }, (m) => again(m) || m.records?.some((r) => r.device === id), 3);
+    const top = await fresh(async (heard) => { if (!heard) d = await ask('devices/' + id); return [head('devices', d.name || d.identifier || d.id, undefined, dot(d)), part(null, table(null, [['ID', d.id], [t.identifier, d.identifier ?? '–'], [t.lastHeard, [at(d.seen), d.connected && ` (${t.connected})`]], (d.model || d.version) && [t.model, [d.model, d.version].filter(Boolean).join(' / ')], d.program && [t.sent, [d.program.version, ' ', small(t.takeBack, () => ask('program', { to: d.id, version: null }))]], [t.addedAt, at(d.created)], d.channels.length && [t.data, d.channels.map((c) => [link('data/' + encodeURIComponent(c), c), ' '])]].filter(Boolean)))]; }, again, 3);
+    hears.push((m) => { if (m.records?.some((r) => r.device === id)) d.seen = m.at; }); live((m) => m.records?.some((r) => r.device === id), () => top.go(true), 3);
     const isNow = await fresh(async () => { const d = await ask(path); return d.state && [el('h3', { textContent: t.present }), table([t.item, t.wanted, t.present], [...new Set([...Object.keys(d.settings), ...Object.keys(d.state)])].map((k) => [k, text(d.settings[k]), el('td', { className: JSON.stringify(d.settings[k]) === JSON.stringify(d.state[k]) ? 'good' : 'bad', textContent: text(d.state[k]) })])), el('p', { className: 'soft' }, t.reported + ': ', at(d.stateAt))]; }, again, 1);
     let items = pairs(d.settings), shown = d.settings; const box = el('div', null, items); live(again, async () => { const now = (await ask(path)).settings; if (!box.contains(document.activeElement) && JSON.stringify(now) !== JSON.stringify(shown)) { shown = now; box.replaceChildren(items = pairs(now)); } }, 1);
     const save = async () => { const now = items.read(), was = (await ask(path)).settings, set = {}; for (const k of Object.keys(was)) if (!(k in now) && k in shown) set[k] = null; for (const [k, v] of Object.entries(now)) if (JSON.stringify(v) !== JSON.stringify(was[k])) set[k] = v; for (const k of Object.keys(set)) if (!hand('settings', k)) return false; await ask(path + '/settings', { set }); shown = (await ask(path)).settings; };
     const name = input({ placeholder: 'beep' }), args = input({ placeholder: '{}' }), time = input({ type: 'number', min: 1, value: 60 });
     const did = await fresh(async () => { const l = (await ask(path)).commands; if (l.some((c) => !c.result)) setTimeout(() => did?.isConnected && did.go(), 3000); return l.length > 0 && table([t.commands, t.time, ''], l.map((c) => [[c.name, Object.keys(c.args).length > 0 && el('span', { className: 'soft', textContent: ' ' + JSON.stringify(c.args) })], at(c.created), result(c)])); }, again, 1);
     const nm = input({ value: d.name ?? '' }), tags = input({ value: d.tags.join(', ') }), idn = input({ value: d.identifier ?? '' }), ms = input({ value: d.manual.settings.join(', ') }), mc = input({ value: d.manual.commands.join(', ') }), split = (x) => x.value.split(/[,、]/).map((y) => y.trim()).filter(Boolean);
-    const health = d.channels.includes('_device') && graphs(await ask(`channels/_device/graph?period=week&device=${id}`));
+    const own = d.channels.includes('_device') && (await ask('channels')).channels.find((c) => c.name === '_device'), w = own && kept.want({ id: own.id, channel: own.name, of: [id], not: own.fields.filter((f) => f.hidden).map((f) => f.name) }, 'week'); if (w) await kept.need([w]);
+    const health = w && graphs(kept.series(w), new Map(own.fields.map((f) => [f.name, f])));
     return [top, part(t.setting, note(t.settingsNote), box, row(button(t.save, save, { cls: 'main', after: null, done: t.saved })), isNow),
       part(t.commands, note(t.commandsNote), row(field(t.name, name), field(t.args, args), field(t.timeout, time), button(t.send, async () => { if (!hand('commands', name.value.trim())) return false; await ask(path + '/commands', { name: name.value.trim(), args: args.value.trim() ? JSON.parse(args.value) : {}, timeout: Number(time.value) }); await did.go(); }, { cls: 'main', after: null, done: '' })), did),
       health && health.length > 0 && part(t.health, health), part(null, row(field(t.name, nm), field(t.tags, tags), button(t.save, () => ask(path, { name: nm.value, tags: split(tags) }), { cls: 'main', done: t.saved }))),
@@ -273,11 +304,14 @@ export function app(WORDS, graph, CHARS) {
   const KINDS = [['soil', /soil|土/], ['level', /level|distance|水位|距離/], ['rain', /rain|雨/], ['co2', /co2|ppm|換気/], ['temp', /temp|°c|温度|気温/], ['water', /humid|water|leak|moist|湿|水/], ['door', /door|window|扉|ドア|窓/], ['motion', /motion|pir|presence|人感/], ['battery', /batt|volt|電池|電圧/], ['current', /current|power|watt|amp|kwh|電流|電力/], ['weight', /weight|重/], ['lamp', /light|lamp|lux|bright|明|照/], ['fan', /fan|wind|風|扇/], ['button', /button|press|ボタン/]];
   const kindOf = (...words) => { const w = words.join(' ').toLowerCase(); return 'i-' + (KINDS.find(([, x]) => x.test(w))?.[0] ?? 'chart'); };
   /** One device in one channel: what it said last. */
-  const tile = (v) => el('a', { href: '#/data/' + encodeURIComponent(v.channel) }, el('div', { className: 'who' }, el('span', { textContent: v.name || v.channel }), el('span', { className: 'soft', textContent: [v.name && v.channel, clock(v.time)].filter(Boolean).join(' · ') })),
-    el('div', { className: 'values' }, v.fields.filter((f) => v.data[f.name] !== undefined && v.data[f.name] !== null && typeof v.data[f.name] !== 'object').map((f) => { const x = v.data[f.name], long = typeof x === 'string'; return el('span', null, pic(kindOf(f.name, f.label, f.unit)), el('span', null, el('small', { textContent: f.label || f.name }), el('b', { className: long ? 'long' : '' }, typeof x === 'number' ? Number(x.toPrecision(5)).toLocaleString(lang) : typeof x === 'boolean' ? (x ? t.yes : t.no) : x, f.unit && el('i', { textContent: f.unit })))); })));
+  const inTile = (v) => [el('div', { className: 'who' }, el('span', { textContent: v.name || v.channel }), el('span', { className: 'soft', textContent: [v.name && v.channel, clock(v.time)].filter(Boolean).join(' · ') })),
+    el('div', { className: 'values' }, v.fields.filter((f) => !f.hidden && v.data[f.name] !== undefined && v.data[f.name] !== null && typeof v.data[f.name] !== 'object').map((f) => { const x = v.data[f.name], long = typeof x === 'string'; return el('span', null, pic(kindOf(f.name, f.label, f.unit)), el('span', null, el('small', { textContent: f.label || f.name }), el('b', { className: long ? 'long' : '' }, typeof x === 'number' ? Number(x.toPrecision(5)).toLocaleString(lang) : typeof x === 'boolean' ? (x ? t.yes : t.no) : x, f.unit && el('i', { textContent: f.unit })))); }))];
+  const tile = (v) => (v.box = el('a', { href: '#/data/' + encodeURIComponent(v.channel) }, inTile(v)));
   const clock = (ms) => { const o = { timeZone: zone }, day = (x) => new Date(x).toLocaleDateString(lang, o); return new Date(ms).toLocaleString(lang, { ...o, ...(day(ms) === day(Date.now()) ? {} : { month: 'numeric', day: 'numeric' }), hour: '2-digit', minute: '2-digit' }); };
   async function dashboard() {
-    const admin = me.role === 'admin', [{ cards }, first, chs, devs] = await Promise.all([ask('cards'), admin ? ask('home') : null, admin ? ask('channels').then((x) => x.channels) : [], admin ? ask('devices').then((x) => x.devices) : []]), { name, band, photo } = me.look;
+    const admin = me.role === 'admin', first = await ask(admin ? 'home?first' : 'cards'), { cards, channels: chs = [], list: devs = [] } = first, { name, band, photo } = me.look, hidden = new Map(chs.map((c) => [c.name, c.fields.filter((f) => f.hidden).map((f) => f.name)]));
+    Object.assign(kept.names, first.names); for (const d of devs) kept.names[d.id] = d.name || d.identifier || d.id; if (admin) sweep(new Set(chs.map((c) => String(c.id)))); else sweep(new Set(cards.map((c) => c.key?.split('|')[0])));
+    const about = (c, period) => kept.want({ id: c.key.split('|')[0], channel: c.channel, of: c.of, only: c.fields?.length ? c.fields : null, not: hidden.get(c.channel) ?? [], key: admin ? c.key : `${c.key}|${c.known.map((f) => f.name).join(',')}`, ...(admin ? {} : { card: c.id }) }, period);
     const stats = el('div', { className: 'stats' }), going = el('div'), now = el('div'), news = el('div'); let every = false;
     const stat = (to, icon, words, cls = '', title = undefined) => el('a', { href: '#/' + to, className: cls, title }, pic(icon), words);
     const paint = (h) => {
@@ -287,9 +321,18 @@ export function app(WORDS, graph, CHARS) {
       now.replaceChildren(...(h.values.length ? [h2(t.nowIs), el('div', { className: 'now' }, few.map(tile)), ...(few.length < h.values.length ? [row(button(t.showAll(h.values.length), async () => { every = true; paint(h); }, { after: null, done: '' }))] : [])] : []));
       news.replaceChildren(...(h.notices.length ? [part(t.lately, table(null, h.notices.map((x) => [at(x.at), [x.title !== 'HubShip' && el('b', { textContent: x.title + ' ' }), sentence(x)]])), el('p', null, link('notifications', t.all)))] : []));
     };
-    if (admin) { const again = async () => paint(await ask('home')); paint(first); live((m) => m.notices, again, 1); live((m) => m.records || m.devices || m.device, again, 15); if (!chs.length) live((m) => m.channels || m.records, draw, 1); }
+    if (admin) {
+      let h = first; const again = async () => { h = await ask('home'); paint(h); }; paint(h); live((m) => m.notices || m.going, again, 1); live((m) => m.devices || m.device, again, 15); if (!chs.length) live((m) => m.channels || m.records, draw, 1);
+      const touched = new Set(); let strange = false; // what arrives is put into the tiles; only what has none yet is asked for
+      hears.push((m) => { for (const r of m.records ?? []) { if (r.channel.startsWith('_') || h.apart.includes(r.channel)) continue; const v = h.values.find((x) => x.channel === r.channel && x.device === r.device); if (!v || Object.keys(r.data).some((k) => !v.fields.some((f) => f.name === k))) strange = true; else if (r.time >= v.time) { v.time = r.time; v.data = r.data; touched.add(v); } } });
+      live((m) => m.records && touched.size, () => { for (const v of touched) v.box?.replaceChildren(...inTile(v)); touched.clear(); }, 1); live((m) => m.records && strange, async () => { strange = false; await again(); }, 15);
+    }
     const add = () => { const ttl = input(), c = choose(chs.map((x) => [x.name, x.name]), chs[0]?.name), f = input({ placeholder: t.allFields }), d = whom(devs, 'all'), p = choose(PERIODS.map((x) => [x, t[x]]), 'today'); return [row(field(t.title, ttl), field(t.channel, c), field(t.fields, f), field(t.device, d), field(t.period, p)), row(button(t.add, () => { const w = d.to(), fs = f.value.split(/[,、]/).map((x) => x.trim()).filter(Boolean); return ask('cards', { title: ttl.value.trim(), channel: c.value, period: p.value, ...(fs.length ? { fields: fs } : {}), ...(w === 'all' ? {} : w.tag ? { tags: [w.tag] } : { devices: [w] }) }); }, { cls: 'main' }))]; };
-    const drawn = await Promise.all(cards.map(async (c) => { let period = c.period; const box = await fresh(async () => { const g = await ask(`cards/${c.id}/graph?period=${period}`); return g.count ? graphs(g, cards.length > 1) : note(t.noRecords); }, (m) => m.records?.some((r) => r.channel === c.channel), 30); return el('section', null, row(h2(c.title || c.channel), choose(PERIODS.map((x) => [x, t[x]]), period, (v) => { period = v; box.go(); }), admin && del(() => ask(`cards/${c.id}/remove`, {}))), box); }));
+    const there = cards.filter((c) => c.key); await kept.need(there.map((c) => about(c, c.period))); // all of them in one question
+    const drawn = await Promise.all(cards.map(async (c) => {
+      let period = c.period; const box = await fresh(async () => { if (!c.key) return note(t.noRecords); const w = about(c, period); if (!kept.current(w)) await kept.need([w]); const g = kept.series(w); return g.count ? graphs(g, new Map(c.known.map((f) => [f.name, f])), cards.length > 1) : note(t.noRecords); }, (m) => [...(m.records ?? []), ...(m.again ?? [])].some((r) => r.channel === c.channel && (!c.of || !('device' in r) || c.of.includes(r.device))), 2);
+      return el('section', null, row(h2(c.title || c.channel), choose(PERIODS.map((x) => [x, t[x]]), period, (v) => { period = v; box.go().catch((e) => say(t.failed + e.message, 'bad')); }), admin && del(() => ask(`cards/${c.id}/remove`, {}))), box);
+    }));
     return [el('div', { className: 'band ' + (photo ? 'photo' : band) }, photo > 0 && el('img', { src: 'photo?v=' + photo, alt: '' }), el('div', { className: 'in' }, el('div', { className: 'words' }, el('p', { className: 'day', textContent: new Date().toLocaleDateString(lang, { timeZone: zone, month: 'long', day: 'numeric', weekday: 'long' }) }), el('h1', { className: own(name), textContent: name }), admin && stats), !photo && Object.assign(el('div', { className: 'scene' }, pic('s-home', '0 -16 460 206'))))),
       going, admin && !chs.length && el('div', { className: 'welcome' }, pic('i-antenna'), el('div', null, h2(t.start), note(t.noChannels), first.connect && [note(t.sendOnce), copyable(`curl -H 'Content-Type: application/json' -d '{"temp": 23.5, "humidity": 41}' '${full(first.connect)}/climate'`)], el('p', null, link('connections', t.startDevice)))),
       now, (cards.length > 0 || !admin) && h2(t.graphs), !cards.length && !admin && part(null, note(t.noCards)), el('div', { className: 'graphs' }, drawn, admin && chs.length > 0 && el('section', { className: 'add' }, fold(t.addCard, add()))), news, !admin && await here()];
@@ -330,9 +373,10 @@ export function app(WORDS, graph, CHARS) {
     const [s, m] = await Promise.all([ask('settings'), ask('inboxes')]), zones = Intl.supportedValuesOf('timeZone'), z = input({ value: s.zone }), list = el('datalist', { id: 'zones' }, zones.map((x) => el('option', { value: x }))); z.setAttribute('list', 'zones');
     const once = el('div'), show = (words, url) => { once.replaceChildren(el('section', { className: 'once' }, note(words), copyable(url))); once.scrollIntoView({ block: 'center' }); };
     const kn = input(), kc = choose(['look', 'move', 'ai-look', 'ai-move'].map((k) => [k, t['k_' + k]]), 'look'), sn = input(), sv = input({ type: 'password' }), hn = input(), yn = input(), pn = input(), pr = choose([['viewer', t.viewer], ['admin', t.admin]], 'viewer'), ml = input({ value: s.mail ?? '', placeholder: 'hubship@example.com' }), bk = input({ type: 'datetime-local' }), rf = input({ type: 'file' });
-    const usage = el('div'), ver = el('div'); ask('usage').then((u) => { const n = (v) => v.toLocaleString(lang), line = (k, words) => [words, `${n(u.today[k])} / ${n(u.free[k])}`, el('meter', { value: u.today[k] / u.free[k], max: 1, high: 0.8 })]; usage.replaceChildren(table(null, [line('requests', t.requestsU), line('written', t.written), line('read', t.read), [t.stored, (u.size / 1e6).toFixed(1) + ' MB', '']]), ...(u.most.some((m) => m.device) ? [el('h3', { textContent: t.most }), table([t.device, t.requestsU, t.written], u.most.filter((m) => m.device).map((m) => [link('devices/' + m.device, m.name), n(m.requests), n(m.written)]))] : [])); }, () => {});
+    const ver = el('div'), mine = el('span'), MB = (n) => (n / 1e6).toFixed(1) + ' MB'; kept.size().then((n) => mine.replaceChildren(n === null ? '' : MB(n)));
     ask('updates').then((u) => ver.replaceChildren(el('p', null, u.version, u.known && ' — ' + (u.waiting.length ? t.newerIs(u.waiting.at(-1).version) : t.newest))), () => {});
-    return [once, looks(), part(t.zone, note(t.zoneNote), list, row(field(t.zone, z), button(t.save, async () => { await ask('options', { zone: z.value.trim() }); zone = z.value.trim(); }, { done: t.saved }))), part(t.usage, note(t.usageNote), usage),
+    return [once, looks(), part(t.zone, note(t.zoneNote), list, row(field(t.zone, z), button(t.save, () => ask('options', { zone: z.value.trim() }), { done: t.saved, after: begin }))), part(t.room, table(null, [[t.inHubShip, MB(s.size), ''], [t.inBrowser, mine, small(t.remove, () => kept.forget(), { sure: t.emptyAsk })]]), note(t.inBrowserNote),
+        el('h3', { textContent: t.usage }), note(t.usageNote), el('p', null, el('a', { href: 'https://dash.cloudflare.com/?to=/:account/workers/durable-objects', target: '_blank', rel: 'noopener noreferrer', textContent: t.usageLink + ' ↗' }))),
       part(t.keys, note(t.keysNote), s.keys.length > 0 && table(null, s.keys.map((k) => [k.name, t['k_' + k.can], at(k.created), del(() => ask('keys/remove', { id: k.id }))])), row(field(t.name, kn), field(t.can, kc), button(t.add, async () => { const r = await ask('keys', { name: kn.value.trim(), can: kc.value }); await draw(); document.querySelector('.slot')?.show(t.once, full(r.url)); }, { after: null, done: '' }))),
       part(t.secrets, note(t.secretsNote), s.secrets.length > 0 && table(null, s.secrets.map((x) => [x.name, at(x.created), del(() => ask('secrets/remove', { name: x.name }))])), row(field(t.name, sn), field(t.value, sv), button(t.save, () => ask('secrets', { name: sn.value.trim(), value: sv.value }), { done: t.saved })), el('h3', { textContent: t.hosts }), s.hosts.map((x) => row(el('span', { textContent: x }), del(() => ask('hosts/remove', { host: x })))), row(field(t.host, hn), button(t.add, () => ask('hosts', { host: hn.value.trim() })))),
       part(t.mail, el('p', null, chip('💰 ' + t.paid)), note(t.mailNote), el('details', { open: Boolean(s.mail || m.inboxes.length) }, el('summary', { textContent: t.mailUse }), el('ol', null, t.mailSteps.map((x) => el('li', { textContent: x }))), row(field(t.mailAddress, ml), button(t.save, () => ask('options', { mail: ml.value }), { done: t.saved })),
@@ -349,20 +393,20 @@ export function app(WORDS, graph, CHARS) {
   const PARTS = { dashboard, data, connections, devices, automations, notifications, settings };
   let turn = 0;
   async function draw() {
-    const mine = ++turn, [, first, ...rest] = location.hash.split('/'), allowed = me.role === 'admin' ? Object.keys(PARTS) : ['dashboard'], name = allowed.includes(first) ? first : allowed[0]; hears = [];
+    const mine = ++turn, [, first, ...rest] = location.hash.split('/'), allowed = me.role === 'admin' ? Object.keys(PARTS) : ['dashboard'], name = allowed.includes(first) ? first : allowed[0]; hears = []; wakes = []; await kept.tidy(); if (mine !== turn) return;
     let page; try { page = [await PARTS[name](...rest)].flat(5).filter(Boolean); } catch (e) { if (!me) return; page = [note(t.failed + e.message, 'bad')]; }
     if (mine !== turn) return; let nav; const band = page[0]?.classList?.contains('band') ? page.shift() : null;
-    const tips = [me.first && el('section', { className: 'once' }, note(t.bookmark)), me.role === 'admin' && !me.zoneSet && Intl.DateTimeFormat().resolvedOptions().timeZone !== 'UTC' && el('section', { className: 'once' }, note(t.zoneAsk(Intl.DateTimeFormat().resolvedOptions().timeZone)), row(small(t.useThis, async () => { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; await ask('options', { zone }); me.zoneSet = true; })))];
+    const tips = [me.first && el('section', { className: 'once' }, note(t.bookmark)), me.role === 'admin' && !me.zoneSet && Intl.DateTimeFormat().resolvedOptions().timeZone !== 'UTC' && el('section', { className: 'once' }, note(t.zoneAsk(Intl.DateTimeFormat().resolvedOptions().timeZone)), row(small(t.useThis, () => ask('options', { zone: Intl.DateTimeFormat().resolvedOptions().timeZone }), { after: begin })))];
     root.replaceChildren(el('header', null, el('div', { className: 'in' }, el('a', { href: '#/' + allowed[0], className: 'brand' }, brand()), nav = el('nav', null, allowed.map((p) => el('a', { href: '#/' + p, className: p === name ? 'here' : '', ariaCurrent: p === name ? 'page' : 'false' }, pic(ICONS[p]), t[p])), me.role !== 'admin' && small(t.signOut, () => ask('signout', {}), { after: begin, done: '' })))), band ?? '', el('main', null, tips.filter(Boolean), name !== 'dashboard' && !rest[0] && head(name, t[name], t['d_' + name]), page));
     const here = nav.querySelector('.here'); nav.scrollLeft = here.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
     document.title = [name !== 'dashboard' && ((rest[0] && rest[0] !== 'new' && document.querySelector('h1')?.textContent) || t[name]), me.look.name].filter(Boolean).join(' — ');
   }
   async function begin() {
-    let s; try { s = await fetch('api/state').then((r) => (r.ok ? r.json() : Promise.reject(new Error(t.offline)))); } catch (e) { root.replaceChildren(el('main', { className: 'door' }, note(e.message, 'bad'))); return; }
+    let s; try { s = await fetch('api/state').then((r) => { if (r.status === 404) kept.forget(); return r.ok ? r.json() : Promise.reject(new Error(t.offline)); }); } catch (e) { root.replaceChildren(el('main', { className: 'door' }, note(e.message, 'bad'))); return; }
     const door = (...x) => { root.replaceChildren(el('main', { className: 'door' }, el('div', { className: 'brand' }, brand()), x)); document.title = s.look.name; }; if (!me) me = { look: s.look }; wear(s.look);
     if (invite && !me.role) { history.replaceState(null, '', '#/'); door(h2(t.welcome), note(t.enterNote), button(t.makeKey, () => makeKey({ code: invite }), { cls: 'main', after: () => location.reload() })); return; }
-    if (!s.in) { door(note(t.enterNote), button(t.enter, signIn, { cls: 'main', after: begin, done: '' })); me = null; return; }
-    me = { ...s.me, look: s.look, first: s.first, zoneSet: s.zoneSet }; zone = s.zone; listen(); await draw();
+    if (!s.in) { hangUp(); await kept.forget(); door(note(t.enterNote), button(t.enter, signIn, { cls: 'main', after: begin, done: '' })); me = null; return; }
+    me = { ...s.me, look: s.look, first: s.first, zoneSet: s.zoneSet }; zone = s.zone; await Promise.all([kept.begin(s.good, s.zone, s.now), Promise.race([listen(), new Promise((r) => setTimeout(r, 2000))])]); await draw();
   }
   addEventListener('hashchange', () => { if (me) { scrollTo(0, 0); draw(); } });
   begin();

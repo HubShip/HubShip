@@ -7,6 +7,7 @@ import { APP_JS, SW_JS } from '../core/src/screen.js';
 import { app } from '../core/src/screen/app.js';
 import { CHARS } from '../core/src/screen/font.js';
 import { graph } from '../core/src/screen/graph.js';
+import { store } from '../core/src/screen/store.js';
 import { WORDS } from '../core/src/screen/words.js';
 
 test('every word is there in both languages, and none is empty', () => {
@@ -18,7 +19,7 @@ test('no word is written twice: the later one would silently win', () => {
   for (const part of [en, ja]) { const keys = [...part.replace(/'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, "''").replace(/\{[^{}]*\}/g, '').matchAll(/(?:^|[,\s])([a-zA-Z_]\w*): /g)].map((m) => m[1]); assert.ok(keys.length > 100); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []); }
 });
 test('every word the console asks for is there, and none is left over', () => {
-  const code = String(app) + String(graph), asked = new Set([...code.matchAll(/\bt\.([a-zA-Z_]\w*)/g)].map((m) => m[1]));
+  const code = String(app) + String(graph) + String(store), asked = new Set([...code.matchAll(/\bt\.([a-zA-Z_]\w*)/g)].map((m) => m[1]));
   const starts = [...code.matchAll(/\bt\[(?:'(\w+_)' \+|`(\w+_)\$)/g)].map((m) => m[1] ?? m[2]); // t['a_' + x]: a family of words
   assert.deepEqual([...asked].filter((k) => !(k in WORDS.en)), []);
   assert.deepEqual(Object.keys(WORDS.en).filter((k) => !asked.has(k) && !starts.some((s) => k.startsWith(s)) && !new RegExp(`'${k}'`).test(code)), []);

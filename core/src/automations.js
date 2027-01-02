@@ -228,7 +228,7 @@ export class Automations {
       if (now - last.at < OLD) { this.#last.set(a.id, last); return; }
       this.h.run('UPDATE run SET at = ?, device = ?, detail = ? WHERE id = ?', now, device, JSON.stringify(detail), last.id); this.#last.set(a.id, { ...last, at: now });
     } else { const { id } = this.h.one('INSERT INTO run (automation, at, device, what, detail) VALUES (?, ?, ?, ?, ?) RETURNING id', a.id, now, device, what, JSON.stringify(detail)); this.#last.set(a.id, { id, at: now, what }); }
-    this.h.tell({ automation: a.id });
+    this.h.tell({ automation: a.id, ...(['state', 'stopped'].includes(a.def.when.on) && !['check', 'same'].includes(what) ? { going: true } : {}) });
   }
   /** How a call to the outside ended; it is known only later. */
   called(id, device, ended, { into, keep, depth } = {}) {

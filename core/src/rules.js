@@ -4,6 +4,7 @@ export const OPS = ['>', '>=', '<', '<=', '=', '!=', 'has'];
 /** { op, value } against a value. What is not there fits nothing. */
 export function fits(v, { op, value }) {
   if (v === undefined || v === null) return false;
+  const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : typeof v === 'boolean' ? Number(v) : null); // once more, because the browser is handed this function alone
   const a = num(v), b = num(value), numbers = a !== null && b !== null && !(typeof v === 'boolean' && typeof value === 'string' && !/^[01]$/.test(value));
   const text = typeof v === 'object' ? JSON.stringify(v) : String(v), same = numbers ? a === b : text === String(value);
   if (op === '=') return same;

@@ -28,6 +28,7 @@ What was refused does count towards what you can use for free, though ([What fit
 - **A sketch on GitHub.** Put the Wi-Fi password and the URL in a separate file (such as `secrets.h`) and list it in `.gitignore`.
 - **Pictures and videos of a screen.** The address bar, and the serial monitor.
 - **Logs pasted into a question.**
+- **A computer that others use too.** What you looked at in the console stays in that browser, so that it is not read again. Sign out when you are done, and it is deleted. If you do not use sign-in, delete it in "Settings", under "Space and usage".
 
 Deleting it leaves it in the history. **Do not delete it: make a new one.**
 

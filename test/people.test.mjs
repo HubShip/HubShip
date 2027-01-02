@@ -21,8 +21,10 @@ test('open at first; with a passkey everyone signs in; viewers see the dashboard
 
   const { code } = (await hub.call('people', { name: 'Ken', role: 'viewer' })).data, ken = hub.browser(), kens = passkey(); assert.equal((await create(ken, kens, hub, { code })).status, 200);
   assert.deepEqual((await ken.get('state')).me, { name: 'Ken', role: 'viewer' }); assert.equal((await create(hub.browser(), passkey(), hub, { code })).status, 401); // it works once
-  await post(`${hub.shared}/climate`, { temp: 20 }); await hub.call('cards', { channel: 'climate', period: 'today' });
-  const { cards } = await ken.get('cards'); assert.equal((await ken.get(`cards/${cards[0].id}/graph`)).lines[0].points.length, 1);
+  await hub.call('options', { zone: 'Asia/Tokyo' }); await post(`${hub.shared}/climate`, { temp: 20, note: 'secret words' }); await hub.call('cards', { channel: 'climate', period: 'today' });
+  const { cards } = await ken.get('cards'); const day = Math.floor((Date.now() + 9 * 3_600_000) / 86_400_000) * 86_400_000 - 9 * 3_600_000, asked = async (b, x) => (await b.call('days', { asks: [{ ...x, kind: 'raw', days: [[day, 0]] }] })), rows = (r) => r.data.trim().split('\n').map(JSON.parse).flatMap((l) => l.r ?? []);
+  assert.deepEqual(rows(await asked(ken, { card: cards[0].id })).map((r) => r[2]), [{ temp: 20 }]); // only what is on the card: numbers of fields that are not hidden
+  assert.equal((await asked(ken, { channel: 'climate' })).status, 404); assert.equal((await ken.call('days', { asks: [{ card: cards[0].id, kind: 'raw', days: [[day - 40 * 86_400_000, 0]] }] })).data.includes('"r"'), false);
   for (const p of ['devices', 'channels', 'settings', 'export', 'connections']) assert.equal((await ken.call(p)).status, 403, p); assert.equal((await ken.call('cards', { channel: 'x' })).status, 403);
   const k = (await hub.get('settings')).people.find((p) => p.name === 'Ken'); await hub.call('people/remove', { id: k.id }); assert.equal((await ken.call('cards')).status, 401);
   assert.equal((await hub.call('people/remove', { id: (await hub.get('settings')).people[0].id })).status, 409);
@@ -56,9 +58,10 @@ test('everything out, and into an empty one', async () => {
   await hub.call('look', { name: 'Our house', band: 'leaf', photo: { type: 'image/jpeg', data: btoa('a picture') } });
   const out = (await hub.call('export')).data; assert.ok(!out.includes('hidden-value')); for (const t of [hub.connect, hub.shared, hub.console, d]) assert.ok(!out.includes(t.split('/')[3]));
   assert.equal((await hub.call('import', out)).status, 409);
-  const csv = (await hub.call('channels/climate/csv?period=week&tag=up')).data.split('\r\n'); assert.equal(csv.length, 3002); assert.match(csv[1], /\+0[12]:00,Room,\d+,$/);
+  const csv = (await hub.call('channels/climate/csv?hours=168&tag=up')).data.split('\r\n'); assert.equal(csv.length, 3002); assert.match(csv[1], /\+0[12]:00,Room,\d+,$/);
   const two = await (await start()).open(); assert.equal((await two.call('import', out.slice(0, out.length - 40))).status, 400); assert.equal((await two.get('devices')).devices.length, 0);
-  const r = await two.call('import', out); assert.equal(r.status, 200, JSON.stringify(r.data)); { const s = await two.get('state'), { photo, ...look } = s.look; assert.equal(s.zone, 'Europe/Paris'); assert.equal((await two.get('channels')).channels[0].fields.find((f) => f.name === 'tmep').hidden, true); assert.deepEqual(look, { name: 'Our house', band: 'leaf', icon: 0 }); assert.equal(await (await fetch(`${two.console.split('#')[0]}photo?v=${photo}`)).text(), 'a picture'); }
+  const { good } = await two.get('state'), r = await two.call('import', out); assert.equal(r.status, 200, JSON.stringify(r.data)); { const s = await two.get('state'); assert.notEqual(s.good.split(' ')[0], good.split(' ')[0]); } // what the browsers held does not count any more
+  { const s = await two.get('state'), { photo, ...look } = s.look; assert.equal(s.zone, 'Europe/Paris'); assert.equal((await two.get('channels')).channels[0].fields.find((f) => f.name === 'tmep').hidden, true); assert.deepEqual(look, { name: 'Our house', band: 'leaf', icon: 0 }); assert.equal(await (await fetch(`${two.console.split('#')[0]}photo?v=${photo}`)).text(), 'a picture'); }
   const back = (await post(two.connect, { id: 'x:1' })).data; assert.deepEqual(back.settings, { a: 1 }); const dev = (await two.get('devices')).devices; assert.deepEqual([dev.length, dev[0].id, dev[0].name, dev[0].tags], [1, 'd1', 'Room', ['up']]);
   assert.equal((await get(`${await two.key()}/channels/climate?hours=100&where=temp%3E2998`)).data.records.length, 1); assert.ok((await two.get('automations')).automations[0].url); const f = (await two.get('files')).files[0]; assert.equal((await (await fetch(`${two.origin}/${f.url}`)).arrayBuffer()).byteLength, 1_500_000);
 });

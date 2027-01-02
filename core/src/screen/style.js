@@ -52,7 +52,7 @@ main > h2 { font-size: 1.25rem; margin: 2rem 0 .8rem; }
 /* what there is now */
 .now { margin-bottom: 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1rem; }
 .now a, .welcome { background: var(--card); border-radius: 1.25rem; padding: 1.1rem 1.2rem; box-shadow: var(--shade); color: inherit; text-decoration: none; display: block; }
-.now a:hover { outline: 3px solid var(--here); }
+.now a:hover { outline: 3px solid var(--here); } .now a * { pointer-events: none; }
 .now .who { display: flex; align-items: center; gap: .3rem; font-weight: 700; } .now .who .soft { margin-left: auto; font-weight: 400; font-size: .8rem; white-space: nowrap; } .now .who span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .now .values { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: .6rem; } .now .values > span { display: flex; align-items: center; gap: .55rem; }
 .now svg { width: 2.2rem; height: 2.2rem; flex: none; } .now .values small { display: block; color: var(--soft); font-size: .78rem; line-height: 1.3; } .now .values b { font: 900 1.55rem/1.15 var(--head); font-variant-numeric: tabular-nums; } .now .values b i { font: 600 .9rem var(--head); margin-left: .15rem; } .now .values b.long { font: 700 1rem/1.3 inherit; }

@@ -37,7 +37,7 @@ export async function imported(h, body) {
     take(rest); put();
     if (!end || end.lines !== n) throw new Bad('it is cut short');
   } catch (e) { for (const t of [...TABLES, 'session']) h.run(`DELETE FROM ${t}`); h.forget(); throw e.status ? e : new Bad(`the backup does not fit: ${e.message}`); }
-  h.forget();
+  h.forget(); h.days.renew();
   for (const f of h.all('SELECT id FROM file')) await h.urls.make('f', { ref: f.id });
   for (const a of h.automations.all) if (a.def.when.on === 'webhook') await h.urls.make('w', { ref: a.id });
   h.run('UPDATE automation SET next = NULL'); h.forget(); h.arm(Date.now());

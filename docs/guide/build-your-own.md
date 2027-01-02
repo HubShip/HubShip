@@ -109,7 +109,8 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 | No more indexes | Make it readable by the primary key alone. Each index adds a row to every write | 1 row for every write and index |
 | No hidden indexes either | **A table whose primary key is not an integer gets a second index for the primary key behind the scenes.** Make the table one that is held by its primary key alone (`WITHOUT ROWID`), and there is only one. A column that must be unique (`UNIQUE`) gets an index, too. This form does not suit tables with large content (rows beyond a few KB) | (measured with the tool on a computer) One insert into a table with a text primary key: 2 rows. Held by its primary key alone: 1 row. An `UPDATE` of a value only: 1 row |
 | Do not set the alarm again | An Object has one alarm. Set it anew only when the next time is earlier than the present one | Saves 1 row each time |
-| Write no rows for counting | Put the usage into rows you write anyway | Counting uses none of the allowance |
+| Write no rows for counting | Do not count the usage. Lead to the Cloudflare dashboard (5-3) | Counting uses none of the allowance |
+| Do not read the same value twice | Keep the values of past days in the browser. Mark only the days that changed later, and have those read again. Add what arrives to pages that are open | Opening a 30-day graph again (5 devices, every minute): from 218,542 rows read to 402 (measured on a computer) |
 | Keep pages out of the count | Serve the files of the pages as static assets. Ask for values over the line | However often they are opened, nothing is used at the entrance |
 | Fewer rows read | For a long time, read summaries (by hour, by day) | A year is 8,760 rows |
 | Refuse before waking | Put a mark (HMAC) into the token and check it in the Worker alone. If it is wrong, do not call the Object | Random requests use only the entrance |
@@ -119,17 +120,15 @@ The allowance comes back at 00:00 UTC. [When that of the entrance is used up, Cl
 
 - Use that keeps writing finely (one value a second, all kept) does not fit the free allowance. Summarise on the device before sending, or assume the paid plan.
 - Devices that sleep (on a battery, sending only when awake) cannot keep a line. Each message is 1 at the entrance, 1 at the Object and a few rows. Build it so that they **send less often, with much in one message.**
-- Once it is used up, nothing can connect or write. Put in a **notification at 80% of the allowance** from the beginning. It is sent once (and not again until it has fallen below 70%).
+- Once it is used up, nothing can connect or write. First build it **so that it does not get used up** (rows read: "do not read the same value twice" in the table above; rows written: how often devices send).
 
-### 5-3. Counting what was used yourself
+### 5-3. Do not show a count of your own
 
-Cloudflare's usage can be seen in the dashboard. To read it from a program you need a Cloudflare API token, which is one more step for the user. **So count it yourself.**
+**A number you count yourself is always off.** The allowance is one amount for the whole account, and what other Workers used, and what was refused at the entrance, cannot be seen from inside. Rather than reassuring people with a wrong number, lead them to where the right one is: the Cloudflare dashboard.
 
-- Rows written and read: [the result of each SQL call has them](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) (`rowsWritten`, `rowsRead`). Just add them up.
-- Requests at the entrance and to Objects: count each as it passes. Keep the numbers in memory and write them with rows you write anyway.
-- If you keep them for each device, you find the one that sends too much.
-- The size of the storage can be read by SQL, too. Notify the user when it gets close to 5 GB, or to the limit of one Object.
-- It does not match Cloudflare's numbers exactly. Other things in the same account are not included.
+- To measure, while you build, how many rows one action reads and writes, use [the numbers the result of each SQL call has](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) (`rowsWritten`, `rowsRead`). They are what billing uses. **Narrowing down with a condition still counts every row that was looked at:** an answer of 0 records can read 40,000 rows.
+- The size of the storage can be read from SQL as it is. That one may be shown.
+- A device that sends too much is found by the number of records that came from it.
 
 ## 6. Write it assuming that it sleeps and is started anew
 
@@ -353,7 +352,7 @@ With [the paid plan](https://developers.cloudflare.com/workers/platform/pricing/
 | Large files | Divided into rows of the Object (small ones) | Large, or many → R2, or a store the user already has |
 | Notifications | Notifications in the browser | You want notifications to go outside → call hosts an admin allowed |
 | Deploying | Light the first time, safe afterwards | — |
-| Cost | Calculated back from the free allowance. Notify at 80% | It does not fit → the same thing, on the paid plan |
+| Cost | Calculated back from the free allowance. Never read the same value twice | It does not fit → the same thing, on the paid plan |
 
 ## 19. The research behind it
 

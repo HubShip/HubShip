@@ -488,8 +488,7 @@ What is below is of the earlier form.
 - **Of what concerns the HubShip Worker itself,** only admins are notified. It looks for itself once a day. Each thing is said once.
   - A new version is out (chapter 15: the body only says that there is one).
   - The version went back to the earlier one (looked at right after the version changed).
-  - The estimate for the free allowance went beyond 80% (it is not said again until it falls below 70%).
-  - 80% of today's free allowance is already used (once a day. How it is counted is in chapter 13).
+  - How much of the free allowance was used is not told (decided, 2027-01-02; chapter 13).
 - **Events** stay for 90 days. What devices reported, what HubShip detected and what people did are kept apart. **Who moved something** (an admin, an invited person, a program, an Automation) stays, too.
 - Notifications: the last 200. Commands: 30 days after their expiry.
 
@@ -611,7 +610,6 @@ For everything (invited people can use only signing in, and notifications to the
 | `GET updates` | Whether the main branch of the original repository has a newer version (chapter 15) |
 | `GET secrets`, `POST secrets`, `secrets/remove`, `hosts`, `hosts/remove` | Secrets (only the names are returned), allowed hosts |
 | `GET push`, `POST push/subscribe`, `push/unsubscribe`, `push/test` | Notifications to this browser |
-| `GET budget` | An estimate of how much of the free allowance is used a day, and the numbers used today and yesterday. The devices that use most |
 | `GET export`, `POST import` | Export everything, restore it |
 
 ## 12. The Console and the Dashboard
@@ -652,24 +650,24 @@ While nothing happens, the Object sleeps, and what is in its memory is gone. Now
 - **A failure inside the clock does not stop the clock.** Cloudflare tries a failed alarm up to 6 times and, when they are used up, rings no more. Failures inside are caught and stay among the Events (`clock failed`: where, and what. For each part once an hour), and the next time is set by itself. The failure of one Automation does not stop other Automations or the watch for devices going offline. After a failure, it leaves at least a minute before the next ring (so that something that fails is not tried again and again).
 - Once a day it removes what is old.
 
-How the free allowance (100,000 a day) is used is in chapter 2 of the [Material for the design](design-options.ja.md) (Japanese). "Settings" in the Console shows an estimate for the present settings and the numbers used today and yesterday.
+How the free allowance (100,000 a day) is used is in chapter 2 of the [Material for the design](design-options.ja.md) (Japanese). "Settings" in the Console shows the size of the storage and leads to the Cloudflare dashboard.
 
 **When it is used up, it cannot be used until the allowance comes back (00:00 UTC).** How it behaves in between is not promised. When it is used up, Cloudflare sends an e-mail to the Cloudflare account owner.
 
-- The HubShip Worker counts for itself what was used. No Cloudflare API token is needed. SQLite returns the number of rows written with each write.
+- **What was used is neither counted nor shown** (decided, 2027-01-02). A count would always be off: the free allowance is one amount for the whole account, and HubShip sees neither what other Workers used nor what was refused at the entrance (chapter 7 of [check 43](research/check-43-where-to-process.ja.md), Japanese).
+- **What was looked at once stays in the browser as far as possible** (decided, 2027-01-02). It is held day by day, and only what is missing is fetched.
+  - A day that can still grow is held as its records. A day that is over is held, for long periods, as the average, lowest and highest of every 15 minutes or hour. Narrowing down works on the records that are held. For a long period HubShip reads them once, and the browser keeps the result.
+  - HubShip marks only the days that change later (a record arrived whose time is more than an hour past, or records were deleted). The browser reads just those days again. It drops everything when a backup was put in, when HubShip went back to an earlier moment, and when the time zone or the person changed.
+  - A page that is left open adds what arrives and fetches nothing. A page nobody looks at is not redrawn, and catches up when it is looked at. What came while the line was cut is read when it is back, and only that.
+  - Signing out deletes it, and so does a button in "Settings". Viewers are handed only the channels, devices and fields that are on the dashboard.
 - **To rewrite a row that is there already, write it not as a replacement (`INSERT OR REPLACE`) but as an update (`UPDATE`, `ON CONFLICT DO UPDATE`).** In a table whose primary key is not an integer, a replacement counts as 2 rows and an update as 1 ([check 30](research/check-30-rows-and-restore.ja.md), Japanese). The spots that are written often (the usage, what Automations wait for, what was set) do it that way in the provisional body, too.
-- **No rows are added for counting.** What belongs to a device goes together with rows written anyway and with the attachment of the connection. Only what belongs to no device (what people do, the clock, Automations) is collected for a while and written as one row. How often an API key was used is added from the row of the API key (when it was collected, the part of a program that reads only once a minute was lost each time Place slept).
-- So the numbers for each device are known, too. You can find the device that sends too much.
-- It does not match Cloudflare's numbers exactly. Requests with a URL or key that does not match, files of the Console, looking at "Settings", and other things in the same account are not included. How far it is off has not been compared yet.
-
-What is counted, and what is not:
 
 | What | Free allowance | What is done |
 |---|---|---|
-| Rows written | 100,000 a day | Counted. Also estimated |
-| Rows read | 5 million a day | Counted and shown in the Console (on trial). Read each time a graph is opened |
-| Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | Notifies at 80% (tried in the body of the earlier form; the present one only shows the size) |
-| Time awake | 13,000 GB-seconds a day | Not estimated. An Object that can sleep [is not charged for the wait before it sleeps either](https://developers.cloudflare.com/durable-objects/platform/pricing/). If something that stays connected to the outside, waits with `setTimeout` or uses the ordinary form of WebSocket is added, it will have to be counted |
+| Rows written | 100,000 a day | 1 row for each record |
+| Rows read | 5 million a day | The same value is not read twice (above) |
+| Size of the storage | On the free plan, 5 GB for the whole account. 10 GB for one Object | The size is shown |
+| Time awake | 13,000 GB-seconds a day | An Object that can sleep [is not charged for the wait before it sleeps either](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
 
 - A device that sends every minute writes 1,440 rows a day. The free allowance (100,000 rows a day) is enough for about 70 of them (worked out).
 - On a day when nothing happens, 2 rows are written. An Automation that runs every hour writes about 190 rows a day even if it does nothing. Every minute, it is expected to go beyond 10,000 rows a day.
