@@ -12,6 +12,8 @@
   "vars": { "LATEST": "https://raw.githubusercontent.com/HubShip/HubShip/main/version.json" },
   // The URLs are what lets one in: nothing of them is kept in logs.
   "observability": { "enabled": false },
+  // Sending mail. It does nothing until the owner gives HubShip an address of their own domain.
+  "send_email": [{ "name": "EMAIL" }],
   "durable_objects": { "bindings": [{ "name": "HUBSHIP", "class_name": "HubShip" }] },
   // v1 was the form before this one. Its two classes stay, empty (core/src/index.js), so that deploying this deletes nothing.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Home", "Place"] }, { "tag": "v2", "new_sqlite_classes": ["HubShip"] }]

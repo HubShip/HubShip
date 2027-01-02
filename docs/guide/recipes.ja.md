@@ -44,13 +44,11 @@
 
 ### Slack などに知らせる
 
-アクションで「外を呼ぶ」を選び、Slack の Incoming Webhook の URL を入れます。
+「通知」で通知先を作り、届け方に「外のサービス」を選んで、Slack の Incoming Webhook の URL を入れます。Discord、Google Chat、Mattermost、ntfy も同じです。あとは、いつもの「通知する」で、その通知先を選びます。
 
-```json
-{"text": "居間が {temp} 度です"}
-```
+URL を知っている人は、だれでもそこに書き込めます。HubShip は、入れた URL をもう一度は表示しません。
 
-URL は秘密なので、「シークレット」に入れて使います。LINE、Discord、ntfy なども、同じやり方です。
+送る形を自分で決めたいサービス（LINE など）は、アクションの「外を呼ぶ」で呼びます。
 
 ### 雨になりそうなら、水をやらない
 

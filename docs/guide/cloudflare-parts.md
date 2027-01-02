@@ -292,7 +292,7 @@ What the owner of that site changed afterwards (from what they wrote), and the p
 - **Money and effort (kind 2):** the domain of the sender has to be registered (**you need a domain of your own**). On the free plan you can send **only to addresses that were confirmed** (free). Sending to others needs the paid plan. Up to 50 recipients and 25 MiB for one e-mail. [Explanation](https://developers.cloudflare.com/email-service/)
 - **What it makes possible:** sending notifications by e-mail. If the recipients are known, such as the people who use the Console, the free plan is enough. Using an e-mail that arrived as a trigger.
 - **How it differs from notifications in the browser:** those need neither registration nor a domain. E-mail also reaches people who never opened the page, and it stays.
-- **When to choose it:** as an extension for people who already have a domain. It cannot be part of the standard.
+- **When to choose it:** when you have a domain. To receive, it has to be one that is not used for mail.
 
 ### Sound and video (Realtime)
 

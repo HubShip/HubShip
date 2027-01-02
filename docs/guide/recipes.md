@@ -44,13 +44,11 @@ If you also want to know that it is cold again, closed again or back again, add 
 
 ### Tell Slack and others
 
-Choose "call outside" as the action, and enter the URL of a Slack Incoming Webhook.
+Under "Notifications", make a destination, choose "Another service" as the way to deliver, and enter the URL of a Slack Incoming Webhook. Discord, Google Chat, Mattermost and ntfy work the same way. Then choose this destination in the usual "Notify" action.
 
-```json
-{"text": "The living room is at {temp} degrees"}
-```
+Whoever has the URL can write there. HubShip never shows it again once you have entered it.
 
-The URL is a secret, so put it into "Secrets" and use it from there. LINE, Discord, ntfy and others work the same way.
+For services that want a form of their own (such as LINE), use the action "call outside".
 
 ### Do not water when rain is forecast
 

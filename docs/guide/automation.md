@@ -22,7 +22,7 @@ In "Automations", make one.
 | Trigger | "A state began". The channel is `climate` |
 | Alert condition | `temp > 30` |
 | Recovery condition | `temp < 28` |
-| When the alert begins | Set `light` to `on`. Notify "The living room is getting hot" |
+| When the alert begins | Set `light` to `on`. Notify "The living room is getting hot" (how it reaches you: chapter 6) |
 | When it recovers | Set `light` to `off` |
 
 To try it, use numbers just above and just below the present temperature instead of `30` and `28`. Warm the sensor with your finger: the light goes on and a notification comes. Let go, it cools, and the light goes off.
@@ -66,6 +66,7 @@ With the same shape, you can change only the trigger.
 | A record arrived | A button was pressed |
 | It is a certain time | Every midnight, write yesterday's average. At 7, turn on the light |
 | A Webhook was received | When a build fails, make the lamp red |
+| A mail arrived | Pass on the mail that a power supply sends when the power is cut ([Act on mail](mail.md)) |
 | A device was registered | Give a new board its first settings |
 | A device stopped coming | Notice that the thermometer stopped |
 
@@ -84,20 +85,26 @@ The board at the door knows nothing about the one in the living room. To move so
 
 ## 6. Who is told, and when
 
-At first, notifications go to "Everyone", at any time. If you use it alone, that is enough.
+A notification stays on the "Notifications" page. To have it reach a phone as well, make a **destination** there. One destination can hold any number of ways to deliver.
 
-When you do not want to be woken at night, or want to tell only those on duty, add a **destination** on the "Notifications" page.
+| Way to deliver | What to do beforehand |
+|---|---|
+| Browser notification | Those who are to be told allow it once, on their own phone or computer |
+| Mail | Have a domain of your own ready ([Tell by mail](mail.md)) |
+| Another service (Slack, Discord and others) | Make a URL that receives messages in that service |
 
-| Destination | Who | Hours |
+Each destination can have its hours, too.
+
+| Destination | Ways | Hours |
 |---|---|---|
-| By day | Everyone | 7:00 to 22:00 |
-| Urgent | Mika, Ken | At any time |
+| By day | Browser notification | 7:00 to 22:00 |
+| Urgent | Browser notification, mail | At any time |
 
 In an Automation, each action that notifies names a destination. **When the people or the hours change, you change only the destination,** and not one Automation after another.
 
+- **Once it is made, press "Send a test" and see it arrive.** If it does not, the reason is shown.
 - Outside its hours, a notification is not sent. It stays on the "Notifications" page, so you can see it in the morning.
-- To choose people, first give each of them a passkey ([Keep URLs and keys safe](security.md)).
-- Those who are to be told allow notifications once, on their own phone or computer.
+- To choose people for browser notifications, first give each of them a passkey ([Keep URLs and keys safe](security.md)).
 
 A message that keeps coming is soon ignored. Send what is not urgent to "By day".
 

@@ -4,7 +4,7 @@ No company runs HubShip for you. Backing up and updating are up to you. But ther
 
 ## 1. What to do at the beginning
 
-- **Send a test notification.** Press "Send a test" in "Notifications" and see it arrive on your phone. If it is not allowed there, you will miss the real one.
+- **Send a test notification.** Press "Send a test" in a destination under "Notifications" and see it arrive. Without a destination, messages only stay on that page. Let one of them also take what HubShip says about itself.
 - **Make "tell me when it stops coming".** It is in chapter 4 of [Let it run by itself](automation.md). Let it cover all devices.
 - **See whether mail from Cloudflare reaches you.** When the free share is used up, HubShip stops as well, so HubShip cannot tell you that.
 
@@ -49,7 +49,7 @@ A backup goes into **an empty HubShip that was just placed**. Moving to another 
 
 1. Place a new HubShip and restore the backup.
 2. Make a connection URL and put it into the devices. Their identifiers are the same, so **they come back to their own names and records.**
-3. Enter the secrets again, add the people again, allow notifications again. Choose the people of your destinations again, too (until then they reach everyone).
+3. Enter the secrets again, add the people again, allow notifications again. Choose the people of your destinations again, too (until then they reach everyone), and enter the URLs of other services again.
 4. When all devices send to the new one, delete the old HubShip.
 
 You cannot walk to a board far away to change its URL. If you plan to move, [send out](fleet.md#6-replace-the-program-from-afar) a program with the new URL from the old HubShip. **Try it on one first.** If it is wrong, you can no longer reach that board.

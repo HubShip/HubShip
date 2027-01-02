@@ -8,6 +8,7 @@ import { Bad, Data } from './data.js';
 import { Devices } from './devices.js';
 import { Files } from './files.js';
 import { Jobs } from './jobs.js';
+import { readMail } from './mail.js';
 import { mint } from './keys.js';
 import { compare, fetchNews } from './latest.js';
 import { Outside } from './outside.js';
@@ -61,6 +62,12 @@ const STEPS = [
   (sql) => { // who is told, and when
     sql.exec('CREATE TABLE destination (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, people TEXT, hours TEXT)');
     for (const c of ['dest TEXT', 'quiet INTEGER']) sql.exec(`ALTER TABLE notice ADD COLUMN ${c}`);
+  },
+  (sql) => { // ways: browsers, mail, other services. Nobody is told any more without a destination; whoever was, stays so
+    for (const c of ['destination ADD COLUMN ways TEXT', 'destination ADD COLUMN own INTEGER', 'notice ADD COLUMN sent TEXT']) sql.exec(`ALTER TABLE ${c}`);
+    if (!sql.exec('SELECT 1 FROM subscription LIMIT 1').toArray().length) return;
+    const hours = sql.exec("SELECT value FROM setting WHERE key = 'everyone'").toArray()[0]?.value ?? '{}', { id } = sql.exec("INSERT INTO destination (name, hours, own) VALUES ('Everyone', ?, 1) RETURNING id", hours).one();
+    for (const a of sql.exec('SELECT id, def FROM automation').toArray()) { const def = JSON.parse(a.def); for (const x of [...def.then, ...(def.back ?? [])]) if (x.do === 'notify') x.to ??= id; sql.exec('UPDATE automation SET def = ? WHERE id = ?', JSON.stringify(def), a.id); }
   },
 ];
 
@@ -134,6 +141,11 @@ export class HubShip extends DurableObject {
       if (!e.status) { console.error('inside', e.stack ?? e.message); throw e; }
       return Response.json({ error: e.message }, { status: e.status });
     } finally { this.usage.count(device || 0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
+  }
+  /** A mail came. False when nobody here is waiting for it. */
+  async mail(tag, bytes) {
+    this.#rows = { rowsWritten: 0, rowsRead: 0 };
+    try { return this.automations.mail(tag, readMail(new Uint8Array(bytes))); } finally { this.usage.count(0, { written: this.#rows.rowsWritten, read: this.#rows.rowsRead }); }
   }
   /** Records of a device that gave no identifier belong to no device. */
   #keeps(n) { return this.one('SELECT guest FROM device WHERE id = ?', n)?.guest ? 0 : n; }

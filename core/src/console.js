@@ -62,9 +62,9 @@ export async function consoleApi(h, request, url, path) {
     if (all === 'connections') return Response.json({ shared: h.urls.list('s'), connect: h.urls.list('c'), accept: h.setting('accept', true), days: h.setting('urlDays', 7) });
     if (all === 'automations') return Response.json({ automations: h.automations.list() });
     if (a === 'automations' && c === 'runs') return Response.json({ runs: h.automations.runs(h.automations.get(b).id) });
-    if (all === 'destinations') return Response.json({ destinations: h.outside.destinations(), people: h.people.open() ? [] : h.people.list().map(({ id, name }) => ({ id, name })) });
+    if (all === 'destinations') return Response.json({ destinations: h.outside.destinations(), mail: h.setting('mail') ?? null, people: h.people.open() ? [] : h.people.list().map(({ id, name }) => ({ id, name })) });
     if (all === 'notices') return Response.json({ notices: h.outside.notices(), asks: asks.list(h), browsers: h.one('SELECT count(*) AS n FROM subscription').n });
-    if (all === 'settings') return Response.json({ zone: h.zone, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
+    if (all === 'settings') return Response.json({ zone: h.zone, mail: h.setting('mail') ?? null, keys: h.urls.list('a'), secrets: h.all('SELECT name, created FROM secret ORDER BY name'), hosts: h.all('SELECT host FROM host ORDER BY host').map((x) => x.host), people: h.people.open() ? [] : h.people.list(), passkeys: h.people.mine(who), open: h.people.open(), log: h.all('SELECT * FROM log ORDER BY id DESC LIMIT 100').map((x) => ({ ...x, detail: JSON.parse(x.detail) })) });
     if (all === 'usage') return Response.json(h.usage.view());
     if (all === 'updates') return Response.json({ version: VERSION, ...(await fetchNews(h.env, VERSION)) });
     if (all === 'files') return Response.json({ files: h.files.list() });
@@ -97,6 +97,7 @@ export async function consoleApi(h, request, url, path) {
       if (body.zone !== undefined) { if (!zoneOk(body.zone)) no(400, 'not a time zone'); h.set('zone', body.zone); h.run('UPDATE automation SET next = NULL'); h.automations.forget(); h.arm(Date.now()); }
       for (const k of ['accept', 'autoChannel']) if (typeof body[k] === 'boolean') h.set(k, body[k]);
       if (body.urlDays !== undefined) { if (!(body.urlDays > 0)) no(400, 'not a number of days'); h.set('urlDays', Number(body.urlDays)); }
+      if (body.mail !== undefined) { const m = String(body.mail ?? '').trim().toLowerCase(); if (m && !/^[^\s@+]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(m)) no(400, 'an address like hubship@example.com'); h.set('mail', m || null); }
       h.log(by, 'options', body); return ok();
     }
     case 'connections': {
@@ -109,14 +110,12 @@ export async function consoleApi(h, request, url, path) {
       if (c === 'remove') h.automations.remove(b, by); else if (c === 'on') h.automations.active(b, body.on, by); else if (c === 'run') return Response.json({ run: h.automations.now(b) }); else if (!c) await h.automations.save(Number(b), body, by); else no();
       return ok();
     case 'destinations': {
-      if (c === 'test') return ok({ pushed: await h.outside.push({ title: 'HubShip', text: '', say: ['test'], people: h.outside.destination(Number(b)).people }) });
-      if (c === 'remove') h.outside.removeDestination(Number(b)); else if (c) no(); else return ok(h.outside.keepDestination(b === undefined ? null : Number(b), body));
+      if (['ja', 'en'].includes(body.lang)) h.set('lang', body.lang); // for what goes out in words of HubShip itself
+      if (c === 'test') return ok({ sent: await h.outside.test(Number(b)) });
+      if (c === 'remove') h.outside.removeDestination(Number(b)); else if (c) no(); else return ok(await h.outside.keepDestination(b === undefined ? null : Number(b), body));
       return ok();
     }
     case 'asks': await asks.answer(h, b, Boolean(body.yes), who); return ok();
-    case 'notify': // "Send a test"
-      if (b === 'test') return ok({ pushed: await h.outside.push({ title: 'HubShip', text: '', say: ['test'] }) }); else no();
-      return ok();
     case 'cards':
       if (b && c === 'remove') h.run('DELETE FROM card WHERE id = ?', Number(b));
       else { if (!body.channel) no(400, 'choose a channel'); const def = JSON.stringify({ title: body.title || null, channel: body.channel, fields: body.fields, devices: body.devices, tags: body.tags, period: body.period ?? 'today' }); if (b) h.run('UPDATE card SET def = ? WHERE id = ?', def, Number(b)); else h.run('INSERT INTO card (def) VALUES (?)', def); }

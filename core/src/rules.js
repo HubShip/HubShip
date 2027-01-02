@@ -1,6 +1,6 @@
 // Small questions about values: does it fit, and what does this calculation give. Nothing written by a person is ever run as a program.
 const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : typeof v === 'boolean' ? Number(v) : null);
-export const OPS = ['>', '>=', '<', '<=', '=', '!='];
+export const OPS = ['>', '>=', '<', '<=', '=', '!=', 'has'];
 /** { op, value } against a value. What is not there fits nothing. */
 export function fits(v, { op, value }) {
   if (v === undefined || v === null) return false;
@@ -8,6 +8,7 @@ export function fits(v, { op, value }) {
   const text = typeof v === 'object' ? JSON.stringify(v) : String(v), same = numbers ? a === b : text === String(value);
   if (op === '=') return same;
   if (op === '!=') return !same;
+  if (op === 'has') return text.toLowerCase().includes(String(value).toLowerCase());
   if (!numbers) return false;
   return op === '>' ? a > b : op === '>=' ? a >= b : op === '<' ? a < b : op === '<=' ? a <= b : false;
 }

@@ -8,11 +8,12 @@
 //   when  { on: 'record', channel, of? }    a record arrived (of: only from these devices: an ID, { tag })
 //         { on: 'state', channel, of? }   the records say that it is so: "if" is when it begins, "until" when it is over
 //         { on: 'time', every: 'day'|'hour', at: '07:00', days? }
+//         { on: 'mail', tag, from?: [address or domain] }   a mail to hubship+<tag>@… came; its fields: from, name, subject, text
 //         { on: 'webhook' }   { on: 'registered' }   { on: 'stopped', minutes, of? }
 //   if    { all: [{ field, op, value }], between?: ['18:00', '06:00'], days?: [1, 2, …], for?: minutes, none?: minutes }
 //         for, none: with "state" only. It has to stay so for this long; no record came for this long.
 //   until { all: [ … ] } (may be left out) with "state" only: when it is over, if that is not simply the opposite: begins above 30, over below 28
-//   then  { do: 'set', to, items }  { do: 'command', to, name, args, timeout }  { do: 'notify', text, to?, every?, of? }   to: a destination by its number (left out: everyone)
+//   then  { do: 'set', to, items }  { do: 'command', to, name, args, timeout }  { do: 'notify', text, to?, every?, of? }   to: a destination by its number (left out: it is listed in the console, and nobody is told)
 //         { do: 'call', url, method?, headers?, body? }  { do: 'write', channel, data }
 //         { do: 'sum', channel, every, fields?, how?, into }  { do: 'delete', channel, days }
 //         { do: 'tag', to, add?, remove? }   every (minutes) also goes with a Command and a call: not again within that time
@@ -21,6 +22,7 @@
 //   back  [ … ] (may be left out) with "state" and "stopped": actions for when it is over
 //         to: 'it' (the device it began with), an ID, { tag }, 'all'.  { opposite: true } as a value turns it over.
 import { Bad, together } from './data.js';
+import { among } from './mail.js';
 import { fits, OPS } from './rules.js';
 import * as clock from './time.js';
 const MINUTE = 60_000, OLD = 10 * MINUTE; // a record older than this moves nothing any more
@@ -59,6 +61,11 @@ export class Automations {
   webhook(id, data) {
     const a = this.all.find((x) => x.id === id && x.def.when.on === 'webhook'); if (!a || !a.active) return false;
     this.#checked(a, { device: 0, data: plain(data) ? data : { value: data }, time: Date.now(), depth: 0 }); return true;
+  }
+  mail(tag, m) {
+    const a = this.#on('mail').find((x) => x.def.when.tag === tag); if (!a) return false;
+    const { from } = a.def.when; if (from && !(m.proven && among(from, m.from))) { this.#history(a, 0, 'refused', { from: m.from, proven: m.proven }); return false; }
+    const { proven, ...data } = m; this.#checked(a, { device: 0, data, time: Date.now(), depth: 0 }); return true;
   }
   /** A device had stopped coming, and here it is again: the next time counts anew. */
   back(device) { for (const a of this.#on('stopped')) { const w = this.waiting.get(`${a.id} ${device}`); if (w?.fired) { this.#unwait(a, device); this.h.arm(Date.now() + a.def.when.minutes * MINUTE); if (!JSON.parse(w.what)?.mute) this.#go(a, { device, data: {}, time: Date.now(), depth: 0, read: this.#look(a) }, 'back'); } } }
@@ -150,7 +157,7 @@ export class Automations {
     (a.def[part] ?? []).forEach((x, i) => { // one that fails does not hold up the next
       try { const r = this.#act(a, x, part === 'back' ? `b${i}` : i, now); did.push({ do: x.do, ...r }); if (!r.same && !r.quiet) moved = true; } catch (e) { did.push({ do: x.do, error: e.message }); moved = true; if (!e.status) console.error('automation', e.stack); }
     });
-    this.#history(a, now.device, did.some((d) => d.error) ? 'failed' : part === 'back' ? 'back' : moved ? 'ran' : 'same', { did, ...(Object.keys(now.data).length ? { data: now.data } : {}), ...(a.def.read ? { read: now.read } : {}) });
+    this.#history(a, now.device, did.some((d) => d.error) ? 'failed' : part === 'back' ? 'back' : moved ? 'ran' : 'same', { did, ...(a.def.when.on === 'mail' ? { from: now.data.from, subject: now.data.subject } : Object.keys(now.data).length ? { data: now.data } : {}), ...(a.def.read ? { read: now.read } : {}) });
   }
   #to(x, now) { if (x.to === undefined || x.to === 'it') { if (!now.device) throw new Bad('there is no device it began with: say which one'); return [now.device]; } return this.h.devices.whom(x.to); }
   #act(a, x, i, now) {
@@ -196,7 +203,7 @@ export class Automations {
   #last = new Map();
   #history(a, device, what, detail) {
     const now = Date.now(), last = this.#last.get(a.id) ?? this.h.one('SELECT id, at, what FROM run WHERE automation = ? ORDER BY id DESC LIMIT 1', a.id);
-    if (['check', 'same', 'still', 'old'].includes(what) && last?.what === what) {
+    if (['check', 'same', 'still', 'old', 'refused'].includes(what) && last?.what === what) {
       if (now - last.at < OLD) { this.#last.set(a.id, last); return; }
       this.h.run('UPDATE run SET at = ?, device = ?, detail = ? WHERE id = ?', now, device, JSON.stringify(detail), last.id); this.#last.set(a.id, { ...last, at: now });
     } else { const { id } = this.h.one('INSERT INTO run (automation, at, device, what, detail) VALUES (?, ?, ?, ?, ?) RETURNING id', a.id, now, device, what, JSON.stringify(detail)); this.#last.set(a.id, { id, at: now, what }); }
@@ -220,10 +227,11 @@ export class Automations {
   get(id) { const a = this.all.find((x) => x.id === Number(id)); if (!a) throw new Bad('no such Automation', 404); return a; }
   /** What is so at this moment: of which devices, and since when. */
   #going = (a) => [...this.waiting.values()].filter((w) => w.automation === a.id && w.fired).map((w) => [w.device, JSON.parse(w.what)]).filter(([, x]) => !x?.mute).map(([n, x]) => ({ device: this.h.devices.name(n), since: x?.time }));
-  view = (a) => ({ id: a.id, name: a.name, on: Boolean(a.active), ...a.def, ...(['state', 'stopped'].includes(a.def.when.on) ? { going: this.#going(a) } : {}), next: a.active ? a.next : null, ...(a.def.when.on === 'webhook' ? { url: this.h.urls.of('w', a.id) } : {}), last: this.h.one('SELECT at, what FROM run WHERE automation = ? ORDER BY id DESC LIMIT 1', a.id) });
+  view = (a) => ({ id: a.id, name: a.name, on: Boolean(a.active), ...a.def, ...(['state', 'stopped'].includes(a.def.when.on) ? { going: this.#going(a) } : {}), next: a.active ? a.next : null, ...(a.def.when.on === 'webhook' ? { url: this.h.urls.of('w', a.id) } : {}), ...(a.def.when.on === 'mail' ? { address: this.h.setting('mail')?.replace('@', `+${a.def.when.tag}@`) ?? null } : {}), last: this.h.one('SELECT at, what FROM run WHERE automation = ? ORDER BY id DESC LIMIT 1', a.id) });
   list = () => this.all.map(this.view);
   async save(id, body, by) {
     const def = this.check(body), name = String(body.name ?? '').trim(); if (!name) throw new Bad('an Automation needs a name');
+    if (def.when.on === 'mail' && this.all.some((x) => x.id !== Number(id) && x.def.when.tag === def.when.tag)) throw new Bad('another Automation has this address', 409);
     if (id) { const a = this.get(id); this.h.run('UPDATE automation SET name = ?, def = ?, next = NULL WHERE id = ?', name, JSON.stringify(def), a.id); const about = (d) => JSON.stringify([d.when, d.read, d.if, d.until]); if (about(def) !== about(a.def)) this.h.run('DELETE FROM waiting WHERE automation = ?', a.id); } // only the actions changed: what is so stays so, and is not told once more
     else id = this.h.one('INSERT INTO automation (name, active, def, created) VALUES (?, 1, ?, ?) RETURNING id', name, JSON.stringify(def), Date.now()).id;
     if (def.when.on === 'webhook' && !this.h.urls.of('w', id)) await this.h.urls.make('w', { ref: id });
@@ -243,8 +251,13 @@ export class Automations {
   /** Takes an Automation as it was written, or says what is wrong with it. */
   check({ when, read, if: c, then, back, until }) {
     const wrong = (why) => { throw new Bad(why); }, only = (x, keys, where) => { for (const k of Object.keys(x)) if (!keys.includes(k)) wrong(`${where}: "${k}" is not known`); };
-    if (!plain(when) || !['record', 'state', 'time', 'webhook', 'registered', 'stopped'].includes(when.on)) wrong('choose a trigger');
-    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'minutes'], 'when');
+    if (!plain(when) || !['record', 'state', 'time', 'mail', 'webhook', 'registered', 'stopped'].includes(when.on)) wrong('choose a trigger');
+    only(when, ['on', 'channel', 'of', 'every', 'at', 'days', 'minutes', 'tag', 'from'], 'when');
+    if (when.on === 'mail') {
+      when = { ...when, tag: String(when.tag || [...crypto.getRandomValues(new Uint8Array(10))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')).trim().toLowerCase() }; // nobody guesses it
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(when.tag)) wrong('the word in the address: letters, digits and -');
+      if (when.from !== undefined) { if (!Array.isArray(when.from)) wrong('senders: a list'); when.from = when.from.map((x) => String(x).trim().toLowerCase()); if (!when.from.length) delete when.from; else if (!when.from.every((x) => /^([^\s@]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x))) wrong('a sender is an address, or a domain like example.com'); }
+    }
     if (['record', 'state'].includes(when.on) && !when.channel) wrong('choose a channel');
     if (when.on === 'time' && (!CLOCK.test(when.at ?? '00:00') || !['day', 'hour', undefined].includes(when.every))) wrong('choose a time');
     if (when.on === 'stopped' && !(when.minutes > 0)) wrong('say after how many minutes');
@@ -282,7 +295,7 @@ export class Automations {
       if (x.do === 'sum' && (!x.channel || !x.into || x.channel === x.into)) wrong('a summary goes into another channel');
       if (x.do === 'delete' && (!x.channel || !(x.days > 0))) wrong('say how many days to keep');
       if (x.do === 'call') { let u; try { u = new URL(x.url); } catch { wrong('not a URL'); } if (!this.h.one('SELECT 1 FROM host WHERE host = ?', u.host)) wrong(`${u.host} is not allowed yet: allow it in Settings`); }
-      if (['set', 'command', 'tag'].includes(x.do) && (x.to ?? 'it') === 'it' && ['time', 'webhook'].includes(when.on)) wrong('choose which device');
+      if (['set', 'command', 'tag'].includes(x.do) && (x.to ?? 'it') === 'it' && ['time', 'webhook', 'mail'].includes(when.on)) wrong('choose which device');
     }
     return { when, ...(read?.length ? { read } : {}), ...(c && Object.keys(c).length ? { if: c } : {}), then, ...(back ? { back } : {}), ...(until ? { until } : {}) };
   }
@@ -290,7 +303,7 @@ export class Automations {
 /** It does not fit, and it is known: what has no value says nothing. */
 const why_ = (why) => Boolean(why) && !('field' in why && why.value === null);
 /** What a destination is for: which Automations notify it. */
-export const notifies = (def, id) => [...def.then, ...(def.back ?? [])].some((x) => x.do === 'notify' && (x.to ?? 0) === id);
+export const notifies = (def, id) => [...def.then, ...(def.back ?? [])].some((x) => x.do === 'notify' && x.to === id);
 const at = (data, path) => (path in data ? data[path] : String(path).split('.').reduce((x, k) => (x !== null && typeof x === 'object' ? x[k] : undefined), data));
 const deep = (x, f) => (typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map((y) => deep(y, f)) : plain(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v, f)])) : x);
 const turned = (v) => ({ on: 'off', off: 'on', yes: 'no', no: 'yes', open: 'close', close: 'open' })[v] ?? (v === undefined ? 'on' : typeof v === 'number' ? Number(!v) : !v);

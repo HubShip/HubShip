@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
+  "send_email": [{ "name": "EMAIL" }],
   "durable_objects": { "bindings": [{ "name": "HUBSHIP", "class_name": "HubShip" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubShip"] }]
 }

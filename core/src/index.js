@@ -22,6 +22,7 @@ const GUARD = {
 const file = (body, type) => new Response(body, { headers: { 'Content-Type': `${type}; charset=utf-8`, ...GUARD } });
 const go = (to) => new Response(null, { status: 302, headers: { Location: to, ...GUARD } });
 
+const MAIL = 1_500_000; // of a mail, so much is read: what it says has to fit into one record (Cloudflare: 2 MB)
 let secret = null, opened = false; // kept while this isolate lives; the secret of the marks never changes
 
 export default {
@@ -69,5 +70,11 @@ export default {
       if (isQuota(e)) { const retry = untilReset(); return Response.json({ error: 'the share of the day is used up', retry }, { status: 503, headers: { 'Retry-After': String(retry), 'Cache-Control': 'no-store', ...CORS } }); }
       return known ? Response.json({ error: 'something went wrong here' }, { status: 500, headers: { 'Cache-Control': 'no-store', ...CORS } }) : nothing();
     }
+  },
+  /** A mail to hubship+<something>@…: that something names an Automation. Everything else goes back to its sender. */
+  async email(message, env) {
+    const tag = /\+([^@]+)@/.exec(message.to)?.[1]?.toLowerCase(), parts = []; let size = 0;
+    if (tag) for await (const part of message.raw) { parts.push(part); size += part.length; if (size > MAIL) break; } // the words come first, files after them
+    if (!tag || !(await env.HUBSHIP.getByName('hubship').mail(tag, await new Blob(parts).arrayBuffer()))) message.setReject('Address does not exist');
   },
 };
