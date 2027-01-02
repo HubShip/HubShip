@@ -94,7 +94,7 @@ th { color: var(--soft); font-size: .82rem; font-weight: 600; padding-top: .1rem
 table:not(:has(thead)) td:first-child { width: 14rem; }
 td.long { word-break: break-word; color: var(--soft); }
 td.end { text-align: right; padding-right: 0; white-space: nowrap; }
-td a { font-weight: 600; } td time { white-space: nowrap; } td:first-child:has(> time:only-child) { width: 1%; padding-right: 1.75rem; } td input { width: 100%; } td { white-space: normal; }
+td a { font-weight: 600; } td time { white-space: nowrap; } td:first-child:has(> time:only-child) { width: 1%; padding-right: 1.75rem; } td input { width: 100%; } td { white-space: normal; } td button { white-space: nowrap; }
 .scroll { overflow-x: auto; }
 pre { white-space: pre-wrap; word-break: break-all; font-size: .85rem; padding: .7rem .9rem; border-radius: .7rem; background: var(--field); border: 1.5px solid var(--line); margin: .25rem 0; }
 .chip { display: inline-block; background: var(--chip); border-radius: 1rem; padding: .1rem .75rem; font-size: .82rem; margin: 0 .25rem .15rem 0; border: 0; box-shadow: none; min-height: 0; color: inherit; font-weight: 500; }
